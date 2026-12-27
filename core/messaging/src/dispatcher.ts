@@ -1,3 +1,4 @@
+// i18n:off — ölçüm adları
 import { AsyncResource } from 'node:async_hooks'
 import { SYSTEM_PRINCIPAL, type IdGenerator, type Principal } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'

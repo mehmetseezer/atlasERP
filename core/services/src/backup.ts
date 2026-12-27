@@ -1,7 +1,7 @@
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, statSync } from 'node:fs'
 import { chmod, copyFile, link, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
-import { InfrastructureError, ValidationError } from '@atlas/kernel'
+import { InfrastructureError, ValidationError, __ } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import { restoreDatabase, type RestoreResult, type SqliteDatabaseManager, type TransactionManager } from '@atlas/core-data'
 import type { AuditService } from '@atlas/core-security'
@@ -109,11 +109,11 @@ export class BackupService {
   async configure(input: BackupSchedule): Promise<void> {
     const issues: Array<{ path: string; message: string }> = []
     const days = [...new Set(input.days)].sort()
-    if (days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) issues.push({ path: 'days', message: 'geçersiz gün' })
-    else if (input.enabled && days.length === 0) issues.push({ path: 'days', message: 'en az bir gün seçin' })
-    if (!TIME.test(input.time)) issues.push({ path: 'time', message: 'SS:DD biçiminde olmalı' })
-    if (!Number.isInteger(input.keep) || input.keep < 1 || input.keep > 1000) issues.push({ path: 'keep', message: '1 ile 1000 arasında tam sayı olmalı' })
-    if (issues.length) throw new ValidationError('Yedekleme ayarları geçersiz.', issues)
+    if (days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) issues.push({ path: 'days', message: __('geçersiz gün') })
+    else if (input.enabled && days.length === 0) issues.push({ path: 'days', message: __('en az bir gün seçin') })
+    if (!TIME.test(input.time)) issues.push({ path: 'time', message: __('SS:DD biçiminde olmalı') })
+    if (!Number.isInteger(input.keep) || input.keep < 1 || input.keep > 1000) issues.push({ path: 'keep', message: __('1 ile 1000 arasında tam sayı olmalı') })
+    if (issues.length) throw new ValidationError(__('Yedekleme ayarları geçersiz.'), issues)
     const { parameters, tx, audit, context } = this.#o
     await tx.transaction(async () => {
       const { since, ...before } = await this.#stored()
@@ -223,7 +223,7 @@ export class BackupService {
     const taken = last && new Date(last.createdAt)
     const due = live && taken ? nextCronRun(live.expr, live.since && live.since > taken ? live.since : taken) : undefined
     const late = due !== undefined && this.#o.context.now().getTime() > due.getTime() + GRACE_MS
-    const details = { schedule: live?.expr.source ?? 'kapalı', last: last?.createdAt ?? null, missingFiles: last?.missing.length ?? 0, late }
+    const details = { schedule: live?.expr.source ?? __('kapalı'), last: last?.createdAt ?? null, missingFiles: last?.missing.length ?? 0, late }
     return { status: late || details.missingFiles > 0 ? 'degraded' : 'ok', details }
   }
 
@@ -288,7 +288,7 @@ export function restoreBackup(options: RestoreBackupOptions): RestoreResult & { 
   const { source, storageDir, ...database } = options
   const isDirectory = existsSync(source) && statSync(source).isDirectory()
   if (!isDirectory) return { ...restoreDatabase({ ...database, backupFile: source }), files: 0 }
-  if (!existsSync(join(source, MANIFEST))) throw new ValidationError(`Tamamlanmış bir yedek dizini değil: ${source}`)
+  if (!existsSync(join(source, MANIFEST))) throw new ValidationError(__('Tamamlanmış bir yedek dizini değil: {source}', { source }))
   const restored = restoreDatabase({ ...database, backupFile: join(source, DATABASE) })
   let files = 0
   const root = join(source, FILES)

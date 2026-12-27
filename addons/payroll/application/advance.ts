@@ -2,7 +2,7 @@
  * Avanslar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -48,12 +48,12 @@ const UPDATE = { permission: 'payroll.advance.update' } as const
 const DELETE = { permission: 'payroll.advance.delete' } as const
 const RESOURCE = 'payroll.advance'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const AdvanceSequence = {
+export const AdvanceSequence = translated({
   code: RESOURCE,
   pattern: 'AV-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Avans',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -75,9 +75,9 @@ export function toAdvance(r: AdvanceRow): AdvanceDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readAdvanceInput(r: InputReader): AdvanceInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const paidOn = r.text('paidOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const paidOn = r.text('paidOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0.01' })
   const installments = r.int('installments', { required: true, min: 1, max: 60 })
   const notes = r.text('notes', { max: 200 }) ?? ''
@@ -115,9 +115,9 @@ async function assertRefs(refs: AdvanceRefs, input: AdvanceInput, before?: Advan
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -157,7 +157,7 @@ export function advanceQueryHandlers(table: ScopedTable<AdvanceRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Avans bulunamadı.')
+      if (!row) throw new NotFoundError(__('Avans bulunamadı.'))
       return toAdvance(row)
     },
   }
@@ -208,7 +208,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Avans bulunamadı.')
+      if (!before) throw new NotFoundError(__('Avans bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -229,14 +229,14 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Avans bulunamadı.')
+      if (!row) throw new NotFoundError(__('Avans bulunamadı.'))
       await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

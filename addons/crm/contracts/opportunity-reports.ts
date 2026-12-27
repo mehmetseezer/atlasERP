@@ -1,4 +1,5 @@
 /** Fırsatlar: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { OpportunityDto } from './opportunity.ts'
 
@@ -18,7 +19,7 @@ export const OpportunityReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'pipeline',
     label: 'Huni raporu',
@@ -35,7 +36,7 @@ export const OpportunityReports: ReadonlyArray<{
     groups: [{ name: 'lostReasonId', label: 'Kayıp nedeni' }, { name: 'campaignId', label: 'Kampanya' }],
     totals: [{ name: 'expectedRevenue', label: 'Beklenen gelir' }],
   },
-]
+])
 
 export interface OpportunityReportInput {
   readonly report: OpportunityReportId

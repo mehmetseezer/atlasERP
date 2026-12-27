@@ -1,5 +1,5 @@
 /** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type CommandBus, type QueryBus } from '@atlas/sdk'
 import {
   GetPartner,
@@ -83,7 +83,7 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: FinanceT
       (await t.payments.count({ partner_id: partnerId })) +
       (await t.instrumentSlips.count({ partner_id: partnerId }))
     return used > 0
-      ? deny('Carinin faturaları, tahsilat/ödeme kayıtları, çek/senet bordroları veya cari hareketleri var; silmek yerine pasife alın.')
+      ? deny(__('Carinin faturaları, tahsilat/ödeme kayıtları, çek/senet bordroları veya cari hareketleri var; silmek yerine pasife alın.'))
       : allow
   })
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
@@ -92,12 +92,12 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: FinanceT
     )
     const payments = await t.payments.count({ partner_id: partnerId, status: 'draft' })
     if (payments)
-      return deny(`Birleşecek carinin taslak tahsilat/ödeme kaydı var (${payments}). Önce kesinleştirin veya silin.`)
+      return deny(__('Birleşecek carinin taslak tahsilat/ödeme kaydı var ({payments}). Önce kesinleştirin veya silin.', { payments }))
     const slips = await t.instrumentSlips.count({ partner_id: partnerId, status: 'draft' })
     if (slips)
-      return deny(`Birleşecek carinin taslak çek/senet bordrosu var (${slips}). Önce kesinleştirin veya silin.`)
+      return deny(__('Birleşecek carinin taslak çek/senet bordrosu var ({slips}). Önce kesinleştirin veya silin.', { slips }))
     return open.length
-      ? deny(`Birleşecek carinin taslak faturaları var (${open.length}). Önce kesinleştirin veya silin.`)
+      ? deny(__('Birleşecek carinin taslak faturaları var ({count}). Önce kesinleştirin veya silin.', { count: open.length }))
       : allow
   })
 }

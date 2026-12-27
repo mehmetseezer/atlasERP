@@ -1,5 +1,5 @@
 /** Haftalık zaman çizelgesi ve toplu onay: kişi haftasını tek tabloda girer, yönetici kayıtları birlikte sonuçlandırır. */
-import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ApproveTimesheets,
@@ -27,7 +27,7 @@ const keyOf = (projectId: string, taskId: string | null | undefined) => (taskId 
 
 function personOf(ctx: Pick<HandlerContext, 'principal'>): string {
   const me = ctx.principal?.userId
-  if (!me) throw new AuthorizationError('Zaman çizelgesi oturum açmış kullanıcıya aittir.')
+  if (!me) throw new AuthorizationError(__('Zaman çizelgesi oturum açmış kullanıcıya aittir.'))
   return me
 }
 
@@ -92,23 +92,23 @@ async function weekOf(t: ProjectAppTables, me: string, from: string): Promise<Ti
 function readWeek(input: unknown): TimesheetWeekInput {
   const r = new InputReader(input)
   const from = r.text('from', { required: true, max: 10 }) ?? ''
-  if (from && (!isDate(from) || mondayOf(from) !== from)) r.issues.push({ path: 'from', message: 'haftanın pazartesisi olmalı' })
+  if (from && (!isDate(from) || mondayOf(from) !== from)) r.issues.push({ path: 'from', message: __('haftanın pazartesisi olmalı') })
   const submit = r.bool('submit') ?? false
   const given = (input as { rows?: unknown } | null)?.rows
-  if (!Array.isArray(given) || given.length > MAX_ROWS) r.issues.push({ path: 'rows', message: `en çok ${MAX_ROWS} satırlık liste olmalı` })
+  if (!Array.isArray(given) || given.length > MAX_ROWS) r.issues.push({ path: 'rows', message: __('en çok {MAX_ROWS} satırlık liste olmalı', { MAX_ROWS }) })
   const seen = new Set<string>()
   const rows = (Array.isArray(given) ? given.slice(0, MAX_ROWS) : []).map((raw: unknown, i) => {
     const line = new InputReader(raw)
-    const projectId = line.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
-    const taskId = line.text('taskId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+    const projectId = line.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
+    const taskId = line.text('taskId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
     const cells = (raw as { hours?: unknown } | null)?.hours
     const list = Array.isArray(cells) ? cells.slice(0, 7).map((v) => String(v ?? '').trim()) : []
     while (list.length < 7) list.push('')
     list.forEach((v, day) => {
-      if (v && !HOURS.test(v)) line.issues.push({ path: `hours.${day}`, message: 'saat olarak sayı, ör. 7,5' })
+      if (v && !HOURS.test(v)) line.issues.push({ path: `hours.${day}`, message: __('saat olarak sayı, ör. 7,5') })
     })
     const key = keyOf(projectId, taskId)
-    if (projectId && seen.has(key)) line.issues.push({ path: 'projectId', message: 'bu iş tabloda zaten var' })
+    if (projectId && seen.has(key)) line.issues.push({ path: 'projectId', message: __('bu iş tabloda zaten var') })
     seen.add(key)
     r.absorb(`rows.${i}`, line)
     return { projectId, ...(taskId ? { taskId } : {}), hours: list.map((v) => v.replace(',', '.')) }
@@ -119,7 +119,7 @@ function readWeek(input: unknown): TimesheetWeekInput {
 
 export function readIds(r: InputReader): string[] {
   const ids = r.list('ids', { pattern: ID, max: MAX_IDS })
-  if (!ids.length) r.issues.push({ path: 'ids', message: 'en az bir kayıt seçin' })
+  if (!ids.length) r.issues.push({ path: 'ids', message: __('en az bir kayıt seçin') })
   return ids
 }
 
@@ -129,7 +129,7 @@ export async function pickTimesheets(t: ProjectAppTables, ctx: HandlerContext, i
   const rows: TimesheetRow[] = []
   for (const id of ids) {
     const row = await t.timesheets.lockForUpdate({ id })
-    if (!row || !visible(row)) throw new NotFoundError('Zaman kaydı bulunamadı.')
+    if (!row || !visible(row)) throw new NotFoundError(__('Zaman kaydı bulunamadı.'))
     rows.push(row)
   }
   return rows
@@ -142,7 +142,7 @@ export function timesheetWeekQueryHandlers(t: ProjectAppTables) {
     validate(input) {
       const r = new InputReader(input)
       const date = r.text('date', { max: 10 })
-      if (date && !isDate(date)) r.issues.push({ path: 'date', message: 'YYYY-AA-GG biçiminde tarih' })
+      if (date && !isDate(date)) r.issues.push({ path: 'date', message: __('YYYY-AA-GG biçiminde tarih') })
       r.done()
       return date ? { date } : {}
     },
@@ -165,7 +165,7 @@ export function timesheetWeekCommandHandlers(t: ProjectAppTables) {
     validate: readWeek,
     async handle(input, ctx) {
       const me = personOf(ctx)
-      if (input.submit && !(await ctx.can('project.timesheet.submit'))) throw new AuthorizationError('Onaya göndermek için "Zaman kaydı: Onaya gönder" izni gerekir.')
+      if (input.submit && !(await ctx.can('project.timesheet.submit'))) throw new AuthorizationError(__('Onaya göndermek için "Zaman kaydı: Onaya gönder" izni gerekir.'))
       const days = weekDays(input.from)
       const drafts = Map.groupBy((await ownWeek(t, me, input.from)).filter((r) => r.status === 'draft'), (r) => `${keyOf(r.project_id, r.task_id)}@${r.work_date}`)
       const issues: Array<{ path: string; message: string }> = []
@@ -179,7 +179,7 @@ export function timesheetWeekCommandHandlers(t: ProjectAppTables) {
           const value = hours(text || '0')
           if (value.equals(sumHours(existing.map((r) => r.hours)))) continue
           if (existing.length > 1) {
-            issues.push({ path, message: 'bu günde birden çok kayıt var; Zaman kayıtları listesinden düzenleyin' })
+            issues.push({ path, message: __('bu günde birden çok kayıt var; Zaman kayıtları listesinden düzenleyin') })
             continue
           }
           const [row] = existing
@@ -204,11 +204,11 @@ export function timesheetWeekCommandHandlers(t: ProjectAppTables) {
           }
           saved++
         }
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       for (const [day, path] of touched) await assertDay(t, me, day, path)
       if (!input.submit) return { saved, submitted: 0 }
       const waiting = (await ownWeek(t, me, input.from)).filter((r) => r.status === 'draft')
-      if (!waiting.length) throw new ValidationError('Bu haftada onaya gönderilecek taslak yok.', [])
+      if (!waiting.length) throw new ValidationError(__('Bu haftada onaya gönderilecek taslak yok.'), [])
       await stepTimesheets(t, ctx, 'submit', waiting.map((row) => ({ row, version: row.version })))
       return { saved, submitted: waiting.length }
     },

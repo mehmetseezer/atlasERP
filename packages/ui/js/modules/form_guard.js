@@ -6,12 +6,13 @@
  *   - Hatayla dönen formda ilk hatalı alana gidilir. Alan kapalı bölümdeyse bölüm açılır; tarayıcının
  *     zorunlu alan denetimi de kapalı bölümdeki alanı gösterebilir.
  */
+import { __ } from '../lib/i18n.js'
 import { askConfirm } from './confirm_dialog.js'
 
 const LEAVE = {
-  title: 'Kaydedilmemiş değişiklikler var',
-  confirmText: 'Kaydetmeden devam et',
-  cancelText: 'Sayfada kal',
+  title: __('Kaydedilmemiş değişiklikler var'),
+  confirmText: __('Kaydetmeden devam et'),
+  cancelText: __('Sayfada kal'),
   isDanger: true,
 }
 
@@ -33,7 +34,7 @@ export function isDirty() {
 
 function showState() {
   const note = document.querySelector('[data-unsaved]')
-  if (note) note.textContent = isDirty() ? 'Kaydedilmedi' : ''
+  if (note) note.textContent = isDirty() ? __('Kaydedilmedi') : ''
 }
 
 /** Alanı saran kapalı bölümleri açar. */
@@ -128,7 +129,7 @@ export function installFormGuard(Alpine) {
       event.preventDefault()
       event.stopImmediatePropagation()
       const { submitter } = event
-      askToLeave('Bu işlem sayfayı yeniler ve formdaki değişiklikler kaybolur. Önce kaydetmeniz önerilir.', () =>
+      askToLeave(__('Bu işlem sayfayı yeniler ve formdaki değişiklikler kaybolur. Önce kaydetmeniz önerilir.'), () =>
         form.requestSubmit(submitter?.form === form ? submitter : undefined)
       )
     },
@@ -153,7 +154,7 @@ export function installFormGuard(Alpine) {
     if (leaving || !isDirty()) return
     event.preventDefault()
     const { url } = event.detail
-    askToLeave('Sayfadan ayrılırsanız formdaki değişiklikler kaybolur.', () => window.Turbo.visit(url))
+    askToLeave(__('Sayfadan ayrılırsanız formdaki değişiklikler kaybolur.'), () => window.Turbo.visit(url))
   })
   window.addEventListener('beforeunload', (event) => {
     if (!leaving && isDirty()) event.preventDefault()

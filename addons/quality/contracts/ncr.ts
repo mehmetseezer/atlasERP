@@ -1,30 +1,31 @@
 /** Uygunsuzluklar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
-export const NcrSourceTypeOptions = [
+export const NcrSourceTypeOptions = translated([
   { value: 'supplier', label: 'Tedarikçi' },
   { value: 'production', label: 'Üretim' },
   { value: 'customer', label: 'Müşteri şikâyeti' },
   { value: 'internal', label: 'İç denetim' },
-] as const
+] as const)
 export type NcrSourceType = (typeof NcrSourceTypeOptions)[number]['value']
 
 /** Önem seçenekleri */
-export const NcrSeverityOptions = [
+export const NcrSeverityOptions = translated([
   { value: 'minor', label: 'Küçük' },
   { value: 'major', label: 'Büyük' },
   { value: 'critical', label: 'Kritik' },
-] as const
+] as const)
 export type NcrSeverity = (typeof NcrSeverityOptions)[number]['value']
 
 /** Karar seçenekleri */
-export const NcrDispositionOptions = [
+export const NcrDispositionOptions = translated([
   { value: 'return', label: 'İade' },
   { value: 'rework', label: 'Yeniden işleme' },
   { value: 'scrap', label: 'Hurda' },
   { value: 'use_as_is', label: 'Sapma onayıyla kullanım' },
-] as const
+] as const)
 export type NcrDisposition = (typeof NcrDispositionOptions)[number]['value']
 
 export interface NcrDto {
@@ -97,7 +98,7 @@ export type NcrStatus = 'open' | 'under_review' | 'dispositioned' | 'closed'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const NcrMachine = {
+export const NcrMachine = translated({
   initial: 'open',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['open', 'under_review'],
@@ -117,7 +118,7 @@ export const NcrMachine = {
   editable: readonly NcrStatus[]
   states: ReadonlyArray<{ id: NcrStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly NcrStatus[]; to: NcrStatus; group: string }>
-}
+})
 
 /** İzin: quality.ncr.review. İncelemeye al: open → under_review */
 export const ReviewNcr = defineCommand<{ readonly id: string; readonly version: number }, NcrDto>(

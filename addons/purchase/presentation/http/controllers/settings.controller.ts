@@ -1,4 +1,5 @@
 /** Satın alma · Kurulum · Satın alma parametreleri ve toleranslar (Modül Kitapçığı 15.10). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPurchaseSettings, UpdatePurchaseSettings, type PurchaseSettingsDto } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -17,12 +18,12 @@ async function page(
       values,
       ...extra,
       policyOptions: [
-        { value: 'received', label: 'Kabul edilen miktar' },
-        { value: 'ordered', label: 'Sipariş miktarı (hizmet)' },
+        { value: 'received', label: __('Kabul edilen miktar') },
+        { value: 'ordered', label: __('Sipariş miktarı (hizmet)') },
       ],
       reorderOptions: [
-        { value: 'requisition', label: 'Satın alma talebi' },
-        { value: 'order', label: 'Taslak satın alma siparişi' },
+        { value: 'requisition', label: __('Satın alma talebi') },
+        { value: 'order', label: __('Taslak satın alma siparişi') },
       ],
       links: { action: ctx.url('settings.update') },
     },
@@ -34,7 +35,7 @@ const valuesOf = (s: PurchaseSettingsDto): Record<string, unknown> => ({ ...s })
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const s = await ctx.queries.ask(GetPurchaseSettings, {})
-  return page(ctx, valuesOf(s), ctx.query.saved === '1' ? { saved: 'Ayarlar kaydedildi.' } : {})
+  return page(ctx, valuesOf(s), ctx.query.saved === '1' ? { saved: __('Ayarlar kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

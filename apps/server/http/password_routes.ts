@@ -5,7 +5,7 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { SESSION_USER_KEY, SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
 import { atlasApplication } from './atlas_state.ts'
@@ -19,7 +19,7 @@ const passwords = () => atlasApplication().container.resolve(ServicesTokens.Pass
 /** Yeni parola alanlarının hataları; ikisi aynı değilse kural denetimine geçilmez. */
 async function attempt(ctx: HttpContext, run: (password: string) => Promise<void>): Promise<Record<string, string> | undefined> {
   const password = field(ctx, 'password')
-  if (password !== field(ctx, 'confirmation')) return { confirmation: 'iki parola aynı değil' }
+  if (password !== field(ctx, 'confirmation')) return { confirmation: __('iki parola aynı değil') }
   try {
     await run(password)
     return undefined
@@ -59,7 +59,7 @@ export function registerPasswordRoutes(): void {
       let errors: Record<string, string> | undefined
       if (!(await container.resolve(SecurityTokens.Credentials).verify(userId, current))) {
         throttle.recordFailure(source)
-        errors = { current: 'mevcut parola hatalı' }
+        errors = { current: __('mevcut parola hatalı') }
       } else {
         throttle.recordSuccess(source)
         errors = await attempt(ctx, (password) => passwords().change(userId, current, password))

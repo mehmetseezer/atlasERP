@@ -2,6 +2,7 @@
  * Proje masrafları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/expense-panels.ts, görünüm resources/views/expenses/_panel.edge içindedir.
  */
+import { dateText, numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ExpenseMachine } from '../contracts/index.ts'
 import { toExpense } from './expense.ts'
@@ -20,9 +21,9 @@ export const FindExpensesForPanel = defineQuery<{ readonly field: PanelField; re
   'project.find-expenses-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

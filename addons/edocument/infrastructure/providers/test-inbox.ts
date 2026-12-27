@@ -1,3 +1,4 @@
+// i18n:off — örnek belge
 /** Test entegratörünün gelen kutusu: bir temel, bir ticari fatura ve bir irsaliye. ETTN'ler sabittir; bir kez alınır. */
 import { ratio } from '@atlas/kernel'
 import { localDate } from '@atlas/sdk'

@@ -2,6 +2,7 @@
  * Satış tahminleri: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/forecast.ts içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type ForecastLineDto, type ForecastLineInput } from '../contracts/index.ts'
 
@@ -36,11 +37,11 @@ export const findForecastLines = async (table: ScopedTable<ForecastLineRow>, for
 export function readForecastLines(input: unknown, r: InputReader): ForecastLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {
@@ -53,9 +54,9 @@ export function readForecastLines(input: unknown, r: InputReader): ForecastLineI
 
 function readForecastLine(r: InputReader): ForecastLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
-  const period = r.text('period', { required: true, max: 7, pattern: /^\d{4}-(0[1-9]|1[0-2])$/, patternMessage: 'YYYY-AA biçiminde ay (ör. 2027-03)' }) ?? ''
-  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) < 0n)) r.issues.push({ path: 'qty', message: 'eksi olamaz, en çok 3 ondalık' })
+  const period = r.text('period', { required: true, max: 7, pattern: /^\d{4}-(0[1-9]|1[0-2])$/, patternMessage: __('YYYY-AA biçiminde ay (ör. 2027-03)') }) ?? ''
+  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) < 0n)) r.issues.push({ path: 'qty', message: __('eksi olamaz, en çok 3 ondalık') })
   return {
     ...(id ? { id } : {}),
     period,

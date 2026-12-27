@@ -2,7 +2,7 @@
  * Ekip üyeleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -54,8 +54,8 @@ export function toTeamMember(r: TeamMemberRow): TeamMemberDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTeamMemberInput(r: InputReader): TeamMemberInput {
-  const teamId = r.text('teamId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const teamId = r.text('teamId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const takesTickets = r.bool('takesTickets') ?? true
   return {
     teamId: teamId as string,
@@ -89,9 +89,9 @@ async function assertRefs(refs: TeamMemberRefs, input: TeamMemberInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function teamMemberQueryHandlers(table: ScopedTable<TeamMemberRow>) {
@@ -113,7 +113,7 @@ export function teamMemberQueryHandlers(table: ScopedTable<TeamMemberRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Ekip üyesi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ekip üyesi bulunamadı.'))
       return toTeamMember(row)
     },
   }
@@ -123,7 +123,7 @@ export function teamMemberQueryHandlers(table: ScopedTable<TeamMemberRow>) {
 /** Kişi bir ekipte bir kez bulunur. */
 async function assertUnique(table: ScopedTable<TeamMemberRow>, input: TeamMemberInput, id?: string) {
   const same = await table.findOne({ team_id: input.teamId, user_id: input.userId })
-  if (same && same.id !== id) throw new ValidationError('Geçersiz girdi', [{ path: 'userId', message: 'kişi bu ekipte zaten var' }])
+  if (same && same.id !== id) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'userId', message: __('kişi bu ekipte zaten var') }])
 }
 
 export function teamMemberCommandHandlers(table: ScopedTable<TeamMemberRow>, refs: TeamMemberRefs) {
@@ -167,7 +167,7 @@ export function teamMemberCommandHandlers(table: ScopedTable<TeamMemberRow>, ref
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Ekip üyesi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Ekip üyesi bulunamadı.'))
       await assertRefs(refs, input, before)
       await assertUnique(table, input, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -188,13 +188,13 @@ export function teamMemberCommandHandlers(table: ScopedTable<TeamMemberRow>, ref
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Ekip üyesi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ekip üyesi bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

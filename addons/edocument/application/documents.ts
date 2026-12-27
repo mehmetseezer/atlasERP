@@ -5,7 +5,7 @@
  * durum sorgusu arka plan işlerindedir. Bu dosyadaki komutlar ağa çıkmaz.
  */
 import { randomUUID } from 'node:crypto'
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -226,7 +226,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   })
   const load = async (id: string): Promise<Doc> => {
     const d = await documents.findOne({ id })
-    if (!d) throw new NotFoundError('e-Belge bulunamadı.')
+    if (!d) throw new NotFoundError(__('e-Belge bulunamadı.'))
     return d
   }
   const ofInvoice = (invoiceId: string) => documents.findOne({ ...INVOICE_SOURCE, source_id: invoiceId })
@@ -241,12 +241,12 @@ export function documentHandlers(deps: EDocumentDeps) {
   async function render(d: Doc): Promise<{ xml: () => string; customer: { name: string; taxId: string }; issues: string[] }> {
     if (d.kind === 'eirsaliye') {
       const transfer = await deps.stock.despatch(d.source_id)
-      if (!transfer) throw new NotFoundError('Kaynak sevk bulunamadı.')
+      if (!transfer) throw new NotFoundError(__('Kaynak sevk bulunamadı.'))
       const { data, issues } = await despatchContent(deps, d, transfer)
       return { xml: () => buildDespatchXml(data), customer: data.customer, issues }
     }
     const source = await invoiceSource(d)
-    if (!source) throw new NotFoundError('Kaynak fatura bulunamadı.')
+    if (!source) throw new NotFoundError(__('Kaynak fatura bulunamadı.'))
     const { data, issues } = await documentContent(deps, d, source)
     // Faturada irsaliye, varsa e-İrsaliye numarasıyla gösterilir; satış modülü transfer numarasını bilir.
     const dispatches = await Promise.all(
@@ -299,7 +299,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   async function fail(ctx: HandlerContext, d: Doc, status: 'error' | 'failed', message: string, code = '', patch: Partial<Doc> = {}) {
     const after = await change(ctx, d, { ...patch, status, status_detail: message }, message, code)
     ctx.publish(DocumentFailedV1, { ...eventOf(after), reason: message })
-    await notify(ctx, after, { kind: 'edocument.document-failed', title: `${d.document_no} gönderilemedi`, body: message })
+    await notify(ctx, after, { kind: 'edocument.document-failed', title: sourceText('{document_no} gönderilemedi', { document_no: d.document_no }), body: message })
   }
 
   /** XML'i güncel verilerle üretir. Veri eksikse belge `error` olur ve false döner. */
@@ -351,7 +351,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       updated_at: at,
     }
     await documents.insert(d)
-    await writeLog(ctx, d, 'queued', 'Belge oluşturuldu.')
+    await writeLog(ctx, d, 'queued', sourceText('Belge oluşturuldu.'))
     ctx.audit.resource(DOCUMENT_RESOURCE, d.id, { documentNo: { after: d.document_no }, status: { after: d.status } })
     return d
   }
@@ -390,11 +390,11 @@ export function documentHandlers(deps: EDocumentDeps) {
     })),
     async handle({ invoiceId, type }, ctx) {
       const inv = await deps.invoices.get(invoiceId, type)
-      if (!inv) throw new NotFoundError('Fatura bulunamadı.')
+      if (!inv) throw new NotFoundError(__('Fatura bulunamadı.'))
       if ((inv.status !== 'draft' && inv.status !== 'pending_approval') || (await ofInvoice(invoiceId)))
-        throw new ConflictError('Bu faturaya e-belge numarası verilemez.')
+        throw new ConflictError(__('Bu faturaya e-belge numarası verilemez.'))
       const plan = await planInvoice(deps, ctx, inv)
-      if (plan.outcome === 'blocked') throw new DomainError(`e-Belge oluşturulamaz. ${plan.issues.join(' ')}`)
+      if (plan.outcome === 'blocked') throw new DomainError(__('e-Belge oluşturulamaz. {issues}', { issues: plan.issues.join(' ') }))
       if (plan.outcome !== 'document') return { documentNo: '' }
       const d = await open(ctx, {
         kind: plan.kind,
@@ -420,7 +420,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     access: READ,
     async handle({ invoiceId, type }, ctx) {
       const inv = await deps.invoices.get(invoiceId, type)
-      if (!inv) throw new NotFoundError('Fatura bulunamadı.')
+      if (!inv) throw new NotFoundError(__('Fatura bulunamadı.'))
       const p = await planInvoice(deps, ctx, inv)
       return p.outcome === 'document'
         ? { outcome: p.outcome, kind: p.kind, profile: p.profile, invoiceType: p.invoiceType }
@@ -454,7 +454,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       // Fatura, belge kuyruktayken iptal edilmiş olabilir; iptal olayı henüz işlenmemiştir. Tamamlanmış sevk iptal olmaz.
       const source = d.kind === 'eirsaliye' ? undefined : await invoiceSource(d)
       if (d.kind !== 'eirsaliye' && !source?.valid) {
-        await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'Fatura iptal edildi; belge gönderilmedi.')
+        await change(ctx, d, { status: 'cancelled', status_detail: '' }, sourceText('Fatura iptal edildi; belge gönderilmedi.'))
         return null
       }
       // Kendiliğinden yenilenen deneme aynı entegratöre gider: ilk deneme ulaşmış olabilir, başkasına gönderilirse
@@ -516,7 +516,7 @@ export function documentHandlers(deps: EDocumentDeps) {
           ctx,
           d,
           { status: 'sent', status_detail: '', provider_ref: result.ref, sent_at: ctx.now().toISOString() },
-          'Entegratör belgeyi kabul etti.'
+          sourceText('Entegratör belgeyi kabul etti.')
         )
         ctx.publish(DocumentSentV1, eventOf(sent))
         return
@@ -525,7 +525,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       if (!result.transient) return fail(ctx, d, 'error', message, code)
       const failures = d.retry_count + 1
       if (failures >= MAX_ATTEMPTS)
-        return fail(ctx, d, 'failed', `${MAX_ATTEMPTS} denemede gönderilemedi. ${message}`, code, { retry_count: failures })
+        return fail(ctx, d, 'failed', __('{MAX_ATTEMPTS} denemede gönderilemedi. {message}', { MAX_ATTEMPTS, message }), code, { retry_count: failures })
       await change(ctx, d, { status: 'queued', status_detail: message, retry_count: failures }, message, code)
       await enqueue(ctx, id, retryDelayMs(failures))
     },
@@ -536,9 +536,9 @@ export function documentHandlers(deps: EDocumentDeps) {
     validate: validator(readRef),
     async handle(input, ctx) {
       const d = await load(input.id)
-      if (d.status !== 'queued') throw new ConflictError('Yalnızca kuyrukta bekleyen belge gönderilir.')
+      if (d.status !== 'queued') throw new ConflictError(__('Yalnızca kuyrukta bekleyen belge gönderilir.'))
       if (!(await contents.count({ id: d.id })))
-        throw new ConflictError('Belgenin XML’i henüz hazırlanıyor; birkaç saniye sonra yeniden deneyin.')
+        throw new ConflictError(__('Belgenin XML’i henüz hazırlanıyor; birkaç saniye sonra yeniden deneyin.'))
       await documents.updateVersioned({ id: d.id }, input.version, { updated_at: ctx.now().toISOString() })
       await enqueue(ctx, d.id)
       return toDetail(await load(d.id))
@@ -551,7 +551,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       ctx,
       await load(d.id),
       { status: 'queued', status_detail: '', retry_count: 0, provider_code: '' },
-      'Belge yeniden kuyruğa alındı.'
+      sourceText('Belge yeniden kuyruğa alındı.')
     )
     await enqueue(ctx, queued.id)
     return true
@@ -562,13 +562,13 @@ export function documentHandlers(deps: EDocumentDeps) {
     validate: validator(readRef),
     async handle(input, ctx) {
       const d = await load(input.id)
-      if (d.version !== input.version) throw new ConflictError('Belge siz bakarken değişti; sayfayı yenileyin.')
+      if (d.version !== input.version) throw new ConflictError(__('Belge siz bakarken değişti; sayfayı yenileyin.'))
       if (canRetryCancel(d.kind, d.status, d.retry_count)) {
-        await change(ctx, d, { status: d.status, status_detail: '', retry_count: 0 }, 'İptal yeniden kuyruğa alındı.')
+        await change(ctx, d, { status: d.status, status_detail: '', retry_count: 0 }, sourceText('İptal yeniden kuyruğa alındı.'))
         await enqueueCancel(ctx, d.id)
         return toDetail(await load(d.id))
       }
-      if (!RESENDABLE.has(d.status)) throw new ConflictError('Yalnızca hatalı ya da gönderilemeyen belge yeniden gönderilir.')
+      if (!RESENDABLE.has(d.status)) throw new ConflictError(__('Yalnızca hatalı ya da gönderilemeyen belge yeniden gönderilir.'))
       await requeue(ctx, d)
       return toDetail(await load(d.id))
     },
@@ -595,7 +595,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       const stale = ctx.now().getTime() - STUCK_MS
       for (const d of await documents.find({ status: 'sending' }))
         if (Date.parse(d.updated_at) < stale) {
-          const message = 'Gönderimin sonucu alınamadı; aynı ETTN ile yeniden denenecek.'
+          const message = sourceText('Gönderimin sonucu alınamadı; aynı ETTN ile yeniden denenecek.')
           await change(ctx, d, { status: 'queued', status_detail: message }, message)
           await enqueue(ctx, d.id)
         }
@@ -639,8 +639,8 @@ export function documentHandlers(deps: EDocumentDeps) {
       ctx.publish(DocumentRejectedV1, { ...eventOf(after), reason: s.message || 'Gerekçe bildirilmedi.' })
       await notify(ctx, after, {
         kind: 'edocument.document-rejected',
-        title: `${d.receiver_name}, ${d.document_no} numaralı ${d.kind === 'eirsaliye' ? 'irsaliyeyi' : 'faturayı'} reddetti`,
-        body: `${s.message} ${d.kind === 'eirsaliye' ? 'Sevk stokta geri alınmaz; mal dönerse iade kabulü açın.' : 'Fatura kendiliğinden iptal edilmez; iade ya da iptal kararı sizindir.'}`.trim(),
+        title: sourceText('{receiver_name}, {document_no} numaralı {kind} reddetti', { receiver_name: d.receiver_name, document_no: d.document_no, kind: d.kind === 'eirsaliye' ? sourceText('irsaliyeyi') : sourceText('faturayı') }),
+        body: `${s.message} ${d.kind === 'eirsaliye' ? sourceText('Sevk stokta geri alınmaz; mal dönerse iade kabulü açın.') : sourceText('Fatura kendiliğinden iptal edilmez; iade ya da iptal kararı sizindir.')}`.trim(),
       })
     },
   }
@@ -670,7 +670,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     access: RECORD,
     async handle({ invoiceId, reason }, ctx) {
       const d = await ofInvoice(invoiceId)
-      if (d) await close(ctx, d, `Fatura iptal edildi: ${reason}`)
+      if (d) await close(ctx, d, sourceText('Fatura iptal edildi: {reason}', { reason }))
     },
   }
   const confirmPortal: CommandHandlerRegistration<Ref & { reason: string }, EDocumentDetailDto> = {
@@ -679,15 +679,15 @@ export function documentHandlers(deps: EDocumentDeps) {
     validate: validator((r) => ({ ...readRef(r), reason: r.text('reason', { required: true, max: 500 }) ?? '' })),
     async handle(input, ctx) {
       const d = await load(input.id)
-      if (d.version !== input.version) throw new ConflictError('Belge siz bakarken değişti; sayfayı yenileyin.')
+      if (d.version !== input.version) throw new ConflictError(__('Belge siz bakarken değişti; sayfayı yenileyin.'))
       if (!canConfirmPortalCancel(d.kind, d.status))
-        throw new ConflictError('Yalnızca alıcıya gönderilmiş e-Fatura için portal iptali bildirilir.')
+        throw new ConflictError(__('Yalnızca alıcıya gönderilmiş e-Fatura için portal iptali bildirilir.'))
       return toDetail(
         await change(
           ctx,
           d,
-          { status: 'cancel_requested', status_detail: `GİB portalında iptal edildi: ${input.reason}` },
-          `GİB portalında iptal edildiği bildirildi: ${input.reason}`
+          { status: 'cancel_requested', status_detail: sourceText('GİB portalında iptal edildi: {reason}', { reason: input.reason }) },
+          sourceText('GİB portalında iptal edildiği bildirildi: {reason}', { reason: input.reason })
         )
       )
     },
@@ -710,15 +710,15 @@ export function documentHandlers(deps: EDocumentDeps) {
       const d = await load(id)
       if (d.status !== 'cancel_requested') return
       if (!error) {
-        await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'e-Arşiv fatura entegratörde iptal edildi.')
+        await change(ctx, d, { status: 'cancelled', status_detail: '' }, sourceText('e-Arşiv fatura entegratörde iptal edildi.'))
         return
       }
       const failures = d.retry_count + 1
-      const message = `İptal entegratöre iletilemedi: ${error.message}`
+      const message = sourceText('İptal entegratöre iletilemedi: {message}', { message: error.message })
       await change(ctx, d, { status: 'cancel_requested', status_detail: message, retry_count: failures }, message, error.code)
       // Fatura finansta iptaldir; entegratörde açık kalan belge vergi beyanını bozar. İlk kalıcı ya da onuncu geçici hatada bildirilir.
       if ((!error.transient && failures === 1) || failures === MAX_ATTEMPTS)
-        await notify(ctx, d, { kind: 'edocument.cancel-failed', title: `${d.document_no} entegratörde iptal edilemedi`, body: message })
+        await notify(ctx, d, { kind: 'edocument.cancel-failed', title: sourceText('{document_no} entegratörde iptal edilemedi', { document_no: d.document_no }), body: message })
       if (error.transient && failures < MAX_ATTEMPTS)
         await enqueueCancel(ctx, id, retryDelayMs(failures))
     },
@@ -771,7 +771,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     async handle({ id }) {
       const d = await load(id)
       const content = await contents.findOne({ id })
-      if (!content) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
+      if (!content) throw new NotFoundError(__('Belgenin XML’i henüz oluşturulmadı.'))
       return { fileName: `${d.document_no}.xml`, xml: content.xml }
     },
   }
@@ -781,7 +781,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     validate: validator(readId),
     async handle({ id }) {
       const row = await contents.findOne({ id })
-      if (!row) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
+      if (!row) throw new NotFoundError(__('Belgenin XML’i henüz oluşturulmadı.'))
       return readUbl(row.xml)
     },
   }
@@ -792,7 +792,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     async handle({ id }, ctx) {
       const d = await load(id)
       const row = await contents.findOne({ id })
-      if (!row) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
+      if (!row) throw new NotFoundError(__('Belgenin XML’i henüz oluşturulmadı.'))
       return { fileName: `${d.document_no}.pdf`, data: await ctx.documents.pdf(printContent(readUbl(row.xml))) }
     },
   }

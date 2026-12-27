@@ -1,4 +1,5 @@
 /** Değer artışları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface ImprovementDto {
@@ -49,7 +50,7 @@ export type ImprovementStatus = 'draft' | 'done'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const ImprovementMachine = {
+export const ImprovementMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -62,7 +63,7 @@ export const ImprovementMachine = {
   initial: ImprovementStatus
   states: ReadonlyArray<{ id: ImprovementStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ImprovementStatus[]; to: ImprovementStatus; group: string }>
-}
+})
 
 /** İzin: assets.improvement.complete. Değere ekle: draft → done */
 export const CompleteImprovement = defineCommand<{ readonly id: string; readonly version: number }, ImprovementDto>(

@@ -10,6 +10,7 @@
  * Bağlantı sekmeler arasında paylaşılır (lib/realtime_hub.js). Oturum veya şirket değişince (Turbo gezinmesi)
  * abonelikler meta etiketine göre güncellenir.
  */
+import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
 import { connectRealtime } from '../lib/realtime_link.js'
 
@@ -33,7 +34,7 @@ function onNotification(Alpine, data) {
   if (frame && frame.getAttribute('complete') !== null && typeof frame.reload === 'function') frame.reload()
   Alpine.store('toasts').add({
     type: 'info',
-    title: data.title || 'Bildirim',
+    title: data.title || __('Bildirim'),
     message: data.body || '',
     duration: 6000,
   })

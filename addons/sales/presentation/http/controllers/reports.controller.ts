@@ -2,6 +2,7 @@
  * Satış raporları ve proforma çıktısı (Modül Kitapçığı sales,
  * "Raporlar" ve iş kuralı 12).
  */
+import { __, translated } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportSalesOrders,
@@ -23,28 +24,28 @@ const today = () => localDate(new Date())
 const monthStart = () => `${today().slice(0, 8)}01`
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
-const GROUPS: Record<SalesSummaryDto['groupBy'], string> = {
+const GROUPS: Record<SalesSummaryDto['groupBy'], string> = translated({
   customer: 'Müşteri',
   rep: 'Satış temsilcisi',
   team: 'Satış ekibi',
   product: 'Ürün',
   month: 'Ay',
-}
-const DELIVERY: Record<string, string> = { none: 'Sevk edilmedi', partial: 'Kısmi sevk', full: 'Sevk edildi' }
-const INVOICE: Record<string, string> = { none: 'Faturalanmadı', partial: 'Kısmi fatura', full: 'Faturalandı' }
+})
+const DELIVERY: Record<string, string> = translated({ none: 'Sevk edilmedi', partial: 'Kısmi sevk', full: 'Sevk edildi' })
+const INVOICE: Record<string, string> = translated({ none: 'Faturalanmadı', partial: 'Kısmi fatura', full: 'Faturalandı' })
 
 /** Rapor sayfalarının ortak sekmeleri (D365'te rapor menüsü). */
 export function reportTabs(ctx: HttpRequestContext, active: string) {
   return [
-    { label: 'Satış özeti', href: ctx.url('reports.summary'), active: active === 'summary' },
-    { label: 'Hedef gerçekleşme', href: ctx.url('reports.targets'), active: active === 'targets' },
-    { label: 'Açık sipariş yaşlandırma', href: ctx.url('reports.aging'), active: active === 'aging' },
-    { label: 'Sevk bekleyen', href: ctx.url('reports.pending'), active: active === 'pending' },
-    { label: 'Faturalanmamış sevkiyat', href: ctx.url('reports.uninvoiced'), active: active === 'uninvoiced' },
+    { label: __('Satış özeti'), href: ctx.url('reports.summary'), active: active === 'summary' },
+    { label: __('Hedef gerçekleşme'), href: ctx.url('reports.targets'), active: active === 'targets' },
+    { label: __('Açık sipariş yaşlandırma'), href: ctx.url('reports.aging'), active: active === 'aging' },
+    { label: __('Sevk bekleyen'), href: ctx.url('reports.pending'), active: active === 'pending' },
+    { label: __('Faturalanmamış sevkiyat'), href: ctx.url('reports.uninvoiced'), active: active === 'uninvoiced' },
   ]
 }
 
-const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+const MONTH_NAMES = translated(['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'])
 
 /** Hedef gerçekleşme: ekip ya da kişi bazında yıllık toplam ve seçilen kaydın ayları. */
 export async function targets(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -56,7 +57,7 @@ export async function targets(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('sales::reports/targets', {
     tabs: reportTabs(ctx, 'targets'),
     values: { year: String(year), scope },
-    scopeLabel: scope === 'team' ? 'Satış ekibi' : 'Satış temsilcisi',
+    scopeLabel: scope === 'team' ? __('Satış ekibi') : __('Satış temsilcisi'),
     monthNames: MONTH_NAMES,
     rows: data.rows.map((r) => ({
       label: r.label,
@@ -68,8 +69,8 @@ export async function targets(ctx: HttpRequestContext): Promise<HttpResponse> {
     })),
     options: {
       scopes: [
-        { value: 'team', label: 'Satış ekibi' },
-        { value: 'user', label: 'Satış temsilcisi' },
+        { value: 'team', label: __('Satış ekibi') },
+        { value: 'user', label: __('Satış temsilcisi') },
       ],
     },
     links: { action: ctx.url('reports.targets'), manage: (await ctx.can('sales.target.read')) ? ctx.url('targets.index') : '' },
@@ -136,12 +137,12 @@ function lineReport(kind: 'pending' | 'uninvoiced') {
     return respond.view('sales::reports/lines', {
       kind,
       tabs: reportTabs(ctx, kind),
-      title: kind === 'pending' ? 'Sevk bekleyen siparişler' : 'Faturalanmamış sevkiyatlar',
-      openLabel: kind === 'pending' ? 'Kalan sevk' : 'Faturalanacak',
+      title: kind === 'pending' ? __('Sevk bekleyen siparişler') : __('Faturalanmamış sevkiyatlar'),
+      openLabel: kind === 'pending' ? __('Kalan sevk') : __('Faturalanacak'),
       empty:
         kind === 'pending'
-          ? 'Onaylı siparişlerde sevk edilmemiş ürün satırı yok.'
-          : 'Sevk edilip faturalanmamış ürün satırı yok.',
+          ? __('Onaylı siparişlerde sevk edilmemiş ürün satırı yok.')
+          : __('Sevk edilip faturalanmamış ürün satırı yok.'),
       rows: data.rows.map((r) => ({
         ...r,
         date: dmy(r.documentDate),
@@ -184,15 +185,15 @@ function printBody(doc: PrintableDoc) {
     })),
     totals: {
       rows: [
-        { label: 'Brüt', value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
-        { label: 'İskonto', value: trMoney(doc.totals.discount) },
-        { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
-        { label: 'KDV', value: trMoney(doc.totals.tax) },
+        { label: __('Brüt'), value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
+        { label: __('İskonto'), value: trMoney(doc.totals.discount) },
+        { label: __('Matrah'), value: trMoney(doc.totals.subtotal) },
+        { label: __('KDV'), value: trMoney(doc.totals.tax) },
         ...(Number(doc.totals.withholding) > 0
-          ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }]
+          ? [{ label: __('KDV tevkifatı'), value: `−${trMoney(doc.totals.withholding)}` }]
           : []),
       ],
-      grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
+      grand: { label: __('Genel toplam ({currencyCode})', { currencyCode: doc.currencyCode }), value: trMoney(doc.totals.total) },
     },
   }
 }
@@ -204,7 +205,7 @@ export function proforma(kind: Kind) {
     if (!doc.proformaNo) return respond.redirect(ctx.url(`${prefix}.show`, { id: doc.id }))
     return respond.view('sales::proforma', {
       doc,
-      kindText: kind === 'quotation' ? 'Teklif' : 'Sipariş',
+      kindText: kind === 'quotation' ? __('Teklif') : __('Sipariş'),
       ...printBody(doc),
       links: { back: ctx.url(`${prefix}.show`, { id: doc.id }) },
     })
@@ -224,23 +225,23 @@ export function print(kind: Kind) {
     })
     const extra =
       'validUntil' in doc
-        ? [{ label: 'Geçerlilik', value: dmy(doc.validUntil) }]
+        ? [{ label: __('Geçerlilik'), value: dmy(doc.validUntil) }]
         : [
-            ...(doc.requestedDate ? [{ label: 'İstenen teslim', value: dmy(doc.requestedDate) }] : []),
-            ...(doc.customerPoNo ? [{ label: 'Müşteri sipariş no', value: doc.customerPoNo }] : []),
+            ...(doc.requestedDate ? [{ label: __('İstenen teslim'), value: dmy(doc.requestedDate) }] : []),
+            ...(doc.customerPoNo ? [{ label: __('Müşteri sipariş no'), value: doc.customerPoNo }] : []),
           ]
     return respond.view('sales::print', {
       doc,
       company,
-      title: kind === 'quotation' ? 'Satış teklifi' : 'Satış siparişi',
-      kindText: kind === 'quotation' ? 'Teklif' : 'Sipariş',
+      title: kind === 'quotation' ? __('Satış teklifi') : __('Satış siparişi'),
+      kindText: kind === 'quotation' ? __('Teklif') : __('Sipariş'),
       companyFacts: [
         ...(company.taxOffice || company.taxNumber
-          ? [{ label: 'Vergi dairesi / no', value: `${company.taxOffice} ${company.taxNumber}`.trim() }]
+          ? [{ label: __('Vergi dairesi / no'), value: `${company.taxOffice} ${company.taxNumber}`.trim() }]
           : []),
-        ...(company.mersisNo ? [{ label: 'MERSİS no', value: company.mersisNo }] : []),
-        ...(company.phone ? [{ label: 'Telefon', value: company.phone }] : []),
-        ...(company.email ? [{ label: 'E-posta', value: company.email }] : []),
+        ...(company.mersisNo ? [{ label: __('MERSİS no'), value: company.mersisNo }] : []),
+        ...(company.phone ? [{ label: __('Telefon'), value: company.phone }] : []),
+        ...(company.email ? [{ label: __('E-posta'), value: company.email }] : []),
       ],
       extra,
       ...printBody(doc),

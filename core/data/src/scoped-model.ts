@@ -1,7 +1,7 @@
 import { Adapter } from '@adonisjs/lucid/orm'
 import type { LucidModel, LucidRow, ModelAdapterOptions, ModelObject } from '@adonisjs/lucid/types/model'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
-import { ConcurrencyError, InfrastructureError, NotFoundError } from '@atlas/kernel'
+import { ConcurrencyError, InfrastructureError, NotFoundError, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { SqliteDatabaseManager } from './database-manager.ts'
 import type { DataScope } from './table-gateway.ts'
@@ -112,11 +112,11 @@ export class ScopedModelAdapter extends Adapter {
       // Kayıt kapsamda yoksa (silinmiş ya da başka şirketin) çakışma değil, bulunamadı
       const exists = binding.versioned && (await this.#scopedInstanceQuery(instance, 'refresh').first()) !== null
       if (exists) {
-        throw new ConcurrencyError(`${Model.table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.`, {
+        throw new ConcurrencyError(__('{table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.', { table: Model.table }), {
           details: { expectedVersion: expected },
         })
       }
-      throw new NotFoundError(`${Model.table}: kayıt bulunamadı.`)
+      throw new NotFoundError(__('{table}: kayıt bulunamadı.', { table: Model.table }))
     }
     if (binding.versioned) (instance as unknown as Record<string, unknown>).version = expected! + 1
   }
@@ -124,12 +124,12 @@ export class ScopedModelAdapter extends Adapter {
   override async delete(instance: LucidRow): Promise<void> {
     this.#tx.requireWritable()
     const changes = Number(await this.#scopedInstanceQuery(instance, 'delete').del())
-    if (changes === 0) throw new NotFoundError(`${(instance.constructor as LucidModel).table}: kayıt bulunamadı.`)
+    if (changes === 0) throw new NotFoundError(__('{table}: kayıt bulunamadı.', { table: (instance.constructor as LucidModel).table }))
   }
 
   override async refresh(instance: LucidRow): Promise<void> {
     const freshModelInstance = await this.#scopedInstanceQuery(instance, 'refresh').first()
-    if (!freshModelInstance) throw new NotFoundError(`${(instance.constructor as LucidModel).table}: kayıt bulunamadı.`)
+    if (!freshModelInstance) throw new NotFoundError(__('{table}: kayıt bulunamadı.', { table: (instance.constructor as LucidModel).table }))
     instance.fill(freshModelInstance.$attributes)
     instance.$hydrateOriginals()
   }

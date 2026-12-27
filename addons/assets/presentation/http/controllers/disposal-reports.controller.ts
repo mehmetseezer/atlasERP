@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Elden çıkarmalar: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportDisposals,
@@ -21,9 +21,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -61,21 +61,21 @@ interface Column {
   readonly text: (d: DisposalDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'İşlem no', listed: true, text: (d) => d.number },
-  { label: 'Sabit kıymet', listed: true, text: (d) => labelOf(o.assetId, d.assetId) },
-  { label: 'Tür', listed: true, text: (d) => labelOf(o.kind, d.kind) },
-  { label: 'Tarih', listed: true, text: (d) => dmy(d.disposedOn) },
-  { label: 'Satış bedeli (KDV hariç, TL)', listed: true, digits: 2, text: (d) => d.saleAmount ?? '' },
-  { label: 'Alıcı', listed: true, text: (d) => d.buyerId },
-  { label: 'Satış vergisi', listed: false, text: (d) => d.saleTaxId },
-  { label: 'Satış faturası', listed: false, text: (d) => labelOf(o.invoiceId, d.invoiceId) },
-  { label: 'Edinim bedeli (TL)', listed: false, digits: 2, text: (d) => d.cost ?? '' },
-  { label: 'Birikmiş amortisman (TL)', listed: false, digits: 2, text: (d) => d.accumulated ?? '' },
-  { label: 'Not', listed: false, text: (d) => d.notes },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('İşlem no'), listed: true, text: (d) => d.number },
+  { label: __('Sabit kıymet'), listed: true, text: (d) => labelOf(o.assetId, d.assetId) },
+  { label: __('Tür'), listed: true, text: (d) => labelOf(o.kind, d.kind) },
+  { label: __('Tarih'), listed: true, text: (d) => dmy(d.disposedOn) },
+  { label: __('Satış bedeli (KDV hariç, TL)'), listed: true, digits: 2, text: (d) => d.saleAmount ?? '' },
+  { label: __('Alıcı'), listed: true, text: (d) => d.buyerId },
+  { label: __('Satış vergisi'), listed: false, text: (d) => d.saleTaxId },
+  { label: __('Satış faturası'), listed: false, text: (d) => labelOf(o.invoiceId, d.invoiceId) },
+  { label: __('Edinim bedeli (TL)'), listed: false, digits: 2, text: (d) => d.cost ?? '' },
+  { label: __('Birikmiş amortisman (TL)'), listed: false, digits: 2, text: (d) => d.accumulated ?? '' },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',
@@ -95,7 +95,7 @@ export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> 
 }
 
 const num = (v: string, digits: number) =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 const TOTAL_DIGITS: Readonly<Record<string, number>> = { saleAmount: 2, cost: 2, accumulated: 2 }
 const reportOf = (id: DisposalReportId) => DisposalReports.find((r) => r.id === id)!
 
@@ -112,8 +112,8 @@ function criteria(ctx: HttpRequestContext, id: DisposalReportId): DisposalReport
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
-  if (group === 'month') return key.split('-').reverse().join('.')
+  if (!key) return __('Belirtilmemiş')
+  if (group === 'month') return dateText(key)
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
 }
@@ -141,7 +141,7 @@ export const report = (id: DisposalReportId) => async (ctx: HttpRequestContext):
   return respond.view('assets::disposals/report', {
     title: meta.label,
     tabs: [
-      { label: 'Elden çıkarmalar', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Elden çıkarmalar'), href: ctx.url(`${PREFIX}.index`) },
       ...DisposalReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -152,7 +152,7 @@ export const report = (id: DisposalReportId) => async (ctx: HttpRequestContext):
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -172,7 +172,7 @@ export const exportReport = (id: DisposalReportId) => async (ctx: HttpRequestCon
     const { groups, totals } = reportOf(id)
     return download(
       `disposals-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

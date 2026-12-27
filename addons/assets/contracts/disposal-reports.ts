@@ -1,4 +1,5 @@
 /** Elden çıkarmalar: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { DisposalDto } from './disposal.ts'
 
@@ -18,7 +19,7 @@ export const DisposalReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Elden çıkarma raporu',
@@ -27,7 +28,7 @@ export const DisposalReports: ReadonlyArray<{
     groups: [{ name: 'kind', label: 'Tür' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'saleAmount', label: 'Satış bedeli (KDV hariç, TL)' }, { name: 'cost', label: 'Edinim bedeli (TL)' }, { name: 'accumulated', label: 'Birikmiş amortisman (TL)' }],
   },
-]
+])
 
 export interface DisposalReportInput {
   readonly report: DisposalReportId

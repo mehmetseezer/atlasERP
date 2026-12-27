@@ -1,7 +1,8 @@
+import { __, translated } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetInboxSummary, ListEDocuments } from '../contracts/index.ts'
 
-const PROBLEM: Readonly<Record<string, string>> = { error: 'Hatalı', failed: 'Gönderilemedi', rejected: 'Reddedildi' }
+const PROBLEM: Readonly<Record<string, string>> = translated({ error: 'Hatalı', failed: 'Gönderilemedi', rejected: 'Reddedildi' })
 const problems = async (ctx: WidgetContext) => (await ctx.queries.ask(ListEDocuments, {})).filter((d) => d.status in PROBLEM)
 
 /** Ana sayfa bileşenleri (ADR-0035) */
@@ -29,7 +30,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission,
     load: async (ctx) => ({
       items: (await problems(ctx)).map((d) => ({ title: d.receiverName, detail: [d.documentNo, widgetDate(d.issueDate)].filter(Boolean).join(' · '), badge: { text: PROBLEM[d.status]!, tone: 'danger' as const } })),
-      empty: 'Sorunlu belge yok.',
+      empty: __('Sorunlu belge yok.'),
       href: ctx.url('workspace.index'),
     }),
   })

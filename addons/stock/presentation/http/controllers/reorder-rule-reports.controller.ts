@@ -1,5 +1,5 @@
 /** Stok yönetimi · Yeniden sipariş kuralları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportReorderRules,
@@ -15,8 +15,8 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -54,17 +54,17 @@ interface Column {
   readonly text: (d: ReorderRuleDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Ürün', listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
-  { label: 'Depo', listed: true, text: (d) => labelOf(o.warehouseId, d.warehouseId) },
-  { label: 'En az miktar', listed: true, digits: 0, text: (d) => d.minQty },
-  { label: 'En çok miktar', listed: true, digits: 0, text: (d) => d.maxQty },
-  { label: 'Sipariş katı', listed: true, digits: 0, text: (d) => d.multipleQty ?? '' },
-  { label: 'Temin yolu', listed: true, text: (d) => labelOf(o.route, d.route) },
-  { label: 'Temin süresi (gün)', listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
-  { label: 'Etkin', listed: false, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Ürün'), listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
+  { label: __('Depo'), listed: true, text: (d) => labelOf(o.warehouseId, d.warehouseId) },
+  { label: __('En az miktar'), listed: true, digits: 0, text: (d) => d.minQty },
+  { label: __('En çok miktar'), listed: true, digits: 0, text: (d) => d.maxQty },
+  { label: __('Sipariş katı'), listed: true, digits: 0, text: (d) => d.multipleQty ?? '' },
+  { label: __('Temin yolu'), listed: true, text: (d) => labelOf(o.route, d.route) },
+  { label: __('Temin süresi (gün)'), listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
+  { label: __('Etkin'), listed: false, text: (d) => labelOf(o.active, String(d.active)) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

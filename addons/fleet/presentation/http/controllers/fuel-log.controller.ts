@@ -1,5 +1,5 @@
 /** Filo · Yakıt kayıtları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateFuelLog,
@@ -20,8 +20,8 @@ import { outsideOptions } from '../outside.ts'
 const PREFIX = 'fuel-logs'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.fuel-log.create'), ctx.can('fleet.fuel-log.update'), ctx.can('fleet.fuel-log.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -40,7 +40,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -56,9 +56,9 @@ const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('fleet.fuel-log.report'), ctx.can('fleet.fuel-log.export')])
   return [
-    ...(canReport ? [{ text: 'Yakıt gideri', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Yakıt gideri'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -73,10 +73,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Kayıt no' },
-    { value: 'vehicleId', label: 'Araç', options: vehicleChoices },
-    { value: 'driverId', label: 'Sürücü', options: driverChoices },
-    { value: 'driverUserId', label: 'Sürücünün kullanıcısı', options: baseUserChoices },
+    { value: 'number', label: __('Kayıt no') },
+    { value: 'vehicleId', label: __('Araç'), options: vehicleChoices },
+    { value: 'driverId', label: __('Sürücü'), options: driverChoices },
+    { value: 'driverUserId', label: __('Sürücünün kullanıcısı'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageFuelLogs, { grid })
@@ -118,7 +118,7 @@ async function form(
     'fleet::fuel-logs/form',
     {
       record: record ?? null,
-      title: record ? [optionLabel(vehicleChoices, record.vehicleId), 'yakıt', dmy(record.fueledOn)].join(' ') : 'Yeni yakıt kaydı',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), __('yakıt'), dmy(record.fueledOn)].join(' ') : __('Yeni yakıt kaydı'),
       number: record ? record.number : '',
       values,
       options: {
@@ -207,7 +207,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetFuelLog, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -235,7 +235,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetFuelLog, { id: ctx.params.id! })
   return respond.view('fleet::fuel-logs/delete', {
     record,
-    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), 'yakıt', dmy(record.fueledOn)].join(' '),
+    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), __('yakıt'), dmy(record.fueledOn)].join(' '),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

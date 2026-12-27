@@ -1,19 +1,20 @@
 /** Proje ayarları (üreten: atlas make:settings). İzin: project.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Zaman kaydı birimi seçenekleri */
-export const ProjectSettingsTimeUnitOptions = [
+export const ProjectSettingsTimeUnitOptions = translated([
   { value: '15', label: '15 dakika' },
   { value: '30', label: '30 dakika' },
   { value: '60', label: '1 saat' },
-] as const
+] as const)
 export type ProjectSettingsTimeUnit = (typeof ProjectSettingsTimeUnitOptions)[number]['value']
 
 /** Öncül görev bitmeden ardılı başlatılırsa seçenekleri */
-export const ProjectSettingsLinkRuleOptions = [
+export const ProjectSettingsLinkRuleOptions = translated([
   { value: 'block', label: 'Engelle' },
   { value: 'warn', label: 'Haber ver, engelleme' },
-] as const
+] as const)
 export type ProjectSettingsLinkRule = (typeof ProjectSettingsLinkRuleOptions)[number]['value']
 
 export interface ProjectSettingsDto {

@@ -1,5 +1,5 @@
 /** Filo · Sürücü atamaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAssignment,
@@ -18,7 +18,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'assignments'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.assignment.create'), ctx.can('fleet.assignment.update'), ctx.can('fleet.assignment.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -54,7 +54,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('fleet.assignment.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -69,9 +69,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'vehicleId', label: 'Araç', options: vehicleChoices },
-    { value: 'driverId', label: 'Sürücü', options: driverChoices },
-    { value: 'driverUserId', label: 'Sürücünün kullanıcısı', options: baseUserChoices },
+    { value: 'vehicleId', label: __('Araç'), options: vehicleChoices },
+    { value: 'driverId', label: __('Sürücü'), options: driverChoices },
+    { value: 'driverUserId', label: __('Sürücünün kullanıcısı'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageAssignments, { grid })
@@ -109,7 +109,7 @@ async function form(
     'fleet::assignments/form',
     {
       record: record ?? null,
-      title: record ? [optionLabel(vehicleChoices, record.vehicleId), '·', optionLabel(driverChoices, record.driverId)].join(' ') : 'Yeni sürücü ataması',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), '·', optionLabel(driverChoices, record.driverId)].join(' ') : __('Yeni sürücü ataması'),
       number: record ? record.note : '',
       values,
       options: {
@@ -184,7 +184,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetAssignment, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

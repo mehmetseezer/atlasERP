@@ -10,6 +10,7 @@
  *
  * Çağrılar ağ işlemidir: yalnızca arka plan işinden, transaction dışında yapılır.
  */
+import { __ } from '@atlas/kernel'
 import { defineProviderPoint } from '@atlas/sdk'
 
 export type ProviderEnvironment = 'test' | 'live'
@@ -122,7 +123,7 @@ export class ProviderError extends Error {
   readonly code: string
   constructor(message: string, options: { transient: boolean; code?: string }) {
     super(message)
-    this.name = 'ProviderError'
+    this.name = __('ProviderError')
     this.transient = options.transient
     this.code = options.code ?? ''
   }

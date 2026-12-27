@@ -2,7 +2,7 @@
  * finance sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden): fatura numarası (finance iş kuralı 1),
  * iptal kontrolü (iş kuralı 5), fatura ekranındaki e-Belge paneli ve kaynak faturanın okunması.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, dateText } from '@atlas/kernel'
 import { allow, deny, type CommandBus, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   CanCancelInvoice,
@@ -66,7 +66,7 @@ export function financeBills(bus: () => QueryBus, commands: () => CommandBus): B
       return found.map((b) => ({
         id: b.id,
         supplierNo: b.supplierInvoiceNo,
-        label: [b.supplierInvoiceNo || 'Taslak', b.invoiceDate.split('-').reverse().join('.'), `${b.totals.payable} ${b.currencyCode}`].join(' · '),
+        label: [b.supplierInvoiceNo || __('Taslak'), dateText(b.invoiceDate), `${b.totals.payable} ${b.currencyCode}`].join(' · '),
       }))
     },
     async create({ inboxId, ...input }) {

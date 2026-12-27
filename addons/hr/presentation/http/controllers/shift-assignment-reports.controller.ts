@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Vardiya atamaları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportShiftAssignments,
@@ -14,9 +14,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -56,15 +56,15 @@ interface Column {
   readonly text: (d: ShiftAssignmentDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Personel', listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
-  { label: 'Vardiya', listed: true, text: (d) => labelOf(o.shiftId, d.shiftId) },
-  { label: 'Başlangıç', listed: true, text: (d) => dmy(d.startDate) },
-  { label: 'Bitiş (dahil)', listed: true, text: (d) => dmy(d.endDate) },
-  { label: 'Planlayan', listed: false, text: (d) => labelOf(o.plannedByUserId, d.plannedByUserId) },
-  { label: 'Not', listed: false, text: (d) => d.notes },
+  { label: __('Personel'), listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
+  { label: __('Vardiya'), listed: true, text: (d) => labelOf(o.shiftId, d.shiftId) },
+  { label: __('Başlangıç'), listed: true, text: (d) => dmy(d.startDate) },
+  { label: __('Bitiş (dahil)'), listed: true, text: (d) => dmy(d.endDate) },
+  { label: __('Planlayan'), listed: false, text: (d) => labelOf(o.plannedByUserId, d.plannedByUserId) },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

@@ -2,7 +2,7 @@
  * Masraf türleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -60,10 +60,10 @@ export function toExpenseCategory(r: ExpenseCategoryRow): ExpenseCategoryDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readExpenseCategoryInput(r: InputReader): ExpenseCategoryInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const receiptRequired = r.bool('receiptRequired') ?? true
-  const dailyLimit = r.text('dailyLimit', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const dailyLimit = r.text('dailyLimit', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('dailyLimit', dailyLimit, { min: '0' })
   const active = r.bool('active') ?? true
   return {
@@ -87,7 +87,7 @@ const columnsOf = (input: ExpenseCategoryInput) => ({
 async function assertUnique(table: ScopedTable<ExpenseCategoryRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 export function expenseCategoryQueryHandlers(table: ScopedTable<ExpenseCategoryRow>) {
@@ -109,7 +109,7 @@ export function expenseCategoryQueryHandlers(table: ScopedTable<ExpenseCategoryR
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Masraf türü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Masraf türü bulunamadı.'))
       return toExpenseCategory(row)
     },
   }
@@ -156,7 +156,7 @@ export function expenseCategoryCommandHandlers(table: ScopedTable<ExpenseCategor
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Masraf türü bulunamadı.')
+      if (!before) throw new NotFoundError(__('Masraf türü bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -176,13 +176,13 @@ export function expenseCategoryCommandHandlers(table: ScopedTable<ExpenseCategor
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Masraf türü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Masraf türü bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

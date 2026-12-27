@@ -1,10 +1,11 @@
+import { __, numberLocale } from '@atlas/kernel'
 import { widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetFleetOverview, type AttentionDto } from '../contracts/index.ts'
 
 const overview = (ctx: WidgetContext) => ctx.queries.ask(GetFleetOverview, {})
 const isLate = (a: AttentionDto) => (a.daysLeft !== null && a.daysLeft < 0) || (a.kmLeft !== null && a.kmLeft < 0)
 /** Tarihi olmayan servis km eşiğiyle izlenir. */
-const dueText = (a: AttentionDto) => widgetDate(a.date) || (a.kmLeft === null ? '' : `${a.kmLeft.toLocaleString('tr-TR')} km`)
+const dueText = (a: AttentionDto) => widgetDate(a.date) || (a.kmLeft === null ? '' : `${a.kmLeft.toLocaleString(numberLocale())} km`)
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
@@ -23,7 +24,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         (list ?? []).map((a) => ({ title: `${a.plate} · ${a.label}`, href: ctx.url(route, { id: a.id }), note: dueText(a), late: isLate(a) }))
       return {
         items: [...rows(compliance, 'compliances.show'), ...rows(services, 'services.show')].sort((a, b) => Number(b.late) - Number(a.late)),
-        empty: 'Yaklaşan takip ya da servis yok.',
+        empty: __('Yaklaşan takip ya da servis yok.'),
         href: ctx.url('compliances.calendar'),
       }
     },
@@ -46,7 +47,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission: [workspace, 'fleet.vehicle.read'],
     async load(ctx) {
       const { vehicles } = await overview(ctx)
-      return { value: String(vehicles?.active ?? 0), note: `${vehicles?.inService ?? 0} araç serviste`, href: ctx.url('vehicles.index') }
+      return { value: String(vehicles?.active ?? 0), note: __('{inService} araç serviste', { inService: vehicles?.inService ?? 0 }), href: ctx.url('vehicles.index') }
     },
   })
 }

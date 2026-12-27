@@ -2,7 +2,7 @@
  * Fırsatlar: başka kayıtlardan okunan bilgiler (üreten: atlas make:entity). Kaynak sorgular
  * infrastructure/adapters/opportunity-links.ts içindedir; burada yalnızca modülün kendi sorgusu vardır.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetOpportunityLinked, ListOpportunityLinkChoices } from '../contracts/index.ts'
 import { visibleOpportunity, type OpportunityRow } from './opportunity.ts'
@@ -43,7 +43,7 @@ export function opportunityLinkQueryHandlers(teams: TeamDirectory, table: Scoped
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError(__('Fırsat bulunamadı.'))
       return links.linked(row)
     },
   }

@@ -1,5 +1,5 @@
 /** Fason üretim (ADR-0020): malzeme, deponun altındaki fasoncu lokasyonuna sevk edilir; satın almaya hizmet ihtiyacı bildirilir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetSubcontractMaterials,
@@ -38,7 +38,7 @@ export const subcontractLocation = (deps: StockDeps, warehouseId: string, partne
 
 async function requireLocation(deps: StockDeps, warehouseId: string, partnerId: string): Promise<LocationRow> {
   const found = await subcontractLocation(deps, warehouseId, partnerId)
-  if (!found) throw new ConflictError('Bu fasoncuya bu depodan malzeme gönderilmemiş.')
+  if (!found) throw new ConflictError(__('Bu fasoncuya bu depodan malzeme gönderilmemiş.'))
   return found
 }
 
@@ -46,7 +46,7 @@ async function ensureLocation(deps: StockDeps, ctx: HandlerContext, warehouseId:
   const found = await subcontractLocation(deps, warehouseId, partner.id)
   if (found) return found
   const w = await deps.t.warehouses.findOne({ id: warehouseId })
-  if (!w) throw new ConflictError('Depo bulunamadı.')
+  if (!w) throw new ConflictError(__('Depo bulunamadı.'))
   const now = ctx.now().toISOString()
   const code = `FASON-${partner.code}`
   const row: LocationRow = {
@@ -56,7 +56,7 @@ async function ensureLocation(deps: StockDeps, ctx: HandlerContext, warehouseId:
     parent_id: w.stock_location_id,
     code,
     path: `${w.code}/${code}`,
-    name: `Fason: ${partner.name}`,
+    name: __('Fason: {name}', { name: partner.name }),
     usage: 'internal',
     system_key: 'subcontract',
     partner_id: partner.id,
@@ -100,7 +100,7 @@ export function subcontractCommandHandlers(deps: StockDeps) {
         toLocationId: to.id,
         scheduledDate: input.date,
         source: input.source,
-        notes: 'Fason üretim için malzeme',
+        notes: sourceText('Fason üretim için malzeme'),
         lines: input.lines,
       })
       const status = await reserveLines(deps, ctx, await loadSettings(deps), t)
@@ -136,7 +136,7 @@ export function subcontractCommandHandlers(deps: StockDeps) {
         toLocationId: w.stock_location_id,
         scheduledDate: input.date,
         source: input.source,
-        notes: 'Fasondan geri alınan malzeme',
+        notes: sourceText('Fasondan geri alınan malzeme'),
         lines: input.lines,
       })
       await deps.t.transfers.update({ id: t.id }, { status: 'ready' })
@@ -156,7 +156,7 @@ export function subcontractCommandHandlers(deps: StockDeps) {
       const serviceVariantId = r.text('serviceVariantId', { required: true, pattern: ID }) ?? ''
       const qty = readQty(r)
       const qtyReceived = r.text('qtyReceived', { required: true }) ?? ''
-      if (qtyReceived && (!isDecimal(qtyReceived, QTY) || parse(qtyReceived, QTY) < 0n)) r.issues.push({ path: 'qtyReceived', message: 'eksi olmayan, en çok 3 ondalık' })
+      if (qtyReceived && (!isDecimal(qtyReceived, QTY) || parse(qtyReceived, QTY) < 0n)) r.issues.push({ path: 'qtyReceived', message: __('eksi olmayan, en çok 3 ondalık') })
       const neededBy = r.text('neededBy', { pattern: DATE })
       const cancelled = r.bool('cancelled') ?? false
       r.done()

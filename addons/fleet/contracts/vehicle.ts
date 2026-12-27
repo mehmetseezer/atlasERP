@@ -1,29 +1,30 @@
 /** Araçlar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Yakıt türü seçenekleri */
-export const VehicleFuelTypeOptions = [
+export const VehicleFuelTypeOptions = translated([
   { value: 'diesel', label: 'Motorin' },
   { value: 'gasoline', label: 'Benzin' },
   { value: 'lpg', label: 'LPG' },
   { value: 'hybrid', label: 'Hibrit' },
   { value: 'electric', label: 'Elektrik' },
-] as const
+] as const)
 export type VehicleFuelType = (typeof VehicleFuelTypeOptions)[number]['value']
 
 /** Kullanım amacı seçenekleri */
-export const VehicleUsageOptions = [
+export const VehicleUsageOptions = translated([
   { value: 'private', label: 'Hususi' },
   { value: 'commercial', label: 'Ticari' },
-] as const
+] as const)
 export type VehicleUsage = (typeof VehicleUsageOptions)[number]['value']
 
 /** Mülkiyet seçenekleri */
-export const VehicleOwnershipOptions = [
+export const VehicleOwnershipOptions = translated([
   { value: 'owned', label: 'Öz mal' },
   { value: 'rented', label: 'Kiralık' },
   { value: 'leasing', label: 'Leasing' },
-] as const
+] as const)
 export type VehicleOwnership = (typeof VehicleOwnershipOptions)[number]['value']
 
 export interface VehicleDto {
@@ -102,7 +103,7 @@ export type VehicleStatus = 'active' | 'in_service' | 'inactive' | 'sold'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const VehicleMachine = {
+export const VehicleMachine = translated({
   initial: 'active',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['active', 'in_service', 'inactive'],
@@ -123,7 +124,7 @@ export const VehicleMachine = {
   editable: readonly VehicleStatus[]
   states: ReadonlyArray<{ id: VehicleStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly VehicleStatus[]; to: VehicleStatus; group: string }>
-}
+})
 
 /** İzin: fleet.vehicle.service. Servise al: active → in_service */
 export const ServiceVehicle = defineCommand<{ readonly id: string; readonly version: number }, VehicleDto>(

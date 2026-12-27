@@ -1,4 +1,5 @@
 /** Kıymet sayımları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface CountDto {
@@ -43,7 +44,7 @@ export type CountStatus = 'draft' | 'counting' | 'done' | 'cancelled'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const CountMachine = {
+export const CountMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -60,7 +61,7 @@ export const CountMachine = {
   initial: CountStatus
   states: ReadonlyArray<{ id: CountStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly CountStatus[]; to: CountStatus; group: string }>
-}
+})
 
 /** İzin: assets.count.start. Sayımı başlat: draft → counting */
 export const StartCount = defineCommand<{ readonly id: string; readonly version: number }, CountDto>(

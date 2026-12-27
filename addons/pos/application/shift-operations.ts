@@ -1,5 +1,5 @@
 /** Vardiya açma, kasa hareketi ve kapanış sayımı (Modül Kitapçığı pos, iş kuralları 1 ve 6). */
-import { ConflictError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { AddCashMove, CloseShift, OpenShift, RetryShiftPosting, SetZReport, type ShiftDto } from '../contracts/index.ts'
 import { money, sum, text } from '../domain/money.ts'
@@ -19,9 +19,9 @@ const CLOSE = { permission: 'pos.shift.close' } as const
 /** Vardiyayı kendi kasiyeri ya da mağaza yöneticisi yönetir. */
 async function manageable(t: PosTables, ctx: HandlerContext, shiftId: string): Promise<{ shift: ShiftRow; station: Station }> {
   const shift = await t.shifts.lockForUpdate({ id: shiftId })
-  if (!shift) throw new NotFoundError('Vardiya bulunamadı.')
+  if (!shift) throw new NotFoundError(__('Vardiya bulunamadı.'))
   const station = await stationOf(t, ctx, shift.register_id)
-  if (shift.cashier_id !== ctx.principal?.userId && station.member.role !== 'manager') throw new NotFoundError('Vardiya bulunamadı.')
+  if (shift.cashier_id !== ctx.principal?.userId && station.member.role !== 'manager') throw new NotFoundError(__('Vardiya bulunamadı.'))
   return { shift, station }
 }
 
@@ -38,9 +38,9 @@ export function shiftOperationHandlers(deps: PosDeps) {
     },
     async handle({ registerId, openingCash }, ctx) {
       const { register, store } = await stationOf(t, ctx, registerId)
-      if (register.active !== 1 || store.active !== 1) throw new ConflictError('Pasif kasada ya da mağazada vardiya açılamaz.')
+      if (register.active !== 1 || store.active !== 1) throw new ConflictError(__('Pasif kasada ya da mağazada vardiya açılamaz.'))
       const current = await t.shifts.findOne({ register_id: register.id, status: 'open' })
-      if (current) throw new ConflictError(`Bu kasada ${current.number} numaralı vardiya açık.`)
+      if (current) throw new ConflictError(__('Bu kasada {number} numaralı vardiya açık.', { number: current.number }))
       const now = ctx.now().toISOString()
       const row: ShiftRow = {
         id: ctx.newId(),
@@ -95,10 +95,10 @@ export function shiftOperationHandlers(deps: PosDeps) {
     },
     async handle(input, ctx) {
       const { shift } = await manageable(t, ctx, input.shiftId)
-      if (shift.status !== 'open') throw new ConflictError('Kasa hareketi yalnızca açık vardiyaya girilir.')
+      if (shift.status !== 'open') throw new ConflictError(__('Kasa hareketi yalnızca açık vardiyaya girilir.'))
       const moves = await t.cashMoves.find({ shift_id: shift.id })
       const { expected } = countShift(shift.opening_cash, await countedPayments(t, await countedReceipts(t, shift.id)), moves, '0')
-      if (input.direction === 'out' && money(input.amount).compare(money(expected)) > 0) throw new ConflictError(`Kasada ${tl(expected)} var; daha fazlası çıkarılamaz.`)
+      if (input.direction === 'out' && money(input.amount).compare(money(expected)) > 0) throw new ConflictError(__('Kasada {expected} var; daha fazlası çıkarılamaz.', { expected: tl(expected) }))
       await t.cashMoves.insert({
         id: ctx.newId(),
         company_id: shift.company_id,
@@ -127,16 +127,16 @@ export function shiftOperationHandlers(deps: PosDeps) {
     },
     async handle(input, ctx) {
       const { shift, station } = await manageable(t, ctx, input.shiftId)
-      if (shift.status !== 'open') throw new ConflictError('Vardiya zaten kapatılmış.')
+      if (shift.status !== 'open') throw new ConflictError(__('Vardiya zaten kapatılmış.'))
       const drafts = await t.receipts.count({ shift_id: shift.id, status: 'draft' })
-      if (drafts) throw new ConflictError(`Vardiyada tamamlanmamış ${drafts} satış var; kapatmadan önce tamamlayın ya da silin.`)
+      if (drafts) throw new ConflictError(__('Vardiyada tamamlanmamış {drafts} satış var; kapatmadan önce tamamlayın ya da silin.', { drafts }))
       const receipts = await countedReceipts(t, shift.id)
       const moves = await t.cashMoves.find({ shift_id: shift.id })
       const count = countShift(shift.opening_cash, await countedPayments(t, receipts), moves, input.countedCash)
       const { differenceLimit } = await loadSettings(t.settings)
       const over = exceeds(count.difference, differenceLimit)
       // Reddin ayrıntısı kasiyere farkı da söyler: sayımı yeniden yapabilir (iş kuralı 6).
-      const approvedBy = over ? await useApproval(t, ctx, station, 'difference', input.approvalId, `Kasa farkı ${tl(count.difference)}; sınır ${tl(differenceLimit)}.`) : null
+      const approvedBy = over ? await useApproval(t, ctx, station, 'difference', input.approvalId, __('Kasa farkı {difference}; sınır {differenceLimit}.', { difference: tl(count.difference), differenceLimit: tl(differenceLimit) })) : null
       const totalOf = (kind: string) => text(sum(receipts.filter((r) => r.kind === kind).map((r) => r.total)))
       const now = ctx.now().toISOString()
       const change = {
@@ -161,8 +161,8 @@ export function shiftOperationHandlers(deps: PosDeps) {
       if (over)
         await alert(ctx, [station.store.manager_id], {
           kind: 'pos.cash-difference',
-          title: `${station.register.name}: kasa farkı ${tl(count.difference)}`,
-          body: `${shift.number} vardiyasında beklenen ${tl(count.expected)}, sayılan ${tl(change.counted_cash)}.`,
+          title: sourceText('{name}: kasa farkı {difference}', { name: station.register.name, difference: tl(count.difference) }),
+          body: sourceText('{number} vardiyasında beklenen {expected}, sayılan {counted_cash}.', { number: shift.number, expected: tl(count.expected), counted_cash: tl(change.counted_cash) }),
           link: `/pos/shifts/${shift.id}`,
         })
       await ctx.jobs.enqueue(PostShiftJob, { shiftId: shift.id })
@@ -180,7 +180,7 @@ export function shiftOperationHandlers(deps: PosDeps) {
     },
     async handle({ shiftId }, ctx) {
       const { shift } = await manageable(t, ctx, shiftId)
-      if (shift.status !== 'closing') throw new ConflictError('Aktarım bekleyen vardiya değil.')
+      if (shift.status !== 'closing') throw new ConflictError(__('Aktarım bekleyen vardiya değil.'))
       await t.shifts.update({ id: shift.id }, { post_error: '', updated_at: ctx.now().toISOString() })
       await ctx.jobs.enqueue(PostShiftJob, { shiftId: shift.id })
     },
@@ -196,7 +196,7 @@ export function shiftOperationHandlers(deps: PosDeps) {
     },
     async handle({ shiftId, zReportNo }, ctx) {
       const { shift } = await manageable(t, ctx, shiftId)
-      if (shift.status === 'open') throw new ConflictError('Z raporu vardiya kapanınca girilir.')
+      if (shift.status === 'open') throw new ConflictError(__('Z raporu vardiya kapanınca girilir.'))
       await t.shifts.update({ id: shift.id }, { z_report_no: zReportNo, updated_at: ctx.now().toISOString() })
       ctx.audit.resource(SHIFT_RESOURCE, shift.id, { zReportNo: { before: shift.z_report_no, after: zReportNo } })
     },

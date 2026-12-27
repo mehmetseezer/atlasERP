@@ -2,6 +2,7 @@
  * Satın alma siparişi ekranları (Modül Kitapçığı 15.7): liste, kayıt (kimlik bandı, Genel,
  * Satırlar, toplamlar, bağlam paneli) ve süreç düğmeleri.
  */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseOrder,
@@ -30,36 +31,36 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-export const ORDER_STATUS: Record<string, { text: string; variant: string }> = {
+export const ORDER_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   pending_approval: { text: 'Onayda', variant: 'warning' },
   confirmed: { text: 'Onaylı', variant: 'info' },
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const LEVEL: Record<string, string> = { none: 'Yok', partial: 'Kısmi', full: 'Tamamı' }
-const SOURCE_TYPE: Record<string, string> = {
+})
+const LEVEL: Record<string, string> = translated({ none: 'Yok', partial: 'Kısmi', full: 'Tamamı' })
+const SOURCE_TYPE: Record<string, string> = translated({
   'stock.receipt': 'Stok mal kabulü',
   'purchase.manual': 'Elle kabul',
   'purchase.non-stock': 'Stoksuz satır',
   'finance.invoice': 'Satıcı faturası',
-}
+})
 export const billUrl = (id: string) => `/finance/bills/${id}`
-const PRICE_SOURCE: Record<string, string> = {
+const PRICE_SOURCE: Record<string, string> = translated({
   manual: 'Elle girildi',
   supplier_price: 'Tedarikçi fiyatı',
   agreement: 'Çerçeve sözleşme',
   last_purchase: 'Son alış fiyatı',
-}
+})
 
 // --- Liste -------------------------------------------------------------------------------------
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'supplier', label: 'Tedarikçi' },
   { value: 'supplierCode', label: 'Tedarikçi kodu' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = typeof ctx.query.status === 'string' && ORDER_STATUS[ctx.query.status] ? ctx.query.status : ''
@@ -206,24 +207,24 @@ async function form(
   const actions: Array<{ text: string; icon: string; form?: string; href?: string; group?: string }> = []
   if (doc) {
     if (s === 'draft' && canConfirm)
-      actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm', group: 'Onay' })
-    if (s === 'confirmed' && canClose) actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
+      actions.push({ text: __('Onayla'), icon: 'ti ti-circle-check', form: 'act-confirm', group: __('Onay') })
+    if (s === 'confirmed' && canClose) actions.push({ text: __('Kapat'), icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'pending_approval', 'confirmed'].includes(s) && canCancel)
-      actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+      actions.push({ text: __('İptal et'), icon: 'ti ti-ban', href: '#cancel' })
     if (s === 'confirmed' && canReceive && !lookups.stockInstalled)
-      actions.push({ text: 'Mal kabulü işle', icon: 'ti ti-package', href: '#receive' })
+      actions.push({ text: __('Mal kabulü işle'), icon: 'ti ti-package', href: '#receive' })
     // Emir onayda açılmadıysa ya da stokta iptal edildiyse; açık emir varken stok yenisini açmaz.
     if (s === 'confirmed' && canReceive && lookups.stockInstalled && doc.receiptStatus !== 'full')
-      actions.push({ text: 'Mal kabul emri aç', icon: 'ti ti-package', form: 'act-request-receipt' })
+      actions.push({ text: __('Mal kabul emri aç'), icon: 'ti ti-package', form: 'act-request-receipt' })
     // Alış faturası (iş kuralı 6): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
     const billing = await ctx.queries.ask(GetPurchaseOrderBilling, { id: doc.id })
     if (billing.openBillId)
-      actions.push({ text: 'Taslak faturayı aç', icon: 'ti ti-file-invoice', href: billUrl(billing.openBillId) })
-    else if (billing.canBill) actions.push({ text: 'Alış faturası aç', icon: 'ti ti-file-invoice', form: 'act-bill' })
+      actions.push({ text: __('Taslak faturayı aç'), icon: 'ti ti-file-invoice', href: billUrl(billing.openBillId) })
+    else if (billing.canBill) actions.push({ text: __('Alış faturası aç'), icon: 'ti ti-file-invoice', form: 'act-bill' })
     const returnable = doc.lines.some((l) => Number(l.qtyReceived) > Number(l.qtyReturned))
     if ((s === 'confirmed' || s === 'done') && returnable && canReturn)
       actions.push({
-        text: 'İade oluştur',
+        text: __('İade oluştur'),
         icon: 'ti ti-arrow-back-up',
         href: `${ctx.url('returns.new')}?orderId=${doc.id}`,
       })
@@ -255,7 +256,7 @@ async function form(
       tracked,
       moves: (doc?.moves ?? []).map((m) => ({
         ...m,
-        kindText: m.kind === 'receipt' ? 'Mal kabul' : 'Fatura',
+        kindText: m.kind === 'receipt' ? __('Mal kabul') : __('Fatura'),
         sourceText: SOURCE_TYPE[m.sourceType] ?? m.sourceType,
         qtyText: trQty(m.qty),
         line: lines.find((l) => l.id === m.lineId)?.sequence ?? '',
@@ -276,11 +277,11 @@ async function form(
         doc?.status === 'pending_approval'
           ? {
               variant: 'info',
-              message: `Sipariş onay bekliyor. ${doc.approvalReason}`.trim(),
+              message: __('Sipariş onay bekliyor. {approvalReason}', { approvalReason: doc.approvalReason }).trim(),
               ...(doc.approvalRequestId ? { href: `/base/approvals/${doc.approvalRequestId}` } : {}),
             }
           : doc?.status === 'cancelled' && doc.cancelReason
-            ? { variant: 'neutral', message: `İptal gerekçesi: ${doc.cancelReason}` }
+            ? { variant: 'neutral', message: __('İptal gerekçesi: {cancelReason}', { cancelReason: doc.cancelReason }) }
             : null,
       lines: lines.map((l) => ({
         ...l,
@@ -299,19 +300,19 @@ async function form(
       totals: doc
         ? {
             rows: [
-              { label: 'Brüt', value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
-              { label: 'İskonto', value: trMoney(doc.totals.discount) },
-              { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
-              { label: 'KDV', value: trMoney(doc.totals.tax) },
+              { label: __('Brüt'), value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
+              { label: __('İskonto'), value: trMoney(doc.totals.discount) },
+              { label: __('Matrah'), value: trMoney(doc.totals.subtotal) },
+              { label: __('KDV'), value: trMoney(doc.totals.tax) },
               ...(Number(doc.totals.withholding) > 0
-                ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }]
+                ? [{ label: __('KDV tevkifatı'), value: `−${trMoney(doc.totals.withholding)}` }]
                 : []),
             ],
-            grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
+            grand: { label: __('Genel toplam ({currencyCode})', { currencyCode: doc.currencyCode }), value: trMoney(doc.totals.total) },
             local:
               doc.currencyCode === 'TRY'
                 ? ''
-                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${decimalText(doc.rate)})`,
           }
         : null,
       text: {
@@ -332,8 +333,8 @@ async function form(
         warehouses: lookups.warehouses.map((w) => ({ value: w.id, label: w.name, sublabel: w.code })),
         people: (defaults?.people ?? []).map((p) => ({ value: p.id, label: p.name })),
         policies: [
-          { value: 'received', label: 'Kabul edilen miktar' },
-          { value: 'ordered', label: 'Sipariş miktarı (hizmet)' },
+          { value: 'received', label: __('Kabul edilen miktar') },
+          { value: 'ordered', label: __('Sipariş miktarı (hizmet)') },
         ],
       },
       links: {
@@ -362,7 +363,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   receive: 'Mal kabulü işlendi.',
   'request-receipt': 'Bekleyen miktarın mal kabul emri depoda açık. Mal gelince stok ekranından kabul edilir.',
   created: 'Sipariş açıldı. Şimdi satırları ekleyin.',
@@ -370,13 +371,13 @@ const SAVED: Record<string, string> = {
   lines: 'Satırlar güncellendi; tutarlar yeniden hesaplandı.',
   close: 'Sipariş kapatıldı.',
   cancel: 'Sipariş iptal edildi.',
-}
+})
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
   const key = typeof ctx.query.saved === 'string' ? ctx.query.saved : ''
   // Onayda başarı mesajı gösterilmez: durum bandı nedenini söyler.
-  const saved = key === 'confirm' ? (doc.status === 'confirmed' ? 'Sipariş onaylandı.' : '') : (SAVED[key] ?? '')
+  const saved = key === 'confirm' ? (doc.status === 'confirmed' ? __('Sipariş onaylandı.') : '') : (SAVED[key] ?? '')
   return form(ctx, doc, valuesOf(doc), saved ? { saved } : {})
 }
 
@@ -438,7 +439,7 @@ export async function addLine(ctx: HttpRequestContext): Promise<HttpResponse> {
     for (const [path, message] of Object.entries(failure.fields)) {
       const m = /^lines\.(\d+)\.(.+)$/.exec(path)
       if (m && Number(m[1]) === index) fields[m[2]!] = message
-      else if (m) fields._other = `${Number(m[1]) + 1}. satır ${m[2]}: ${message}`
+      else if (m) fields._other = __('{value}. satır {value2}: {message}', { value: Number(m[1]) + 1, value2: m[2], message })
       else fields[path] = message
     }
     return form(ctx, doc, valuesOf(doc), { line: { values: v, failure: { ...failure, fields } } }, 422)
@@ -499,7 +500,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const doc = await load(ctx)
   return respond.view('purchase::orders/delete', {
     doc,
-    title: `${doc.number} silinsin mi?`,
+    title: __('{number} silinsin mi?', { number: doc.number }),
     links: { show: ctx.url('orders.show', { id: doc.id }), destroy: ctx.url('orders.destroy', { id: doc.id }) },
   })
 }

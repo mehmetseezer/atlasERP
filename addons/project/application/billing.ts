@@ -2,7 +2,7 @@
  * Zaman ve malzeme faturası (Modül Kitapçığı project, kural 2 ve 3; kabul 1). Taslağı finance açar; kayıtlar aynı
  * işlemde faturalandı olur. Fatura iptal edilir ya da taslağı silinirse kayıtlar onaylı durumuna döner.
  */
-import { AuthorizationError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, DomainError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { auditDiff, defineCommand, ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { CanInvoiceTime, InvoiceTimesheets, ListBillableExpenses, ListBillableTime, type BillableExpenseDto, type BillableTimeDto, type ProjectBillingType } from '../contracts/index.ts'
 import { amountOf, timeLines } from '../domain/billing.ts'
@@ -47,10 +47,10 @@ const dmy = (iso: string) => iso.split('-').reverse().join('.')
 
 /** Fatura açılabilecek proje: finance hazır, proje görülebilir, müşterisi belli. */
 async function billableProject(t: ProjectAppTables, ctx: HandlerContext, invoicing: Invoicing, projectId: string): Promise<ProjectRow & { partner_id: string }> {
-  if (!invoicing.available()) throw new DomainError('Fatura açmak için Finans modülü kurulu ve etkin olmalı.')
+  if (!invoicing.available()) throw new DomainError(__('Fatura açmak için Finans modülü kurulu ve etkin olmalı.'))
   const project = await t.projects.findOne({ id: projectId })
-  if (!project || !(await visibleProject(ctx, t))(project)) throw new NotFoundError('Proje bulunamadı.')
-  if (!project.partner_id) throw new ValidationError('Projenin müşterisi seçilmemiş.', [])
+  if (!project || !(await visibleProject(ctx, t))(project)) throw new NotFoundError(__('Proje bulunamadı.'))
+  if (!project.partner_id) throw new ValidationError(__('Projenin müşterisi seçilmemiş.'), [])
   return { ...project, partner_id: project.partner_id }
 }
 
@@ -72,10 +72,10 @@ const BILLING_OF: Readonly<Record<InvoiceItem['type'], readonly ProjectBillingTy
 /** Kilometre taşı, hakediş ya da masraf için tek satırlı fatura taslağı; faturanın kimliğini döner. */
 export async function invoiceItem(t: ProjectAppTables, ctx: HandlerContext, invoicing: Invoicing, item: InvoiceItem): Promise<string> {
   const project = await billableProject(t, ctx, invoicing, item.projectId)
-  if (!(BILLING_OF[item.type] as readonly string[]).includes(project.billing_type)) throw new ValidationError('Bu kayıt projenin sözleşme türünde faturalanmaz.', [])
+  if (!(BILLING_OF[item.type] as readonly string[]).includes(project.billing_type)) throw new ValidationError(__('Bu kayıt projenin sözleşme türünde faturalanmaz.'), [])
   // Siparişten açılan projenin bedeli satış siparişinden faturalanır; masraf siparişte yoktur.
-  if (project.sales_order_ref && item.type !== 'project.expense') throw new ValidationError('Bu projenin bedeli satış siparişinden faturalanır.', [])
-  if (!item.amount || Number(item.amount) <= 0) throw new ValidationError('Faturalanacak tutar girilmemiş.', [])
+  if (project.sales_order_ref && item.type !== 'project.expense') throw new ValidationError(__('Bu projenin bedeli satış siparişinden faturalanır.'), [])
+  if (!item.amount || Number(item.amount) <= 0) throw new ValidationError(__('Faturalanacak tutar girilmemiş.'), [])
   return invoicing.openDraft({
     project,
     partnerId: project.partner_id,
@@ -142,9 +142,9 @@ async function pickExpenses(t: ProjectAppTables, ctx: HandlerContext, project: P
   const rows: ExpenseRow[] = []
   for (const id of ids) {
     const row = await t.expenses.lockForUpdate({ id })
-    if (!row || !visible(row)) throw new NotFoundError('Proje masrafı bulunamadı.')
-    if (row.project_id !== project.id) throw new ValidationError('Seçilen kayıtların hepsi aynı projede olmalı.', [])
-    if (row.status !== 'approved' || row.billable !== 1) throw new ValidationError(`"${row.description}" masrafı faturalanabilir değil.`, [])
+    if (!row || !visible(row)) throw new NotFoundError(__('Proje masrafı bulunamadı.'))
+    if (row.project_id !== project.id) throw new ValidationError(__('Seçilen kayıtların hepsi aynı projede olmalı.'), [])
+    if (row.status !== 'approved' || row.billable !== 1) throw new ValidationError(__('"{description}" masrafı faturalanabilir değil.', { description: row.description }), [])
     rows.push(row)
   }
   return rows
@@ -159,24 +159,24 @@ export function billingCommandHandlers(t: ProjectAppTables, invoicing: Invoicing
       const projectId = r.text('projectId', { required: true, pattern: ID }) ?? ''
       const ids = r.list('ids', { pattern: ID, max: MAX_IDS })
       const expenseIds = r.list('expenseIds', { pattern: ID, max: MAX_IDS })
-      if (!ids.length && !expenseIds.length) r.issues.push({ path: 'ids', message: 'en az bir kayıt seçin' })
+      if (!ids.length && !expenseIds.length) r.issues.push({ path: 'ids', message: __('en az bir kayıt seçin') })
       const invoiceDate = r.text('invoiceDate', { max: 10 }) || undefined
-      if (invoiceDate && !isDate(invoiceDate)) r.issues.push({ path: 'invoiceDate', message: 'YYYY-AA-GG biçiminde tarih' })
+      if (invoiceDate && !isDate(invoiceDate)) r.issues.push({ path: 'invoiceDate', message: __('YYYY-AA-GG biçiminde tarih') })
       r.done()
       return { projectId, ids, expenseIds, ...(invoiceDate ? { invoiceDate } : {}) }
     },
     async handle(input, ctx) {
       const project = await billableProject(t, ctx, invoicing, input.projectId)
       const rows = await pickTimesheets(t, ctx, input.ids ?? [])
-      if (rows.length && project.billing_type !== 'time_material') throw new ValidationError('Zaman kayıtları yalnızca "Zaman ve malzeme" projesinde faturalanır.', [])
+      if (rows.length && project.billing_type !== 'time_material') throw new ValidationError(__('Zaman kayıtları yalnızca "Zaman ve malzeme" projesinde faturalanır.'), [])
       const expenses = await pickExpenses(t, ctx, project, input.expenseIds ?? [])
       const members = await t.members.find({ project_id: project.id })
       const entries = rows.map((row) => {
         assertStep(row, 'invoice')
-        if (row.project_id !== project.id) throw new ValidationError('Seçilen kayıtların hepsi aynı projede olmalı.', [])
-        if (!row.billable) throw new ValidationError(`${dmy(row.work_date)} tarihli kayıt faturalanabilir değil.`, [])
+        if (row.project_id !== project.id) throw new ValidationError(__('Seçilen kayıtların hepsi aynı projede olmalı.'), [])
+        if (!row.billable) throw new ValidationError(__('{work_date} tarihli kayıt faturalanabilir değil.', { work_date: dmy(row.work_date) }), [])
         const rate = billRateOf(project, members, row.user_id)
-        if (rate === null) throw new ValidationError('Saat ücreti eksik: projeye ya da "Ekip ve ücretler" ekranında kişiye fatura saat ücreti girin.', [])
+        if (rate === null) throw new ValidationError(__('Saat ücreti eksik: projeye ya da "Ekip ve ücretler" ekranında kişiye fatura saat ücreti girin.'), [])
         return { id: row.id, userId: row.user_id, taskId: row.task_id, workDate: row.work_date, hours: row.hours, rate }
       })
       const names = await invoicing.names()
@@ -213,7 +213,7 @@ export function billingCommandHandlers(t: ProjectAppTables, invoicing: Invoicing
     command: ReleaseInvoicedTimesheets,
     access: INVOICE,
     async handle(input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca fatura olaylarına açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca fatura olaylarına açıktır.'))
       const rows = await t.timesheets.find({ invoice_id: input.invoiceId, status: 'invoiced' })
       for (const row of rows) await writeStep(t, ctx, row, row.version, { status: 'approved', invoice_id: '', bill_rate: null })
       const where = { invoice_id: input.invoiceId, status: 'invoiced' }

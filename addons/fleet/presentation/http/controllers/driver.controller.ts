@@ -1,5 +1,5 @@
 /** Filo · Sürücüler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDriver,
@@ -19,7 +19,7 @@ import { outsideLabels, outsideOptions } from '../outside.ts'
 const PREFIX = 'drivers'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.driver.create'), ctx.can('fleet.driver.update'), ctx.can('fleet.driver.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -38,7 +38,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListDriverLinkChoices, { source: 'baseUser' }))
@@ -49,9 +49,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'name', label: 'Ad soyad' },
-    { value: 'userId', label: 'Sistem kullanıcısı', options: baseUserChoices },
-    { value: 'phone', label: 'Telefon' },
+    { value: 'name', label: __('Ad soyad') },
+    { value: 'userId', label: __('Sistem kullanıcısı'), options: baseUserChoices },
+    { value: 'phone', label: __('Telefon') },
   ]
   const employees = await outsideLabels(ctx, 'employee')
   const grid = pageRequest(ctx.query, fields)
@@ -90,7 +90,7 @@ async function form(
     'fleet::drivers/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni sürücü',
+      title: record ? record.name : __('Yeni sürücü'),
       number: record ? record.name : '',
       values,
       options: {
@@ -166,7 +166,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetDriver, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

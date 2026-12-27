@@ -1,5 +1,5 @@
 /** Perakende raporları (Modül Kitapçığı pos, "Raporlar") ve çalışma alanının özeti. */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetPosOverview, PaymentMethodOptions, PosReportOptions, RunPosReport, type PosOverviewDto, type PosReportDto, type PosReportKind } from '../contracts/index.ts'
 import { ZERO, money, sum, text } from '../domain/money.ts'
@@ -68,9 +68,9 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
       })
       .sort(byText)
     return {
-      columns: [col('Mağaza'), col('Kasa'), col('Satış fişi', 'int'), col('Satış', 'money'), col('İade', 'money'), col('Net satış', 'money'), col('İskonto', 'money'), col('Ortalama sepet', 'money')],
+      columns: [col(__('Mağaza')), col(__('Kasa')), col(__('Satış fişi'), 'int'), col(__('Satış'), 'money'), col(__('İade'), 'money'), col(__('Net satış'), 'money'), col(__('İskonto'), 'money'), col(__('Ortalama sepet'), 'money')],
       rows,
-      totals: rows.length > 1 ? ['Toplam', '', countUp(rows, 2), addUp(rows, 3), addUp(rows, 4), addUp(rows, 5), addUp(rows, 6), average(money(addUp(rows, 3)), Number(countUp(rows, 2)))] : [],
+      totals: rows.length > 1 ? [__('Toplam'), '', countUp(rows, 2), addUp(rows, 3), addUp(rows, 4), addUp(rows, 5), addUp(rows, 6), average(money(addUp(rows, 3)), Number(countUp(rows, 2)))] : [],
     }
   },
   async hours({ receipts }) {
@@ -80,9 +80,9 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
       .map(([hour, own]) => ({ cells: [`${hour}:00 - ${hour}:59`, String(own.length), text(total(own)), average(total(own), own.length), share(total(own), all)] }))
       .sort(byText)
     return {
-      columns: [col('Saat'), col('Satış fişi', 'int'), col('Satış', 'money'), col('Ortalama sepet', 'money'), col('Pay', 'percent')],
+      columns: [col(__('Saat')), col(__('Satış fişi'), 'int'), col(__('Satış'), 'money'), col(__('Ortalama sepet'), 'money'), col(__('Pay'), 'percent')],
       rows,
-      totals: rows.length ? ['Toplam', String(sold.length), text(all), average(all, sold.length), ''] : [],
+      totals: rows.length ? [__('Toplam'), String(sold.length), text(all), average(all, sold.length), ''] : [],
     }
   },
   async payments({ receipts, payments }) {
@@ -96,10 +96,10 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
       return g ? [{ cells: [label, text(g.sale), text(g.gift), text(g.back), text(g.sale.add(g.gift).subtract(g.back)), share(g.sale, all)] }] : []
     })
     return {
-      columns: [col('Ödeme yöntemi'), col('Satış', 'money'), col('Hediye çeki satışı', 'money'), col('İade', 'money'), col('Net', 'money'), col('Satıştaki payı', 'percent')],
+      columns: [col(__('Ödeme yöntemi')), col(__('Satış'), 'money'), col(__('Hediye çeki satışı'), 'money'), col(__('İade'), 'money'), col(__('Net'), 'money'), col(__('Satıştaki payı'), 'percent')],
       rows,
-      totals: rows.length > 1 ? ['Toplam', ...[1, 2, 3, 4].map((i) => addUp(rows, i)), ''] : [],
-      notes: ['Hediye çekiyle ödenen satışın parası çek satılırken tahsil edilmiştir.'],
+      totals: rows.length > 1 ? [__('Toplam'), ...[1, 2, 3, 4].map((i) => addUp(rows, i)), ''] : [],
+      notes: [sourceText('Hediye çekiyle ödenen satışın parası çek satılırken tahsil edilmiştir.')],
     }
   },
   async cashiers({ receipts, stores, cashiers }) {
@@ -110,7 +110,7 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
         const gross = total(sold)
         return {
           cells: [
-            cashiers.get(key) ?? 'Ayrılmış kasiyer',
+            cashiers.get(key) ?? __('Ayrılmış kasiyer'),
             stores.get(own[0]!.store_id) ?? '',
             String(sold.length),
             text(gross),
@@ -124,7 +124,7 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
       })
       .sort(byAmount(3))
     return {
-      columns: [col('Kasiyer'), col('Mağaza'), col('Satış fişi', 'int'), col('Satış', 'money'), col('Ortalama sepet', 'money'), col('İskonto', 'money'), col('İskonto oranı', 'percent'), col('Aldığı iade', 'money'), col('İptal ettirilen fiş', 'int')],
+      columns: [col(__('Kasiyer')), col(__('Mağaza')), col(__('Satış fişi'), 'int'), col(__('Satış'), 'money'), col(__('Ortalama sepet'), 'money'), col(__('İskonto'), 'money'), col(__('İskonto oranı'), 'percent'), col(__('Aldığı iade'), 'money'), col(__('İptal ettirilen fiş'), 'int')],
       rows,
       totals: [],
     }
@@ -135,13 +135,13 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
     const rows = (await lines(back))
       .map((l) => {
         const r = byId.get(l.receipt_id)!
-        return { link: { kind: 'receipt' as const, id: r.id }, cells: [r.number, r.sold_on ?? '', stores.get(r.store_id) ?? '', cashiers.get(`${r.store_id}|${r.cashier_id}`) ?? '', l.name, l.qty, l.uom_code, l.total, r.original_id ? 'Fişli' : 'Fişsiz'] }
+        return { link: { kind: 'receipt' as const, id: r.id }, cells: [r.number, r.sold_on ?? '', stores.get(r.store_id) ?? '', cashiers.get(`${r.store_id}|${r.cashier_id}`) ?? '', l.name, l.qty, l.uom_code, l.total, r.original_id ? __('Fişli') : __('Fişsiz')] }
       })
       .sort((a, b) => b.cells[0]!.localeCompare(a.cells[0]!))
     return {
-      columns: [col('İade fişi'), col('Tarih', 'date'), col('Mağaza'), col('Kasiyer'), col('Ürün'), col('Miktar', 'decimal'), col('Birim'), col('Tutar', 'money'), col('Dayanak')],
+      columns: [col(__('İade fişi')), col(__('Tarih'), 'date'), col(__('Mağaza')), col(__('Kasiyer')), col(__('Ürün')), col(__('Miktar'), 'decimal'), col(__('Birim')), col(__('Tutar'), 'money'), col(__('Dayanak'))],
       rows,
-      totals: rows.length ? ['Toplam', '', '', '', '', '', '', addUp(rows, 7), ''] : [],
+      totals: rows.length ? [__('Toplam'), '', '', '', '', '', '', addUp(rows, 7), ''] : [],
     }
   },
   async products({ receipts, lines }) {
@@ -153,10 +153,10 @@ const REPORTS: Readonly<Record<Exclude<PosReportKind, 'differences'>, Report>> =
       })
       .sort(byAmount(4))
     return {
-      columns: [col('Kod'), col('Ürün'), col('Miktar', 'decimal'), col('Birim'), col('Satış', 'money'), col('İskonto', 'money')],
+      columns: [col(__('Kod')), col(__('Ürün')), col(__('Miktar'), 'decimal'), col(__('Birim')), col(__('Satış'), 'money'), col(__('İskonto'), 'money')],
       rows: rows.slice(0, TOP),
       totals: [],
-      ...(rows.length > TOP ? { notes: [`En çok satan ${TOP} ürün listelenir; dönemde ${rows.length} ürün satıldı.`] } : {}),
+      ...(rows.length > TOP ? { notes: [sourceText('En çok satan {TOP} ürün listelenir; dönemde {count} ürün satıldı.', { TOP, count: rows.length })] } : {}),
     }
   },
 }
@@ -173,13 +173,13 @@ function differences(shifts: readonly ShiftRow[], { stores, registers, cashiers 
       s.expected_cash ?? '',
       s.counted_cash ?? '',
       s.difference ?? '',
-      s.approved_by_id ? (cashiers.get(`${s.store_id}|${s.approved_by_id}`) ?? 'Mağaza müdürü') : '',
+      s.approved_by_id ? (cashiers.get(`${s.store_id}|${s.approved_by_id}`) ?? __('Mağaza müdürü')) : '',
     ],
   }))
   return {
-    columns: [col('Vardiya'), col('Kapanış', 'date'), col('Mağaza'), col('Kasa'), col('Kasiyer'), col('Beklenen nakit', 'money'), col('Sayılan nakit', 'money'), col('Fark', 'money'), col('Farkı onaylayan')],
+    columns: [col(__('Vardiya')), col(__('Kapanış'), 'date'), col(__('Mağaza')), col(__('Kasa')), col(__('Kasiyer')), col(__('Beklenen nakit'), 'money'), col(__('Sayılan nakit'), 'money'), col(__('Fark'), 'money'), col(__('Farkı onaylayan'))],
     rows,
-    totals: rows.length > 1 ? ['Toplam', '', '', '', '', addUp(rows, 5), addUp(rows, 6), addUp(rows, 7), ''] : [],
+    totals: rows.length > 1 ? [__('Toplam'), '', '', '', '', addUp(rows, 5), addUp(rows, 6), addUp(rows, 7), ''] : [],
     notes: [],
   }
 }
@@ -212,8 +212,8 @@ export function reportQueryHandlers({ t }: PosDeps, teams: ReceiptTeams) {
       const to = r.text('to', { required: true, pattern: DATE_PATTERN }) ?? ''
       const storeId = r.text('storeId', { pattern: ID })
       r.done()
-      if (to < from) throw new ValidationError('Geçersiz girdi', [{ path: 'to', message: 'başlangıçtan önce olamaz' }])
-      if (to >= dayAfter(from, MAX_DAYS)) throw new ValidationError('Geçersiz girdi', [{ path: 'to', message: `dönem en çok ${MAX_DAYS} gün` }])
+      if (to < from) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'to', message: __('başlangıçtan önce olamaz') }])
+      if (to >= dayAfter(from, MAX_DAYS)) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'to', message: __('dönem en çok {MAX_DAYS} gün', { MAX_DAYS }) }])
       return { kind: kind as PosReportKind, from, to, ...(storeId ? { storeId } : {}) }
     },
     async handle(input, ctx) {

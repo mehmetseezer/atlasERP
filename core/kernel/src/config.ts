@@ -1,4 +1,4 @@
-import { ValidationError, type ValidationIssue } from '@atlas/kernel'
+import { ValidationError, type ValidationIssue, __ } from '@atlas/kernel'
 
 /**
  * Şema doğrulamalı yapılandırma (PDF 3.3 adım 1, 3.4). Başlangıçta bir kez
@@ -63,7 +63,7 @@ export function loadConfig<S extends ConfigSchema>(
     if (raw === undefined || raw === '') {
       if (field.default !== undefined) values[key] = field.default
       else if (field.optional) values[key] = undefined
-      else issues.push({ path: field.env, message: 'zorunlu ortam değişkeni eksik' })
+      else issues.push({ path: field.env, message: __('zorunlu ortam değişkeni eksik') })
       continue
     }
     const parsed = parseField(field, raw)
@@ -73,7 +73,7 @@ export function loadConfig<S extends ConfigSchema>(
 
   if (issues.length > 0) {
     const summary = issues.map((i) => `${i.path}: ${i.message}`).join('; ')
-    throw new ConfigError(`Yapılandırma geçersiz: ${summary}`, issues)
+    throw new ConfigError(__('Yapılandırma geçersiz: {summary}', { summary }), issues)
   }
 
   const frozen = Object.freeze(values) as ConfigValues<S>
@@ -94,20 +94,20 @@ function parseField(
       return { ok: true, value: raw }
     case 'number': {
       const value = Number(raw)
-      if (!Number.isFinite(value)) return { ok: false, message: `sayı bekleniyor, "${raw}" geldi` }
-      if (field.min !== undefined && value < field.min) return { ok: false, message: `en az ${field.min} olmalı` }
-      if (field.max !== undefined && value > field.max) return { ok: false, message: `en fazla ${field.max} olmalı` }
+      if (!Number.isFinite(value)) return { ok: false, message: __('sayı bekleniyor, "{raw}" geldi', { raw }) }
+      if (field.min !== undefined && value < field.min) return { ok: false, message: __('en az {min} olmalı', { min: field.min }) }
+      if (field.max !== undefined && value > field.max) return { ok: false, message: __('en fazla {max} olmalı', { max: field.max }) }
       return { ok: true, value }
     }
     case 'boolean': {
       const normalized = raw.trim().toLowerCase()
       if (['1', 'true', 'yes', 'on'].includes(normalized)) return { ok: true, value: true }
       if (['0', 'false', 'no', 'off'].includes(normalized)) return { ok: true, value: false }
-      return { ok: false, message: `boolean bekleniyor, "${raw}" geldi` }
+      return { ok: false, message: __('boolean bekleniyor, "{raw}" geldi', { raw }) }
     }
     case 'enum':
       return field.values.includes(raw)
         ? { ok: true, value: raw }
-        : { ok: false, message: `şunlardan biri olmalı: ${field.values.join(', ')}` }
+        : { ok: false, message: __('şunlardan biri olmalı: {values}', { values: field.values.join(', ') }) }
   }
 }

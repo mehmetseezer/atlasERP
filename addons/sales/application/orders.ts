@@ -3,7 +3,7 @@
  * onaylı → tamamlandı / iptal. Kredi kontrolü, bloke ve onay akışı ile sevk/fatura takibi
  * ikinci dilimdedir; stock kurulu değilken onaylı sipariş sevk adımı olmadan çalışır (kabul 7).
  */
-import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { DomainError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import {
   draftNumber,
   ID,
@@ -123,12 +123,12 @@ export function toOrder(o: OrderRow, names: Names): SalesOrderDto {
   }
 }
 
-const notFound = () => new NotFoundError('Sipariş bulunamadı.')
+const notFound = () => new NotFoundError(__('Sipariş bulunamadı.'))
 
 async function load(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<OrderRow> {
   const row = lock ? await deps.t.orders.lockForUpdate({ id }) : await deps.t.orders.findOne({ id })
   if (!row) throw notFound()
-  return assertVisible(ctx, deps.t, row, 'sipariş')
+  return assertVisible(ctx, deps.t, row, __('sipariş'))
 }
 
 export async function orderDetail(deps: SalesDeps, ctx: Ctx, id: string): Promise<SalesOrderDetailDto> {
@@ -149,14 +149,14 @@ export async function orderDetail(deps: SalesDeps, ctx: Ctx, id: string): Promis
 function readOrder(input: unknown): SalesOrderInput {
   const r = new InputReader(input)
   const header = readHeader(r)
-  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const customerPoNo = r.text('customerPoNo', { max: 60 })
   const customerPoDate = date('customerPoDate')
   const requestedDate = date('requestedDate')
   const warehouseId = r.text('warehouseId', { pattern: ID })
   const policy = r.text('invoicePolicy')
   if (policy && policy !== 'ordered' && policy !== 'delivered')
-    r.issues.push({ path: 'invoicePolicy', message: 'geçersiz' })
+    r.issues.push({ path: 'invoicePolicy', message: __('geçersiz') })
   const lines = readLines(r, (input as { lines?: unknown } | null)?.lines)
   r.done()
   return {
@@ -175,17 +175,17 @@ function readOrder(input: unknown): SalesOrderInput {
  * formunda alan olmadığı için kayıtlı depo korunur.
  */
 async function resolveWarehouse(deps: SalesDeps, wanted: string | undefined, current: string | null) {
-  const fail = (message: string) => new ValidationError('Geçersiz girdi', [{ path: 'warehouseId', message }])
+  const fail = (message: string) => new ValidationError(__('Geçersiz girdi'), [{ path: 'warehouseId', message }])
   if (!deps.modules.has('stock')) {
-    if (wanted && wanted !== current) throw fail('stok modülü kurulu değil')
+    if (wanted && wanted !== current) throw fail(__('stok modülü kurulu değil'))
     return current
   }
   const all = await deps.stock.warehouses()
   if (!all) {
-    if (wanted && wanted !== current) throw fail('depoları görme izniniz yok')
+    if (wanted && wanted !== current) throw fail(__('depoları görme izniniz yok'))
     return current
   }
-  if (wanted && !all.some((w) => w.id === wanted)) throw fail('etkin depo bulunamadı')
+  if (wanted && !all.some((w) => w.id === wanted)) throw fail(__('etkin depo bulunamadı'))
   return wanted ?? null
 }
 
@@ -316,34 +316,34 @@ export function orderQueryHandlers(deps: SalesDeps) {
     },
   }
   const STATUS: Record<string, string> = {
-    draft: 'Taslak',
-    pending_approval: 'Onayda',
-    on_hold: 'Bloke',
-    confirmed: 'Onaylı',
-    done: 'Tamamlandı',
-    cancelled: 'İptal',
+    draft: __('Taslak'),
+    pending_approval: __('Onayda'),
+    on_hold: __('Bloke'),
+    confirmed: __('Onaylı'),
+    done: __('Tamamlandı'),
+    cancelled: __('İptal'),
   }
-  const LEVEL: Record<string, string> = { none: 'Yok', to_invoice: 'Faturalanacak', partial: 'Kısmi', full: 'Tamamı' }
+  const LEVEL: Record<string, string> = { none: __('Yok'), to_invoice: __('Faturalanacak'), partial: __('Kısmi'), full: __('Tamamı') }
   const exportOrders: QueryHandlerRegistration<ListFilter, SalesOrderExportDto> = {
     query: ExportSalesOrders,
     access: O_EXPORT,
     async handle(input, ctx) {
       const rows = await list.handle(input ?? {}, ctx)
       const columns = [
-        { key: 'number', label: 'Sipariş no' },
-        { key: 'date', label: 'Tarih' },
-        { key: 'customer_code', label: 'Müşteri kodu' },
-        { key: 'customer', label: 'Müşteri' },
-        { key: 'status', label: 'Durum' },
-        { key: 'requested_date', label: 'İstenen teslim' },
-        { key: 'customer_po', label: 'Müşteri sipariş no' },
-        { key: 'currency', label: 'Para birimi' },
-        { key: 'subtotal', label: 'Matrah' },
-        { key: 'tax', label: 'KDV' },
-        { key: 'total', label: 'Toplam' },
-        { key: 'total_local', label: 'Toplam (yerel)' },
-        { key: 'delivery', label: 'Sevk' },
-        { key: 'invoice', label: 'Fatura' },
+        { key: 'number', label: __('Sipariş no') },
+        { key: 'date', label: __('Tarih') },
+        { key: 'customer_code', label: __('Müşteri kodu') },
+        { key: 'customer', label: __('Müşteri') },
+        { key: 'status', label: __('Durum') },
+        { key: 'requested_date', label: __('İstenen teslim') },
+        { key: 'customer_po', label: __('Müşteri sipariş no') },
+        { key: 'currency', label: __('Para birimi') },
+        { key: 'subtotal', label: __('Matrah') },
+        { key: 'tax', label: __('KDV') },
+        { key: 'total', label: __('Toplam') },
+        { key: 'total_local', label: __('Toplam (yerel)') },
+        { key: 'delivery', label: __('Sevk') },
+        { key: 'invoice', label: __('Fatura') },
       ]
       return {
         columns,
@@ -378,7 +378,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
       const terms = await customerTermsRow(deps, input.customerId)
       const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null)
       const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
-      if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+      if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
       const settings = await loadSettings(deps)
       const id = ctx.newId()
       const now = ctx.now().toISOString()
@@ -426,13 +426,13 @@ export function orderCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const before = await load(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.edit, before.status, 'Yalnızca taslak sipariş düzenlenebilir.')
+      assertStatus(ORDER_ACTIONS.edit, before.status, __('Yalnızca taslak sipariş düzenlenebilir.'))
       const terms = await customerTermsRow(deps, input.customerId)
       const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null)
       const current = await deps.t.orderLines.find({ document_id: before.id }, { orderBy: [['sequence', 'asc']] })
       const built = await computeLines(deps, ctx, header, customer, current.map((l) => lineInput(l, header.customer_id !== before.customer_id)))
       if (built.issues.length)
-        throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', built.issues)
+        throw new ValidationError(__('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.'), built.issues)
       await deps.t.orders.updateVersioned({ id: before.id }, input.version, {
         ...header,
         customer_po_no: input.customerPoNo ?? '',
@@ -463,11 +463,11 @@ export function orderCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const o = await load(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.edit, o.status, 'Yalnızca taslak siparişin satırları değişebilir.')
+      assertStatus(ORDER_ACTIONS.edit, o.status, __('Yalnızca taslak siparişin satırları değişebilir.'))
       const customer = await deps.partners.get(o.customer_id)
-      if (!customer) throw new ValidationError('Siparişin carisi bulunamadı.', [])
+      if (!customer) throw new ValidationError(__('Siparişin carisi bulunamadı.'), [])
       const built = await computeLines(deps, ctx, o, customer, input.lines)
-      if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+      if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         ...totalsPatch(built.totals, o.currency_code, o.rate),
         updated_at: ctx.now().toISOString(),
@@ -488,10 +488,10 @@ export function orderCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const draft = await load(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.confirm, draft.status, 'Yalnızca taslak sipariş onaylanabilir.')
+      assertStatus(ORDER_ACTIONS.confirm, draft.status, __('Yalnızca taslak sipariş onaylanabilir.'))
       const lines = await deps.t.orderLines.find({ document_id: draft.id }, { orderBy: [['sequence', 'asc']] })
       const products = lines.filter((l) => l.type === 'product')
-      if (products.length === 0) throw new ValidationError('Ürün satırı olmayan sipariş onaylanamaz.', [])
+      if (products.length === 0) throw new ValidationError(__('Ürün satırı olmayan sipariş onaylanamaz.'), [])
       // Sürüm denetimi ve artışı (akışın sonraki yazımları aynı kilitli satırda yapılır).
       // Numara onayda verilir; reddedilip yeniden onaylanan belge numarasını korur.
       const number = await issueNumber(draft.number, () => ctx.sequences.next(ORDER_SEQUENCE.code))
@@ -513,14 +513,14 @@ export function orderCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const o = await load(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.cancel, o.status, 'Bu durumdaki sipariş iptal edilemez.')
+      assertStatus(ORDER_ACTIONS.cancel, o.status, __('Bu durumdaki sipariş iptal edilemez.'))
       // İş kuralı 9: sevk veya fatura başlamış sipariş iptal edilemez.
       const lines = await deps.t.orderLines.find({ document_id: o.id })
       const blocker = await cancelBlockers(deps, o.id)
       if (blocker) throw new ValidationError(blocker, [])
       await assertNoOpenInvoice(deps, ctx, o)
       if (lines.some((l) => Number(l.qty_delivered) > 0))
-        throw new ValidationError('Sevk edilmiş sayılan sipariş iptal edilemez; kapatın.', [])
+        throw new ValidationError(__('Sevk edilmiş sayılan sipariş iptal edilemez; kapatın.'), [])
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         status: 'cancelled',
         hold_reason: input.reason,
@@ -532,7 +532,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
         await deps.approvals.cancel({
           requestId: o.approval_request_id,
           documentId: o.id,
-          comment: `Sipariş iptal edildi: ${input.reason}`,
+          comment: __('Sipariş iptal edildi: {reason}', { reason: input.reason }),
         })
       if (o.status !== 'draft') {
         ctx.publish(OrderCancelledV1, { orderId: o.id, number: o.number, customerId: o.customer_id })
@@ -557,7 +557,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const o = await load(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.close, o.status, 'Yalnızca onaylı sipariş kapatılabilir.')
+      assertStatus(ORDER_ACTIONS.close, o.status, __('Yalnızca onaylı sipariş kapatılabilir.'))
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         status: 'done',
         updated_at: ctx.now().toISOString(),
@@ -566,7 +566,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
       // Kalan miktar iptal edilir (iş kuralı 9): açık sevk emri kapanır, rezervasyon çözülür.
       const cancelled = deps.modules.has('stock') ? await deps.stock.cancel(o.id) : 0
       if (cancelled)
-        await ctx.activity.note(ORDER_RESOURCE, o.id, 'Sipariş kapatıldı; kalan miktarın sevk emri iptal edildi.')
+        await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Sipariş kapatıldı; kalan miktarın sevk emri iptal edildi.'))
       ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'done' } })
       return orderDetail(deps, ctx, o.id)
     },
@@ -583,9 +583,9 @@ export function orderCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const o = await load(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.delete, o.status, 'Yalnızca taslak veya iptal edilmiş sipariş silinebilir.')
+      assertStatus(ORDER_ACTIONS.delete, o.status, __('Yalnızca taslak veya iptal edilmiş sipariş silinebilir.'))
       // Onaylanmış siparişin izi kalır: iptal edilse de numarası ve geçmişi silinmez.
-      if (o.confirmed_at) throw new DomainError('Onaylanmış sipariş iptal edilse de silinemez.')
+      if (o.confirmed_at) throw new DomainError(__('Onaylanmış sipariş iptal edilse de silinemez.'))
       await deps.t.orderLines.delete({ document_id: o.id })
       await deps.t.orders.delete({ id: o.id })
       if (o.quotation_id) await deps.t.quotations.update({ id: o.quotation_id }, { order_id: null })

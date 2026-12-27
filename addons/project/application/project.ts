@@ -2,7 +2,7 @@
  * Projeler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -81,21 +81,21 @@ export function toProject(r: ProjectRow): ProjectDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readProjectInput(r: InputReader): ProjectInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const billingType = r.text('billingType', { required: true, pattern: /^(time_material|fixed|progress|internal)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const managerUserId = r.text('managerUserId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const privacy = r.text('privacy', { required: true, pattern: /^(team|company)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const startDate = r.text('startDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const budgetHours = r.text('budgetHours', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const budgetAmount = r.text('budgetAmount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const contractAmount = r.text('contractAmount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const billingType = r.text('billingType', { required: true, pattern: /^(time_material|fixed|progress|internal)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const managerUserId = r.text('managerUserId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const privacy = r.text('privacy', { required: true, pattern: /^(team|company)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const startDate = r.text('startDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const budgetHours = r.text('budgetHours', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const budgetAmount = r.text('budgetAmount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const contractAmount = r.text('contractAmount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('contractAmount', contractAmount, { min: '0' })
-  const currencyCode = r.text('currencyCode', { required: true, pattern: /^(TRY|USD|EUR|GBP)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const hourlyRate = r.text('hourlyRate', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const taxId = r.text('taxId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const currencyCode = r.text('currencyCode', { required: true, pattern: /^(TRY|USD|EUR|GBP)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const hourlyRate = r.text('hourlyRate', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const taxId = r.text('taxId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const description = r.text('description', { max: 2000 }) ?? ''
   return {
     code,
@@ -139,7 +139,7 @@ function withCustom<T extends ProjectInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -147,25 +147,25 @@ function withCustom<T extends ProjectInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<ProjectRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Müşteri, tarih, bütçe ve para birimi kuralları. */
 async function assertRules(t: ProjectAppTables, input: ProjectInput, before?: ProjectRow) {
   const issues: Array<{ path: string; message: string }> = []
-  if (input.billingType !== 'internal' && !input.partnerId) issues.push({ path: 'partnerId', message: 'iç proje dışında zorunlu' })
-  for (const path of ['startDate', 'endDate'] as const) if (input[path] && !isDate(input[path])) issues.push({ path, message: 'geçerli bir tarih değil' })
-  if (input.startDate && input.endDate && input.endDate < input.startDate) issues.push({ path: 'endDate', message: 'başlangıçtan önce olamaz' })
-  for (const path of ['budgetHours', 'budgetAmount', 'hourlyRate'] as const) if (input[path]?.startsWith('-')) issues.push({ path, message: 'eksi olamaz' })
+  if (input.billingType !== 'internal' && !input.partnerId) issues.push({ path: 'partnerId', message: __('iç proje dışında zorunlu') })
+  for (const path of ['startDate', 'endDate'] as const) if (input[path] && !isDate(input[path])) issues.push({ path, message: __('geçerli bir tarih değil') })
+  if (input.startDate && input.endDate && input.endDate < input.startDate) issues.push({ path: 'endDate', message: __('başlangıçtan önce olamaz') })
+  for (const path of ['budgetHours', 'budgetAmount', 'hourlyRate'] as const) if (input[path]?.startsWith('-')) issues.push({ path, message: __('eksi olamaz') })
   if (before && before.currency_code !== input.currencyCode && (await t.timesheets.findOne({ project_id: before.id, status: 'invoiced' })))
-    issues.push({ path: 'currencyCode', message: 'faturalanmış zamanı olan projede değişmez' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    issues.push({ path: 'currencyCode', message: __('faturalanmış zamanı olan projede değişmez') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Kapanan projeye zaman girilemez ve onaylanamaz; önce açık kayıtlar sonuçlandırılır (kural 1). */
 async function assertClosable(t: ProjectAppTables, row: ProjectRow) {
   const open = (await t.timesheets.find({ project_id: row.id })).filter((r) => r.status === 'draft' || r.status === 'submitted').length
-  if (open) throw new ValidationError(`Projede onaylanmamış ${open} zaman kaydı var; önce onaylayın ya da silin.`, [])
+  if (open) throw new ValidationError(__('Projede onaylanmamış {open} zaman kaydı var; önce onaylayın ya da silin.', { open }), [])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/project-refs.ts). */
@@ -189,9 +189,9 @@ async function assertRefs(refs: ProjectRefs, input: ProjectInput, before?: Proje
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'project.project.read-all'
@@ -201,7 +201,7 @@ async function assignOwner<T extends Pick<ProjectInput, 'managerUserId'>>(ctx: H
   const me = ctx.principal?.userId
   if (!me || ctx.principal?.kind === 'system' || input.managerUserId === me || (await ctx.can(READ_ALL))) return input
   if (!input.managerUserId) return before && !before.manager_user_id ? input : { ...input, managerUserId: me }
-  throw new ValidationError('Geçersiz girdi', [{ path: 'managerUserId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'managerUserId', message: __('kaydı başkasına vermek için tümünü görme izni gerekir') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -212,13 +212,13 @@ const statusLabel = (id: string) => ProjectMachine.states.find((st) => st.id ===
 
 function assertEditable(row: ProjectRow) {
   if (!(ProjectMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: ProjectRow) {
   if (row.status !== ProjectMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(ProjectMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(ProjectMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -241,9 +241,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleProject(ctx, t))(before)) throw new NotFoundError('Proje bulunamadı.')
+      if (!before || !(await visibleProject(ctx, t))(before)) throw new NotFoundError(__('Proje bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       if (id === 'close') await assertClosable(t, before)
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -289,7 +289,7 @@ export function projectQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleProject(ctx, t))(row)) throw new NotFoundError('Proje bulunamadı.')
+      if (!row || !(await visibleProject(ctx, t))(row)) throw new NotFoundError(__('Proje bulunamadı.'))
       return toProject(row)
     },
   }
@@ -344,7 +344,7 @@ export function projectCommandHandlers(t: ProjectAppTables, refs: ProjectRefs) {
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleProject(ctx, t))(before)) throw new NotFoundError('Proje bulunamadı.')
+      if (!before || !(await visibleProject(ctx, t))(before)) throw new NotFoundError(__('Proje bulunamadı.'))
       assertEditable(before)
       const input = await assignOwner(ctx, given, before)
       await assertUnique(table, input.code, before.id)
@@ -371,14 +371,14 @@ export function projectCommandHandlers(t: ProjectAppTables, refs: ProjectRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleProject(ctx, t))(row)) throw new NotFoundError('Proje bulunamadı.')
+      if (!row || !(await visibleProject(ctx, t))(row)) throw new NotFoundError(__('Proje bulunamadı.'))
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

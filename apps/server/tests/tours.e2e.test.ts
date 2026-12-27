@@ -127,12 +127,15 @@ describe('sayfa tanıtım turu', () => {
       expect((await tour(`${HOME}/modules/crm/pages/new`))!.steps.map((s) => s.target)).toContain('mark:page-palette')
     })
 
-    it('yeni modülün açıklaması turunun ilk metnidir; düzenleyici yalnızca tur dosyasını değiştirir', async () => {
+    it('yeni modülün açıklaması turunun ilk metnidir; düzenleyici yalnızca tur ve dil dosyasını değiştirir', async () => {
       await write({ kind: 'module', payload: JSON.stringify({ id: 'servis', name: 'Servis', description: 'Cihaz servis kayıtları.' }) })
       expect(file()).toEqual({ module: 'Cihaz servis kayıtları.', pages: {} })
       const tours = { module: 'Servis işleri.', pages: { 'tickets.index': { text: 'Talepler.', steps: [{ target: 'new', title: 'Talep açın', text: 'Buradan.' }] } } }
       const files = await write({ kind: 'tours', module: 'servis', mode: 'update', payload: JSON.stringify(tours) })
-      expect(files.map((f) => [f.action, f.path])).toEqual([['edit', 'addons/servis/resources/tours.json']])
+      expect(files.map((f) => [f.action, f.path])).toEqual([
+        ['edit', 'addons/servis/resources/tours.json'],
+        ['edit', 'addons/servis/i18n/en.json'],
+      ])
       expect(file()).toEqual(tours)
       const bad = await send('preview', { kind: 'tours', module: 'servis', payload: JSON.stringify({ pages: { a: { steps: [{ target: '#x', title: 'a', text: 'b' }] } } }) })
       expect([bad.status, bad.body.error?.message]).toEqual([422, expect.stringContaining('gösterilecek yer')])

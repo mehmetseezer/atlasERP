@@ -1,5 +1,5 @@
 /** stock komutları (Bölüm 4.4: yalnızca adapters/ içinden). Komut, çağıranın transaction'ına katılır. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   CancelTransferBySource,
@@ -13,7 +13,7 @@ import type { StockOrders } from '../../application/ports/catalog.ts'
 const explain = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
-      'Stok modülü kurulu: siparişin sevk emrini açmak için rolünüzde "Satış ve satın alma belgesinden sevk/kabul emri ve rezervasyon iste" (stock.order.request) izni de olmalı.',
+      __('Stok modülü kurulu: siparişin sevk emrini açmak için rolünüzde "Satış ve satın alma belgesinden sevk/kabul emri ve rezervasyon iste" (stock.order.request) izni de olmalı.'),
       { cause: error }
     )
   return error

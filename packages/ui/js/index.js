@@ -36,6 +36,7 @@ import { registerModuleBuilder } from './components/module_builder.js'
 import { registerPageBuilder } from './components/page_builder.js'
 import { registerQueryDesigner } from './components/query_designer.js'
 import { registerTourEditor } from './components/tour_editor.js'
+import { registerTranslationEditor } from './components/translation_editor.js'
 import { registerProgramBuilder } from './components/program_builder.js'
 import { registerLineRows } from './components/line_rows.js'
 import { registerHomeEditor } from './components/home_editor.js'
@@ -98,6 +99,7 @@ registerPageBuilder(Alpine)
 registerQueryDesigner(Alpine)
 registerProgramBuilder(Alpine)
 registerTourEditor(Alpine)
+registerTranslationEditor(Alpine)
 registerLineRows(Alpine)
 registerPosTerminal(Alpine)
 registerScanInput(Alpine)

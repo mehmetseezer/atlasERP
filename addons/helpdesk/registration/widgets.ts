@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetAlarm, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ListTickets, TicketMachine, TicketPriorityOptions } from '../contracts/index.ts'
 
@@ -30,7 +31,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
             badge: { text: state?.label ?? t.status, tone: (state && 'tone' in state ? state.tone : undefined) ?? 'neutral' },
           }
         }),
-      empty: 'Üzerinizde açık bilet yok.',
+      empty: __('Üzerinizde açık bilet yok.'),
       href: ctx.url('tickets.mine'),
     }),
   })
@@ -58,11 +59,11 @@ export function registerWidgets(widgets: WidgetRegistry): void {
       const groups = Map.groupBy(await active(ctx), (t): string => t.priority ?? '')
       return {
         look: 'donut',
-        items: [...TicketPriorityOptions, { value: '', label: 'Belirtilmemiş' }].flatMap((o) => {
+        items: [...TicketPriorityOptions, { value: '', label: __('Belirtilmemiş') }].flatMap((o) => {
           const count = groups.get(o.value)?.length ?? 0
           return count ? [{ label: o.label, value: count, text: String(count) }] : []
         }),
-        empty: 'Açık bilet yok.',
+        empty: __('Açık bilet yok.'),
         href: ctx.url('tickets.board'),
       }
     },

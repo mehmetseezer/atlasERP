@@ -2,7 +2,7 @@
  * Teklif ve siparişin ortak başlık kuralları: müşteri ve varsayılanları, adres ve liste
  * denetimi, kur, kayıt kuralı "kendi kayıtları" ve DTO dönüşümleri.
  */
-import { AuthorizationError, DomainError, Money, ValidationError, convertMoney } from '@atlas/kernel'
+import { AuthorizationError, DomainError, Money, ValidationError, convertMoney, __ } from '@atlas/kernel'
 import { localDate, ID, InputReader, matchesAny, type HandlerContext, type InputIssue, type TableFilter } from '@atlas/sdk'
 import type { DocumentHeaderInput, DocumentTotalsDto, OrderLineDto, SalesLineDto } from '../contracts/index.ts'
 import { chainDiscount, parsePercent, percentText, type DocumentTotals } from '../domain/sales.ts'
@@ -23,7 +23,7 @@ export function addDays(date: string, days: number): string {
 
 /** Başlık alanlarını okur (biçim denetimi); başvurular `resolveHeader` içinde denetlenir. */
 export function readHeader(r: InputReader): DocumentHeaderInput {
-  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const id = (path: string) => r.text(path, { pattern: ID })
   const value: Record<string, string> = {}
   const put = (key: string, v: string | undefined) => {
@@ -72,22 +72,22 @@ export async function resolveHeader(
 ): Promise<{ header: ResolvedHeader; customer: CustomerRef }> {
   const issues: InputIssue[] = []
   const customer = await deps.partners.get(input.customerId)
-  if (!customer) throw new ValidationError('Geçersiz girdi', [{ path: 'customerId', message: 'cari bulunamadı' }])
-  if (!customer.isActive) issues.push({ path: 'customerId', message: 'pasif cari seçilemez' })
-  if (!customer.isCustomer) issues.push({ path: 'customerId', message: 'cari müşteri ya da potansiyel müşteri rolünde değil' })
+  if (!customer) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'customerId', message: __('cari bulunamadı') }])
+  if (!customer.isActive) issues.push({ path: 'customerId', message: __('pasif cari seçilemez') })
+  if (!customer.isCustomer) issues.push({ path: 'customerId', message: __('cari müşteri ya da potansiyel müşteri rolünde değil') })
   const date = input.documentDate ?? today(ctx)
   const currency = input.currencyCode ?? customer.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
   let rate = '1'
   if (currency !== LOCAL_CURRENCY) {
     const found = await deps.refs.rate(currency, date)
     if (found) rate = found
-    else issues.push({ path: 'currencyCode', message: `${date} için ${currency} kuru yok; önce kuru girin` })
+    else issues.push({ path: 'currencyCode', message: __('{date} için {currency} kuru yok; önce kuru girin', { date, currency }) })
   }
   const address = (id: string | undefined, type: string, path: string) => {
     if (id) {
-      if (!customer.addresses.some((a) => a.id === id)) issues.push({ path, message: 'bu carinin adresi değil' })
+      if (!customer.addresses.some((a) => a.id === id)) issues.push({ path, message: __('bu carinin adresi değil') })
       return id
     }
     const pick =
@@ -98,18 +98,18 @@ export async function resolveHeader(
     return pick?.id ?? null
   }
   if (input.contactPersonId && !customer.people.some((p) => p.id === input.contactPersonId))
-    issues.push({ path: 'contactPersonId', message: 'bu carinin ilgili kişisi değil' })
+    issues.push({ path: 'contactPersonId', message: __('bu carinin ilgili kişisi değil') })
   if (input.pricelistId && !(await deps.products.pricelists()).some((p) => p.id === input.pricelistId))
-    issues.push({ path: 'pricelistId', message: 'etkin fiyat listesi bulunamadı' })
+    issues.push({ path: 'pricelistId', message: __('etkin fiyat listesi bulunamadı') })
   const paymentTermId = input.paymentTermId ?? customer.paymentTermId
   if (input.paymentTermId && !(await deps.refs.paymentTerms()).some((t) => t.id === input.paymentTermId))
-    issues.push({ path: 'paymentTermId', message: 'ödeme koşulu bulunamadı' })
+    issues.push({ path: 'paymentTermId', message: __('ödeme koşulu bulunamadı') })
   if (input.incoterm && !(await deps.refs.incoterms()).some((t) => t.code === input.incoterm))
-    issues.push({ path: 'incoterm', message: 'teslim koşulu bulunamadı' })
+    issues.push({ path: 'incoterm', message: __('teslim koşulu bulunamadı') })
   const salesRepUserId = input.salesRepUserId ?? customer.salesRepUserId
   if (input.salesRepUserId && !(await deps.refs.users()).some((u) => u.id === input.salesRepUserId))
-    issues.push({ path: 'salesRepUserId', message: 'kullanıcı bulunamadı' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    issues.push({ path: 'salesRepUserId', message: __('kullanıcı bulunamadı') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return {
     customer,
     header: {
@@ -178,7 +178,7 @@ export async function documentScope(ctx: ScopeCtx, t: TeamTables): Promise<(row:
 
 export async function assertVisible<R extends Owned>(ctx: ScopeCtx, t: TeamTables, row: R, what: string): Promise<R> {
   if (!(await documentScope(ctx, t))(row))
-    throw new AuthorizationError(`Bu ${what} başka bir satış temsilcisine ait; görme yetkiniz yok.`)
+    throw new AuthorizationError(__('Bu {what} başka bir satış temsilcisine ait; görme yetkiniz yok.', { what }))
   return row
 }
 

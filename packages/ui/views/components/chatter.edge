@@ -4,7 +4,7 @@
 --}}
 @let(logs = $props.get('logs') || [])
 @let(title = $props.get('title') || 'Etkinlik')
-@let(fmt = (d) => !d ? '' : (typeof d.toFormat === 'function' ? d.toFormat('dd.MM.yyyy HH:mm') : new Date(d).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })))
+@let(fmt = (d) => !d ? '' : (typeof d.toFormat === 'function' ? dateTimeText(d.toJSDate()) : dateTimeText(d)))
 
 @component('ui::components/card', { title, icon: 'ti ti-history', class: $props.get('class') })
   @slot('headerActions')

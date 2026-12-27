@@ -1,4 +1,5 @@
 /** Finans · Cari mutabakat: aday listesi, mektup, yanıt ve A4 çıktı. */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AnswerBalanceLetter,
@@ -15,15 +16,15 @@ import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors
 type Extra = { failure?: FormFailure; picks?: readonly string[]; values?: Record<string, string> }
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const PICK = 'pick_'
-const STATUS: Record<BalanceLetterStatus, { text: string; variant: string }> = {
+const STATUS: Record<BalanceLetterStatus, { text: string; variant: string }> = translated({
   open: { text: 'Yanıt bekleniyor', variant: 'info' },
   agreed: { text: 'Mutabık', variant: 'success' },
   disputed: { text: 'Mutabık değil', variant: 'danger' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
+})
 const abs = (v: string) => (v.startsWith('-') ? v.slice(1) : v)
 /** Cari açısından yön: pozitif bakiye carinin borcudur */
-const sideText = (v: string, currency: string) => `${trMoney(abs(v))} ${currency}${Number(v) > 0 ? ' borçlu' : Number(v) < 0 ? ' alacaklı' : ''}`
+const sideText = (v: string, currency: string) => `${trMoney(abs(v))} ${currency}${Number(v) > 0 ? (' ' + __('borçlu')) : Number(v) < 0 ? (' ' + __('alacaklı')) : ''}`
 const foreign = (list: readonly CurrencyBalanceDto[]) => list.map((c) => sideText(c.balance, c.currencyCode)).join(', ')
 
 async function list(ctx: HttpRequestContext, date: string, extra: Extra = {}, code?: number): Promise<HttpResponse> {
@@ -57,7 +58,7 @@ async function list(ctx: HttpRequestContext, date: string, extra: Extra = {}, co
       })),
       links: { self: ctx.url('balance-letters.index'), create: ctx.url('balance-letters.store'), printAll: `${ctx.url('balance-letters.print')}?date=${day}` },
       printable: !!candidates?.some((c) => c.letterNo),
-      ...(ctx.query.created !== undefined ? { saved: `${created} mektup hazırlandı${skipped ? `, ${skipped} carinin bu tarihte mektubu vardı` : ''}.` } : {}),
+      ...(ctx.query.created !== undefined ? { saved: __('{created} mektup hazırlandı{skipped}.', { created, skipped: skipped ? __(', {skipped} carinin bu tarihte mektubu vardı', { skipped }) : '' }) } : {}),
       ...extra,
     },
     code
@@ -68,7 +69,7 @@ export const index = (ctx: HttpRequestContext) => list(ctx, str(ctx.query.date))
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const date = str(ctx.body.date)
   const partnerIds = Object.keys(ctx.body).filter((k) => k.startsWith(PICK)).map((k) => k.slice(PICK.length))
-  if (!partnerIds.length) return list(ctx, date, { failure: { message: 'Listeden en az bir cari seçin.', fields: {} }, picks: [] }, 422)
+  if (!partnerIds.length) return list(ctx, date, { failure: { message: __('Listeden en az bir cari seçin.'), fields: {} }, picks: [] }, 422)
   try {
     const r = await ctx.commands.dispatch(CreateBalanceLetters, { date, partnerIds })
     return respond.redirect(`${ctx.url('balance-letters.index')}?date=${date}&created=${r.created}&skipped=${r.skipped}`)
@@ -92,22 +93,22 @@ async function detail(ctx: HttpRequestContext, extra: Extra = {}, code?: number)
         answerDate: dmy(l.answerDate),
         answerBalance: l.answerBalance ? sideText(l.answerBalance, 'TRY') : '',
       },
-      changed: l.currentBalance ? `Mektuptan sonra ${dmy(l.date)} ve öncesine kayıt girilmiş; bu tarihteki bakiye şimdi ${sideText(l.currentBalance, 'TRY')}.` : '',
+      changed: l.currentBalance ? __('Mektuptan sonra {date} ve öncesine kayıt girilmiş; bu tarihteki bakiye şimdi {currentBalance}.', { date: dmy(l.date), currentBalance: sideText(l.currentBalance, 'TRY') }) : '',
       editable: l.status !== 'cancelled' && (await ctx.can('finance.balance-letter.manage')),
       statuses: [
-        { value: 'open', label: 'Yanıt bekleniyor' },
-        { value: 'agreed', label: 'Mutabık' },
-        { value: 'disputed', label: 'Mutabık değil' },
-        { value: 'cancelled', label: 'İptal' },
+        { value: 'open', label: __('Yanıt bekleniyor') },
+        { value: 'agreed', label: __('Mutabık') },
+        { value: 'disputed', label: __('Mutabık değil') },
+        { value: 'cancelled', label: __('İptal') },
       ],
-      values: { status: l.status, answerBalance: l.answerBalance.replace('.', ','), note: l.answerNote },
+      values: { status: l.status, answerBalance: decimalText(l.answerBalance), note: l.answerNote },
       links: {
         index: ctx.url('balance-letters.index'),
         answer: ctx.url('balance-letters.answer', { id }),
         print: ctx.url('balance-letters.print-one', { id }),
         ledger: ctx.url('partners.show', { id: l.partnerId }),
       },
-      ...(ctx.query.saved ? { saved: 'Kaydedildi.' } : {}),
+      ...(ctx.query.saved ? { saved: __('Kaydedildi.') } : {}),
       ...extra,
     },
     code
@@ -149,9 +150,9 @@ const printView = (letters: readonly BalanceLetterDetailDto[], back: string) => 
       address: company?.address ?? '',
       email: company?.email ?? '',
       facts: [
-        { label: 'Vergi dairesi / no', value: `${company?.taxOffice ?? ''} ${company?.taxNumber ?? ''}`.trim() },
-        { label: 'Telefon', value: company?.phone ?? '' },
-        { label: 'E-posta', value: company?.email ?? '' },
+        { label: __('Vergi dairesi / no'), value: `${company?.taxOffice ?? ''} ${company?.taxNumber ?? ''}`.trim() },
+        { label: __('Telefon'), value: company?.phone ?? '' },
+        { label: __('E-posta'), value: company?.email ?? '' },
       ].filter((f) => f.value),
     },
     letters: letters.map(letterView),

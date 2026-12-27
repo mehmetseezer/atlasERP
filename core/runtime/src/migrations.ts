@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { ValidationError, type ValidationIssue } from '@atlas/kernel'
+import { ValidationError, type ValidationIssue, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import { checkPortability, splitStatements, type TransactionManager, type UnitOfWork } from '@atlas/core-data'
 import { isMigrationDefinition, type MigrationSchema, type ModuleManifest } from '@atlas/sdk'
@@ -70,7 +70,7 @@ export class MigrationRunner {
         for (const match of sql.matchAll(pattern)) {
           const table = match[1]!.toLowerCase()
           if (!table.startsWith(prefix)) {
-            issues.push({ path: `migrations/${file.name}`, message: `başka modülün tablosuna dokunuyor: ${table}` })
+            issues.push({ path: `migrations/${file.name}`, message: __('başka modülün tablosuna dokunuyor: {table}', { table }) })
           }
         }
       }
@@ -102,7 +102,7 @@ export class MigrationRunner {
       const checksum = applied.get(file.name)
       if (checksum && checksum !== file.checksum) {
         throw new ValidationError(
-          `${manifest.id}: uygulanmış migration değiştirilmiş (${file.name}). Düzeltme yeni bir ileri migration ile yapılır.`
+          __('{id}: uygulanmış migration değiştirilmiş ({name}). Düzeltme yeni bir ileri migration ile yapılır.', { id: manifest.id, name: file.name })
         )
       }
     }
@@ -112,15 +112,15 @@ export class MigrationRunner {
   async run(manifest: ModuleManifest, moduleDir: string): Promise<string[]> {
     const files = MigrationRunner.filesOf(moduleDir)
     if (files.length > 0 && !manifest.capabilities.includes('migrations')) {
-      throw new ValidationError(`${manifest.id}: migration dosyaları var ama "migrations" kabiliyeti bildirilmemiş.`)
+      throw new ValidationError(__('{id}: migration dosyaları var ama "migrations" kabiliyeti bildirilmemiş.', { id: manifest.id }))
     }
     const ownership = MigrationRunner.ownershipIssues(manifest, files)
     if (ownership.length > 0) {
-      throw new ValidationError(`${manifest.id}: migration sahiplik ihlali`, ownership)
+      throw new ValidationError(__('{id}: migration sahiplik ihlali', { id: manifest.id }), ownership)
     }
     const portability = MigrationRunner.portabilityIssues(files)
     if (portability.length > 0) {
-      throw new ValidationError(`${manifest.id}: migration taşınabilirlik ihlali (PDF 7.3)`, portability)
+      throw new ValidationError(__('{id}: migration taşınabilirlik ihlali (PDF 7.3)', { id: manifest.id }), portability)
     }
     const applied: string[] = []
     for (const file of await this.pending(manifest, moduleDir)) {
@@ -152,14 +152,14 @@ export class MigrationRunner {
     const loaded = (await import(pathToFileURL(file.path).href)) as { default?: unknown }
     const definition = loaded.default
     if (!isMigrationDefinition(definition)) {
-      throw new ValidationError(`${manifest.id}: ${file.name} varsayılan export olarak defineMigration() döndürmeli.`)
+      throw new ValidationError(__('{id}: {name} varsayılan export olarak defineMigration() döndürmeli.', { id: manifest.id, name: file.name }))
     }
     const builder = uow.connection.client.schema
     const prefix = manifest.data.tablePrefix
     const assertOwned = (table: unknown) => {
       if (typeof table !== 'string' || !table.toLowerCase().startsWith(prefix)) {
-        throw new ValidationError(`${manifest.id}: migration sahiplik ihlali`, [
-          { path: `migrations/${file.name}`, message: `başka modülün tablosuna dokunuyor: ${String(table)}` },
+        throw new ValidationError(__('{id}: migration sahiplik ihlali', { id: manifest.id }), [
+          { path: `migrations/${file.name}`, message: __('başka modülün tablosuna dokunuyor: {table}', { table: String(table) }) },
         ])
       }
     }
@@ -180,7 +180,7 @@ export class MigrationRunner {
     const issues = checkPortability(statements.join(';\n')).filter((i) => i.rule !== 'no-pragma')
     if (issues.length > 0) {
       throw new ValidationError(
-        `${manifest.id}: migration taşınabilirlik ihlali (PDF 7.3)`,
+        __('{id}: migration taşınabilirlik ihlali (PDF 7.3)', { id: manifest.id }),
         issues.map((i) => ({ path: `migrations/${file.name}`, message: `${i.rule}: ${i.message} (${i.excerpt})` }))
       )
     }
@@ -197,13 +197,13 @@ export class MigrationRunner {
     for (const table of manifest.data.tables) {
       const columns = await connection.all<{ name: string; notnull: number }>(`PRAGMA table_info("${table.name}")`)
       if (columns.length === 0) {
-        issues.push({ path: `data.tables.${table.name}`, message: 'tablo migration’larla oluşturulmamış' })
+        issues.push({ path: `data.tables.${table.name}`, message: __('tablo migration’larla oluşturulmamış') })
         continue
       }
       if (table.scope === 'company') {
         const companyColumn = columns.find((c) => c.name === 'company_id')
         if (!companyColumn || companyColumn.notnull !== 1) {
-          issues.push({ path: `data.tables.${table.name}`, message: 'company_id NOT NULL kolonu zorunlu' })
+          issues.push({ path: `data.tables.${table.name}`, message: __('company_id NOT NULL kolonu zorunlu') })
         }
         const indexes = await connection.all<{ name: string }>(`PRAGMA index_list("${table.name}")`)
         let hasCompanyIndex = false
@@ -211,10 +211,10 @@ export class MigrationRunner {
           const first = await connection.get<{ name: string }>(`PRAGMA index_info("${index.name}")`)
           if (first?.name === 'company_id') hasCompanyIndex = true
         }
-        if (!hasCompanyIndex) issues.push({ path: `data.tables.${table.name}`, message: 'company_id ile başlayan indeks zorunlu' })
+        if (!hasCompanyIndex) issues.push({ path: `data.tables.${table.name}`, message: __('company_id ile başlayan indeks zorunlu') })
       }
     }
-    if (issues.length > 0) throw new ValidationError(`${manifest.id}: şema kuralları ihlal edildi`, issues)
+    if (issues.length > 0) throw new ValidationError(__('{id}: şema kuralları ihlal edildi', { id: manifest.id }), issues)
   }
 }
 

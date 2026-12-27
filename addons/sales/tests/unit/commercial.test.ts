@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Money } from '@atlas/kernel'
+import { Money, installPreferences } from '@atlas/kernel'
 import { agreementApplies, marginOf, pickAgreements, type AgreementLine, type AgreementRule } from '../../domain/commercial.ts'
-import { documentNo, trMoney, trPrice } from '../../application/format.ts'
+import { documentNo, printed, trMoney, trPrice } from '../../application/format.ts'
 
 const rule = (over: Partial<AgreementRule> = {}): AgreementRule => ({
   code: 'A',
@@ -78,5 +78,16 @@ describe('belge biçimleri', () => {
   it('Türkçe tutar, birim fiyat ve sürümlü numara', () => {
     expect([trMoney('1234.5'), trPrice('12.5000'), trPrice('0.1234')]).toEqual(['1.234,50', '12,50', '0,1234'])
     expect([documentNo({ number: 'TK-1', revision: 1 }), documentNo({ number: 'TK-1', revision: 3 })]).toEqual(['TK-1', 'TK-1 / R3'])
+  })
+})
+
+describe('müşteriye giden belge', () => {
+  it('gönderenin sayı ve tarih biçiminden etkilenmez', () => {
+    installPreferences(() => ({ numberFormat: 'point', dateFormat: 'mdy/' }))
+    try {
+      expect([trMoney('1234.5'), printed.money('1234.5'), printed.price('12.3456'), printed.qty('2.5'), printed.day('2026-12-31')]).toEqual(['1,234.50', '1.234,50', '12,3456', '2,5', '31.12.2026'])
+    } finally {
+      installPreferences(undefined)
+    }
   })
 })

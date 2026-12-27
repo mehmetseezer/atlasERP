@@ -3,7 +3,7 @@
  * ürün varsayılanları (birim, vergi, belirlenmiş alıcı tevkifatı), girdi denetimi, vergi dökümü ve
  * tutarlar. Satırlar her kayıtta baştan hesaplanır.
  */
-import { Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
+import { Money, NotFoundError, ValidationError, convertMoney, __, decimalText } from '@atlas/kernel'
 import { ID, InputReader, type InputIssue } from '@atlas/sdk'
 import type { AccountRoleDto, InvoiceLineInput, InvoiceLineSourceDto } from '../contracts/index.ts'
 import {
@@ -52,18 +52,18 @@ function readSource(l: InputReader, raw: unknown): InvoiceLineSourceDto | undefi
 export function readLines(r: InputReader, raw: unknown): InvoiceLineInput[] {
   if (raw === undefined || raw === null) return []
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'liste olmalı' })
+    r.issues.push({ path: 'lines', message: __('liste olmalı') })
     return []
   }
-  if (raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+  if (raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
   return raw.slice(0, MAX_LINES).map((item, i) => {
     const l = new InputReader(item)
     const out: Record<string, unknown> = {
       qty: dot(
-        l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
+        l.text('qty', { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') }) ?? ''
       ),
       unitPrice: dot(
-        l.text('unitPrice', { required: true, pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' }) ?? ''
+        l.text('unitPrice', { required: true, pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') }) ?? ''
       ),
     }
     const put = (k: string, v: string | undefined) => {
@@ -76,7 +76,7 @@ export function readLines(r: InputReader, raw: unknown): InvoiceLineInput[] {
     put('withholdingCode', l.text('withholdingCode', { pattern: /^\d{3}$/ }))
     put('exemptionCode', l.text('exemptionCode', { pattern: /^\d{3}$/ }))
     const role = l.text('accountRole')
-    if (role && !ROLES.has(role as AccountRoleDto)) l.issues.push({ path: 'accountRole', message: 'geçersiz' })
+    if (role && !ROLES.has(role as AccountRoleDto)) l.issues.push({ path: 'accountRole', message: __('geçersiz') })
     else put('accountRole', role)
     const rawTaxes = (item as { taxIds?: unknown } | null)?.taxIds
     if (rawTaxes !== undefined) out.taxIds = l.list('taxIds', { pattern: ID, max: 5 })
@@ -100,7 +100,7 @@ export interface BuiltLines {
 /** "1/5" → "%20", "29/200" → "%14,5" */
 function percentLabel(r: { numerator: number; denominator: number }): string {
   const v = Math.round((r.numerator / r.denominator) * 10000) / 100
-  return `%${String(v).replace('.', ',')}`
+  return `%${decimalText(String(v))}`
 }
 
 /** İade satırı, asıl satıra bağlanır; girdi sözleşmesinde yer almaz (return-lines.ts kurar). */
@@ -196,8 +196,8 @@ export async function buildLines(
     let description = input.description ?? ''
     if (input.variantId && !ctx.copied) {
       const variant = variants.get(input.variantId)
-      if (!productInstalled) at('variantId', 'ürün modülü kurulu değil')
-      else if (!variant) at('variantId', 'ürün bulunamadı')
+      if (!productInstalled) at('variantId', __('ürün modülü kurulu değil'))
+      else if (!variant) at('variantId', __('ürün bulunamadı'))
       else {
         description ||= variant.name
         try {
@@ -219,15 +219,15 @@ export async function buildLines(
           at('variantId', error.message)
         }
       }
-    } else if (!input.variantId && !description) at('description', 'ürün seçilmediyse açıklama zorunlu')
+    } else if (!input.variantId && !description) at('description', __('ürün seçilmediyse açıklama zorunlu'))
     uom ||= DEFAULT_UOM
-    if (!ctx.copied && productInstalled && unitCodes.size && !unitCodes.has(uom)) at('uomCode', 'birim tanımlı değil')
+    if (!ctx.copied && productInstalled && unitCodes.size && !unitCodes.has(uom)) at('uomCode', __('birim tanımlı değil'))
     const discount = parsePercent(input.discount ?? '')
-    if (!discount) at('discount', '0 ile 100 arasında, en çok 2 ondalıklı yüzde')
-    if (Number(input.qty) <= 0) at('qty', 'sıfırdan büyük olmalı')
+    if (!discount) at('discount', __('0 ile 100 arasında, en çok 2 ondalıklı yüzde'))
+    if (Number(input.qty) <= 0) at('qty', __('sıfırdan büyük olmalı'))
     const w = withholdingCode ? wByCode.get(withholdingCode) : undefined
-    if (withholdingCode && !w) at('withholdingCode', 'tevkifat kodu tanımlı değil')
-    if (input.exemptionCode && !exemptCodes.has(input.exemptionCode)) at('exemptionCode', 'istisna kodu tanımlı değil')
+    if (withholdingCode && !w) at('withholdingCode', __('tevkifat kodu tanımlı değil'))
+    if (input.exemptionCode && !exemptCodes.has(input.exemptionCode)) at('exemptionCode', __('istisna kodu tanımlı değil'))
     let taxes: ResolvedTax[] = []
     try {
       taxes = await deps.refs.taxes([...new Set(taxIds ?? [])], ctx.date, info.taxScope)
@@ -238,10 +238,10 @@ export async function buildLines(
     // Vergiden muaf satıcı KDV hesaplamaz: üründen gelen KDV düşer, elle seçilen reddedilir.
     if (ctx.type === 'expense_slip') {
       if (input.taxIds && taxes.some((t) => t.type === 'vat' && t.rate.numerator > 0))
-        at('taxIds', 'gider pusulasında KDV hesaplanmaz')
+        at('taxIds', __('gider pusulasında KDV hesaplanmaz'))
       taxes = taxes.filter((t) => t.type !== 'vat')
     }
-    if (w && !taxes.some((t) => t.type === 'vat')) at('withholdingCode', 'tevkifat yalnızca KDV’li satırda uygulanır')
+    if (w && !taxes.some((t) => t.type === 'vat')) at('withholdingCode', __('tevkifat yalnızca KDV’li satırda uygulanır'))
     const lineTaxes: LineTax[] = taxes.map((t) => ({ taxId: t.id, type: t.type, gibCode: t.gibCode, rate: t.rate }))
     domain.push({
       qty: normalizeQty(input.qty || '0'),

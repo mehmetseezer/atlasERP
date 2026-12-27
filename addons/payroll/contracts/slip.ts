@@ -1,4 +1,5 @@
 /** Bordro satırları, dönem denetimi, raporlar ve ödeme listesi sözleşmeleri. */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { ContractSgkStatus } from './contract.ts'
 
@@ -106,7 +107,7 @@ export interface PackResultDto {
 /** İzin: payroll.parameter.create. Hazır paketteki eksik parametre ve teşvikleri ekler; var olanı değiştirmez. */
 export const LoadParameterPack = defineCommand<Record<string, never>, PackResultDto>('payroll.load-parameter-pack.v1')
 
-export const PayrollReportOptions = [
+export const PayrollReportOptions = translated([
   { value: 'icmal', label: 'Bordro icmali' },
   { value: 'maliyet', label: 'Masraf merkezi bazında personel gideri' },
   { value: 'aphb', label: 'APHB hazırlık (SGK prim listesi)' },
@@ -116,7 +117,7 @@ export const PayrollReportOptions = [
   { value: 'yillik', label: 'Yıllık ücret özeti' },
   { value: 'kidem', label: 'Kıdem ve ihbar yükü' },
   { value: 'fark', label: 'Fark bordrosu ek prim listesi' },
-] as const
+] as const)
 export type PayrollReportKind = (typeof PayrollReportOptions)[number]['value']
 export interface PayrollReportColumn {
   readonly label: string

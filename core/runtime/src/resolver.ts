@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import semver from 'semver'
 import type { ModuleManifest } from '@atlas/sdk'
 
@@ -35,7 +36,7 @@ export function resolveModules(candidates: ReadonlyMap<string, ModuleManifest>):
       const target = candidates.get(dep)
       if (!target || failed.has(dep)) continue
       if (!semver.satisfies(target.version, range)) {
-        warnings.push(`${id}: optional bağımlılık ${dep}@${target.version} "${range}" aralığında değil; yok sayıldı`)
+        warnings.push(__('{id}: optional bağımlılık {dep}@{version} "{range}" aralığında değil; yok sayıldı', { id, dep, version: target.version, range }))
         continue
       }
       optional.push(dep)
@@ -52,9 +53,9 @@ export function resolveModules(candidates: ReadonlyMap<string, ModuleManifest>):
   if (leftover.length > 0) {
     for (const cycle of findCycles(edges, new Set(leftover))) {
       const path = [...cycle, cycle[0]].join(' → ')
-      for (const id of cycle) failed.set(id, `döngüsel bağımlılık: ${path}`)
+      for (const id of cycle) failed.set(id, __('döngüsel bağımlılık: {path}', { path }))
     }
-    for (const id of leftover) if (!failed.has(id)) failed.set(id, 'döngüsel bağımlılığa sahip bir modüle bağlı')
+    for (const id of leftover) if (!failed.has(id)) failed.set(id, __('döngüsel bağımlılığa sahip bir modüle bağlı'))
     cascadeMissing(candidates, failed)
   }
 
@@ -76,9 +77,9 @@ function cascadeMissing(candidates: ReadonlyMap<string, ModuleManifest>, failed:
       for (const [dep, range] of Object.entries(manifest.dependencies.required)) {
         const target = candidates.get(dep)
         let reason: string | undefined
-        if (!target) reason = `eksik required bağımlılık: ${dep}`
-        else if (failed.has(dep)) reason = `required bağımlılık başarısız: ${dep}`
-        else if (!semver.satisfies(target.version, range)) reason = `sürüm uyumsuz: ${dep}@${target.version}, beklenen ${range}`
+        if (!target) reason = __('eksik required bağımlılık: {dep}', { dep })
+        else if (failed.has(dep)) reason = __('required bağımlılık başarısız: {dep}', { dep })
+        else if (!semver.satisfies(target.version, range)) reason = __('sürüm uyumsuz: {dep}@{version}, beklenen {range}', { dep, version: target.version, range })
         if (reason) {
           failed.set(id, reason)
           changed = true

@@ -2,6 +2,7 @@
  * Satış hedefleri: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/target.ts içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type TargetLineDto, type TargetLineInput } from '../contracts/index.ts'
 
@@ -34,11 +35,11 @@ export const findTargetLines = async (table: ScopedTable<TargetLineRow>, targetI
 export function readTargetLines(input: unknown, r: InputReader): TargetLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {
@@ -52,7 +53,7 @@ export function readTargetLines(input: unknown, r: InputReader): TargetLineInput
 function readTargetLine(r: InputReader): TargetLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
   const month = r.int('month', { required: true, min: 1, max: 12 })
-  const revenue = r.text('revenue', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const revenue = r.text('revenue', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('revenue', revenue, { min: '0' })
   return {
     ...(id ? { id } : {}),

@@ -2,6 +2,7 @@
  * DÖF kayıtları: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { CapaClosedV1, type CapaDto } from '../contracts/index.ts'
 
@@ -24,6 +25,6 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
 export async function signalCapa(ctx: HandlerContext, on: CapaSignal, after: CapaDto, before?: CapaDto): Promise<void> {
   if (on === 'close')
     ctx.publish(CapaClosedV1, { capaId: after.id, number: after.number, type: after.type, ...(after.rootCause ? { rootCause: after.rootCause } : {}) }, { aggregateId: after.id })
-  if (on === 'create') await notify(ctx, [after.ownerId], 'quality.capa-assigned', 'Size DÖF atandı', after)
-  if (before && before.ownerId !== after.ownerId) await notify(ctx, [before.ownerId, after.ownerId], 'quality.capa-reassigned', 'DÖF sorumlusu değişti', after)
+  if (on === 'create') await notify(ctx, [after.ownerId], 'quality.capa-assigned', sourceText('Size DÖF atandı'), after)
+  if (before && before.ownerId !== after.ownerId) await notify(ctx, [before.ownerId, after.ownerId], 'quality.capa-reassigned', sourceText('DÖF sorumlusu değişti'), after)
 }

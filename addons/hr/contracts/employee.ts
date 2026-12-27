@@ -1,4 +1,5 @@
 /** Personeller sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   definePanelSlot,
@@ -10,25 +11,25 @@ import {
 } from '@atlas/sdk'
 
 /** Durum seçenekleri */
-export const EmployeeStageOptions = [
+export const EmployeeStageOptions = translated([
   { value: 'candidate', label: 'İşe giriş hazırlığı' },
   { value: 'active', label: 'Çalışıyor' },
   { value: 'terminated', label: 'Ayrıldı' },
-] as const
+] as const)
 export type EmployeeStage = (typeof EmployeeStageOptions)[number]['value']
 
 /** Cinsiyet seçenekleri */
-export const EmployeeGenderOptions = [
+export const EmployeeGenderOptions = translated([
   { value: 'female', label: 'Kadın' },
   { value: 'male', label: 'Erkek' },
-] as const
+] as const)
 export type EmployeeGender = (typeof EmployeeGenderOptions)[number]['value']
 
 /** Medeni durum seçenekleri */
-export const EmployeeMaritalStatusOptions = [
+export const EmployeeMaritalStatusOptions = translated([
   { value: 'single', label: 'Bekar' },
   { value: 'married', label: 'Evli' },
-] as const
+] as const)
 export type EmployeeMaritalStatus = (typeof EmployeeMaritalStatusOptions)[number]['value']
 
 export interface EmployeeDto {

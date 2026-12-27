@@ -1,5 +1,5 @@
 /** Bekleyen edinimin kart işleri: kart komutları modülün kendi komut yolundan geçer, izinleri ve kuralları aynıdır. */
-import { Money, ValidationError } from '@atlas/kernel'
+import { Money, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import type { AcquisitionCards } from '../../application/pending-acquisition.ts'
 import { CreateAsset, CreateImprovement, GetAsset, UpdateAsset, type AssetInput } from '../../contracts/index.ts'
@@ -8,7 +8,7 @@ import { CURRENCY } from '../../domain/depreciation.ts'
 export const acquisitionCards = (commands: () => CommandBus, queries: () => QueryBus): AcquisitionCards => ({
   async addTo(assetId, record) {
     const asset = await queries().ask(GetAsset, { id: assetId })
-    if (asset.status === 'disposed') throw new ValidationError('Geçersiz girdi', [{ path: 'assetId', message: 'elden çıkarılmış karta eklenmez' }])
+    if (asset.status === 'disposed') throw new ValidationError(__('Geçersiz girdi'), [{ path: 'assetId', message: __('elden çıkarılmış karta eklenmez') }])
     // Kullanımdaki kıymette harcama değer artışıdır (iş kuralı 5); tarihi ve ömre etkisi taslakta gözden geçirilir.
     if (asset.status !== 'draft') {
       await commands().dispatch(CreateImprovement, {

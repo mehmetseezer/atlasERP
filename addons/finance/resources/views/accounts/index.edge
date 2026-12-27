@@ -3,7 +3,7 @@
   @!component('ui::components/realtime', { module: 'finance', events: ['finance.cash-entry-posted.v1', 'finance.cash-entry-cancelled.v1', 'finance.bank-transfer-posted.v1', 'finance.bank-transfer-cancelled.v1', 'finance.payment-posted.v1', 'finance.payment-cancelled.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: k.plural, active: true }],
-    groups: [{ caption: 'Kayıt', items: canManage ? [{ text: 'Yeni ' + k.single.toLocaleLowerCase('tr'), icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
+    groups: [{ caption: 'Kayıt', items: canManage ? [{ text: `Yeni ${k.single.toLocaleLowerCase(locale())}`, icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
   })
   @!component('ui::components/page_header', { title: k.plural, breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: k.plural }], meta: [{ text: rows.length + ' kayıt' }] })
   @if(rows.length)
@@ -34,6 +34,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: k.icon, title: 'Henüz ' + k.single.toLocaleLowerCase('tr') + ' yok', description: 'Tahsilat ve ödeme girebilmek için en az bir kasa ya da banka hesabı tanımlayın.' })
+    @!component('ui::components/empty_state', { icon: k.icon, title: `Henüz ${k.single.toLocaleLowerCase(locale())} yok`, description: 'Tahsilat ve ödeme girebilmek için en az bir kasa ya da banka hesabı tanımlayın.' })
   @end
 @end

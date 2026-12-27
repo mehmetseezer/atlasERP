@@ -1,4 +1,5 @@
 /** Biletler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   definePanelSlot,
@@ -11,21 +12,21 @@ import {
 } from '@atlas/sdk'
 
 /** Kanal seçenekleri */
-export const TicketChannelOptions = [
+export const TicketChannelOptions = translated([
   { value: 'email', label: 'E-posta' },
   { value: 'phone', label: 'Telefon' },
   { value: 'portal', label: 'Portal' },
   { value: 'web', label: 'Web formu' },
-] as const
+] as const)
 export type TicketChannel = (typeof TicketChannelOptions)[number]['value']
 
 /** Öncelik seçenekleri */
-export const TicketPriorityOptions = [
+export const TicketPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type TicketPriority = (typeof TicketPriorityOptions)[number]['value']
 
 export interface TicketDto {
@@ -92,7 +93,7 @@ export type TicketStatus = 'new' | 'open' | 'pending_customer' | 'resolved' | 'c
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const TicketMachine = {
+export const TicketMachine = translated({
   initial: 'new',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['new', 'open', 'pending_customer', 'resolved'],
@@ -118,7 +119,7 @@ export const TicketMachine = {
   editable: readonly TicketStatus[]
   states: ReadonlyArray<{ id: TicketStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly TicketStatus[]; to: TicketStatus; group: string }>
-}
+})
 
 /** İzin: helpdesk.ticket.take. Üstlen: new → open */
 export const TakeTicket = defineCommand<{ readonly id: string; readonly version: number }, TicketDto>(

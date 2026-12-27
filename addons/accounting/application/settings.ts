@@ -1,5 +1,5 @@
 /** Muhasebe parametreleri (Modül Kitapçığı accounting, "Ayarlar"): elle fiş onay eşiği, KDV mahsubu hesapları ve vergi karşılığı oranı. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration, InputIssue, QueryHandlerRegistration } from '@atlas/sdk'
 import { GetAccountingSettings, UpdateAccountingSettings, type AccountingSettingsDto } from '../contracts/index.ts'
 import { isUnder, local } from '../domain/ledger.ts'
@@ -39,11 +39,11 @@ export function settingsHandlers(deps: AccountingDeps) {
     validate: validator((r) => {
       const threshold = r.text('approvalThreshold', {
         pattern: /^(?:\d{1,12}(?:[.,]\d{1,2})?)?$/,
-        patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+        patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar'),
       })
       const taxRate = r.text('taxRate', {
         pattern: /^(?:\d{1,2}(?:[.,]\d{1,2})?)?$/,
-        patternMessage: '0–99,99 arası yüzde',
+        patternMessage: __('0–99,99 arası yüzde'),
       })
       const payable = r.text('vatPayableAccountCode', { max: 40 })
       const carried = r.text('vatCarriedAccountCode', { max: 40 })
@@ -60,7 +60,7 @@ export function settingsHandlers(deps: AccountingDeps) {
     async handle(input, ctx) {
       const before = await loadSettings(deps)
       if (before.version !== input.version)
-        throw new ConflictError('Parametreler siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Parametreler siz düzenlerken değişti; sayfayı yenileyin.'))
       const issues: InputIssue[] = []
       const ids: Record<string, string | null> = {}
       for (const [key, root] of ACCOUNTS) {
@@ -69,10 +69,10 @@ export function settingsHandlers(deps: AccountingDeps) {
         ids[key] = account?.id ?? null
         // Hesap planı yüklenmeden de diğer parametreler kaydedilebilir.
         if (input[key] === undefined || (!account && code === root)) continue
-        if (!isUnder(code, root)) issues.push({ path: key, message: `${root} ya da alt hesabı olmalı` })
-        else if (!account) issues.push({ path: key, message: 'hesap bulunamadı' })
+        if (!isUnder(code, root)) issues.push({ path: key, message: __('{root} ya da alt hesabı olmalı', { root }) })
+        else if (!account) issues.push({ path: key, message: __('hesap bulunamadı') })
         else if (!account.is_active || !account.is_postable)
-          issues.push({ path: key, message: 'hesap kayıt almıyor; etkin bir alt hesap seçin' })
+          issues.push({ path: key, message: __('hesap kayıt almıyor; etkin bir alt hesap seçin') })
       }
       failOn(issues)
       const patch = {

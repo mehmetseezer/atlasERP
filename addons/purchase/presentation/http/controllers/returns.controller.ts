@@ -1,5 +1,5 @@
 /** Satın alma · İadeler (Modül Kitapçığı 15.7): liste, kayıt ve süreç düğmeleri. */
-import { Quantity } from '@atlas/kernel'
+import { Quantity, __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseReturn,
@@ -19,24 +19,24 @@ import {
 import { billUrl as invoiceUrl } from './orders.controller.ts'
 import { dmy, formFailure, str, trQty, type FormFailure } from '../form-errors.ts'
 
-const STATUS: Record<string, { text: string; variant: string }> = {
+const STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   confirmed: { text: 'Onaylı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
+})
+const INVOICE_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   pending_approval: { text: 'Onayda', variant: 'warning' },
   posted: { text: 'Kesinleşti', variant: 'info' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
+})
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'orderNo', label: 'Sipariş' },
   { value: 'supplier', label: 'Tedarikçi' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const grid = pageRequest(ctx.query, FIELDS)
@@ -102,19 +102,19 @@ async function form(
     )
   const actions: Array<{ text: string; icon: string; form?: string; href?: string }> = []
   if (doc && s === 'draft' && canCreate) {
-    actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm' })
-    actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+    actions.push({ text: __('Onayla'), icon: 'ti ti-circle-check', form: 'act-confirm' })
+    actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   }
   // İade faturası: finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
   const openInvoices = (invoicing?.invoices ?? []).filter((i) => i.status === 'draft' || i.status === 'pending_approval')
   if (openInvoices.length)
     actions.push({
-      text: 'Taslak iade faturasını aç',
+      text: __('Taslak iade faturasını aç'),
       icon: 'ti ti-file-invoice',
       href: openInvoices.length === 1 ? invoiceUrl(openInvoices[0]!.id) : '#invoices',
     })
   else if (invoicing?.canInvoice)
-    actions.push({ text: 'İade faturası aç', icon: 'ti ti-file-invoice', form: 'act-invoice' })
+    actions.push({ text: __('İade faturası aç'), icon: 'ti ti-file-invoice', form: 'act-invoice' })
   return respond.view(
     'purchase::returns/form',
     {
@@ -128,14 +128,14 @@ async function form(
       actions,
       meta: doc
         ? [
-            { icon: 'ti ti-receipt', text: `Sipariş ${order.number}` },
+            { icon: 'ti ti-receipt', text: __('Sipariş {number}', { number: order.number }) },
             { icon: 'ti ti-calendar', text: dmy(doc.returnDate) },
-            ...(doc.transferNo ? [{ icon: 'ti ti-truck', text: `Sevk emri ${doc.transferNo}` }] : []),
+            ...(doc.transferNo ? [{ icon: 'ti ti-truck', text: __('Sevk emri {transferNo}', { transferNo: doc.transferNo }) }] : []),
           ]
         : [],
       badge: doc ? (STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
       invoices: (invoicing?.invoices ?? []).map((i) => ({
-        number: i.number || 'Taslak',
+        number: i.number || __('Taslak'),
         date: dmy(i.invoiceDate),
         href: invoiceUrl(i.id),
         badge: INVOICE_STATUS[i.status] ?? { text: i.status, variant: 'neutral' },
@@ -188,13 +188,13 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'İade taslağı açıldı. Miktarları kontrol edip onaylayın.',
   header: 'İade kaydedildi.',
   confirm: 'İade onaylandı.',
   cancel: 'İade iptal edildi.',
   invoice: 'Sipariş birden çok faturaya bölündüğü için her fatura için ayrı bir iade faturası taslağı açıldı.',
-}
+})
 
 async function load(ctx: HttpRequestContext) {
   const doc = await ctx.queries.ask(GetPurchaseReturn, { id: ctx.params.id! })

@@ -2,13 +2,13 @@
  * Kartın değerini ya da yerini değiştiren işlerin ortak adımları: değer artışı, yeniden değerleme, transfer ve elden
  * çıkarma aynı olay tablosuna yazar; bedel değişince amortisman yeniden planlanır (Modül Kitapçığı assets, iş kuralı 5).
  */
-import { Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { Money, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { CURRENCY } from '../domain/depreciation.ts'
 import type { AssetEventRow, AssetRow, ScheduleTables } from './rows.ts'
 import { replan } from './schedule.ts'
 
-export const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+export const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 
 type EventInput = Pick<AssetEventRow, 'type' | 'happened_on' | 'source_id' | 'source_no'> & Partial<AssetEventRow>
 
@@ -36,13 +36,13 @@ export const recordEvent = (t: ScheduleTables, ctx: HandlerContext, asset: Asset
 /** Kullanımdaki kıymeti kilitler; tarih gelecekte, kullanıma almadan ya da son değer değişikliğinden önce olamaz. */
 export async function openAsset(t: ScheduleTables, ctx: HandlerContext, id: string, date: string, path: string): Promise<AssetRow> {
   const asset = await t.assets.lockForUpdate({ id })
-  if (!asset) throw new NotFoundError('Sabit kıymet bulunamadı.')
+  if (!asset) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
   if (asset.status !== 'in_service' && asset.status !== 'fully_depreciated')
-    throw invalid('assetId', asset.status === 'draft' ? 'taslak kartın edinim bedeli doğrudan değiştirilir' : 'elden çıkarılmış kıymet değiştirilemez')
+    throw invalid('assetId', asset.status === 'draft' ? __('taslak kartın edinim bedeli doğrudan değiştirilir') : __('elden çıkarılmış kıymet değiştirilemez'))
   if (date > localDate(ctx.now())) throw invalid(path, 'gelecek tarih olamaz')
-  if (date < asset.in_service_date!) throw invalid(path, 'kullanıma alma tarihinden önce olamaz')
+  if (date < asset.in_service_date!) throw invalid(path, __('kullanıma alma tarihinden önce olamaz'))
   const [later] = await t.events.select({ where: { asset_id: id, type: { in: ['improvement', 'revaluation'] } }, orderBy: [['happened_on', 'desc']], limit: 1 })
-  if (later && later.happened_on > date) throw invalid(path, `${later.source_no} işleminden (${later.happened_on}) önce olamaz`)
+  if (later && later.happened_on > date) throw invalid(path, __('{source_no} işleminden ({happened_on}) önce olamaz', { source_no: later.source_no, happened_on: later.happened_on }))
   return asset
 }
 
@@ -50,7 +50,7 @@ export async function openAsset(t: ScheduleTables, ctx: HandlerContext, id: stri
 export async function assertCaughtUp(t: ScheduleTables, asset: AssetRow, period: string, inclusive: boolean): Promise<void> {
   const [first] = await t.depreciationLines.find({ asset_id: asset.id, status: 'planned' }, { orderBy: [['period', 'asc']], limit: 1 })
   if (first && (inclusive ? first.period <= period : first.period < period))
-    throw new ValidationError(`${asset.code} kıymetinin ${first.period} dönemi amortismanı kesinleşmemiş; önce amortisman çalıştırın.`, [])
+    throw new ValidationError(__('{code} kıymetinin {period} dönemi amortismanı kesinleşmemiş; önce amortisman çalıştırın.', { code: asset.code, period: first.period }), [])
 }
 
 const plus = (text: string | null, delta: Money) => Money.parse(text ?? '0', CURRENCY).add(delta).toDecimalString()

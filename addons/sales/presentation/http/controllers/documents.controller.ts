@@ -3,6 +3,7 @@
  * kayıt (kimlik bandı, Genel, Satırlar, toplamlar) ve süreç düğmeleri. İki belge aynı kalıbı
  * paylaşır; farklar `KINDS` tablosundadır.
  */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesOrder,
@@ -55,7 +56,7 @@ import { flag, formFailure, list, str, type FormFailure } from '../form-errors.t
 export type Kind = 'quotation' | 'order'
 type Detail = QuotationDetailDto | SalesOrderDetailDto
 
-const KINDS = {
+const KINDS = translated({
   quotation: {
     prefix: 'quotations',
     plural: 'Satış teklifleri',
@@ -74,38 +75,38 @@ const KINDS = {
     update: 'sales.order.update',
     remove: 'sales.order.delete',
   },
-} as const
+} as const)
 
-export const QUOTATION_STATUS: Record<string, { text: string; variant: string }> = {
+export const QUOTATION_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   sent: { text: 'Gönderildi', variant: 'info' },
   won: { text: 'Kazanıldı', variant: 'success' },
   lost: { text: 'Kaybedildi', variant: 'danger' },
   expired: { text: 'Süresi doldu', variant: 'warning' },
   superseded: { text: 'Yenilendi', variant: 'neutral' },
-}
-export const ORDER_STATUS: Record<string, { text: string; variant: string }> = {
+})
+export const ORDER_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   pending_approval: { text: 'Onayda', variant: 'warning' },
   on_hold: { text: 'Bloke', variant: 'danger' },
   confirmed: { text: 'Onaylı', variant: 'info' },
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const CREDIT_RESULT: Record<string, string> = {
+})
+const CREDIT_RESULT: Record<string, string> = translated({
   ok: 'limit içinde',
   warn: 'limit aşıldı, uyarıyla onaylandı',
   hold: 'limit aşıldı, bloke',
   released: 'bloke kaldırıldı',
-}
+})
 
 /** Kimlik bandı altındaki durum açıklaması (bloke nedeni, onay bekleyen talep). */
 function orderBanner(o: SalesOrderDetailDto): { variant: string; message: string; href?: string } | null {
-  if (o.status === 'on_hold') return { variant: 'warning', message: o.holdReason || 'Sipariş kredi blokesinde.' }
+  if (o.status === 'on_hold') return { variant: 'warning', message: o.holdReason || __('Sipariş kredi blokesinde.') }
   if (o.status === 'pending_approval')
     return {
       variant: 'info',
-      message: `Sipariş onay bekliyor. ${o.approvalReason}`.trim(),
+      message: __('Sipariş onay bekliyor. {approvalReason}', { approvalReason: o.approvalReason }).trim(),
       ...(o.approvalRequestId ? { href: `/base/approvals/${o.approvalRequestId}` } : {}),
     }
   return null
@@ -124,11 +125,11 @@ const rateLabel = (r: string) => {
 // --- Liste -----------------------------------------------------------------------------------
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'customer', label: 'Müşteri' },
   { value: 'customerCode', label: 'Müşteri kodu' },
-]
+])
 
 export function index(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
@@ -308,77 +309,77 @@ async function form(
   const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string; group?: string }> =
     []
   if (doc && kind === 'quotation') {
-    if (open && can['sales.quotation.send']) actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
-    if ((s === 'sent' || s === 'expired') && canUpdate) actions.push({ text: 'Revize et', icon: 'ti ti-versions', form: 'act-revise' })
+    if (open && can['sales.quotation.send']) actions.push({ text: __('Gönder'), icon: 'ti ti-send', form: 'act-send' })
+    if ((s === 'sent' || s === 'expired') && canUpdate) actions.push({ text: __('Revize et'), icon: 'ti ti-versions', form: 'act-revise' })
     if (open && can['sales.quotation.confirm']) {
-      actions.push({ text: 'Siparişe çevir', icon: 'ti ti-shopping-cart', form: 'act-confirm', variant: 'primary' })
-      actions.push({ text: 'Kazanıldı', icon: 'ti ti-circle-check', form: 'act-won' })
+      actions.push({ text: __('Siparişe çevir'), icon: 'ti ti-shopping-cart', form: 'act-confirm', variant: 'primary' })
+      actions.push({ text: __('Kazanıldı'), icon: 'ti ti-circle-check', form: 'act-won' })
     }
-    if (open && canUpdate) actions.push({ text: 'Kaybedildi', icon: 'ti ti-circle-x', href: '#lost' })
+    if (open && canUpdate) actions.push({ text: __('Kaybedildi'), icon: 'ti ti-circle-x', href: '#lost' })
   }
   if (doc && kind === 'order') {
     if (s === 'draft' && can['sales.order.confirm'])
       actions.push({
-        text: 'Onayla',
+        text: __('Onayla'),
         icon: 'ti ti-circle-check',
-        group: 'Onay',
+        group: __('Onay'),
         form: 'act-confirm',
         variant: 'primary',
       })
     if (s === 'on_hold' && can['sales.order.release-hold'])
       actions.push({
-        text: 'Bloke kaldır',
+        text: __('Bloke kaldır'),
         icon: 'ti ti-lock-open',
-        group: 'Onay',
+        group: __('Onay'),
         href: '#release',
         variant: 'primary',
       })
     if (s === 'confirmed' && can['sales.order.close'])
-      actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
+      actions.push({ text: __('Kapat'), icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
-      actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+      actions.push({ text: __('İptal et'), icon: 'ti ti-ban', href: '#cancel' })
     // Sevk emri stokta iptal edilmişse kalan miktar için yenisi açılır.
     if (can['sales.order.confirm'] && (await ctx.queries.ask(CanRequestOrderDelivery, { id: doc.id })))
-      actions.push({ text: 'Sevk emri aç', icon: 'ti ti-truck-delivery', form: 'act-deliver' })
+      actions.push({ text: __('Sevk emri aç'), icon: 'ti ti-truck-delivery', form: 'act-deliver' })
     // Faturala (iş kuralı 8): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
     const invoicing = await ctx.queries.ask(GetOrderInvoicing, { id: doc.id })
     if (invoicing.openInvoiceId)
       actions.push({
-        text: 'Taslak faturayı aç',
+        text: __('Taslak faturayı aç'),
         icon: 'ti ti-file-invoice',
         href: invoiceUrl(invoicing.openInvoiceId),
       })
-    else if (invoicing.canInvoice) actions.push({ text: 'Faturala', icon: 'ti ti-file-invoice', form: 'act-invoice' })
+    else if (invoicing.canInvoice) actions.push({ text: __('Faturala'), icon: 'ti ti-file-invoice', form: 'act-invoice' })
     const returnable = (doc.lines as readonly OrderLineDto[]).some(
       (l) => l.type === 'product' && Number(l.qtyDelivered) > Number(l.qtyReturned)
     )
     if ((s === 'confirmed' || s === 'done') && returnable && can['sales.return.create'])
       actions.push({
-        text: 'İade oluştur',
+        text: __('İade oluştur'),
         icon: 'ti ti-arrow-back-up',
         href: `${ctx.url('returns.new')}?orderId=${doc.id}`,
       })
   }
   // Proforma (iş kuralı 12): numara ilk basışta verilir, sonra aynı numara kullanılır.
   if (doc && doc.lines.some((l) => l.type === 'product') && !(kind === 'order' && s === 'cancelled'))
-    actions.push({ text: 'Proforma', icon: 'ti ti-printer', form: 'act-proforma', group: 'Çıktı' })
+    actions.push({ text: __('Proforma'), icon: 'ti ti-printer', form: 'act-proforma', group: __('Çıktı') })
   // A4 belge çıktısı (Modül Kitapçığı 03 "Yazdırma"): yazdırma etkinlik akışına düşer.
   if (doc)
     actions.push({
-      text: 'Yazdır',
+      text: __('Yazdır'),
       icon: 'ti ti-printer',
       href: ctx.url(`${k.prefix}.print`, { id: doc.id }),
-      group: 'Çıktı',
+      group: __('Çıktı'),
     })
   const hasProducts = !!doc && doc.lines.some((l) => l.type === 'product')
-  if (doc && hasProducts) actions.push({ text: 'PDF', icon: 'ti ti-file-type-pdf', href: ctx.url(`${k.prefix}.pdf`, { id: doc.id }), group: 'Çıktı' })
+  if (doc && hasProducts) actions.push({ text: 'PDF', icon: 'ti ti-file-type-pdf', href: ctx.url(`${k.prefix}.pdf`, { id: doc.id }), group: __('Çıktı') })
   // Taslak teklif de gönderilebilir (gönderildi olur); siparişte yalnızca onaylı belge gider.
   const mailable =
     hasProducts &&
     (kind === 'quotation' ? open && (s === 'sent' || !!can['sales.quotation.send']) : s === 'confirmed' || s === 'done') &&
     (await ctx.can(`sales.${kind}.write-message`))
   const email = doc && mailable ? await ctx.queries.ask(GetDocumentEmailDraft, { kind, id: doc.id }) : null
-  if (email) actions.push({ text: 'E-posta ile gönder', icon: 'ti ti-mail-forward', href: '#email', group: 'Çıktı' })
+  if (email) actions.push({ text: __('E-posta ile gönder'), icon: 'ti ti-mail-forward', href: '#email', group: __('Çıktı') })
   const deletable =
     doc &&
     canDelete &&
@@ -402,7 +403,7 @@ async function form(
         ? { ...marginText(margin.total), missing: margin.missingCount, frozen: margin.frozen }
         : null,
       revisions: revisions.map((r) => ({
-        label: `Revizyon ${r.revision}`,
+        label: __('Revizyon {revision}', { revision: r.revision }),
         current: r.id === doc!.id,
         date: dmy(r.documentDate),
         total: `${trMoney(r.total)} ${r.currencyCode}`,
@@ -436,13 +437,13 @@ async function form(
             .filter((d) => Number(d) > 0)
             .map((d) => `%${trQty(d)}`)
             .join(' + '),
-          l.agreementCodes.length ? `İskonto anlaşması: ${l.agreementCodes.join(', ')}` : '',
+          l.agreementCodes.length ? __('İskonto anlaşması: {agreementCodes}', { agreementCodes: l.agreementCodes.join(', ') }) : '',
         ]
           .filter(Boolean)
           .join(' · '),
         agreements: l.agreementCodes.join(', '),
         margin: marginText(lineMargins.get(l.id) ?? null),
-        taxText: l.exemptionCode ? `İstisna ${l.exemptionCode}` : rateLabel(l.taxRate),
+        taxText: l.exemptionCode ? __('İstisna {exemptionCode}', { exemptionCode: l.exemptionCode }) : rateLabel(l.taxRate),
         subtotalText: trMoney(l.subtotal),
         totalText: trMoney(l.total),
         delivered: 'qtyDelivered' in l ? trQty((l as OrderLineDto).qtyDelivered) : '',
@@ -452,7 +453,7 @@ async function form(
       fulfilment: order ? order.moves.length > 0 : false,
       moves: (order?.moves ?? []).map((m) => ({
         ...m,
-        kindText: m.kind === 'delivery' ? 'Sevk' : 'Fatura',
+        kindText: m.kind === 'delivery' ? __('Sevk') : __('Fatura'),
         qtyText: trQty(m.qty),
         line: lines.find((l) => l.id === m.lineId)?.sequence ?? '',
         at: dmy(m.at.slice(0, 10)),
@@ -461,7 +462,7 @@ async function form(
       credit:
         order && order.creditTotal
           ? {
-              label: 'Kredi kontrolü',
+              label: __('Kredi kontrolü'),
               value: `${trMoney(order.creditTotal)} TRY · ${CREDIT_RESULT[order.creditCheckResult] ?? order.creditCheckResult}`,
             }
           : null,
@@ -469,19 +470,19 @@ async function form(
       totals: doc
         ? {
             rows: [
-              { label: 'Brüt', value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
-              { label: 'İskonto', value: trMoney(doc.totals.discount) },
-              { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
-              { label: 'KDV', value: trMoney(doc.totals.tax) },
+              { label: __('Brüt'), value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
+              { label: __('İskonto'), value: trMoney(doc.totals.discount) },
+              { label: __('Matrah'), value: trMoney(doc.totals.subtotal) },
+              { label: __('KDV'), value: trMoney(doc.totals.tax) },
               ...(Number(doc.totals.withholding) > 0
-                ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }]
+                ? [{ label: __('KDV tevkifatı'), value: `−${trMoney(doc.totals.withholding)}` }]
                 : []),
             ],
-            grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
+            grand: { label: __('Genel toplam ({currencyCode})', { currencyCode: doc.currencyCode }), value: trMoney(doc.totals.total) },
             local:
               doc.currencyCode === 'TRY'
                 ? ''
-                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${decimalText(doc.rate)})`,
           }
         : null,
       text: {
@@ -503,13 +504,13 @@ async function form(
         addresses: (defaults?.addresses ?? []).map((a) => ({ value: a.id, label: a.text })),
         people: (defaults?.people ?? []).map((p) => ({ value: p.id, label: p.name })),
         lineTypes: [
-          { value: 'product', label: 'Ürün' },
-          { value: 'section', label: 'Başlık' },
-          { value: 'note', label: 'Not' },
+          { value: 'product', label: __('Ürün') },
+          { value: 'section', label: __('Başlık') },
+          { value: 'note', label: __('Not') },
         ],
         policies: [
-          { value: 'ordered', label: 'Sipariş miktarı' },
-          { value: 'delivered', label: 'Sevk edilen miktar' },
+          { value: 'ordered', label: __('Sipariş miktarı') },
+          { value: 'delivered', label: __('Sevk edilen miktar') },
         ],
       },
       links: {
@@ -550,7 +551,7 @@ export function store(kind: Kind) {
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'Belge açıldı. Şimdi satırları ekleyin.',
   header: 'Belge kaydedildi.',
   lines: 'Satırlar güncellendi; tutarlar yeniden hesaplandı.',
@@ -565,15 +566,15 @@ const SAVED: Record<string, string> = {
   deliver: 'Kalan miktar için sevk emri açıldı.',
   converted: 'Tekliften sipariş açıldı.',
   release: 'Kredi blokesi kaldırıldı; sipariş onaylandı.',
-}
+})
 /** Onayla düğmesinin sonucu siparişin vardığı duruma göre söylenir. */
-const CONFIRM_RESULT: Record<string, string> = {
+const CONFIRM_RESULT: Record<string, string> = translated({
   confirmed: 'Sipariş onaylandı.',
   done: 'Sipariş onaylandı ve tamamlandı (stok ve finans modülleri kurulu değil).',
   // Onayda ve blokede başarı mesajı gösterilmez: durum bandı nedenini söyler.
   pending_approval: '',
   on_hold: '',
-}
+})
 
 export function show(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
@@ -656,7 +657,7 @@ export function addLine(kind: Kind) {
       for (const [path, message] of Object.entries(failure.fields)) {
         const m = /^lines\.(\d+)\.(.+)$/.exec(path)
         if (m && Number(m[1]) === index) fields[m[2]!] = message
-        else if (m) fields._other = `${Number(m[1]) + 1}. satır ${m[2]}: ${message}`
+        else if (m) fields._other = __('{value}. satır {value2}: {message}', { value: Number(m[1]) + 1, value2: m[2], message })
         else fields[path] = message
       }
       return form(kind, ctx, doc, valuesOf(doc), { line: { values: v, failure: { ...failure, fields } } }, 422)
@@ -774,7 +775,7 @@ export function confirmDelete(kind: Kind) {
     const k = KINDS[kind]
     return respond.view('sales::documents/delete', {
       doc,
-      title: `${doc.number} silinsin mi?`,
+      title: __('{number} silinsin mi?', { number: doc.number }),
       one: k.one,
       links: {
         show: ctx.url(`${k.prefix}.show`, { id: doc.id }),

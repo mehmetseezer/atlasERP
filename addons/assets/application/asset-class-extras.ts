@@ -1,5 +1,5 @@
 /** Kıymet sınıfları: özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetAssetClassCustomFields } from '../contracts/index.ts'
 import { type AssetClassRow } from './asset-class.ts'
@@ -10,7 +10,7 @@ const RESOURCE = 'assets.asset-class'
 export function assetClassExtraQueryHandlers(table: ScopedTable<AssetClassRow>) {
   async function assertReadable(id: string, _ctx: unknown) {
     const row = await table.findOne({ id })
-    if (!row) throw new NotFoundError('Kıymet sınıfı bulunamadı.')
+    if (!row) throw new NotFoundError(__('Kıymet sınıfı bulunamadı.'))
   }
   const custom: QueryHandlerRegistration<{ id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }> = {
     query: GetAssetClassCustomFields,

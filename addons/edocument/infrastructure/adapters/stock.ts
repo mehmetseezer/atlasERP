@@ -2,7 +2,7 @@
  * stock sözleşmeleri (isteğe bağlı bağımlılık; Mimari Kitapçık 4.4): sevkten e-İrsaliye, gelen e-İrsaliyeden mal kabul
  * emri ve transfer ekranındaki e-İrsaliye paneli.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, ExtensionRegistry, QueryBus } from '@atlas/sdk'
 import { CreateReceiptOrder, GetTransfer, ListTransfers, TransferPanel } from '@atlas/addon-stock/contracts'
 import { GetDocumentStatusBySource, type EDocumentDto } from '../../contracts/index.ts'
@@ -53,7 +53,7 @@ export function stockDocuments(bus: () => QueryBus, commands: () => CommandBus, 
       const found = await bus().ask(ListTransfers, { types: ['receipt'], partnerId })
       return found
         .filter((t) => t.status === 'waiting' || t.status === 'ready')
-        .map((t) => ({ id: t.id, label: [t.number, t.sourceNo, `${t.lineCount} satır`].filter(Boolean).join(' · ') }))
+        .map((t) => ({ id: t.id, label: [t.number, t.sourceNo, __('{lineCount} satır', { lineCount: t.lineCount })].filter(Boolean).join(' · ') }))
     },
     async createReceipt({ inboxId, documentNo, partnerId, date, lines }) {
       const { transfer } = await commands().dispatch(CreateReceiptOrder, {

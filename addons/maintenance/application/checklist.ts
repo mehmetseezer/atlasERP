@@ -2,7 +2,7 @@
  * Kontrol listeleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -69,7 +69,7 @@ export function toChecklist(r: ChecklistRow): ChecklistDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readChecklistInput(r: InputReader): ChecklistInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   const active = r.bool('active') ?? true
@@ -92,7 +92,7 @@ const columnsOf = (input: ChecklistInput) => ({
 async function assertUnique(table: ScopedTable<ChecklistRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Kayıt ve satırları */
@@ -139,7 +139,7 @@ export function checklistQueryHandlers(table: ScopedTable<ChecklistRow>, lines: 
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Kontrol listesi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kontrol listesi bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -188,7 +188,7 @@ export function checklistCommandHandlers(table: ScopedTable<ChecklistRow>, lines
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kontrol listesi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kontrol listesi bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       assertComplete(input.lines)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -210,14 +210,14 @@ export function checklistCommandHandlers(table: ScopedTable<ChecklistRow>, lines
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kontrol listesi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kontrol listesi bulunamadı.'))
       try {
         await lines.delete({ checklist_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

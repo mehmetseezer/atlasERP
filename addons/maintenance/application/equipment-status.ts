@@ -2,7 +2,7 @@
  * Ekipman durumu ve duruş kaydı birlikte değişir (kural 6, ADR-0025): durunca bir duruş açılır, çalışınca kapanır.
  * Düğmeler, iş emri ve arıza bildirimi aynı işlevi kullanır; olay ve bildirim de buradan çıkar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { EquipmentDownV1, EquipmentUpV1, type EquipmentStatus } from '../contracts/index.ts'
 import { teamPeople } from './access.ts'
@@ -29,15 +29,15 @@ export const openDowntime = (deps: MaintenanceDeps, equipmentId: string) => deps
 
 export async function lockEquipment(deps: MaintenanceDeps, id: string): Promise<EquipmentRow> {
   const row = await deps.t.equipmentList.lockForUpdate({ id })
-  if (!row) throw new NotFoundError('Ekipman bulunamadı.')
+  if (!row) throw new NotFoundError(__('Ekipman bulunamadı.'))
   return row
 }
 
 /** Kullanımdan kalkan ekipmana yeni iş açılmaz. */
 export async function assertInUse(deps: MaintenanceDeps, equipmentId: string): Promise<EquipmentRow> {
   const row = await deps.t.equipmentList.findOne({ id: equipmentId })
-  if (!row) throw new ValidationError('Geçersiz girdi', [{ path: 'equipmentId', message: 'kayıt bulunamadı' }])
-  if (row.status === 'retired') throw new ValidationError('Geçersiz girdi', [{ path: 'equipmentId', message: 'kullanımdan kaldırılmış ekipman seçilemez' }])
+  if (!row) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'equipmentId', message: __('kayıt bulunamadı') }])
+  if (row.status === 'retired') throw new ValidationError(__('Geçersiz girdi'), [{ path: 'equipmentId', message: __('kullanımdan kaldırılmış ekipman seçilemez') }])
   return row
 }
 
@@ -77,7 +77,7 @@ export async function changeStatus(deps: MaintenanceDeps, ctx: HandlerContext, b
     if (manager)
       await ctx.notifications.notify([manager], {
         kind: 'maintenance.critical-equipment-down',
-        title: 'Kritik ekipman arızalı',
+        title: sourceText('Kritik ekipman arızalı'),
         body: [`${after.code} · ${after.name}`, after.down_reason].filter(Boolean).join(': '),
         link: `/maintenance/equipment-list/${after.id}`,
         resource: { type: RESOURCE, id: after.id },
@@ -93,18 +93,18 @@ const stoppingOrders = async (deps: MaintenanceDeps, equipmentId: string, except
 export async function assertManual(deps: MaintenanceDeps, row: EquipmentRow, step: string): Promise<void> {
   if (step === 'up') {
     const [running] = await stoppingOrders(deps, row.id)
-    if (running) throw new ConflictError(`${running.number} sürüyor; ekipman iş emri tamamlanınca kendiliğinden çalışır duruma geçer.`)
+    if (running) throw new ConflictError(__('{number} sürüyor; ekipman iş emri tamamlanınca kendiliğinden çalışır duruma geçer.', { number: running.number }))
   }
   if (step === 'retire') {
     const open = (await deps.t.workOrders.find({ equipment_id: row.id })).find((w) => OPEN.includes(w.status))
-    if (open) throw new ConflictError(`${open.number} açık; önce tamamlayın ya da iptal edin.`)
+    if (open) throw new ConflictError(__('{number} açık; önce tamamlayın ya da iptal edin.', { number: open.number }))
   }
 }
 
 /** İş emri başlar: arıza işinde ekipman arızalı, planlı işte bakımda olur. Zaten duran ekipmanın duruşu sürer. */
 export async function stopFor(deps: MaintenanceDeps, ctx: HandlerContext, order: WorkOrderRow, since?: string): Promise<void> {
   const row = await lockEquipment(deps, order.equipment_id)
-  if (row.status === 'retired') throw new ConflictError(`${row.code} kullanımdan kaldırılmış; iş emri başlatılamaz.`)
+  if (row.status === 'retired') throw new ConflictError(__('{code} kullanımdan kaldırılmış; iş emri başlatılamaz.', { code: row.code }))
   if (row.status === 'operational')
     await changeStatus(deps, ctx, row, { to: order.type === 'corrective' ? 'down' : 'in_maintenance', reason: `${order.number} · ${order.subject}`.slice(0, 200), workOrderId: order.id, ...(since ? { since } : {}) })
   else if (order.type === 'corrective') {

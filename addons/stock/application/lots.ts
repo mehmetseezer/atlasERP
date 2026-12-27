@@ -1,5 +1,5 @@
 /** Lot ve seriler: liste, lot kaydı (eldeki miktar, hareketler) ve lotun özel alanları. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetLot, ListLotsOverview, SaveLotCustomFields, type LotDetailDto, type LotSummaryDto } from '../contracts/index.ts'
 import { QTY, format, parse } from '../domain/decimal.ts'
@@ -27,7 +27,7 @@ export function lotQueryHandlers(deps: StockDeps) {
         code: lot.code,
         variantId: lot.variant_id,
         variantCode: p?.code ?? '?',
-        variantName: p?.name ?? 'Bilinmeyen ürün',
+        variantName: p?.name ?? __('Bilinmeyen ürün'),
         uomCode: p?.uomCode ?? '',
         isSerial: lot.is_serial === 1,
         expiryDate: lot.expiry_date,
@@ -66,7 +66,7 @@ export function lotQueryHandlers(deps: StockDeps) {
 
 async function detail(deps: StockDeps, ctx: Pick<HandlerContext, 'customFields'>, id: string, summary: (lots: readonly LotRow[]) => Promise<LotSummaryDto[]>): Promise<LotDetailDto> {
   const lot = await deps.t.lots.findOne({ id })
-  if (!lot) throw new NotFoundError('Lot bulunamadı.')
+  if (!lot) throw new NotFoundError(__('Lot bulunamadı.'))
   const [head] = await summary([lot])
   const all = await locationMap(deps)
   const quants = (await deps.t.quants.find({ lot_id: lot.id }))
@@ -112,7 +112,7 @@ export function lotHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       const lot = await deps.t.lots.findOne({ id: input.id })
-      if (!lot) throw new NotFoundError('Lot bulunamadı.')
+      if (!lot) throw new NotFoundError(__('Lot bulunamadı.'))
       await ctx.customFields.set(LOT_RESOURCE, lot.id, input.custom, { complete: true })
       ctx.audit.resource(LOT_RESOURCE, lot.id)
       return detail(deps, ctx, lot.id, summary)

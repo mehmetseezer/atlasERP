@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { AddBusinessRoles, CreateRole, GetRole, ListMissingBusinessRoles, ListRoles, UpdateRole, type RoleDto } from '../../../contracts/index.ts'
 import { formFailure, list, str, type FormFailure } from '../form-errors.ts'
@@ -114,7 +115,7 @@ export function roleControllers(catalog: PermissionCatalog) {
       },
       {
         canManage: await ctx.can('base.role.manage'),
-        ...(ctx.query.saved === '1' ? { saved: 'Rol kaydedildi.' } : {}),
+        ...(ctx.query.saved === '1' ? { saved: __('Rol kaydedildi.') } : {}),
       }
     )
   }

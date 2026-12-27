@@ -2,6 +2,7 @@
  * Ekip ve ücretler: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { type MemberDto } from '../contracts/index.ts'
 
@@ -22,5 +23,5 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
 }
 
 export async function signalMember(ctx: HandlerContext, on: MemberSignal, after: MemberDto, _before?: MemberDto): Promise<void> {
-  if (on === 'create') await notify(ctx, [after.userId], 'project.member-added', 'Bir proje ekibine eklendiniz', after)
+  if (on === 'create') await notify(ctx, [after.userId], 'project.member-added', sourceText('Bir proje ekibine eklendiniz'), after)
 }

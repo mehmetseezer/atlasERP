@@ -1,4 +1,5 @@
 /** Görevler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { TaskDto } from './task.ts'
 
@@ -18,7 +19,7 @@ export const TaskReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Görev raporu',
@@ -27,7 +28,7 @@ export const TaskReports: ReadonlyArray<{
     groups: [{ name: 'projectId', label: 'Proje' }, { name: 'assigneeId', label: 'Atanan' }, { name: 'statusId', label: 'Durum' }, { name: 'priority', label: 'Öncelik' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'estimateHours', label: 'Tahmini süre (saat)' }],
   },
-]
+])
 
 export interface TaskReportInput {
   readonly report: TaskReportId

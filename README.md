@@ -23,6 +23,8 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | `npm run arch:check`       | dependency-cruiser mimari kuralları + manifest–import uyumu         |
 | `npm run arch:verify`      | Kuralların ihlalleri gerçekten yakaladığını fixture'larla doğrular  |
 | `npm run arch:graph`       | Bağımlılık grafiğini DOT formatında üretir                          |
+| `npm run i18n:sync`        | Dil dosyalarını koddaki metinlere eşitler; `-- --locale de` yeni dil açar |
+| `npm run i18n:check`       | Bağlanmamış metni ve eksik çeviriyi bildirir                        |
 | `npm test`                 | Vitest birim testleri                                               |
 | `npm run verify`           | Hepsini sırayla çalıştırır                                          |
 | `npm run dev`              | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme)            |
@@ -327,6 +329,22 @@ yer tutucusu bilerek derlenmez. Kuralı yazıp satırı silene kadar `npm run ty
 kontrol listesini çalıştırır: manifest şeması, entry, tablo öneki, ad alanları, contracts dışı ve
 bildirilmemiş import, işleyici izinleri, şirket kapsamlı tablolarda `company_id` ve indeks. CI'da
 `--strict` ile çalışır.
+
+## Dil desteği
+
+Kaynak dil Türkçedir, İngilizce hazır gelir (ADR-0064). Anahtar Türkçe metnin kendisidir; çeviriler `packages/ui/i18n/<dil>.json` (ortak) ve
+`addons/<modül>/i18n/<dil>.json` dosyalarındadır.
+
+- **Şablon:** Türkçe yazılır, ek işaret gerekmez. Çevrilmeyecek bölüm: `translate="no"`.
+- **TypeScript:** `__('{n} kayıt silindi', { n })`; modül düzeyindeki etiket tablosu `translated({ … })`; veritabanına yazılan metin
+  `sourceText('…')`, ekranda gösterilirken `translateStored(…)`. `npm run atlas -- i18n:mark <dosya>` bunları kendisi yazar.
+- **Metin ekledikten sonra:** `npm run i18n:sync`, boş çevirileri doldurun, `npm run i18n:check`.
+- **Yeni dil:** `npm run i18n:sync -- --locale de` dosyaları açar; dil ayarlarda hemen görünür, çevrilmemiş metin Türkçe kalır.
+- **Üretilen modül:** Modül Oluşturucu aynı yapıyı yazar; çeviriler modül sayfasındaki "Çeviriler" ekranından girilir.
+- **Sayı ve tarih:** `Number(v).toLocaleString(numberLocale(), …)`, `amountText('1234.5')`, `decimalText('12.50')`, `dateText('2026-12-31')`, `dateTimeText(at)`. Kullanıcının
+  biçimiyle yazılır (ADR-0065); veritabanına ve aktarım dosyasına yazılan değerde kullanılmaz.
+
+Kullanıcı dilini, sayı ve tarih biçimini, temasını ve listelerdeki satır sayısını hesap menüsündeki "Ayarlarım" sayfasından seçer. Dil seçilmemişse `ATLAS_DEFAULT_LOCALE` (tr) geçerlidir; JSON API `Accept-Language` başlığına bakar.
 
 ## Yerelde çalıştırma
 

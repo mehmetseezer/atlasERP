@@ -1,5 +1,5 @@
 /** Kıdem, ihbar ve izin ücreti hesabı (iş kuralı 8): kayıt her yazıldığında ve onayda çalışır. */
-import { AuthorizationError, ConflictError, DomainError, ValidationError, type Money } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, ValidationError, type Money, __, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import { CanPostPayrollOnDate, TerminationCalculatedV1, TerminationMachine, TerminationReversedV1, type TerminationInput } from '../contracts/index.ts'
 import { max, tl, ZERO } from '../domain/legal.ts'
@@ -25,7 +25,7 @@ export async function grossWage(deps: PayrollDeps, x: Pick<Facts, 'employee_id' 
   if (contract.wage_type === 'gross' || contract.is_minimum_wage) return monthlyWage(contract, legal, monthlyHours)
   const [last] = await deps.t.slips.find({ employee_id: x.employee_id }, { orderBy: [['month', 'desc']], limit: 1 })
   const line = last?.days ? await deps.t.slipLines.findOne({ slip_id: last.id, code: 'UCRET' }) : undefined
-  if (!line) throw new ValidationError('Geçersiz girdi', [{ path: 'monthlyWage', message: 'net ücretli personelin hesaplanmış bordrosu yok; aylık brüt ücreti yazın' }])
+  if (!line) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'monthlyWage', message: __('net ücretli personelin hesaplanmış bordrosu yok; aylık brüt ücreti yazın') }])
   return tl('0.01').multiply(Math.round((tl(line.amount).amount * MONTH_DAYS) / last!.days))
 }
 
@@ -33,12 +33,12 @@ async function compute(deps: PayrollDeps, x: Facts, id?: string): Promise<Partia
   const month = x.last_day.slice(0, 7)
   const records = await yearRecords(deps.t, month, x.employee_id)
   const contract = contractAt(records.contracts, x.employee_id, x.last_day)
-  if (!contract) throw new ValidationError('Personelin çıkış tarihinde geçerli ücret tanımı yok; önce ücret tanımını girin.')
+  if (!contract) throw new ValidationError(__('Personelin çıkış tarihinde geçerli ücret tanımı yok; önce ücret tanımını girin.'))
   const status = contract.sgk_status as SgkStatus
   const legal = (await legalReader(deps.t))(x.last_day)
   const input = { severanceDue: x.severance_due === 1, noticeDue: x.notice_due === 1, unusedLeaveDays: x.unused_leave_days ?? '0' }
   const missing = missingText(legal, [...terminationParameters({ ...input, status }), ...(contract.is_minimum_wage ? (['asgari_ucret_brut'] as const) : [])])
-  if (missing.length) throw new ValidationError(`Çıkış hesabı yapılamadı. ${missing.join(' ')}`)
+  if (missing.length) throw new ValidationError(__('Çıkış hesabı yapılamadı. {missing}', { missing: missing.join(' ') }))
   const { taxBase, slip } = baseBeforeTermination(records, x.employee_id, month, id)
   const days = slip?.days ?? Math.min(MONTH_DAYS, Number(x.last_day.slice(8)))
   const sgkRoom = status === 'trainee' || Number(input.unusedLeaveDays) === 0 ? ZERO : max(sgkLimits(legal, days).ceiling.subtract(tl(slip?.sgk_base)), ZERO)
@@ -67,11 +67,11 @@ async function compute(deps: PayrollDeps, x: Facts, id?: string): Promise<Partia
 export const terminationRules = (deps: PayrollDeps): RecordRules<TerminationInput, TerminationRow> => ({
   async write(input, _ctx, before) {
     const issues: InputIssue[] = []
-    if (input.lastDay < input.hiredOn) issues.push({ path: 'lastDay', message: 'işe girişten önce olamaz' })
-    if (input.unusedLeaveDays === undefined) issues.push({ path: 'unusedLeaveDays', message: 'zorunlu; kalan izin yoksa 0 yazın' })
+    if (input.lastDay < input.hiredOn) issues.push({ path: 'lastDay', message: __('işe girişten önce olamaz') })
+    if (input.unusedLeaveDays === undefined) issues.push({ path: 'unusedLeaveDays', message: __('zorunlu; kalan izin yoksa 0 yazın') })
     const same = (await deps.t.terminations.find({ employee_id: input.employeeId, last_day: input.lastDay })).find((r) => r.id !== before?.id)
-    if (same) issues.push({ path: 'lastDay', message: `bu tarihte çıkış hesabı var (${same.number})` })
-    if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    if (same) issues.push({ path: 'lastDay', message: __('bu tarihte çıkış hesabı var ({number})', { number: same.number }) })
+    if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
     return compute(deps, {
       employee_id: input.employeeId,
       hired_on: input.hiredOn,
@@ -91,12 +91,12 @@ export const terminationSteps = (deps: PayrollDeps): TerminationSteps => ({
   async approve(row, ctx) {
     await ctx.extensions.require(CanPostPayrollOnDate, { date: row.last_day, terminationId: row.id })
     const later = await deps.t.slips.select({ where: { employee_id: row.employee_id, month: { from: `${row.last_day.slice(0, 7)}~` } }, limit: 1 })
-    if (later.length) throw new ValidationError('Personelin çıkıştan sonraki aylarda bordrosu var; çıkış tarihini denetleyin.')
+    if (later.length) throw new ValidationError(__('Personelin çıkıştan sonraki aylarda bordrosu var; çıkış tarihini denetleyin.'))
     const values = await compute(deps, row, row.id)
     const r = { ...row, ...values }
     await requireAllPeople(ctx)
     const person = (await deps.s.people(r.last_day, r.last_day)).find((p) => p.employeeId === r.employee_id)
-    if (!person) throw new ValidationError('Personelin son çalışma gününde istihdamı yok; çıkış tarihini denetleyin.')
+    if (!person) throw new ValidationError(__('Personelin son çalışma gününde istihdamı yok; çıkış tarihini denetleyin.'))
     if (!tl(r.net).isZero())
       await deps.s.payments()?.request({
         sourceType: PAYMENT,
@@ -105,7 +105,7 @@ export const terminationSteps = (deps: PayrollDeps): TerminationSteps => ({
         payee: person.name,
         amount: r.net!,
         dueDate: r.last_day,
-        description: `Çıkış ödemesi · ${person.number}`,
+        description: sourceText('Çıkış ödemesi · {number}', { number: person.number }),
       })
     ctx.publish(TerminationCalculatedV1, {
       terminationId: r.id,
@@ -129,7 +129,7 @@ export const terminationSteps = (deps: PayrollDeps): TerminationSteps => ({
     // Ayın satırı bu hesaptan sonra bulunduysa vergisi ve prim tavanı bu hesabı katmıştır.
     const month = row.last_day.slice(0, 7)
     if (!row.after_slip && (await deps.t.slips.count({ employee_id: row.employee_id, month })))
-      throw new ConflictError(`${month} bordrosu bu çıkış hesabını katarak hesaplanmış; önce o dönemi girişlere geri alın.`)
+      throw new ConflictError(__('{month} bordrosu bu çıkış hesabını katarak hesaplanmış; önce o dönemi girişlere geri alın.', { month }))
     await deps.s.payments()?.cancel(row.id, PAYMENT)
     ctx.publish(TerminationReversedV1, { terminationId: row.id, number: row.number, lastDay: row.last_day, reason })
     return { after_slip: 0, reverse_reason: reason }
@@ -148,7 +148,7 @@ export const openTerminationHandler = (deps: PayrollDeps): CommandHandlerRegistr
   command: OpenTermination,
   access: { permission: 'payroll.termination.create' },
   async handle(input, ctx: HandlerContext) {
-    if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+    if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
     if (await deps.t.terminations.count({ employee_id: input.employeeId, last_day: input.lastDay })) return
     const person = (await deps.s.people(input.lastDay, input.lastDay)).find((p) => p.employeeId === input.employeeId)
     const hiredOn = person?.employments.at(-1)?.startDate
@@ -164,7 +164,7 @@ export const openTerminationHandler = (deps: PayrollDeps): CommandHandlerRegistr
       unused_leave_days: Number(input.unusedLeaveDays) > 0 ? input.unusedLeaveDays : '0',
     }
     let values: Partial<TerminationRow> = {}
-    let notes = 'Personelin ayrılmasıyla açıldı. Kıdem ve ihbar hakkını ayrılış nedenine göre işaretleyin.'
+    let notes = sourceText('Personelin ayrılmasıyla açıldı. Kıdem ve ihbar hakkını ayrılış nedenine göre işaretleyin.')
     try {
       values = await compute(deps, facts)
     } catch (error) {

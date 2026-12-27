@@ -1,4 +1,5 @@
 /** Masraf talepleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { ExpenseLineDto, ExpenseLineInput } from './expense-line.ts'
 
@@ -65,7 +66,7 @@ export type ExpenseStatus = 'draft' | 'submitted' | 'pending_approval' | 'approv
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const ExpenseMachine = {
+export const ExpenseMachine = translated({
   initial: 'draft',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['draft', 'rejected'],
@@ -90,7 +91,7 @@ export const ExpenseMachine = {
   editable: readonly ExpenseStatus[]
   states: ReadonlyArray<{ id: ExpenseStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ExpenseStatus[]; to: ExpenseStatus; group: string; requireLines: boolean }>
-}
+})
 
 /** İzin: hr.expense.submit. Onaya gönder: draft | rejected → submitted */
 export const SubmitExpense = defineCommand<{ readonly id: string; readonly version: number }, ExpenseDetailDto>(

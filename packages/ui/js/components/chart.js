@@ -5,13 +5,14 @@
  * görünür kalır. Kullanıcı türü, ölçüyü ve yardımcı çizgileri değiştirebilir; seçimi bu tarayıcıda, sayfaya ve
  * başlığa göre saklanır. Veri bağlantı taşıyorsa tıklanan parça ilgili kayıtları açar.
  */
+import { __ } from '../lib/i18n.js'
 import * as Turbo from '@hotwired/turbo'
 import { CHART_TYPES, chartModel, chartStats, chartTable, chooseType, formatValue, groupColumns, measureColumns, tableColumns, tableSpec, typesFor } from '../lib/chart_model.js'
 import { chartOption } from '../lib/chart_option.js'
 import { readScopedJson, writeScopedJson } from '../lib/storage_scope.js'
 
 const VIEW_KEY = 'atlas_chart_views'
-const COUNT = 'Kayıt sayısı'
+const COUNT = __('Kayıt sayısı')
 let engine
 const loadEngine = () => (engine ??= import('../lib/chart_engine.js').catch((error) => {
   engine = undefined
@@ -208,7 +209,7 @@ export function registerChart(Alpine) {
         // İlk çizimde tanımdaki tür, sonra kullanıcının seçtiği tür geçerlidir.
         this.type = own.chosen && this.types.includes(own.chosen) ? own.chosen : chooseType(model, own.spec.type || (model.ordered ? 'column' : 'bar'))
         this.stats = own.spec.compact ? [] : chartStats(model, this.type).map((s) => ({ ...s, text: formatValue(s.value, model) }))
-        this.note = model.hidden ? `${model.hidden} seri gösterilmiyor; tamamı tabloda.` : ''
+        this.note = model.hidden ? __('{hidden} seri gösterilmiyor; tamamı tabloda.', { hidden: model.hidden }) : ''
         this.fillTable()
         this.draw()
       },

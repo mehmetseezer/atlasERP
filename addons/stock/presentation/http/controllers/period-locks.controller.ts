@@ -1,4 +1,5 @@
 /** Stok yönetimi · Değerleme · Dönem kilitleri: kilitli aya ve öncesine stok hareketi yazılamaz. */
+import { __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListStockPeriodLocks, LockStockPeriod, UnlockStockPeriod } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -29,7 +30,7 @@ async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
 export function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const named = (v: unknown) => (typeof v === 'string' && PERIOD.test(v) ? v : '')
   const [locked, unlocked] = [named(ctx.query.locked), named(ctx.query.unlocked)]
-  return page(ctx, locked ? { saved: `${locked} kilitlendi; bu ay ve öncesine stok hareketi yazılamaz.` } : unlocked ? { saved: `${unlocked} kilidi açıldı.` } : {})
+  return page(ctx, locked ? { saved: __('{locked} kilitlendi; bu ay ve öncesine stok hareketi yazılamaz.', { locked }) } : unlocked ? { saved: __('{unlocked} kilidi açıldı.', { unlocked }) } : {})
 }
 
 export async function lock(ctx: HttpRequestContext): Promise<HttpResponse> {

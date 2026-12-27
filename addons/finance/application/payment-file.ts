@@ -1,3 +1,4 @@
+// i18n:off — bankaya giden dosya
 /** Banka ödeme talimatı: ISO 20022 pain.001.001.03 ve bankaların toplu ödeme ekranlarına aktarılabilen CSV. */
 import { Money } from '@atlas/kernel'
 import { toCsv } from '@atlas/sdk'

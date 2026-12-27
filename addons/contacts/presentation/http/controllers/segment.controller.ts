@@ -1,4 +1,5 @@
 /** Cariler · Segmentler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSegment,
@@ -17,10 +18,10 @@ const can = (ctx: HttpRequestContext) =>
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'name', label: 'Ad' },
   { value: 'description', label: 'Açıklama' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate]] = await Promise.all([
@@ -55,7 +56,7 @@ async function form(
     'contacts::segments/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni segment',
+      title: record ? record.name : __('Yeni segment'),
       number: record ? record.name : '',
       values,
       editable: record ? canUpdate : canCreate,
@@ -106,7 +107,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetSegment, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

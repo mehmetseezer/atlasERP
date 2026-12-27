@@ -11,7 +11,7 @@
 @let(disabled = Boolean($props.get('disabled')))
 @let(prefix = $props.get('prefix') || 'custom')
 @let(fieldName = (d) => prefix + '[' + d.code + ']')
-@let(display = (d) => values[d.code] === undefined || values[d.code] === null ? '' : (d.type === 'decimal' ? String(values[d.code]).replace('.', ',') : String(values[d.code])))
+@let(display = (d) => values[d.code] === undefined || values[d.code] === null ? '' : (d.type === 'decimal' ? decimalText(String(values[d.code])) : String(values[d.code])))
 <div class="ax-form-grid">
   @component('ui::components/field_group', { title: 'Ek bilgiler' })
     @each(d in definitions)

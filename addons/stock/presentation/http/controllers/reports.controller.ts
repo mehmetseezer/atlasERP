@@ -2,6 +2,7 @@
  * Stok yönetimi · Raporlar: envanter (tarihe göre miktar ve değer), SKT raporu, sayım farkları,
  * stok yaşlandırma, ABC analizi, devir hızı ve ölü stok.
  */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAbcReport,
@@ -24,7 +25,7 @@ const trDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.sl
 
 async function warehouseFilter(ctx: HttpRequestContext, route: string, selected: string, extra: Record<string, string> = {}) {
   const warehouses = await ctx.queries.ask(ListWarehouses, {})
-  return [{ id: '', label: 'Tüm depolar' }, ...warehouses.map((w) => ({ id: w.id, label: w.code }))].map((f) => {
+  return [{ id: '', label: __('Tüm depolar') }, ...warehouses.map((w) => ({ id: w.id, label: w.code }))].map((f) => {
     const params = new URLSearchParams({ ...extra, ...(f.id ? { warehouseId: f.id } : {}) })
     return { ...f, href: `${ctx.url(route)}${params.size ? `?${params}` : ''}`, active: f.id === selected }
   })
@@ -49,7 +50,7 @@ export async function expiry(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rows = await ctx.queries.ask(GetExpiryReport, { withinDays: days, ...(warehouseId ? { warehouseId } : {}) })
   return respond.view('stock::reports/expiry', {
     days,
-    rows: rows.map((r) => ({ ...r, day: trDate(r.expiryDate), badge: r.daysLeft < 0 ? { text: 'Tarihi geçti', variant: 'danger' } : r.daysLeft <= 7 ? { text: `${r.daysLeft} gün`, variant: 'warning' } : { text: `${r.daysLeft} gün`, variant: 'neutral' } })),
+    rows: rows.map((r) => ({ ...r, day: trDate(r.expiryDate), badge: r.daysLeft < 0 ? { text: __('Tarihi geçti'), variant: 'danger' } : r.daysLeft <= 7 ? { text: __('{daysLeft} gün', { daysLeft: r.daysLeft }), variant: 'warning' } : { text: __('{daysLeft} gün', { daysLeft: r.daysLeft }), variant: 'neutral' } })),
     filters: await warehouseFilter(ctx, 'reports.expiry', warehouseId, { withinDays: String(days) }),
   })
 }

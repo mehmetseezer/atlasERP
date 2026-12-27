@@ -3,7 +3,7 @@
  * toplu fatura taslağı, yönteme göre tahsilat, kasa hareketleri, kasa farkı ve ertelenmiş stok birlikte yazılır ya da
  * hiçbiri yazılmaz. Hata vardiyada görünür ve yeniden denenir.
  */
-import { AtlasError, ConcurrencyError, InfrastructureError, ValidationError } from '@atlas/kernel'
+import { AtlasError, ConcurrencyError, InfrastructureError, ValidationError, sourceText } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration } from '@atlas/sdk'
 import { ShiftClosedV1 } from '../contracts/index.ts'
 import { ZERO, money, text } from '../domain/money.ts'
@@ -32,7 +32,7 @@ export function invoiceLines(receipts: readonly Sold[], label: string): Array<{ 
   }
   return [...groups.values()]
     .filter((g) => !g.total.isZero())
-    .flatMap((g) => invoiceNets(text(g.total), g.rate).map((net) => ({ description: `${label} (KDV ${ratePercent(g.rate)})`, net, taxId: g.taxId })))
+    .flatMap((g) => invoiceNets(text(g.total), g.rate).map((net) => ({ description: sourceText('{label} (KDV {rate})', { label, rate: ratePercent(g.rate) }), net, taxId: g.taxId })))
 }
 
 /** Aynı ürün, birim ve lot tek satırda toplanır. */
@@ -71,7 +71,7 @@ export function postingHandlers(deps: PosDeps) {
       }
 
       const invoice = async (kind: 'sale' | 'return') => {
-        const lines = invoiceLines(of(kind), kind === 'sale' ? 'Perakende satış' : 'Perakende iade')
+        const lines = invoiceLines(of(kind), kind === 'sale' ? sourceText('Perakende satış') : sourceText('Perakende iade'))
         return lines.length ? s.invoice({ shiftId: shift.id, number: shift.number, partnerId: store.customer_id, date, isReturn: kind === 'return', lines }, postInvoice) : null
       }
       const invoice_id = await invoice('sale')
@@ -91,7 +91,7 @@ export function postingHandlers(deps: PosDeps) {
           amount: text(difference.isNegative() ? difference.negate() : difference),
           date,
           cashboxId: register.cashbox_id,
-          description: `${shift.number} · kasa ${difference.isNegative() ? 'noksanı' : 'fazlası'}`,
+          description: sourceText('{number} · kasa {isNegative}', { number: shift.number, isNegative: difference.isNegative() ? sourceText('noksanı') : sourceText('fazlası') }),
         })
 
       await t.shifts.updateVersioned({ id: shift.id }, shift.version, { status: 'closed', post_error: '', invoice_id, return_invoice_id, updated_at: ctx.now().toISOString() })
@@ -125,8 +125,8 @@ export function postingHandlers(deps: PosDeps) {
       const store = (await t.stores.findOne({ id: shift.store_id }))!
       await alert(ctx, [store.manager_id ?? shift.cashier_id], {
         kind: 'pos.shift-posting-failed',
-        title: `${shift.number} finansa aktarılamadı`,
-        body: `${message} Düzelttikten sonra vardiya kaydından yeniden deneyin.`,
+        title: sourceText('{number} finansa aktarılamadı', { number: shift.number }),
+        body: sourceText('{message} Düzelttikten sonra vardiya kaydından yeniden deneyin.', { message }),
         link: `/pos/shifts/${shiftId}`,
       })
     },

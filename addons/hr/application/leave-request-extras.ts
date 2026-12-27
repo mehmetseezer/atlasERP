@@ -1,5 +1,5 @@
 /** İzin talepleri: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetLeaveRequestCustomFields, GetLeaveRequestTimeline, type LeaveRequestTimelineItem } from '../contracts/index.ts'
 import { type LeaveRequestRow } from './leave-request.ts'
@@ -10,7 +10,7 @@ const READ = { permission: 'hr.leave-request.read' } as const
 const RESOURCE = 'hr.leave-request'
 
 /** Komutun geçmişteki adı ve simgesi */
-const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated({
   'hr.create-leave-request.v1': ['Kayıt açıldı', 'ti ti-plus'],
   'hr.update-leave-request.v1': ['Düzenlendi', 'ti ti-pencil'],
   'hr.submit-leave-request.v1': ['Onaya gönder', 'ti ti-arrow-right'],
@@ -20,14 +20,14 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'hr.shorten-leave-request.v1': ['Kısaltıldı', 'ti ti-arrow-back-up'],
   'hr.apply-leave-request-event.v1': ['Olayla güncellendi', 'ti ti-activity'],
   'hr.apply-leave-request-approval.v1': ['Onay sonucu işlendi', 'ti ti-circle-check'],
-}
-const LABELS: Readonly<Record<string, string>> = { employeeId: 'Personel', typeId: 'İzin türü', startDate: 'Başlangıç', endDate: 'Bitiş (dahil)', halfDay: 'Yarım gün', days: 'İzin günü', documentNo: 'Rapor ya da belge no', reason: 'Açıklama', approverUserId: 'Onaylayan', rejectReason: 'Ret nedeni' }
+})
+const LABELS: Readonly<Record<string, string>> = translated({ employeeId: 'Personel', typeId: 'İzin türü', startDate: 'Başlangıç', endDate: 'Bitiş (dahil)', halfDay: 'Yarım gün', days: 'İzin günü', documentNo: 'Rapor ya da belge no', reason: 'Açıklama', approverUserId: 'Onaylayan', rejectReason: 'Ret nedeni' })
 
 export function leaveRequestExtraQueryHandlers(t: PeopleTables & { readonly leaveRequests: ScopedTable<LeaveRequestRow> }) {
   const table = t.leaveRequests
   async function assertReadable(id: string, ctx: Parameters<typeof visibleLeaveRequest>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError('İzin talebi bulunamadı.')
+    if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
   }
   const timeline: QueryHandlerRegistration<{ id: string }, LeaveRequestTimelineItem[]> = {
     query: GetLeaveRequestTimeline,
@@ -43,10 +43,10 @@ export function leaveRequestExtraQueryHandlers(t: PeopleTables & { readonly leav
       return (await ctx.activity.history(RESOURCE, input.id)).map((e) => {
         const base = { by: e.actorName, at: e.at }
         if (e.kind !== 'change')
-          return { ...base, title: { comment: 'Yorum', note: 'Not', attachment: 'Dosya eklendi' }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
-        const [title, icon] = ACTIONS[e.action ?? ''] ?? ['Güncellendi', 'ti ti-refresh']
+          return { ...base, title: { comment: __('Yorum'), note: __('Not'), attachment: __('Dosya eklendi') }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
+        const [title, icon] = ACTIONS[e.action ?? ''] ?? [__('Güncellendi'), 'ti ti-refresh']
         const changed = Object.keys(e.changes ?? {}).flatMap((name) => LABELS[name] ?? [])
-        return { ...base, title, icon, text: changed.length ? `Değişen: ${changed.join(', ')}` : '' }
+        return { ...base, title, icon, text: changed.length ? __('Değişen: {changed}', { changed: changed.join(', ') }) : '' }
       })
     },
   }

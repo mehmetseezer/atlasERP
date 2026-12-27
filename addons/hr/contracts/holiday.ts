@@ -1,4 +1,5 @@
 /** Resmî tatiller sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface HolidayDto {
@@ -34,7 +35,7 @@ export const UpdateHoliday = defineCommand<
 export const DeleteHoliday = defineCommand<{ readonly id: string }, void>('hr.delete-holiday.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultHolidays: readonly HolidayInput[] = [
+export const DefaultHolidays: readonly HolidayInput[] = translated([
   { code: '2026-01-01', name: 'Yılbaşı', date: '2026-01-01', halfDay: false },
   { code: '2026-03-19', name: 'Ramazan Bayramı arifesi', date: '2026-03-19', halfDay: true },
   { code: '2026-03-20', name: 'Ramazan Bayramı 1. gün', date: '2026-03-20', halfDay: false },
@@ -68,6 +69,6 @@ export const DefaultHolidays: readonly HolidayInput[] = [
   { code: '2027-08-30', name: 'Zafer Bayramı', date: '2027-08-30', halfDay: false },
   { code: '2027-10-28', name: 'Cumhuriyet Bayramı arifesi', date: '2027-10-28', halfDay: true },
   { code: '2027-10-29', name: 'Cumhuriyet Bayramı', date: '2027-10-29', halfDay: false },
-]
+])
 /** İzin: hr.holiday.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultHolidays = defineCommand<Record<string, never>, { readonly added: number }>('hr.load-default-holidays.v1')

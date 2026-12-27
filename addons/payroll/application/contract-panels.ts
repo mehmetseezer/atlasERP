@@ -2,6 +2,7 @@
  * Ücret tanımları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/contract-panels.ts, görünüm resources/views/contracts/_panel.edge içindedir.
  */
+import { __, dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ContractWageTypeOptions } from '../contracts/index.ts'
 import { toContract, type ContractRow } from './contract.ts'
@@ -18,7 +19,7 @@ export const FindContractsForPanel = defineQuery<{ readonly field: PanelField; r
   'payroll.find-contracts-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 
@@ -37,7 +38,7 @@ export function contractPanelQueryHandlers(table: ScopedTable<ContractRow>) {
       const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
       return (found).map(toContract).map((d) => ({
         id: d.id,
-        cells: [d.number, dmy(d.validFrom), d.isMinimumWage ? 'Evet' : 'Hayır', ContractWageTypeOptions.find((o) => o.value === d.wageType)?.label ?? ''],
+        cells: [d.number, dmy(d.validFrom), d.isMinimumWage ? __('Evet') : __('Hayır'), ContractWageTypeOptions.find((o) => o.value === d.wageType)?.label ?? ''],
       }))
     },
   }

@@ -2,7 +2,7 @@
  * Cari yaşam döngüsü: mükerrer birleştirme (iş kuralı 7, kabul kriteri 4) ve KVKK anonimleştirme
  * (iş kuralı 9, kabul kriteri 6).
  */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration } from '@atlas/sdk'
 import {
   AnonymizePartner,
@@ -24,7 +24,7 @@ export function maskIdentity(value: string): string {
   return value.length <= 2 ? '*'.repeat(value.length) : `${'*'.repeat(value.length - 2)}${value.slice(-2)}`
 }
 
-export const anonymousName = (code: string) => `Anonim kişi #${code}`
+export const anonymousName = (code: string) => __('Anonim kişi #{code}', { code })
 
 export function lifecycleCommandHandlers(deps: ContactsDeps) {
   const merge: CommandHandlerRegistration<{ keepId: string; mergeId: string; reason?: string }, PartnerDto> = {
@@ -35,25 +35,25 @@ export function lifecycleCommandHandlers(deps: ContactsDeps) {
       const keepId = r.text('keepId', { required: true, pattern: ID }) ?? ''
       const mergeId = r.text('mergeId', { required: true, pattern: ID }) ?? ''
       const reason = r.text('reason', { max: 500 }) ?? ''
-      if (keepId && keepId === mergeId) r.issues.push({ path: 'keepId', message: 'kart kendisiyle birleştirilemez' })
+      if (keepId && keepId === mergeId) r.issues.push({ path: 'keepId', message: __('kart kendisiyle birleştirilemez') })
       r.done()
       return { keepId, mergeId, ...(reason ? { reason } : {}) }
     },
     async handle(input, ctx) {
       const actor = ctx.principal?.userId
-      if (!actor && ctx.principal?.kind !== 'system') throw new AuthorizationError('Oturum gerekli.')
+      if (!actor && ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Oturum gerekli.'))
       const keep = await lockPartner(deps, ctx, input.keepId)
       const loser = await lockPartner(deps, ctx, input.mergeId)
       if (keep.is_active !== 1)
-        throw new ValidationError('Kalacak kart pasif; etkin bir karta birleştirin.', [
-          { path: 'keepId', message: 'pasif' },
+        throw new ValidationError(__('Kalacak kart pasif; etkin bir karta birleştirin.'), [
+          { path: 'keepId', message: __('pasif') },
         ])
       if (loser.is_active !== 1 || loser.merged_into_id)
-        throw new ValidationError('Birleşecek kart zaten pasif ya da birleştirilmiş.', [
-          { path: 'mergeId', message: 'pasif' },
+        throw new ValidationError(__('Birleşecek kart zaten pasif ya da birleştirilmiş.'), [
+          { path: 'mergeId', message: __('pasif') },
         ])
       if (keep.anonymized_at || loser.anonymized_at)
-        throw new ValidationError('Anonimleştirilmiş kart birleştirilemez.', [])
+        throw new ValidationError(__('Anonimleştirilmiş kart birleştirilemez.'), [])
       // Açık belge tutan modüller (sales, purchase, finance...) burada "hayır" der.
       await ctx.extensions.require(PartnerMergeCheck, { partnerId: loser.id, intoPartnerId: keep.id })
       const now = ctx.now().toISOString()
@@ -96,10 +96,10 @@ export function lifecycleCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx) {
       const row = await lockPartner(deps, ctx, input.id)
       if (row.kind !== 'person')
-        throw new ValidationError('Anonimleştirme yalnızca gerçek kişi kartında yapılır.', [
-          { path: 'id', message: 'tüzel kişi' },
+        throw new ValidationError(__('Anonimleştirme yalnızca gerçek kişi kartında yapılır.'), [
+          { path: 'id', message: __('tüzel kişi') },
         ])
-      if (row.anonymized_at) throw new ValidationError('Kart zaten anonimleştirilmiş.', [])
+      if (row.anonymized_at) throw new ValidationError(__('Kart zaten anonimleştirilmiş.'), [])
       const now = ctx.now().toISOString()
       const patch = {
         name: anonymousName(row.code),

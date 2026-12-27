@@ -1,11 +1,12 @@
 /** Kasiyer yetkileri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Yetki seçenekleri */
-export const CashierRoleOptions = [
+export const CashierRoleOptions = translated([
   { value: 'cashier', label: 'Kasiyer' },
   { value: 'manager', label: 'Yönetici (PIN ile onaylar)' },
-] as const
+] as const)
 export type CashierRole = (typeof CashierRoleOptions)[number]['value']
 
 export interface CashierDto {

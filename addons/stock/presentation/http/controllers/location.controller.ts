@@ -1,4 +1,5 @@
 /** Stok yönetimi · Kurulum · Lokasyonlar: ağaç listesi, kayıt ve silme (iskelet: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLocation,
@@ -16,7 +17,7 @@ const PREFIX = 'locations'
 const MANAGE = 'stock.warehouse.manage'
 const ID = /^[0-9A-Za-z_-]{10,40}$/
 
-export const USAGE_LABEL: Record<string, string> = {
+export const USAGE_LABEL: Record<string, string> = translated({
   internal: 'İç lokasyon',
   quarantine: 'Karantina',
   transit: 'Transit',
@@ -25,8 +26,8 @@ export const USAGE_LABEL: Record<string, string> = {
   production: 'Üretim (sanal)',
   scrap: 'Fire (sanal)',
   inventory_loss: 'Sayım farkı (sanal)',
-}
-const USAGE_OPTIONS = ['internal', 'quarantine', 'transit'].map((value) => ({ value, label: USAGE_LABEL[value]! }))
+})
+const usageOptions = () => ['internal', 'quarantine', 'transit'].map((value) => ({ value, label: USAGE_LABEL[value]! }))
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const warehouseId = typeof ctx.query.warehouseId === 'string' && ID.test(ctx.query.warehouseId) ? ctx.query.warehouseId : ''
@@ -42,7 +43,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     rows: rows.map((d) => ({
       id: d.id,
       depth: d.path.split('/').length - 1,
-      cells: [d.path, d.name, USAGE_LABEL[d.usage] ?? d.usage, d.barcode, d.isBlocked ? 'Bloke' : d.isActive ? '' : 'Pasif'],
+      cells: [d.path, d.name, USAGE_LABEL[d.usage] ?? d.usage, d.barcode, d.isBlocked ? __('Bloke') : d.isActive ? '' : __('Pasif')],
     })),
     links: {
       create: `${ctx.url(`${PREFIX}.new`)}${warehouseId ? `?warehouseId=${warehouseId}` : ''}`,
@@ -80,12 +81,12 @@ async function form(
     'stock::locations/form',
     {
       record: record ?? null,
-      title: record ? record.path : 'Yeni lokasyon',
+      title: record ? record.path : __('Yeni lokasyon'),
       number: record ? record.path : '',
       values,
       system,
       parentOptions: parents.map((l) => ({ value: l.id, label: l.path, sublabel: l.name })),
-      usageOptions: system && record ? [{ value: record.usage, label: USAGE_LABEL[record.usage] ?? record.usage }] : USAGE_OPTIONS,
+      usageOptions: system && record ? [{ value: record.usage, label: USAGE_LABEL[record.usage] ?? record.usage }] : usageOptions(),
       editable: canManage,
       deletable: !!record && canManage && !system,
       ...extra,
@@ -160,7 +161,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetLocation, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

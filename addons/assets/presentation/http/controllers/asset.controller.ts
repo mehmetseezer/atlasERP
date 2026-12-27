@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Sabit kıymetler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAsset,
@@ -30,9 +30,9 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'assets'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.asset.create'), ctx.can('assets.asset.update'), ctx.can('assets.asset.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -51,7 +51,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const assetClassOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -86,7 +86,7 @@ async function process(ctx: HttpRequestContext, record: AssetDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -96,10 +96,10 @@ async function process(ctx: HttpRequestContext, record: AssetDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('assets.asset.report'), ctx.can('assets.asset.export')])
   return [
-    ...(canReport ? [{ text: 'Sabit kıymet listesi', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-list`) }] : []),
-    { text: 'Etiketler', icon: 'ti ti-barcode', href: ctx.url(`${PREFIX}.labels`) },
+    ...(canReport ? [{ text: __('Sabit kıymet listesi'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-list`) }] : []),
+    { text: __('Etiketler'), icon: 'ti ti-barcode', href: ctx.url(`${PREFIX}.labels`) },
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -135,9 +135,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     assetClassOptions(ctx),
   ])
   const fields = [
-    { value: 'code', label: 'Kod' },
-    { value: 'name', label: 'Ad' },
-    { value: 'classId', label: 'Sınıf', options: assetClassChoices },
+    { value: 'code', label: __('Kod') },
+    { value: 'name', label: __('Ad') },
+    { value: 'classId', label: __('Sınıf'), options: assetClassChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageAssets, { grid })
@@ -159,7 +159,7 @@ function scheduleView(lines: readonly DepreciationLineDto[], values: AssetValues
     accumulated: money(values.accumulated),
     bookValue: money(values.bookValue),
     rows: lines.map((l) => ({
-      period: l.period.split('-').reverse().join('.'),
+      period: dateText(l.period),
       amount: money(l.amount),
       accumulated: money(l.accumulated),
       bookValue: money(l.bookValue),
@@ -168,19 +168,19 @@ function scheduleView(lines: readonly DepreciationLineDto[], values: AssetValues
   }
 }
 
-const EVENTS = {
+const EVENTS = translated({
   improvement: { label: 'Değer artışı', route: 'improvements.show' },
   revaluation: { label: 'Yeniden değerleme', route: 'revaluations.show' },
   transfer: { label: 'Transfer', route: 'transfers.show' },
   disposal: { label: 'Elden çıkarma', route: 'disposals.show' },
-} as const
+} as const)
 
 /** Kartın başına gelenler; tamamlanmamış değer artışı taslakları da listelenir ki unutulmasın. */
 async function eventView(ctx: HttpRequestContext, id: string, values: AssetValuesDto, locations: readonly Option[], users: readonly Option[]) {
-  const name = (options: readonly Option[], v: string | null) => (v ? optionLabel(options, v) || 'Listede olmayan kayıt' : 'boş')
+  const name = (options: readonly Option[], v: string | null) => (v ? optionLabel(options, v) || __('Listede olmayan kayıt') : __('boş'))
   const drafts = (await ctx.can('assets.improvement.read')) ? (await ctx.queries.ask(ListImprovements, {})).filter((d) => d.assetId === id && d.status === 'draft') : []
   return [
-    ...drafts.map((d) => ({ date: dmy(d.happenedOn), label: 'Değer artışı', no: d.number, href: ctx.url('improvements.show', { id: d.id }), delta: money(d.amount), detail: d.description, draft: true })),
+    ...drafts.map((d) => ({ date: dmy(d.happenedOn), label: __('Değer artışı'), no: d.number, href: ctx.url('improvements.show', { id: d.id }), delta: money(d.amount), detail: d.description, draft: true })),
     ...values.events.map((e) => ({
       date: dmy(e.date),
       label: EVENTS[e.type].label,
@@ -188,10 +188,10 @@ async function eventView(ctx: HttpRequestContext, id: string, values: AssetValue
       href: ctx.url(EVENTS[e.type].route, { id: e.sourceId }),
       delta: e.costDelta === null ? '' : money(e.costDelta),
       detail: [
-        ...(e.rate ? [`Oran %${e.rate.replace('.', ',')}, birikmiş amortisman artışı ${money(e.accumulatedDelta)}`] : []),
-        ...(e.toLocationId ? [`Yer: ${name(locations, e.fromLocationId)} → ${name(locations, e.toLocationId)}`] : []),
-        ...(e.toCustodianId ? [`Sorumlu: ${name(users, e.fromCustodianId)} → ${name(users, e.toCustodianId)}`] : []),
-        ...(e.toCostCenter ? [`Masraf merkezi: ${e.fromCostCenter || 'boş'} → ${e.toCostCenter}`] : []),
+        ...(e.rate ? [__('Oran %{replace}, birikmiş amortisman artışı {accumulatedDelta}', { replace: decimalText(e.rate), accumulatedDelta: money(e.accumulatedDelta) })] : []),
+        ...(e.toLocationId ? [__('Yer: {fromLocationId} → {toLocationId}', { fromLocationId: name(locations, e.fromLocationId), toLocationId: name(locations, e.toLocationId) })] : []),
+        ...(e.toCustodianId ? [__('Sorumlu: {fromCustodianId} → {toCustodianId}', { fromCustodianId: name(users, e.fromCustodianId), toCustodianId: name(users, e.toCustodianId) })] : []),
+        ...(e.toCostCenter ? [__('Masraf merkezi: {fromCostCenter} → {toCostCenter}', { fromCostCenter: e.fromCostCenter || __('boş'), toCostCenter: e.toCostCenter })] : []),
         ...(e.note ? [e.note] : []),
       ].join('; '),
       draft: false,
@@ -204,7 +204,7 @@ async function lifeWarning(ctx: HttpRequestContext, record: AssetDto | undefined
   if (!record || record.usefulLifeMonths === null || !(await ctx.can('assets.asset-class.read'))) return ''
   const found = (await ctx.queries.ask(ListClasses, {})).find((c) => c.id === record.classId)
   return found && found.defaultLifeMonths !== record.usefulLifeMonths
-    ? `Faydalı ömür (${record.usefulLifeMonths} ay), "${found.name}" sınıfının önerisinden (${found.defaultLifeMonths} ay) farklı.`
+    ? __('Faydalı ömür ({usefulLifeMonths} ay), "{name}" sınıfının önerisinden ({defaultLifeMonths} ay) farklı.', { usefulLifeMonths: record.usefulLifeMonths, name: found.name, defaultLifeMonths: found.defaultLifeMonths })
     : ''
 }
 
@@ -248,7 +248,7 @@ async function form(
     'assets::assets/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni sabit kıymet',
+      title: record ? record.name : __('Yeni sabit kıymet'),
       number: record ? record.code : '',
       values,
       options: {
@@ -377,7 +377,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetAsset, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

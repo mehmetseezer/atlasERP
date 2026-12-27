@@ -1,5 +1,5 @@
 /** Puantaj günleri (Modül Kitapçığı payroll, iş kuralları 2 ve 7). Tarihler YYYY-AA-GG metnidir. Saf TypeScript: I/O yok. */
-import { DomainError } from '@atlas/kernel'
+import { DomainError, __ } from '@atlas/kernel'
 import { MONTH_DAYS } from './slip.ts'
 
 export const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -97,7 +97,7 @@ export function fillDays(
     unpaidLeaveDays: out.unpaid,
     sickDays: out.sick,
     missingDayCode: codes.size > 1 ? MISSING.several : ([...codes][0] ?? null),
-    note: half ? 'Yarım gün ücretsiz izin var; kesilecekse puantajı elle düzeltin.' : '',
+    note: half ? __('Yarım gün ücretsiz izin var; kesilecekse puantajı elle düzeltin.') : '',
   }
 }
 
@@ -107,9 +107,9 @@ export function fillDays(
  */
 export function paidDays(month: string, d: Pick<Days, 'employedDays' | 'unpaidLeaveDays' | 'sickDays'>, basis: 'fixed' | 'calendar'): number {
   const length = Number(monthEnd(month).slice(8))
-  if (d.employedDays > length) throw new DomainError(`istihdam günü ayın ${length} gününü aşamaz`)
+  if (d.employedDays > length) throw new DomainError(__('istihdam günü ayın {count} gününü aşamaz', { count: length }))
   const missing = d.unpaidLeaveDays + d.sickDays
-  if (missing > d.employedDays) throw new DomainError('eksik gün, istihdam gününü aşamaz')
+  if (missing > d.employedDays) throw new DomainError(__('eksik gün, istihdam gününü aşamaz'))
   if (missing === d.employedDays) return 0
   const whole = d.employedDays === length
   const base = whole && (basis === 'fixed' || !missing) ? MONTH_DAYS : d.employedDays

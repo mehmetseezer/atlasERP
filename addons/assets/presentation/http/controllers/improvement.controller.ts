@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Değer artışları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateImprovement,
@@ -19,9 +19,9 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'improvements'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.improvement.create'), ctx.can('assets.improvement.update'), ctx.can('assets.improvement.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -40,7 +40,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const assetOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -69,7 +69,7 @@ async function process(ctx: HttpRequestContext, record: ImprovementDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -80,7 +80,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('assets.improvement.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -93,9 +93,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     assetOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'İşlem no' },
-    { value: 'assetId', label: 'Sabit kıymet', options: assetChoices },
-    { value: 'description', label: 'Açıklama' },
+    { value: 'number', label: __('İşlem no') },
+    { value: 'assetId', label: __('Sabit kıymet'), options: assetChoices },
+    { value: 'description', label: __('Açıklama') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageImprovements, { grid })
@@ -136,7 +136,7 @@ async function form(
     'assets::improvements/form',
     {
       record: record ?? null,
-      title: record ? record.description : 'Yeni değer artışı',
+      title: record ? record.description : __('Yeni değer artışı'),
       number: record ? record.number : '',
       values,
       options: {
@@ -212,7 +212,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetImprovement, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

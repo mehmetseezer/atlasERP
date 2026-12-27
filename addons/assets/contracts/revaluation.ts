@@ -1,4 +1,5 @@
 /** Yeniden değerlemeler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface RevaluationDto {
@@ -45,7 +46,7 @@ export type RevaluationStatus = 'draft' | 'posted'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const RevaluationMachine = {
+export const RevaluationMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -58,7 +59,7 @@ export const RevaluationMachine = {
   initial: RevaluationStatus
   states: ReadonlyArray<{ id: RevaluationStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly RevaluationStatus[]; to: RevaluationStatus; group: string }>
-}
+})
 
 /** İzin: assets.revaluation.post. Kesinleştir: draft → posted */
 export const PostRevaluation = defineCommand<{ readonly id: string; readonly version: number }, RevaluationDto>(

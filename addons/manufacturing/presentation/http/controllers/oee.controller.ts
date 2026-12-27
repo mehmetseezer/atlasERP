@@ -1,5 +1,5 @@
 /** Üretim · Ekipman etkinliği (OEE) raporu. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListWorkcenters, RunOee, type OeeInput, type OeeRow } from '../../../contracts/index.ts'
 
@@ -21,13 +21,13 @@ function criteria(ctx: HttpRequestContext): OeeInput {
   return { from: from > to ? to : from < earliest ? earliest : from, to, ...(workcenterId ? { workcenterId } : {}) }
 }
 
-const percent = (v: string | null) => (v === null ? '' : `%${Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`)
-const quantity = (v: string) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 3 })
+const percent = (v: string | null) => (v === null ? '' : `%${Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 1 })}`)
+const quantity = (v: string) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 3 })
 /** "135.00" dakika → "2 sa 15 dk" */
 const duration = (v: string) => {
   const minutes = Math.round(Number(v))
   const [h, m] = [Math.floor(minutes / 60), minutes % 60]
-  return [h ? `${h.toLocaleString('tr-TR')} sa` : '', m || !h ? `${m} dk` : ''].filter(Boolean).join(' ')
+  return [h ? `${h.toLocaleString(numberLocale())} sa` : '', m || !h ? `${m} dk` : ''].filter(Boolean).join(' ')
 }
 /** Yaygın kabul: %85 ve üstü dünya sınıfı, %60 altı düşük */
 const tone = (v: string | null) => (v === null ? 'neutral' : Number(v) >= 85 ? 'success' : Number(v) >= 60 ? 'warning' : 'danger')
@@ -53,7 +53,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
       href: canOpen ? ctx.url('workcenters.show', { id: r.workcenterId }) : '',
       code: r.code,
       name: r.name,
-      oee: percent(r.oee) || 'Veri yok',
+      oee: percent(r.oee) || __('Veri yok'),
       tone: tone(r.oee),
       numbers: [percent(r.availability), percent(r.performance), percent(r.quality), percent(r.utilization), duration(r.plannedMinutes), duration(r.breakdownMinutes), duration(r.maintenanceMinutes), duration(r.standardMinutes), duration(r.actualMinutes), quantity(r.good), quantity(r.scrap)],
     })),
@@ -61,15 +61,15 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
 }
 
-const COLUMNS: ReadonlyArray<readonly [string, keyof OeeRow]> = [
+const COLUMNS: ReadonlyArray<readonly [string, keyof OeeRow]> = translated([
   ['Kod', 'code'], ['İş merkezi', 'name'], ['OEE (%)', 'oee'], ['Kullanılabilirlik (%)', 'availability'], ['Performans (%)', 'performance'], ['Kalite (%)', 'quality'], ['Doluluk (%)', 'utilization'],
   ['Planlı süre (dk)', 'plannedMinutes'], ['Arıza duruşu (dk)', 'breakdownMinutes'], ['Bakım duruşu (dk)', 'maintenanceMinutes'], ['Standart süre (dk)', 'standardMinutes'], ['Çalışılan süre (dk)', 'actualMinutes'],
   ['Operasyon', 'operations'], ['Sağlam', 'good'], ['Fire', 'scrap'],
-]
+])
 
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { rows } = await ctx.queries.ask(RunOee, criteria(ctx))
-  const cell = (r: OeeRow, key: keyof OeeRow) => (key === 'code' || key === 'name' ? r[key] : String(r[key] ?? '').replace('.', ','))
+  const cell = (r: OeeRow, key: keyof OeeRow) => (key === 'code' || key === 'name' ? r[key] : decimalText(String(r[key] ?? '')))
   return {
     kind: 'download',
     filename: `oee-${localDate(new Date())}.csv`,

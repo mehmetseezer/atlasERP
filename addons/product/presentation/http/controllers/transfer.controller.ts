@@ -1,6 +1,7 @@
 /**
  * Ürün içe ve dışa aktarma ekranları (Modül Kitapçığı product, "Ekranlar").
  */
+import { __ } from '@atlas/kernel'
 import { localDate, decodeText, parseCsv, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ExportProducts, ImportProducts, type ProductImportResultDto } from '../../../contracts/index.ts'
 import { flag, formFailure, type FormFailure } from '../form-errors.ts'
@@ -41,14 +42,14 @@ export const importForm = async (ctx: HttpRequestContext): Promise<HttpResponse>
 export async function template(ctx: HttpRequestContext): Promise<HttpResponse> {
   const data = await ctx.queries.ask(ExportProducts, {})
   const sample: Record<string, string> = {
-    name: 'Örnek ürün',
+    name: __('Örnek ürün'),
     type: 'Stoklu',
     uom: 'C62',
-    sold: 'Evet',
-    purchased: 'Evet',
-    manufactured: 'Hayır',
-    tracking: 'Yok',
-    active: 'Evet',
+    sold: __('Evet'),
+    purchased: __('Evet'),
+    manufactured: __('Hayır'),
+    tracking: __('Yok'),
+    active: __('Evet'),
   }
   const csv = toCsv(
     data.columns.map((c) => c.label),
@@ -61,15 +62,15 @@ export async function importStore(ctx: HttpRequestContext): Promise<HttpResponse
   const file = ctx.files.file
   const dryRun = flag(ctx.body.dryRun)
   if (!file || file.size === 0)
-    return page(ctx, { failure: { message: 'Bir CSV dosyası seçin.', fields: { file: 'zorunlu' } }, dryRun }, 422)
+    return page(ctx, { failure: { message: __('Bir CSV dosyası seçin.'), fields: { file: 'zorunlu' } }, dryRun }, 422)
   if (!/\.(csv|txt)$/i.test(file.name))
     return page(
       ctx,
       {
         failure: {
           message:
-            'Excel dosyasını "CSV UTF-8 (virgülle ayrılmış)" ya da "CSV (noktalı virgülle ayrılmış)" olarak kaydedip yükleyin.',
-          fields: { file: 'yalnızca .csv' },
+            __('Excel dosyasını "CSV UTF-8 (virgülle ayrılmış)" ya da "CSV (noktalı virgülle ayrılmış)" olarak kaydedip yükleyin.'),
+          fields: { file: __('yalnızca .csv') },
         },
         fileName: file.name,
         dryRun,

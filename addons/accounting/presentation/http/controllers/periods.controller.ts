@@ -1,4 +1,5 @@
 /** Genel muhasebe · Dönem · Mali yıllar ve dönemler: yıl açma, kilitleme ve yeniden açma. */
+import { __, translated } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ChangeCostSet,
@@ -12,12 +13,12 @@ import { COST_SET, PERIOD_STATUS, toOptions } from '../labels.ts'
 
 type Extra = { failure?: FormFailure; saved?: string; values?: { year: string; costSet: string } }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   year: 'Mali yıl açıldı.',
   'cost-set': 'Maliyet hesapları seçeneği değişti.',
   lock: 'Dönem kilidi kaydedildi.',
   reopen: 'Dönem yeniden açıldı.',
-}
+})
 
 async function page(ctx: HttpRequestContext, extra: Extra, status?: number): Promise<HttpResponse> {
   const [years, canSetup, canLock, canReopen] = await Promise.all([
@@ -78,7 +79,7 @@ async function run(ctx: HttpRequestContext, saved: string, action: () => Promise
 }
 /** Satır içi formların alan hatası sayfa başındaki iletide görünür. */
 const rowFailure = (f: FormFailure): FormFailure => {
-  const field = f.fields.reason ? `Yeniden açma gerekçesi ${f.fields.reason}.` : (f.fields.modules ?? f.fields.mode)
+  const field = f.fields.reason ? __('Yeniden açma gerekçesi {reason}.', { reason: f.fields.reason }) : (f.fields.modules ?? f.fields.mode)
   return field ? { ...f, message: field } : f
 }
 const ref = (ctx: HttpRequestContext) => ({ id: ctx.params.id!, version: Number(ctx.body.version) })

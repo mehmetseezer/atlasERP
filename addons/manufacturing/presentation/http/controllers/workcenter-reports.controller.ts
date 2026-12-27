@@ -1,5 +1,5 @@
 /** Üretim · İş merkezleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportWorkcenters,
@@ -15,7 +15,7 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -49,20 +49,20 @@ interface Column {
   readonly text: (d: WorkcenterDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Kod', listed: true, text: (d) => d.code },
-  { label: 'Ad', listed: true, text: (d) => d.name },
-  { label: 'Günlük kapasite (saat)', listed: true, digits: 0, text: (d) => d.capacityHours },
-  { label: 'Verimlilik (%)', listed: true, digits: 0, text: (d) => d.efficiency },
-  { label: 'Saat maliyeti', listed: true, digits: 2, text: (d) => d.costPerHour },
-  { label: 'Çalışma haftası', listed: true, text: (d) => labelOf(o.workWeek, d.workWeek) },
-  { label: 'Fasoncu', listed: false, text: (d) => labelOf(o.supplierId, d.supplierId) },
-  { label: 'Fason süresi (gün)', listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
-  { label: 'Arıza nedeni', listed: false, text: (d) => d.downReason },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Kod'), listed: true, text: (d) => d.code },
+  { label: __('Ad'), listed: true, text: (d) => d.name },
+  { label: __('Günlük kapasite (saat)'), listed: true, digits: 0, text: (d) => d.capacityHours },
+  { label: __('Verimlilik (%)'), listed: true, digits: 0, text: (d) => d.efficiency },
+  { label: __('Saat maliyeti'), listed: true, digits: 2, text: (d) => d.costPerHour },
+  { label: __('Çalışma haftası'), listed: true, text: (d) => labelOf(o.workWeek, d.workWeek) },
+  { label: __('Fasoncu'), listed: false, text: (d) => labelOf(o.supplierId, d.supplierId) },
+  { label: __('Fason süresi (gün)'), listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
+  { label: __('Arıza nedeni'), listed: false, text: (d) => d.downReason },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

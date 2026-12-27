@@ -1,5 +1,5 @@
 /** Bordro ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -52,7 +52,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Pay
 type Input = Partial<{ [K in keyof PayrollSettingsDto]: NonNullable<PayrollSettingsDto[K]> }> & { version: number }
 
 export function readSettingsInput(r: InputReader) {
-  const dayBasis = r.text('dayBasis', { required: true, pattern: /^(fixed|calendar)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const dayBasis = r.text('dayBasis', { required: true, pattern: /^(fixed|calendar)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const paySickDays = r.bool('paySickDays') ?? false
   const monthlyHours = r.int('monthlyHours', { required: true, min: 1, max: 300 })
   const paymentDay = r.int('paymentDay', { required: true, min: 0, max: 28 })
@@ -87,7 +87,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         day_basis: input.dayBasis,
         pay_sick_days: input.paySickDays ? 1 : 0,

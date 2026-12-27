@@ -2,7 +2,7 @@
  * Dağıtım şablonları (Modül Kitapçığı accounting, "Kapsam"). Taksitin yazılıp yazılmadığı fişinden anlaşılır:
  * fişi silinen ya da ters kaydedilen taksit yeniden oluşturulabilir, ayrı bir sayaç tutulmaz.
  */
-import { ConflictError, Money, NotFoundError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type InputIssue, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateRecurringEntry,
@@ -18,7 +18,7 @@ import {
 } from '../contracts/index.ts'
 import { LOCAL_CURRENCY } from '../domain/entry.ts'
 import { ZERO, local } from '../domain/ledger.ts'
-import { periodName } from '../domain/periods.ts'
+import { storedPeriodName } from '../domain/periods.ts'
 import { RECURRING_KINDS, installments, type Installment, type RecurringKind } from '../domain/recurring.ts'
 import { accountIssue } from './accounts.ts'
 import { RECURRING_RESOURCE, failOn, readId, readRef, validator, type AccountingDeps, type Ref } from './deps.ts'
@@ -32,7 +32,7 @@ const CREATE = { permission: 'accounting.entry.create' } as const
 export const RECURRING_SOURCE = { source_module: 'accounting', source_type: 'recurring' } as const
 const MONTH = /^20\d{2}-(?:0[1-9]|1[0-2])$/
 
-const slotNo = (r: RecurringEntryRow, i: Installment) => `Dağıtım ${i.no}/${r.months}`
+const slotNo = (r: RecurringEntryRow, i: Installment) => sourceText('Dağıtım {no}/{months}', { no: i.no, months: r.months })
 /** Geçerli fişler, taksit numarasıyla; ters kaydedilen ve ters kayıt fişi sayılmaz. */
 async function entriesOf(deps: AccountingDeps, id: string): Promise<Map<string, EntryRow>> {
   const rows = await deps.t.entries.find({ ...RECURRING_SOURCE, source_id: id })
@@ -85,18 +85,18 @@ async function detail(deps: AccountingDeps, r: RecurringEntryRow): Promise<Recur
 /** Dağıtım hesabı carisiz, TL ve kayıt alan bir hesap olmalıdır; masraf merkezi yalnızca karşı hesapta yazılır. */
 function plainAccountIssue(a: AccountRow | undefined): string | undefined {
   // Seçenek (7/A, 7/B) mali yıla bağlıdır; fiş yazılırken denetlenir.
-  if (!a) return 'hesap bulunamadı'
-  if (!a.is_active) return 'pasif hesaba kayıt yapılamaz'
-  if (!a.is_postable) return 'bu hesaba kayıt yapılamaz; alt hesabı seçin'
-  if (a.requires_partner) return 'cari isteyen hesap dağıtılamaz'
-  if (a.currency_code && a.currency_code !== LOCAL_CURRENCY) return 'dövizli hesap kullanılamaz'
+  if (!a) return __('hesap bulunamadı')
+  if (!a.is_active) return __('pasif hesaba kayıt yapılamaz')
+  if (!a.is_postable) return __('bu hesaba kayıt yapılamaz; alt hesabı seçin')
+  if (a.requires_partner) return __('cari isteyen hesap dağıtılamaz')
+  if (a.currency_code && a.currency_code !== LOCAL_CURRENCY) return __('dövizli hesap kullanılamaz')
   return undefined
 }
 
 export function recurringHandlers(deps: AccountingDeps) {
   const load = async (id: string, lock = false) => {
     const row = lock ? await deps.t.recurring.lockForUpdate({ id }) : await deps.t.recurring.findOne({ id })
-    if (!row) throw new NotFoundError('Dağıtım şablonu bulunamadı.')
+    if (!row) throw new NotFoundError(__('Dağıtım şablonu bulunamadı.'))
     return row
   }
 
@@ -118,9 +118,9 @@ export function recurringHandlers(deps: AccountingDeps) {
 
   const readInput = (r: InputReader): RecurringEntryInput => {
     const kind = r.text('kind', { required: true }) as RecurringKind
-    if (kind && !RECURRING_KINDS.includes(kind)) r.issues.push({ path: 'kind', message: 'geçersiz tür' })
-    const total = (r.text('total', { required: true, pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/, patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar' }) ?? '').replace(',', '.')
-    const costCenterId = r.text('costCenterId', { pattern: ID, patternMessage: 'masraf merkezi bulunamadı' })
+    if (kind && !RECURRING_KINDS.includes(kind)) r.issues.push({ path: 'kind', message: __('geçersiz tür') })
+    const total = (r.text('total', { required: true, pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/, patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar') }) ?? '').replace(',', '.')
+    const costCenterId = r.text('costCenterId', { pattern: ID, patternMessage: __('masraf merkezi bulunamadı') })
     return {
       name: r.text('name', { required: true, max: 150 }) ?? '',
       kind,
@@ -128,7 +128,7 @@ export function recurringHandlers(deps: AccountingDeps) {
       accountTo: r.text('accountTo', { required: true, max: 40 }) ?? '',
       ...(costCenterId ? { costCenterId } : {}),
       total,
-      startMonth: r.text('startMonth', { required: true, pattern: MONTH, patternMessage: 'YYYY-AA' }) ?? '',
+      startMonth: r.text('startMonth', { required: true, pattern: MONTH, patternMessage: __('YYYY-AA') }) ?? '',
       months: r.int('months', { required: true, min: 1, max: 120 }) ?? 0,
     }
   }
@@ -144,14 +144,14 @@ export function recurringHandlers(deps: AccountingDeps) {
         const message = plainAccountIssue(account)
         if (message) issues.push({ path, message })
       }
-      if (from && !/^[1-5]/.test(from.code)) issues.push({ path: 'accountFrom', message: 'bilanço hesabı seçin (180, 280, 380, 480)' })
-      if (to && !/^[67]/.test(to.code)) issues.push({ path: 'accountTo', message: 'gelir ya da gider hesabı seçin' })
-      if (from?.requires_cost_center) issues.push({ path: 'accountFrom', message: 'masraf merkezi isteyen hesap dağıtılamaz' })
+      if (from && !/^[1-5]/.test(from.code)) issues.push({ path: 'accountFrom', message: __('bilanço hesabı seçin (180, 280, 380, 480)') })
+      if (to && !/^[67]/.test(to.code)) issues.push({ path: 'accountTo', message: __('gelir ya da gider hesabı seçin') })
+      if (from?.requires_cost_center) issues.push({ path: 'accountFrom', message: __('masraf merkezi isteyen hesap dağıtılamaz') })
       const center = input.costCenterId ? await deps.t.costCenters.findOne({ id: input.costCenterId }) : undefined
-      if (input.costCenterId && !center?.is_active) issues.push({ path: 'costCenterId', message: 'etkin bir masraf merkezi seçin' })
-      if (!input.costCenterId && to?.requires_cost_center) issues.push({ path: 'costCenterId', message: `${to.code} hesabı masraf merkezi ister` })
+      if (input.costCenterId && !center?.is_active) issues.push({ path: 'costCenterId', message: __('etkin bir masraf merkezi seçin') })
+      if (!input.costCenterId && to?.requires_cost_center) issues.push({ path: 'costCenterId', message: __('{code} hesabı masraf merkezi ister', { code: to.code }) })
       const total = Money.parse(input.total, LOCAL_CURRENCY)
-      if (total.compare(Money.of(input.months, LOCAL_CURRENCY)) < 0) issues.push({ path: 'total', message: 'her aya en az 1 kuruş düşmeli' })
+      if (total.compare(Money.of(input.months, LOCAL_CURRENCY)) < 0) issues.push({ path: 'total', message: __('her aya en az 1 kuruş düşmeli') })
       failOn(issues)
       const now = ctx.now().toISOString()
       const row: RecurringEntryRow = {
@@ -194,7 +194,7 @@ export function recurringHandlers(deps: AccountingDeps) {
     async handle({ id }, ctx) {
       await load(id, true)
       if (await deps.t.entries.count({ ...RECURRING_SOURCE, source_id: id }))
-        throw new ConflictError('Fişi oluşmuş şablon silinemez; kalan ayları durdurun.')
+        throw new ConflictError(__('Fişi oluşmuş şablon silinemez; kalan ayları durdurun.'))
       await deps.t.recurring.delete({ id })
       ctx.audit.resource(RECURRING_RESOURCE, id, { status: { after: 'deleted' } })
     },
@@ -203,7 +203,7 @@ export function recurringHandlers(deps: AccountingDeps) {
   const run: CommandHandlerRegistration<{ until: string }, RecurringRunDto> = {
     command: RunRecurringEntries,
     access: { permission: 'accounting.entry.post' },
-    validate: validator((r) => ({ until: r.text('until', { required: true, pattern: MONTH, patternMessage: 'YYYY-AA' }) ?? '' })),
+    validate: validator((r) => ({ until: r.text('until', { required: true, pattern: MONTH, patternMessage: __('YYYY-AA') }) ?? '' })),
     async handle({ until }, ctx) {
       const { approvalThreshold: threshold } = await loadSettings(deps)
       let [posted, drafts] = [0, 0]
@@ -225,12 +225,12 @@ export function recurringHandlers(deps: AccountingDeps) {
             plainAccountIssue(from) ?? plainAccountIssue(to) ??
             accountIssue(from, costSet!) ?? accountIssue(to, costSet!) ??
             (center && !center.is_active ? `${center.code} masraf merkezi pasif` : undefined) ??
-            (to!.requires_cost_center && !center ? `${to!.code} hesabı masraf merkezi ister` : undefined)
+            (to!.requires_cost_center && !center ? __('{code} hesabı masraf merkezi ister', { code: to!.code }) : undefined)
           if (reason) {
             skipped.push({ name: r.name, date: i.date, reason })
             continue
           }
-          const title = `${r.name} · ${periodName(i.date)} (${i.no}/${r.months})`
+          const title = `${r.name} · ${storedPeriodName(i.date)} (${i.no}/${r.months})`
           const line = (accountId: string, side: 'debit' | 'credit', costCenterId: string | null): NewLine => ({
             account_id: accountId,
             debit: side === 'debit' ? i.amount : ZERO.toDecimalString(),

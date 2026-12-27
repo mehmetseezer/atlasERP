@@ -2,7 +2,7 @@
  * Ölçüm aletleri: günlük hatırlatmalar (üreten: atlas make:entity). İş her sabah 08.00'de çalışır
  * (ATLAS_QUALITY_INSTRUMENT_REMINDERS_CRON ile değişir) ve tarihi gelen kayıtların kişilerine bildirim gönderir.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
 import type { InstrumentRow } from './rows.ts'
 
@@ -21,7 +21,7 @@ interface Rule {
   readonly on: (date: string) => Partial<InstrumentRow>
   readonly to: (row: InstrumentRow) => ReadonlyArray<string | null>
 }
-export const instrumentReminderRules: readonly Rule[] = [
+export const instrumentReminderRules: readonly Rule[] = translated([
   {
     id: 'due',
     title: 'Kalibrasyon tarihi yaklaşıyor',
@@ -29,14 +29,14 @@ export const instrumentReminderRules: readonly Rule[] = [
     on: (date) => ({ next_due_on: date }),
     to: (r) => [r.responsible_id],
   },
-]
+])
 
 export function instrumentReminderCommandHandlers(table: ScopedTable<InstrumentRow>) {
   const send: CommandHandlerRegistration<Record<string, never>, { sent: number }> = {
     command: SendInstrumentReminders,
     access: UPDATE,
     async handle(_input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca zamanlanmış işe açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca zamanlanmış işe açıktır.'))
       const today = Date.parse(localDate(ctx.now()))
       let sent = 0
       for (const rule of instrumentReminderRules) {

@@ -1,22 +1,23 @@
 /** Planlama kuralları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tedarik şekli seçenekleri */
-export const PlanningRuleProcurementOptions = [
+export const PlanningRuleProcurementOptions = translated([
   { value: 'auto', label: 'Otomatik' },
   { value: 'produce', label: 'Üretim' },
   { value: 'buy', label: 'Satın alma' },
-] as const
+] as const)
 export type PlanningRuleProcurement = (typeof PlanningRuleProcurementOptions)[number]['value']
 
 /** Parti kuralı seçenekleri */
-export const PlanningRuleMethodOptions = [
+export const PlanningRuleMethodOptions = translated([
   { value: 'lot_for_lot', label: 'İhtiyaç kadar' },
   { value: 'fixed', label: 'Sabit miktar' },
   { value: 'period', label: 'Dönemlik birleştirme' },
   { value: 'min_max', label: 'En az / en çok seviye' },
   { value: 'manual', label: 'Elle planlanır' },
-] as const
+] as const)
 export type PlanningRuleMethod = (typeof PlanningRuleMethodOptions)[number]['value']
 
 export interface PlanningRuleDto {

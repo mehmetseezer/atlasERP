@@ -2,7 +2,7 @@
  * Kasanın yazar kasa akışı: cihaz çağrısı ağ üzerindendir, bu yüzden transaction dışında ve iki komutun arasında yapılır.
  * Cihaz hatasında satış tamamlanmaz (iş kuralı 4); fiş basılıp satış yazılamazsa fiş cihazda iptal edilir.
  */
-import { ConflictError, DomainError } from '@atlas/kernel'
+import { ConflictError, DomainError, __ } from '@atlas/kernel'
 import { defineQuery, type CommandBus, type QueryBus, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   BeginSale,
@@ -36,11 +36,11 @@ export const ecrQueryHandlers = (): Array<QueryHandlerRegistration<Record<string
 
 async function providerOf({ queries }: Bus, code: string): Promise<EcrProvider> {
   const provider = (await queries.ask(GetEcrProviders, {})).find((p) => p.code === code)
-  if (!provider) throw new DomainError(`"${code}" yazar kasa bağlantısının modülü kurulu değil; kasanın yazar kasa ayarını düzeltin.`)
+  if (!provider) throw new DomainError(__('"{code}" yazar kasa bağlantısının modülü kurulu değil; kasanın yazar kasa ayarını düzeltin.', { code }))
   return provider
 }
 /** Cihazın kendi hatası kasiyere gösterilir; beklenmeyen hatanın ayrıntısı gösterilmez. */
-const reason = (error: unknown) => (error instanceof EcrError ? error.message : 'Yazar kasaya ulaşılamadı.')
+const reason = (error: unknown) => (error instanceof EcrError ? error.message : __('Yazar kasaya ulaşılamadı.'))
 
 export const checkout = async (bus: Bus, input: CheckoutInput): Promise<ReceiptDto> => finish(bus, await bus.commands.dispatch(BeginSale, input))
 
@@ -58,7 +58,7 @@ async function finish(bus: Bus, { receipt, ecr }: CheckoutResult): Promise<Recei
     // Cihazın reddettiği satış değiştirilebilir. Yanıt alınamadıysa fiş basılmış olabilir; aynı içerik yeniden sorulur.
     const uncertain = !(error instanceof EcrError || error instanceof DomainError)
     await bus.commands.dispatch(FailSale, { id: receipt.id, message, uncertain })
-    throw new ConflictError(`${message} Satış tamamlanmadı${uncertain ? '; sepeti değiştirmeden yeniden deneyin' : ''}.`, { cause: error, details: { uncertain } })
+    throw new ConflictError(__('{message} Satış tamamlanmadı{uncertain}.', { message, uncertain: uncertain ? __('; sepeti değiştirmeden yeniden deneyin') : '' }), { cause: error, details: { uncertain } })
   }
   try {
     return await bus.commands.dispatch(CompleteSale, { id: receipt.id, ecrReceiptNo: receiptNo })
@@ -90,7 +90,7 @@ export async function voidReceipt(bus: Bus, input: { readonly id: string; readon
       await provider.void({ deviceId: ecr.deviceId, model: ecr.model }, { receiptId: input.id, receiptNo: ecr.receiptNo })
     } catch (error) {
       if (error instanceof DomainError) throw error
-      throw new ConflictError(`${reason(error)} Fiş iptal edilmedi.`, { cause: error })
+      throw new ConflictError(__('{error} Fiş iptal edilmedi.', { error: reason(error) }), { cause: error })
     }
   return bus.commands.dispatch(VoidReceipt, input)
 }
@@ -116,6 +116,6 @@ export async function closeShift(bus: Bus, input: CloseInput): Promise<{ shift: 
     await bus.commands.dispatch(SetZReport, { shiftId: shift.id, zReportNo })
     return { shift, warning: '' }
   } catch (error) {
-    return { shift, warning: `Z raporu alınamadı: ${error instanceof DomainError ? error.message : reason(error)} Numarasını vardiya kaydından girin.` }
+    return { shift, warning: __('Z raporu alınamadı: {error} Numarasını vardiya kaydından girin.', { error: error instanceof DomainError ? error.message : reason(error) }) }
   }
 }

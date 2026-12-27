@@ -1,11 +1,12 @@
 /** Kontrol listesi satırı sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 
 /** Yanıt türü seçenekleri */
-export const ChecklistLineKindOptions = [
+export const ChecklistLineKindOptions = translated([
   { value: 'yes_no', label: 'Uygun / uygun değil' },
   { value: 'measure', label: 'Ölçüm' },
   { value: 'note', label: 'Not' },
-] as const
+] as const)
 export type ChecklistLineKind = (typeof ChecklistLineKindOptions)[number]['value']
 
 export interface ChecklistLineDto {

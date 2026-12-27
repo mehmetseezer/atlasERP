@@ -5,7 +5,7 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AuthenticationError, AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { RuntimeTokens, type RegisteredRoute } from '@atlas/core-runtime'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens, type SavedView } from '@atlas/core-services'
@@ -54,13 +54,13 @@ export async function listViewsOf(ctx: HttpContext, route: RegisteredRoute) {
     href: hrefOf(path, savedState(v)),
     active: state !== '' && savedState(v) === state,
     own: v.ownerId === me,
-    hint: v.isDefault && v.ownerId === me ? 'Varsayılan' : v.shared ? 'Paylaşılan' : '',
+    hint: v.isDefault && v.ownerId === me ? __('Varsayılan') : v.shared ? __('Paylaşılan') : '',
   }))
   const current = items.find((v) => v.active)
   const ready = [
-    { label: 'Tümü', query: '' },
-    ...(list.mine ? [{ label: list.mine === true ? 'Benim kayıtlarım' : list.mine, query: 'mine=1' }] : []),
-    ...(list.open ? [{ label: 'Açık kayıtlar', query: 'open=1' }] : []),
+    { label: __('Tümü'), query: '' },
+    ...(list.mine ? [{ label: list.mine === true ? __('Benim kayıtlarım') : list.mine, query: 'mine=1' }] : []),
+    ...(list.open ? [{ label: __('Açık kayıtlar'), query: 'open=1' }] : []),
   ].map((v) => ({ label: v.label, href: hrefOf(path, v.query), active: !current && plain === v.query }))
   const active = current ?? ready.find((v) => v.active)
   return {
@@ -80,12 +80,12 @@ export function registerListViewRoutes(): void {
   /** Listeyi açabilen kullanıcı görünüm kaydedebilir. */
   async function listOf(ctx: HttpContext): Promise<RegisteredRoute> {
     const { principal, companyId } = ctx.atlas
-    if (!principal || !companyId) throw new AuthenticationError('Bu işlem için oturum açmanız gerekiyor.')
+    if (!principal || !companyId) throw new AuthenticationError(__('Bu işlem için oturum açmanız gerekiyor.'))
     const route = atlas.container.resolve(RuntimeTokens.Presentation).route(String(ctx.params.name))
-    if (!route?.definition.list) throw new NotFoundError('Liste bulunamadı.')
+    if (!route?.definition.list) throw new NotFoundError(__('Liste bulunamadı.'))
     const { access } = route.definition
     if ('permission' in access && !(await atlas.container.resolve(SecurityTokens.Authorizer).can(principal, access.permission, companyId)))
-      throw new AuthorizationError('Bu listeye erişim yetkiniz yok.')
+      throw new AuthorizationError(__('Bu listeye erişim yetkiniz yok.'))
     return route
   }
 
@@ -95,7 +95,7 @@ export function registerListViewRoutes(): void {
       const input = (key: string) => String(ctx.request.input(key) ?? '')
       const name = input('name').trim()
       const state = stateOf(Object.fromEntries(new URLSearchParams(input('state'))))
-      if (!state) throw new ValidationError('Kaydedilecek bir süzgeç yok; önce listeyi süzün.')
+      if (!state) throw new ValidationError(__('Kaydedilecek bir süzgeç yok; önce listeyi süzün.'))
       // Aynı ada yeniden kaydetmek kullanıcının kendi görünümünü günceller.
       const me = ctx.atlas.principal!.userId
       const same = (await views().list(route.name)).find((v) => v.ownerId === me && v.name === name)
@@ -115,7 +115,7 @@ export function registerListViewRoutes(): void {
     .post('/views/:name/:id/delete', async (ctx) => {
       const route = await listOf(ctx)
       const id = String(ctx.params.id)
-      if (!(await views().list(route.name)).some((v) => v.id === id)) throw new NotFoundError('Görünüm bulunamadı.')
+      if (!(await views().list(route.name)).some((v) => v.id === id)) throw new NotFoundError(__('Görünüm bulunamadı.'))
       await views().remove(id)
       return ctx.response.redirect().status(303).toPath(hrefOf(route.path, ''))
     })

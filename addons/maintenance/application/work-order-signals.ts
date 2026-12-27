@@ -2,6 +2,7 @@
  * Bakım iş emirleri: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { WorkorderDoneV1, type WorkOrderDto } from '../contracts/index.ts'
 
@@ -24,6 +25,6 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
 export async function signalWorkOrder(ctx: HandlerContext, on: WorkOrderSignal, after: WorkOrderDto, before?: WorkOrderDto): Promise<void> {
   if (on === 'complete')
     ctx.publish(WorkorderDoneV1, { workOrderId: after.id, number: after.number, equipmentId: after.equipmentId, type: after.type, ...(after.downtimeMinutes !== null ? { downtimeMinutes: after.downtimeMinutes } : {}), ...(after.laborCost !== null ? { laborCost: after.laborCost } : {}), ...(after.partsCost !== null ? { partsCost: after.partsCost } : {}) }, { aggregateId: after.id })
-  if (on === 'create') await notify(ctx, [after.technicianId], 'maintenance.work-order-assigned', 'Size bakım iş emri atandı', after)
-  if (before && before.technicianId !== after.technicianId) await notify(ctx, [before.technicianId, after.technicianId], 'maintenance.work-order-reassigned', 'Bakım iş emrinin teknisyeni değişti', after)
+  if (on === 'create') await notify(ctx, [after.technicianId], 'maintenance.work-order-assigned', sourceText('Size bakım iş emri atandı'), after)
+  if (before && before.technicianId !== after.technicianId) await notify(ctx, [before.technicianId, after.technicianId], 'maintenance.work-order-reassigned', sourceText('Bakım iş emrinin teknisyeni değişti'), after)
 }

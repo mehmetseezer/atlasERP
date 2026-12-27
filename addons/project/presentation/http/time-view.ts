@@ -1,12 +1,12 @@
 /** Zaman ekranlarının ortak okuma ve yazım yardımcıları. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, dateText, numberLocale } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
 import { ListProjects, ListTasks, ListTimesheetLinkChoices } from '../../contracts/index.ts'
 
-export const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-export const hourText = (v: string | null, digits = 4) => (v === null || v === '' ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: digits }))
+export const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+export const hourText = (v: string | null, digits = 4) => (v === null || v === '' ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: digits }))
 export const moneyText = (v: string | null, currency: string) =>
-  v === null ? '' : `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
+  v === null ? '' : `${Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
 
 /** Görme izni yoksa ad boş kalır; ekran yine açılır. */
 async function names(load: () => Promise<ReadonlyArray<readonly [string, string]>>): Promise<(id: string | null) => string> {

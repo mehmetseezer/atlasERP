@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, type WidgetRegistry } from '@atlas/sdk'
 import { ListCapaActions, ListInspections, ListNcrs } from '../contracts/index.ts'
 
@@ -42,7 +43,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         .filter((a) => a.status === 'open' && a.ownerId === ctx.userId)
         .sort((a, b) => a.dueOn.localeCompare(b.dueOn))
         .map((a) => ({ title: a.subject, href: ctx.url('capa-actions.show', { id: a.id }), note: widgetDate(a.dueOn), late: a.dueOn < ctx.today })),
-      empty: 'Üzerinizde açık aksiyon yok.',
+      empty: __('Üzerinizde açık aksiyon yok.'),
       href: `${ctx.url('capa-actions.index')}?open=1`,
     }),
   })

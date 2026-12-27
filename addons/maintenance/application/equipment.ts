@@ -2,7 +2,7 @@
  * Ekipmanlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -77,20 +77,20 @@ export function toEquipment(r: EquipmentRow): EquipmentDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readEquipmentInput(r: InputReader): EquipmentInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const typeId = r.text('typeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const parentId = r.text('parentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const typeId = r.text('typeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const parentId = r.text('parentId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const location = r.text('location', { max: 200 }) ?? ''
-  const criticality = r.text('criticality', { required: true, pattern: /^(A|B|C)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const teamId = r.text('teamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const criticality = r.text('criticality', { required: true, pattern: /^(A|B|C)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const teamId = r.text('teamId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const workcenterId = r.text('workcenterId', { max: 200 }) ?? ''
   const assetId = r.text('assetId', { max: 200 }) ?? ''
   const manufacturer = r.text('manufacturer', { max: 200 }) ?? ''
   const model = r.text('model', { max: 200 }) ?? ''
   const serialNo = r.text('serialNo', { max: 200 }) ?? ''
-  const commissionedOn = r.text('commissionedOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const warrantyUntil = r.text('warrantyUntil', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const commissionedOn = r.text('commissionedOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const warrantyUntil = r.text('warrantyUntil', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     code,
@@ -134,7 +134,7 @@ function withCustom<T extends EquipmentInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -142,7 +142,7 @@ function withCustom<T extends EquipmentInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<EquipmentRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/equipment-refs.ts). */
@@ -170,16 +170,16 @@ async function assertRefs(refs: EquipmentRefs, input: EquipmentInput, before?: E
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Üst ekipman, kaydın kendi alt ekipmanlarından biri olamaz. */
 async function assertNoCycle(table: ScopedTable<EquipmentRow>, id: string, parentId: string | undefined) {
   const parents = new Map((await table.find()).map((e) => [e.id, e.parent_id]))
   for (let at = parentId ?? null; at; at = parents.get(at) ?? null)
-    if (at === id) throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'alt ekipmanlarından biri üst ekipman olamaz' }])
+    if (at === id) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('alt ekipmanlarından biri üst ekipman olamaz') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -190,13 +190,13 @@ const statusLabel = (id: string) => EquipmentMachine.states.find((st) => st.id =
 
 function assertEditable(row: EquipmentRow) {
   if (!(EquipmentMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: EquipmentRow) {
   if (row.status !== EquipmentMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(EquipmentMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(EquipmentMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
@@ -235,9 +235,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await deps.t.equipmentList.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Ekipman bulunamadı.')
+      if (!before) throw new NotFoundError(__('Ekipman bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       await assertManual(deps, before, id)
       const after = await changeStatus(deps, ctx, before, { to: step.to, version: input.version, ...(input.asked?.down_reason ? { reason: input.asked.down_reason } : {}) })
       ctx.audit.resource(RESOURCE, after.id, equipmentChanges(before, after))
@@ -279,7 +279,7 @@ export function equipmentQueryHandlers(table: ScopedTable<EquipmentRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Ekipman bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ekipman bulunamadı.'))
       return toEquipment(row)
     },
   }
@@ -331,13 +331,13 @@ export function equipmentCommandHandlers(deps: MaintenanceDeps, refs: EquipmentR
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Ekipman bulunamadı.')
+      if (!before) throw new NotFoundError(__('Ekipman bulunamadı.'))
       assertEditable(before)
       await assertUnique(table, input.code, before.id)
       if (input.parentId === before.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'kayıt kendisine bağlanamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('kayıt kendisine bağlanamaz') }])
       if ((input.workcenterId ?? '') !== before.workcenter_id && before.status !== EquipmentMachine.initial)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'workcenterId', message: 'ekipman çalışır durumdayken değiştirilebilir' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'workcenterId', message: __('ekipman çalışır durumdayken değiştirilebilir') }])
       if ((input.parentId ?? null) !== before.parent_id) await assertNoCycle(table, before.id, input.parentId)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -360,14 +360,14 @@ export function equipmentCommandHandlers(deps: MaintenanceDeps, refs: EquipmentR
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Ekipman bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ekipman bulunamadı.'))
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

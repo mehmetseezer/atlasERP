@@ -1,5 +1,5 @@
 /** Proje · Görev bağımlılıkları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTaskLink,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const taskOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -53,9 +53,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     projectOptions(ctx),
   ])
   const fields = [
-    { value: 'fromTaskId', label: 'Öncül görev', options: taskChoices },
-    { value: 'toTaskId', label: 'Ardıl görev', options: taskChoices },
-    { value: 'projectId', label: 'Proje', options: projectChoices },
+    { value: 'fromTaskId', label: __('Öncül görev'), options: taskChoices },
+    { value: 'toTaskId', label: __('Ardıl görev'), options: taskChoices },
+    { value: 'projectId', label: __('Proje'), options: projectChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTaskLinks, { grid })
@@ -88,7 +88,7 @@ async function form(
     'project::task-links/form',
     {
       record: record ?? null,
-      title: record ? 'Görev bağımlılığı' : 'Yeni görev bağımlılığı',
+      title: record ? __('Görev bağımlılığı') : __('Yeni görev bağımlılığı'),
       number: record ? '' : '',
       values,
       options: {
@@ -151,7 +151,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTaskLink, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -173,7 +173,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetTaskLink, { id: ctx.params.id! })
   return respond.view('project::task-links/delete', {
     record,
-    title: 'Görev bağımlılığı',
+    title: __('Görev bağımlılığı'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

@@ -1,5 +1,5 @@
 /** Bordro · Ücret tanımları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportContracts,
@@ -17,10 +17,10 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -61,22 +61,22 @@ interface Column {
   readonly text: (d: ContractDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Tanım no', listed: true, text: (d) => d.number },
-  { label: 'Personel', listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
-  { label: 'Geçerlilik başlangıcı', listed: true, text: (d) => dmy(d.validFrom) },
-  { label: 'Asgari ücretli', listed: true, text: (d) => labelOf(o.isMinimumWage, String(d.isMinimumWage)) },
-  { label: 'Ücret türü', listed: true, text: (d) => labelOf(o.wageType, d.wageType) },
-  { label: 'Ücret dönemi', listed: true, text: (d) => labelOf(o.wagePeriod, d.wagePeriod) },
-  { label: 'Ücret (TL)', listed: false, digits: 2, text: (d) => d.amount ?? '' },
-  { label: 'SGK durumu', listed: false, text: (d) => labelOf(o.sgkStatus, d.sgkStatus) },
-  { label: 'SGK teşviki', listed: false, text: (d) => labelOf(o.incentiveId, d.incentiveId) },
-  { label: 'Engellilik derecesi', listed: false, text: (d) => labelOf(o.disabilityDegree, d.disabilityDegree) },
-  { label: 'BES kesintisi (%)', listed: false, digits: 0, text: (d) => d.besRate ?? '' },
-  { label: 'Yıl içi devreden vergi matrahı (TL)', listed: false, digits: 2, text: (d) => d.openingTaxBase ?? '' },
-  { label: 'Not', listed: false, text: (d) => d.notes },
+  { label: __('Tanım no'), listed: true, text: (d) => d.number },
+  { label: __('Personel'), listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
+  { label: __('Geçerlilik başlangıcı'), listed: true, text: (d) => dmy(d.validFrom) },
+  { label: __('Asgari ücretli'), listed: true, text: (d) => labelOf(o.isMinimumWage, String(d.isMinimumWage)) },
+  { label: __('Ücret türü'), listed: true, text: (d) => labelOf(o.wageType, d.wageType) },
+  { label: __('Ücret dönemi'), listed: true, text: (d) => labelOf(o.wagePeriod, d.wagePeriod) },
+  { label: __('Ücret (TL)'), listed: false, digits: 2, text: (d) => d.amount ?? '' },
+  { label: __('SGK durumu'), listed: false, text: (d) => labelOf(o.sgkStatus, d.sgkStatus) },
+  { label: __('SGK teşviki'), listed: false, text: (d) => labelOf(o.incentiveId, d.incentiveId) },
+  { label: __('Engellilik derecesi'), listed: false, text: (d) => labelOf(o.disabilityDegree, d.disabilityDegree) },
+  { label: __('BES kesintisi (%)'), listed: false, digits: 0, text: (d) => d.besRate ?? '' },
+  { label: __('Yıl içi devreden vergi matrahı (TL)'), listed: false, digits: 2, text: (d) => d.openingTaxBase ?? '' },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

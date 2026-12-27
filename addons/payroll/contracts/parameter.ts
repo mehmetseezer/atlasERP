@@ -1,8 +1,9 @@
 /** Yasal parametreler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Parametre seçenekleri */
-export const ParameterNameOptions = [
+export const ParameterNameOptions = translated([
   { value: 'asgari_ucret_brut', label: 'Asgari ücret, aylık brüt (TL)' },
   { value: 'sgk_tavan_katsayi', label: 'SGK tavan katsayısı' },
   { value: 'sgk_isci_orani', label: 'SGK işçi payı (%)' },
@@ -26,7 +27,7 @@ export const ParameterNameOptions = [
   { value: 'icra_azami_oran', label: 'İcra kesintisi üst sınırı (net ücretin %\'si)' },
   { value: 'kidem_tavani', label: 'Kıdem tazminatı tavanı (TL/yıl)' },
   { value: 'ihbar_sureleri', label: 'İhbar süreleri' },
-] as const
+] as const)
 export type ParameterName = (typeof ParameterNameOptions)[number]['value']
 
 export interface ParameterDto {

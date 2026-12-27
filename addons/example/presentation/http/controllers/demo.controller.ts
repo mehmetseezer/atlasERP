@@ -1,3 +1,4 @@
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 
 /**
@@ -8,7 +9,7 @@ import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
  */
 type Status = 'a' | 'o' | 's' | 'f' | 'k' | 't' | 'p'
 
-const STATUS: Record<Status, { text: string; variant: string }> = {
+const STATUS: Record<Status, { text: string; variant: string }> = translated({
   a: { text: 'Onay bekliyor', variant: 'warning' },
   o: { text: 'Onaylandı', variant: 'success' },
   s: { text: 'Sevk edildi', variant: 'info' },
@@ -16,9 +17,9 @@ const STATUS: Record<Status, { text: string; variant: string }> = {
   k: { text: 'Kredi limiti aşıldı', variant: 'danger' },
   t: { text: 'Taslak', variant: 'neutral' },
   p: { text: 'Kısmi sevk', variant: 'info' },
-}
+})
 
-const ORDERS: ReadonlyArray<[string, string, string, string, string, string, string, Status, string]> = [
+const ORDERS: ReadonlyArray<[string, string, string, string, string, string, string, Status, string]> = translated([
   ['SO-2026-0148', 'C-10042', 'Ege Tekstil Ltd.', '16.12.2026', '23.12.2026', 'İZM-01', 'Ayşe Yılmaz', 'a', '48.250,00'],
   ['SO-2026-0147', 'C-10007', 'Marmara Lojistik A.Ş.', '16.12.2026', '18.12.2026', 'İST-02', 'Mehmet Sezer', 'o', '127.900,00'],
   ['SO-2026-0146', 'C-10115', 'Karadeniz Fındık Koop.', '15.12.2026', '17.12.2026', 'İST-02', 'Zeynep Demir', 's', '86.430,50'],
@@ -33,7 +34,7 @@ const ORDERS: ReadonlyArray<[string, string, string, string, string, string, str
   ['SO-2026-0137', 'C-10042', 'Ege Tekstil Ltd.', '11.12.2026', '12.12.2026', 'İZM-01', 'Ayşe Yılmaz', 'f', '22.410,00'],
   ['SO-2026-0136', 'C-10140', 'Trakya Süt Ürünleri', '10.12.2026', '12.12.2026', 'İST-02', 'Can Toprak', 's', '67.250,00'],
   ['SO-2026-0135', 'C-10199', 'Göller Bölgesi Gül Yağı', '10.12.2026', '11.12.2026', 'ANK-01', 'Mehmet Sezer', 'f', '18.900,00'],
-]
+])
 
 function orders() {
   return ORDERS.map(([no, account, customer, orderDate, dueDate, warehouse, owner, status, amount], i) => ({
@@ -60,7 +61,7 @@ function links(ctx: HttpRequestContext) {
 }
 
 export async function demoWorkspace(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const pending = orders().filter((o) => ['Onay bekliyor', 'Kredi limiti aşıldı', 'Kısmi sevk', 'Taslak'].includes(o.status.text))
+  const pending = orders().filter((o) => [__('Onay bekliyor'), __('Kredi limiti aşıldı'), __('Kısmi sevk'), __('Taslak')].includes(o.status.text))
   return respond.view('example::demo/workspace', { links: links(ctx), rows: [...pending, orders()[1]].slice(0, 6) })
 }
 
@@ -74,9 +75,9 @@ export async function demoOrderNew(ctx: HttpRequestContext): Promise<HttpRespons
 
 export async function demoOrderShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   const lines = [
-    { no: 1, sku: 'TKS-1042', text: 'Pamuklu kumaş, ham, 160 cm', warehouse: 'İZM-01', qty: '1.200', unit: 'm', price: '32,50', discount: '%10', ready: { text: 'Stokta', variant: 'success' }, net: '35.100,00' },
-    { no: 2, sku: 'TKS-2210', text: 'Polyester astar, siyah', warehouse: 'İZM-01', qty: '400', unit: 'm', price: '18,75', discount: '—', ready: { text: '19.12', variant: 'warning' }, net: '7.500,00' },
-    { no: 3, sku: 'AKS-0031', text: 'Metal fermuar, 20 cm', warehouse: 'İST-02', qty: '2.500', unit: 'adet', price: '1,46', discount: '—', ready: { text: 'Stokta', variant: 'success' }, net: '3.650,00' },
+    { no: 1, sku: 'TKS-1042', text: __('Pamuklu kumaş, ham, 160 cm'), warehouse: __('İZM-01'), qty: '1.200', unit: 'm', price: '32,50', discount: '%10', ready: { text: __('Stokta'), variant: 'success' }, net: '35.100,00' },
+    { no: 2, sku: 'TKS-2210', text: __('Polyester astar, siyah'), warehouse: __('İZM-01'), qty: '400', unit: 'm', price: '18,75', discount: '—', ready: { text: '19.12', variant: 'warning' }, net: '7.500,00' },
+    { no: 3, sku: 'AKS-0031', text: __('Metal fermuar, 20 cm'), warehouse: __('İST-02'), qty: '2.500', unit: 'adet', price: '1,46', discount: '—', ready: { text: __('Stokta'), variant: 'success' }, net: '3.650,00' },
   ]
   return respond.view('example::demo/order', { links: links(ctx), id: ctx.params.id, lines })
 }

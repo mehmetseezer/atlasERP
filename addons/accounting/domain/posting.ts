@@ -1,3 +1,4 @@
+// i18n:off — fiş açıklaması defter dilinde (Türkçe) kalır
 /**
  * Kaynak belgeden fiş taslağı (Modül Kitapçığı accounting, iş kuralı 5): her satırın tarafı, hesap rolü ve
  * tutarı. Hesap, kurallardan sonra bulunur. Saf TypeScript: I/O yok.

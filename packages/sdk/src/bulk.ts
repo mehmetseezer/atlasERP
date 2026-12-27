@@ -3,7 +3,7 @@
  * komutuyla ve kendi işleminde çalışır; izin, görünürlük, sürüm, onay ve denetim kaydı tekli işlemle aynıdır.
  * Yapılamayan kayıt öbürlerini durdurmaz, nedeniyle listelenir.
  */
-import { AuthorizationError, ConcurrencyError, isAtlasError, ValidationError, type AtlasError } from '@atlas/kernel'
+import { AuthorizationError, ConcurrencyError, isAtlasError, ValidationError, type AtlasError, __ } from '@atlas/kernel'
 import { GRID_PAGE_SIZES } from './grid.ts'
 
 export interface BulkPick {
@@ -30,13 +30,13 @@ export function bulkPicks(body: Readonly<Record<string, unknown>>): BulkPick[] {
     const version = Number(value)
     return key.startsWith(PICK) && key.length > PICK.length && Number.isSafeInteger(version) && version > 0 ? [{ id: key.slice(PICK.length), version }] : []
   })
-  if (!picks.length) throw new ValidationError('Listeden en az bir kayıt seçin.', [])
-  if (picks.length > BULK_MAX) throw new ValidationError(`Bir seferde en çok ${BULK_MAX} kayıt seçilebilir.`, [])
+  if (!picks.length) throw new ValidationError(__('Listeden en az bir kayıt seçin.'), [])
+  if (picks.length > BULK_MAX) throw new ValidationError(__('Bir seferde en çok {BULK_MAX} kayıt seçilebilir.', { BULK_MAX }), [])
   return picks
 }
 
 function reason(error: unknown, labels: Readonly<Record<string, string>>): string {
-  if (error instanceof ConcurrencyError) return 'Liste açıldıktan sonra değiştirilmiş; listeyi yenileyip tekrar deneyin.'
+  if (error instanceof ConcurrencyError) return __('Liste açıldıktan sonra değiştirilmiş; listeyi yenileyip tekrar deneyin.')
   if (error instanceof ValidationError && error.issues.length) return error.issues.map((i) => `${labels[i.path] ?? i.path}: ${i.message}`).join('; ')
   return (error as AtlasError).publicMessage
 }
@@ -53,7 +53,7 @@ export async function runBulk(picks: readonly BulkPick[], run: (pick: BulkPick) 
     } catch (error) {
       const expected = isAtlasError(error)
       if (i === 0 && (!expected || error instanceof AuthorizationError)) throw error
-      failed.push({ id: pick.id, message: expected ? reason(error, labels) : 'Beklenmeyen bir hata oluştu; kaydı açıp tekrar deneyin.' })
+      failed.push({ id: pick.id, message: expected ? reason(error, labels) : __('Beklenmeyen bir hata oluştu; kaydı açıp tekrar deneyin.') })
     }
   }
   return { done: picks.length - failed.length, failed }
@@ -68,4 +68,4 @@ export function listState(query: Readonly<Record<string, unknown>>): string {
 }
 /** `?done=3`: listede gösterilen sonuç; toplu işlem yapılmadıysa '' */
 export const bulkMessage = (query: Readonly<Record<string, unknown>>): string =>
-  typeof query.done === 'string' && /^\d{1,3}$/.test(query.done) ? `${query.done} kayıtta işlem yapıldı.` : ''
+  typeof query.done === 'string' && /^\d{1,3}$/.test(query.done) ? __('{done} kayıtta işlem yapıldı.', { done: query.done }) : ''

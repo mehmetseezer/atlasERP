@@ -1,5 +1,5 @@
 /** Stok değerleme listesi ve maliyet kapanışı (Modül Kitapçığı stock, "Ekranlar" > Değerleme). */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __ } from '@atlas/kernel'
 import { localDate, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CloseCostPeriod,
@@ -49,7 +49,7 @@ export function valuationHandlers(deps: StockDeps) {
       const from = r.text('from', { pattern: DATE })
       const to = r.text('to', { pattern: DATE })
       const role = r.text('accountRole')
-      if (role && !ROLES.includes(role as AccountRole)) r.issues.push({ path: 'accountRole', message: 'geçersiz hesap rolü' })
+      if (role && !ROLES.includes(role as AccountRole)) r.issues.push({ path: 'accountRole', message: __('geçersiz hesap rolü') })
       r.done()
       return { ...(from ? { from } : {}), ...(to ? { to } : {}), ...(role ? { accountRole: role as AccountRole } : {}) }
     },
@@ -72,7 +72,7 @@ export function valuationHandlers(deps: StockDeps) {
           moveId: m.id,
           variantId: v.variant_id,
           variantCode: p?.code ?? '?',
-          variantName: p?.name ?? 'Bilinmeyen ürün',
+          variantName: p?.name ?? __('Bilinmeyen ürün'),
           qty: v.qty,
           value: v.value,
           accountRole: v.account_role,
@@ -111,12 +111,12 @@ export function valuationHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       const today = localDate(ctx.now())
       const end = monthEnd(input.period)
-      if (end >= today) throw new ValidationError('Geçersiz girdi', [{ path: 'period', message: 'yalnızca bitmiş bir ay kapatılabilir' }])
-      if (await deps.t.costClosings.findOne({ period: input.period })) throw new ConflictError(`${input.period} zaten kapatıldı.`)
+      if (end >= today) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'period', message: __('yalnızca bitmiş bir ay kapatılabilir') }])
+      if (await deps.t.costClosings.findOne({ period: input.period })) throw new ConflictError(__('{period} zaten kapatıldı.', { period: input.period }))
       const last = (await deps.t.costClosings.find({}, { orderBy: [['period', 'desc']], limit: 1 }))[0]
-      if (last && input.period < last.period) throw new ConflictError(`${last.period} kapalı; daha eski bir ay sonradan kapatılamaz.`)
+      if (last && input.period < last.period) throw new ConflictError(__('{period} kapalı; daha eski bir ay sonradan kapatılamaz.', { period: last.period }))
       if (last && input.period !== nextPeriod(last.period))
-        throw new ConflictError(`Aylar sırayla kapanır: önce ${nextPeriod(last.period)} kapatılmalı.`)
+        throw new ConflictError(__('Aylar sırayla kapanır: önce {period} kapatılmalı.', { period: nextPeriod(last.period) }))
       const codes = new Map((await deps.t.warehouses.find()).map((w) => [w.id, w.code]))
       const per = new Map<string, bigint>()
       for (const f of await flows(deps)) if (f.date <= end) per.set(f.warehouseId, (per.get(f.warehouseId) ?? 0n) + f.value)

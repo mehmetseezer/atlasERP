@@ -1,4 +1,5 @@
 /** Satın alma · İthalat dosyaları: liste, dosya, masraflar ve maliyete dağıtım. */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AddImportCost,
@@ -19,15 +20,15 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-const STATUS = { open: { text: 'Açık', variant: 'info' }, allocated: { text: 'Maliyete dağıtıldı', variant: 'success' } } as const
-const KINDS = { freight: 'Navlun', customs: 'Gümrük vergisi ve harç', insurance: 'Sigorta', brokerage: 'Gümrük müşavirliği', storage: 'Ardiye ve elleçleme', other: 'Diğer' } as const
-const BASES = { value: 'Mal bedeli', qty: 'Miktar', weight: 'Ağırlık' } as const
-const FIELDS = [
+const STATUS = translated({ open: { text: 'Açık', variant: 'info' }, allocated: { text: 'Maliyete dağıtıldı', variant: 'success' } } as const)
+const KINDS = translated({ freight: 'Navlun', customs: 'Gümrük vergisi ve harç', insurance: 'Sigorta', brokerage: 'Gümrük müşavirliği', storage: 'Ardiye ve elleçleme', other: 'Diğer' } as const)
+const BASES = translated({ value: 'Mal bedeli', qty: 'Miktar', weight: 'Ağırlık' } as const)
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'title', label: 'Tanım' },
   { value: 'transportNo', label: 'Konşimento no' },
   { value: 'declarationNo', label: 'Beyanname no' },
-]
+])
 const HEADER = ['title', 'transportNo', 'declarationNo', 'declarationDate', 'arrivalDate', 'notes'] as const
 const COST = ['kind', 'basis', 'description', 'supplierId', 'documentNo', 'currencyCode', 'amount', 'rate'] as const
 type Values = Record<string, string>
@@ -58,7 +59,7 @@ interface Attempt {
   readonly cost?: Values
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'Dosya açıldı. Siparişleri ve masrafları ekleyin.',
   header: 'Dosya kaydedildi.',
   order: 'Siparişin kabul edilmiş malı eklendi.',
@@ -67,7 +68,7 @@ const SAVED: Record<string, string> = {
   'cost-removed': 'Masraf silindi.',
   allocate: 'Masraf malın stok maliyetine eklendi.',
   undo: 'Dağıtım geri alındı; dosya yeniden düzenlenebilir.',
-}
+})
 
 async function form(ctx: HttpRequestContext, doc: ImportFileDetailDto | undefined, attempt: Attempt = {}): Promise<HttpResponse> {
   const [canManage, canAllocate] = await Promise.all([ctx.can('purchase.import.manage'), ctx.can('purchase.import.allocate')])
@@ -84,12 +85,12 @@ async function form(ctx: HttpRequestContext, doc: ImportFileDetailDto | undefine
       badge: doc ? STATUS[doc.status] : null,
       meta: doc
         ? [
-            { icon: 'ti ti-package', text: `Mal bedeli ${trMoney(doc.goodsTotal)} TL` },
-            { icon: 'ti ti-coins', text: `Masraf ${trMoney(doc.costTotal)} TL` },
-            ...(doc.allocatedAt ? [{ icon: 'ti ti-calendar', text: `Dağıtım ${dmy(doc.allocatedAt)}` }] : []),
+            { icon: 'ti ti-package', text: __('Mal bedeli {goodsTotal} TL', { goodsTotal: trMoney(doc.goodsTotal) }) },
+            { icon: 'ti ti-coins', text: __('Masraf {costTotal} TL', { costTotal: trMoney(doc.costTotal) }) },
+            ...(doc.allocatedAt ? [{ icon: 'ti ti-calendar', text: __('Dağıtım {allocatedAt}', { allocatedAt: dmy(doc.allocatedAt) }) }] : []),
           ]
         : [],
-      result: doc?.status === 'allocated' ? `${trMoney(doc.inventoryValue)} TL eldeki malın stok değerine, ${trMoney(doc.varianceValue)} TL çıkmış malın maliyetine eklendi.` : '',
+      result: doc?.status === 'allocated' ? __('{inventoryValue} TL eldeki malın stok değerine, {varianceValue} TL çıkmış malın maliyetine eklendi.', { inventoryValue: trMoney(doc.inventoryValue), varianceValue: trMoney(doc.varianceValue) }) : '',
       problem: doc?.problem ?? '',
       canAllocate: canAllocate && doc?.status === 'open' && !doc.problem,
       canUndo: canAllocate && doc?.status === 'allocated',

@@ -1,4 +1,5 @@
 /** Genel muhasebe · Fişler · Dağıtım şablonları. */
+import { __, dateText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateRecurringEntry,
@@ -14,14 +15,14 @@ import {
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { ENTRY_STATUS, RECURRING_KIND, RECURRING_STATUS, toOptions } from '../labels.ts'
 
-const month = (m: string) => m.split('-').reverse().join('.')
+const month = (m: string) => dateText(m)
 const thisMonth = () => localDate(new Date()).slice(0, 7)
 
 function resultText(r: RecurringRunDto): string {
-  if (!r.posted && !r.drafts) return r.skipped.length ? '' : 'Bu aya kadar yazılmamış taksit yok.'
+  if (!r.posted && !r.drafts) return r.skipped.length ? '' : __('Bu aya kadar yazılmamış taksit yok.')
   return [
-    ...(r.posted ? [`${r.posted} fiş kesinleşti.`] : []),
-    ...(r.drafts ? [`${r.drafts} fiş onay eşiğinde olduğu için taslak açıldı; fiş ekranından kesinleştirin.`] : []),
+    ...(r.posted ? [__('{posted} fiş kesinleşti.', { posted: r.posted })] : []),
+    ...(r.drafts ? [__('{drafts} fiş onay eşiğinde olduğu için taslak açıldı; fiş ekranından kesinleştirin.', { drafts: r.drafts })] : []),
   ].join(' ')
 }
 
@@ -31,7 +32,7 @@ async function list(ctx: HttpRequestContext, extra: { failure?: FormFailure; res
     ctx.can('accounting.entry.create'),
     ctx.can('accounting.entry.post'),
   ])
-  const saved = extra.result ? resultText(extra.result) : ctx.query.deleted === '1' ? 'Şablon silindi.' : ''
+  const saved = extra.result ? resultText(extra.result) : ctx.query.deleted === '1' ? __('Şablon silindi.') : ''
   return respond.view(
     'accounting::recurring/index',
     {
@@ -123,7 +124,7 @@ async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<Htt
     'accounting::recurring/show',
     {
       ...(failure ? { failure } : {}),
-      ...(!failure && ctx.query.saved === '1' ? { saved: 'Şablon kaydedildi.' } : {}),
+      ...(!failure && ctx.query.saved === '1' ? { saved: __('Şablon kaydedildi.') } : {}),
       name: r.name,
       version: r.version,
       stopped: r.status === 'stopped',
@@ -133,19 +134,19 @@ async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<Htt
       meta: [
         { text: RECURRING_KIND[r.kind] },
         { text: `${r.accountFrom} ${r.accountFromName} → ${r.accountTo} ${r.accountToName}` },
-        ...(r.costCenterCode ? [{ text: `Masraf merkezi ${r.costCenterCode}` }] : []),
+        ...(r.costCenterCode ? [{ text: __('Masraf merkezi {costCenterCode}', { costCenterCode: r.costCenterCode }) }] : []),
       ],
       tiles: [
-        { title: 'Dağıtılacak tutar', value: trMoney(r.total), icon: 'ti ti-coin' },
-        { title: 'Dağıtılan', value: trMoney(r.postedTotal), icon: 'ti ti-circle-check' },
-        { title: 'Yazılan ay', value: `${r.postedCount} / ${r.months}`, icon: 'ti ti-calendar' },
+        { title: __('Dağıtılacak tutar'), value: trMoney(r.total), icon: 'ti ti-coin' },
+        { title: __('Dağıtılan'), value: trMoney(r.postedTotal), icon: 'ti ti-circle-check' },
+        { title: __('Yazılan ay'), value: `${r.postedCount} / ${r.months}`, icon: 'ti ti-calendar' },
       ],
       rows: r.installments.map((i) => ({
         no: i.no,
         date: dmy(i.date),
         amount: trMoney(i.amount),
         entry: i.entry
-          ? { text: i.entry.number || 'Taslak fiş', href: ctx.url('entries.show', { id: i.entry.id }), badge: ENTRY_STATUS[i.entry.status] }
+          ? { text: i.entry.number || __('Taslak fiş'), href: ctx.url('entries.show', { id: i.entry.id }), badge: ENTRY_STATUS[i.entry.status] }
           : null,
       })),
       links: {

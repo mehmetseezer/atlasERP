@@ -1,4 +1,5 @@
 /** Bakım iş emri satırı: kolonlar, DTO dönüşümü ve numara serisi. Kaydı açan ve değiştiren bütün kurallar kullanır. */
+import { translated } from '@atlas/kernel'
 import { auditDiff } from '@atlas/sdk'
 import type { WorkOrderDto, WorkOrderPriority, WorkOrderStatus, WorkOrderType } from '../contracts/index.ts'
 
@@ -38,12 +39,12 @@ export type WorkOrderRow = {
 
 export const RESOURCE = 'maintenance.work-order'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const WorkOrderSequence = {
+export const WorkOrderSequence = translated({
   code: RESOURCE,
   pattern: 'BIE-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Bakım iş emri',
-} as const
+} as const)
 
 export function toWorkOrder(r: WorkOrderRow): WorkOrderDto {
   return {

@@ -1,5 +1,5 @@
 /** Proje · Projeler: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListProjects,
@@ -30,7 +30,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
   }
 }
 const labelOf = (options: readonly Option[], value: string | null) => options.find((o) => o.value === value)?.label ?? ''
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toLocaleUpperCase('tr-TR')).join('')
 
 export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -77,7 +77,7 @@ export async function move(ctx: HttpRequestContext): Promise<HttpResponse> {
     const record = await ctx.queries.ask(GetProject, { id: ctx.params.id! })
     // Sütun değiştirmek, iki durum arasındaki düğmeye basmaktır.
     const step = ProjectMachine.transitions.find((t) => t.to === ctx.body.status && (t.from as readonly string[]).includes(record.status))
-    if (!step) return refused({ message: 'Kayıt bu iki durum arasında doğrudan taşınamaz.', fields: {} })
+    if (!step) return refused({ message: __('Kayıt bu iki durum arasında doğrudan taşınamaz.'), fields: {} })
     const moved = await ctx.commands.dispatch(TRANSITIONS[step.id], { id: record.id, version: record.version })
     return respond.json({ ok: true, column: moved.status })
   } catch (error) {

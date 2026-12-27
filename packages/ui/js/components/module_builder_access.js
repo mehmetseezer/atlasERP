@@ -6,6 +6,7 @@
  * Değer: { source, text }. source: '' (boş), 'const' (sabit, text), 'path:<yol>' (olayın alanı), 'field:<anahtar>',
  * 'line:<anahtar>' ya da 'name:<ad>' (id, today, line.amount gibi alan olmayan değerler).
  */
+import { __ } from '../lib/i18n.js'
 let counter = 0
 const key = () => `x${++counter}`
 const words = (s) => String(s || '').split('.')
@@ -39,7 +40,7 @@ export const accessMethods = {
   },
   contractLabel(x) {
     const name = x.label || x.name
-    return x.blocked ? `${name} (kullanılamaz)` : name
+    return x.blocked ? __('{name} (kullanılamaz)', { name }) : name
   },
   /** Tek değerli liste birden çok değer alır; seçim kutusu yerine metin girilir. */
   leafOptions(leaf) {
@@ -58,10 +59,10 @@ export const accessMethods = {
     const text = leaf.kind === 'string'
     const extra = (list) => (text ? list.map(([name, label]) => ({ value: `name:${name}`, label })) : [])
     return [
-      ...(inList && this.hasLines ? [...pick(this.lineFields, 'line', 'Satır'), ...extra([...(this.amount.on ? [['line.amount', `Satır: ${this.amount.label || 'Tutar'}`]] : []), ['line.id', 'Satır: kimliği']])] : []),
-      ...pick(this.fields.filter(this.isOpen), 'field', 'Kayıt'),
-      ...(this.hasLines ? extra(this.totalChoices.filter((c) => this.totals[c.key]).map((c) => [this.totalName(c.key), `Kayıt: ${this.totals[c.key].label || c.label}`])) : []),
-      ...extra([['today', 'Bugün'], ['id', 'Kayıt: kimliği']]),
+      ...(inList && this.hasLines ? [...pick(this.lineFields, 'line', __('Satır')), ...extra([...(this.amount.on ? [['line.amount', __('Satır: {label}', { label: this.amount.label || __('Tutar') })]] : []), ['line.id', __('Satır: kimliği')]])] : []),
+      ...pick(this.fields.filter(this.isOpen), 'field', __('Kayıt')),
+      ...(this.hasLines ? extra(this.totalChoices.filter((c) => this.totals[c.key]).map((c) => [this.totalName(c.key), __('Kayıt: {label}', { label: this.totals[c.key].label || c.label })])) : []),
+      ...extra([['today', __('Bugün')], ['id', __('Kayıt: kimliği')]]),
     ]
   },
   /** Alana yazılabilecek olay değerleri */
@@ -130,7 +131,7 @@ export const accessMethods = {
     const at = this.states.findIndex((s) => s.id === PENDING)
     if (t.approval.on) {
       t.approval.amount ||= this.amountChoices()[0]?.value || ''
-      if (at < 0) this.states.splice(this.states.findIndex((s) => s.key === t.from[0]) + 1 || 1, 0, { key: key(), existing: false, auto: false, id: PENDING, label: 'Onay bekliyor' })
+      if (at < 0) this.states.splice(this.states.findIndex((s) => s.key === t.from[0]) + 1 || 1, 0, { key: key(), existing: false, auto: false, id: PENDING, label: __('Onay bekliyor') })
     } else if (at >= 0 && !this.states[at].existing && !this.transitions.some((x) => x.approval.on)) this.removeState(at)
   },
   commandChanged(t) {

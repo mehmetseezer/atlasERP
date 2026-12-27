@@ -2,7 +2,7 @@
  * Belge zorunlulukları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -55,8 +55,8 @@ export function toDocumentRequirement(r: DocumentRequirementRow): DocumentRequir
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readDocumentRequirementInput(r: InputReader): DocumentRequirementInput {
-  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const positionId = r.text('positionId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const positionId = r.text('positionId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     typeId: typeId as string,
     positionId: positionId as string,
@@ -71,12 +71,12 @@ const columnsOf = (input: DocumentRequirementInput) => ({
 /** Birlikte benzersiz alanlar; biri boşsa kayıt kurala girmez. Eşzamanlı kaydı tablodaki benzersiz indeks durdurur. */
 async function assertUniqueSets(table: ScopedTable<DocumentRequirementRow>, input: DocumentRequirementInput, selfId?: string) {
   const sets: ReadonlyArray<{ where: Partial<DocumentRequirementRow>; paths: readonly string[]; message: string }> = [
-    { where: { type_id: input.typeId, position_id: input.positionId }, paths: ['typeId', 'positionId'], message: 'aynı Belge türü + Pozisyon ile kayıt var' },
+    { where: { type_id: input.typeId, position_id: input.positionId }, paths: ['typeId', 'positionId'], message: __('aynı Belge türü + Pozisyon ile kayıt var') },
   ]
   for (const { where, paths, message } of sets) {
     if (Object.values(where).some((v) => v === null || v === '')) continue
     const clash = await table.findOne(where)
-    if (clash && clash.id !== selfId) throw new ValidationError('Geçersiz girdi', paths.map((path) => ({ path, message })))
+    if (clash && clash.id !== selfId) throw new ValidationError(__('Geçersiz girdi'), paths.map((path) => ({ path, message })))
   }
 }
 
@@ -99,9 +99,9 @@ async function assertRefs(refs: DocumentRequirementRefs, input: DocumentRequirem
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function documentRequirementQueryHandlers(table: ScopedTable<DocumentRequirementRow>) {
@@ -137,7 +137,7 @@ export function documentRequirementQueryHandlers(table: ScopedTable<DocumentRequ
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Belge zorunluluğu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Belge zorunluluğu bulunamadı.'))
       return toDocumentRequirement(row)
     },
   }
@@ -185,7 +185,7 @@ export function documentRequirementCommandHandlers(table: ScopedTable<DocumentRe
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Belge zorunluluğu bulunamadı.')
+      if (!before) throw new NotFoundError(__('Belge zorunluluğu bulunamadı.'))
       await assertUniqueSets(table, input, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -206,13 +206,13 @@ export function documentRequirementCommandHandlers(table: ScopedTable<DocumentRe
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Belge zorunluluğu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Belge zorunluluğu bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

@@ -1,11 +1,12 @@
 /** İcralar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const GarnishmentKindOptions = [
+export const GarnishmentKindOptions = translated([
   { value: 'execution', label: 'İcra' },
   { value: 'alimony', label: 'Nafaka' },
-] as const
+] as const)
 export type GarnishmentKind = (typeof GarnishmentKindOptions)[number]['value']
 
 export interface GarnishmentDto {

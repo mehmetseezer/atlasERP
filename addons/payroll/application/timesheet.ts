@@ -2,7 +2,7 @@
  * Puantajlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -87,8 +87,8 @@ export function toTimesheet(r: TimesheetRow): TimesheetDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTimesheetInput(r: InputReader): TimesheetInput {
-  const periodId = r.text('periodId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const periodId = r.text('periodId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const employedDays = r.int('employedDays', { required: true, min: 0, max: 31 })
   const workedDays = r.int('workedDays', { min: 0, max: 31 })
   const weekendDays = r.int('weekendDays', { min: 0, max: 31 })
@@ -96,12 +96,12 @@ export function readTimesheetInput(r: InputReader): TimesheetInput {
   const paidLeaveDays = r.int('paidLeaveDays', { min: 0, max: 31 })
   const unpaidLeaveDays = r.int('unpaidLeaveDays', { min: 0, max: 31 })
   const sickDays = r.int('sickDays', { min: 0, max: 31 })
-  const missingDayCode = r.text('missingDayCode', { pattern: /^(01|03|04|05|06|07|08|09|10|11|12|13|15|16|17|18|19|20|21|22|23|24|25|26|27)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const overtimeHours = r.text('overtimeHours', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const missingDayCode = r.text('missingDayCode', { pattern: /^(01|03|04|05|06|07|08|09|10|11|12|13|15|16|17|18|19|20|21|22|23|24|25|26|27)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const overtimeHours = r.text('overtimeHours', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('overtimeHours', overtimeHours, { min: '0' })
-  const excessHours = r.text('excessHours', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const excessHours = r.text('excessHours', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('excessHours', excessHours, { min: '0' })
-  const holidayWorkDays = r.text('holidayWorkDays', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const holidayWorkDays = r.text('holidayWorkDays', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('holidayWorkDays', holidayWorkDays, { min: '0' })
   const note = r.text('note', { max: 200 }) ?? ''
   return {
@@ -158,9 +158,9 @@ async function assertRefs(refs: TimesheetRefs, input: TimesheetInput, before?: T
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -200,7 +200,7 @@ export function timesheetQueryHandlers(table: ScopedTable<TimesheetRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Puantaj bulunamadı.')
+      if (!row) throw new NotFoundError(__('Puantaj bulunamadı.'))
       return toTimesheet(row)
     },
   }
@@ -251,7 +251,7 @@ export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs:
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Puantaj bulunamadı.')
+      if (!before) throw new NotFoundError(__('Puantaj bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -272,14 +272,14 @@ export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs:
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Puantaj bulunamadı.')
+      if (!row) throw new NotFoundError(__('Puantaj bulunamadı.'))
       await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

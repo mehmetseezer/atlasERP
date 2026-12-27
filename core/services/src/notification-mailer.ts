@@ -1,3 +1,4 @@
+import { __, translateStored } from '@atlas/kernel'
 import type { Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import { defineJob, type JobDefinition } from '@atlas/sdk'
@@ -18,6 +19,8 @@ export interface NotificationMailerOptions {
   readonly logger: Logger
   /** Kimlik kaynağı (base): alıcının adresi ve etkinliği. */
   readonly recipient: (userId: string) => Promise<MailRecipient | undefined>
+  /** İletiyi alıcının dilinde kurar; verilmezse varsayılan dil geçerlidir. */
+  readonly inLocaleOf?: <T>(userId: string, run: () => T) => Promise<T>
   /** Bağlantıları mutlak yapmak için uygulama kökü (APP_URL). */
   readonly appUrl: string
   /** Konu öneki; varsayılan "Atlas". */
@@ -87,21 +90,27 @@ export class NotificationMailer implements NotificationEmailChannel {
     if (!to || !to.isActive || !to.email) return 'skipped'
     const product = this.#o.productName ?? 'Atlas'
     const url = row.link ? new URL(row.link, this.#o.appUrl).toString() : undefined
-    const text = [
-      `Merhaba ${to.name},`,
-      '',
-      row.title,
-      ...(row.body ? ['', row.body] : []),
-      ...(url ? ['', url] : []),
-    ].join('\n')
-    const html = [
-      `<p>Merhaba ${escapeHtml(to.name)},</p>`,
-      `<p><strong>${escapeHtml(row.title)}</strong></p>`,
-      ...(row.body ? [`<p>${escapeHtml(row.body).replace(/\n/g, '<br>')}</p>`] : []),
-      ...(url ? [`<p><a href="${escapeHtml(url)}">Kaydı aç</a></p>`] : []),
-      `<p style="color:#666;font-size:12px">Bu e-postayı bildirim tercihlerinizden kapatabilirsiniz.</p>`,
-    ].join('\n')
-    await this.#o.transport.send({ to: to.email, subject: `[${product}] ${row.title}`, text, html })
+    const compose = () => {
+      const title = translateStored(row.title)
+      const body = row.body ? translateStored(row.body) : ''
+      const text = [
+        __('Merhaba {name},', { name: to.name }),
+        '',
+        title,
+        ...(body ? ['', body] : []),
+        ...(url ? ['', url] : []),
+      ].join('\n')
+      const html = [
+        `<p>${__('Merhaba {name},', { name: escapeHtml(to.name) })}</p>`,
+        `<p><strong>${escapeHtml(title)}</strong></p>`,
+        ...(body ? [`<p>${escapeHtml(body).replace(/\n/g, '<br>')}</p>`] : []),
+        ...(url ? [`<p><a href="${escapeHtml(url)}">${__('Kaydı aç')}</a></p>`] : []),
+        `<p style="color:#666;font-size:12px">${__('Bu e-postayı bildirim tercihlerinizden kapatabilirsiniz.')}</p>`,
+      ].join('\n')
+      return { subject: `[${product}] ${title}`, text, html }
+    }
+    const message = await (this.#o.inLocaleOf?.(row.user_id, compose) ?? compose())
+    await this.#o.transport.send({ to: to.email, ...message })
     this.#o.logger.info('bildirim e-postası gönderildi', {
       notificationId,
       to: maskAddress(to.email),

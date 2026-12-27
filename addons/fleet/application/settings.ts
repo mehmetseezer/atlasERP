@@ -1,5 +1,5 @@
 /** Filo ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -70,14 +70,14 @@ type Input = Partial<{ [K in keyof FleetSettingsDto]: NonNullable<FleetSettingsD
 
 export function readSettingsInput(r: InputReader) {
   const reminderDays = r.text('reminderDays', { required: true, max: 200 }) ?? ''
-  if (reminderDays && !parseReminderDays(reminderDays)) r.issues.push({ path: 'reminderDays', message: 'virgülle ayrılmış en çok 10 gün sayısı (örnek: 30,15,1)' })
+  if (reminderDays && !parseReminderDays(reminderDays)) r.issues.push({ path: 'reminderDays', message: __('virgülle ayrılmış en çok 10 gün sayısı (örnek: 30,15,1)') })
   const requireFullTank = r.bool('requireFullTank') ?? false
   const consumptionTolerance = r.int('consumptionTolerance', { required: true, min: 1, max: 500 })
   const serviceLeadKm = r.int('serviceLeadKm', { required: true, min: 0, max: 100000 })
   const serviceLeadDays = r.int('serviceLeadDays', { required: true, min: 0, max: 365 })
   const openMtv = r.bool('openMtv') ?? true
-  const cardColumns = r.text('cardColumns', { required: true, pattern: /^(auto|order)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const costCenter = r.text('costCenter', { required: true, pattern: /^(department|none)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const cardColumns = r.text('cardColumns', { required: true, pattern: /^(auto|order)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const costCenter = r.text('costCenter', { required: true, pattern: /^(department|none)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const vatRate = r.int('vatRate', { required: true, min: 0, max: 100 })
   return {
     reminderDays,
@@ -115,7 +115,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         reminder_days: input.reminderDays,
         require_full_tank: input.requireFullTank ? 1 : 0,

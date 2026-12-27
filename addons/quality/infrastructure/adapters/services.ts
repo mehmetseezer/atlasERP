@@ -1,5 +1,5 @@
 /** Kalite kurallarının başka modüllerden okuduğu bilgiler ve verdiği işler. stock ve manufacturing isteğe bağlıdır. */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { GetCompany } from '@atlas/addon-base/contracts'
 import { ListWorkcenters } from '@atlas/addon-manufacturing/contracts'
@@ -22,7 +22,7 @@ async function asked<T>(run: () => Promise<T>): Promise<T> {
     return await run()
   } catch (error) {
     if (error instanceof AuthorizationError)
-      throw new AuthorizationError(`Karar karantinadaki malı hareket ettirir; rolünüzde karantina hareketi (stock.quarantine.post) izni de olmalı. ${error.message}`, { cause: error })
+      throw new AuthorizationError(__('Karar karantinadaki malı hareket ettirir; rolünüzde karantina hareketi (stock.quarantine.post) izni de olmalı. {message}', { message: error.message }), { cause: error })
     if (error instanceof ValidationError && error.issues.length) throw new ValidationError(error.issues.map((i) => i.message).join(' '), [])
     throw error
   }
@@ -44,9 +44,9 @@ export const qualityServices = (bus: () => Buses): QualityServices => ({
   async letterhead() {
     const c = await bus().queries.ask(GetCompany, {})
     const facts = [
-      { label: 'Vergi dairesi / no', value: `${c.taxOffice} ${c.taxNumber}`.trim() },
-      { label: 'Telefon', value: c.phone },
-      { label: 'E-posta', value: c.email },
+      { label: __('Vergi dairesi / no'), value: `${c.taxOffice} ${c.taxNumber}`.trim() },
+      { label: __('Telefon'), value: c.phone },
+      { label: __('E-posta'), value: c.email },
     ]
     return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
   },

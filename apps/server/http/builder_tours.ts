@@ -1,4 +1,5 @@
 /** YALNIZCA GELİŞTİRME: Modül Oluşturucu'nun tanıtım turu ekranı (ADR-0062). Yazma builder_routes.ts'teki ortak önizleme yolundan geçer. */
+import { __ } from '@atlas/kernel'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import { RuntimeTokens, type RegisteredNavigation, type RegisteredRoute } from '@atlas/core-runtime'
@@ -28,8 +29,8 @@ function pagesOf(module: string) {
     for (const route of routes) {
       if (baseOf(route) !== base) continue
       const kind = kindOf(route)
-      if (kind === 'new') add(route, `${item.label}: yeni kayıt formu`)
-      if (kind === 'record') add(route, `${item.label}: kayıt sayfası`)
+      if (kind === 'new') add(route, __('{label}: yeni kayıt formu', { label: item.label }))
+      if (kind === 'record') add(route, __('{label}: kayıt sayfası', { label: item.label }))
     }
   }
   return [...found.values()]
@@ -38,7 +39,7 @@ function pagesOf(module: string) {
 export function tourEditor(ctx: HttpContext) {
   const id = String(ctx.params.module)
   const l = locate(id)
-  if (!l) return ctx.response.status(404).send('Modül bulunamadı.')
+  if (!l) return ctx.response.status(404).send(__('Modül bulunamadı.'))
   const fields = Object.fromEntries(
     definitionsOf(l, id).map((d) => [d.plural ?? d.name, d.fields.map((f) => ({ value: `field:${f.name}`, label: f.label ?? f.name }))])
   )

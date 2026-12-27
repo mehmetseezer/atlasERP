@@ -1,12 +1,13 @@
 /** Vardiyalar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Durum seçenekleri */
-export const ShiftStatusOptions = [
+export const ShiftStatusOptions = translated([
   { value: 'open', label: 'Açık' },
   { value: 'closing', label: 'Kapanıyor' },
   { value: 'closed', label: 'Kapandı' },
-] as const
+] as const)
 export type ShiftStatus = (typeof ShiftStatusOptions)[number]['value']
 
 export interface ShiftDto {

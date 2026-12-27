@@ -3,6 +3,7 @@
  * Replaces native browser window.confirm() with an accessible Smoke + Solid Fluent 2 modal.
  * Usage: <form data-confirm="Bu kaydı silmek istediğinize emin misiniz?" data-confirm-title="Kaydı Sil">
  */
+import { __ } from '../lib/i18n.js'
 let openConfirm = null
 
 /** Betikten sorar: { title, message, confirmText, cancelText, isDanger, onConfirm }. */
@@ -52,13 +53,13 @@ export function initFluentConfirmDialog() {
     pendingTrigger = trigger || null
     pendingAction = onConfirm || null
     returnFocus = document.activeElement
-    if (els.cancelBtn) els.cancelBtn.textContent = cancelText || 'Vazgeç'
+    if (els.cancelBtn) els.cancelBtn.textContent = cancelText || __('Vazgeç')
 
-    if (els.title) els.title.textContent = title || 'İşlemi Onayla'
+    if (els.title) els.title.textContent = title || __('İşlemi Onayla')
     if (els.message)
-      els.message.textContent = message || 'Bu işlemi gerçekleştirmek istediğinize emin misiniz?'
+      els.message.textContent = message || __('Bu işlemi gerçekleştirmek istediğinize emin misiniz?')
     if (els.confirmBtn) {
-      els.confirmBtn.textContent = confirmText || 'Onayla'
+      els.confirmBtn.textContent = confirmText || __('Onayla')
       els.confirmBtn.className = isDanger ? 'ax-btn ax-btn--danger-solid' : 'ax-btn ax-btn--primary'
     }
 
@@ -103,9 +104,9 @@ export function initFluentConfirmDialog() {
       openDialog({
         title:
           form.getAttribute('data-confirm-title') ||
-          (isDanger ? 'İşlemi Onayla' : 'Devam Edilsin mi?'),
+          (isDanger ? __('İşlemi Onayla') : __('Devam Edilsin mi?')),
         message: msg,
-        confirmText: form.getAttribute('data-confirm-ok') || (isDanger ? 'Evet, Onayla' : 'Onayla'),
+        confirmText: form.getAttribute('data-confirm-ok') || (isDanger ? __('Evet, Onayla') : __('Onayla')),
         isDanger,
         form,
       })

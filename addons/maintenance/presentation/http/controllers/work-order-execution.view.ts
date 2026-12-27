@@ -1,13 +1,14 @@
 /** Bakım iş emri ekranının uygulama bölümleri: kontrol listesi, parçalar, işçilik. */
+import { __, translated, dateText } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import { GetWorkOrderExecution, type WorkOrderCheckDto, type WorkOrderDto } from '../../../contracts/index.ts'
 import { duration, money, outsideOptions, qty } from '../outside.ts'
 
-const RESULTS = { open: { text: 'Cevaplanmadı', variant: 'neutral' }, ok: { text: 'Uygun', variant: 'success' }, failed: { text: 'Uygun değil', variant: 'danger' } } as const
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const RESULTS = translated({ open: { text: 'Cevaplanmadı', variant: 'neutral' }, ok: { text: 'Uygun', variant: 'success' }, failed: { text: 'Uygun değil', variant: 'danger' } } as const)
+const dmy = (iso: string) => dateText(iso)
 const limits = (c: WorkOrderCheckDto) => {
   if (c.minValue === null && c.maxValue === null) return c.unit
-  const range = c.minValue === null ? `en çok ${qty(c.maxValue!)}` : c.maxValue === null ? `en az ${qty(c.minValue)}` : `${qty(c.minValue)} - ${qty(c.maxValue)}`
+  const range = c.minValue === null ? __('en çok {maxValue}', { maxValue: qty(c.maxValue!) }) : c.maxValue === null ? `en az ${qty(c.minValue)}` : `${qty(c.minValue)} - ${qty(c.maxValue)}`
   return [range, c.unit].filter(Boolean).join(' ')
 }
 

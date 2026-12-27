@@ -2,7 +2,7 @@
  * Segmentler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -72,12 +72,12 @@ const columnsOf = (input: SegmentInput) => ({
 /** Birlikte benzersiz alanlar; biri boşsa kayıt kurala girmez. Eşzamanlı kaydı tablodaki benzersiz indeks durdurur. */
 async function assertUniqueSets(table: ScopedTable<SegmentRow>, input: SegmentInput, selfId?: string) {
   const sets: ReadonlyArray<{ where: Partial<SegmentRow>; paths: readonly string[]; message: string }> = [
-    { where: { name: input.name }, paths: ['name'], message: 'bu değerle kayıt var' },
+    { where: { name: input.name }, paths: ['name'], message: __('bu değerle kayıt var') },
   ]
   for (const { where, paths, message } of sets) {
     if (Object.values(where).some((v) => v === null || v === '')) continue
     const clash = await table.findOne(where)
-    if (clash && clash.id !== selfId) throw new ValidationError('Geçersiz girdi', paths.map((path) => ({ path, message })))
+    if (clash && clash.id !== selfId) throw new ValidationError(__('Geçersiz girdi'), paths.map((path) => ({ path, message })))
   }
 }
 
@@ -114,7 +114,7 @@ export function segmentQueryHandlers(table: ScopedTable<SegmentRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Segment bulunamadı.')
+      if (!row) throw new NotFoundError(__('Segment bulunamadı.'))
       return toSegment(row)
     },
   }
@@ -161,7 +161,7 @@ export function segmentCommandHandlers(table: ScopedTable<SegmentRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Segment bulunamadı.')
+      if (!before) throw new NotFoundError(__('Segment bulunamadı.'))
       await assertUniqueSets(table, input, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -181,13 +181,13 @@ export function segmentCommandHandlers(table: ScopedTable<SegmentRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Segment bulunamadı.')
+      if (!row) throw new NotFoundError(__('Segment bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

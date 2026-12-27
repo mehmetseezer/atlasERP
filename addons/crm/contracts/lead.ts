@@ -1,4 +1,5 @@
 /** Adaylar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -10,7 +11,7 @@ import {
 } from '@atlas/sdk'
 
 /** Sektör seçenekleri */
-export const LeadIndustryOptions = [
+export const LeadIndustryOptions = translated([
   { value: 'manufacturing', label: 'Üretim' },
   { value: 'trade', label: 'Ticaret ve perakende' },
   { value: 'food', label: 'Gıda' },
@@ -22,16 +23,16 @@ export const LeadIndustryOptions = [
   { value: 'public', label: 'Kamu' },
   { value: 'services', label: 'Hizmet' },
   { value: 'other', label: 'Diğer' },
-] as const
+] as const)
 export type LeadIndustry = (typeof LeadIndustryOptions)[number]['value']
 
 /** Şirket büyüklüğü seçenekleri */
-export const LeadCompanySizeOptions = [
+export const LeadCompanySizeOptions = translated([
   { value: 'micro', label: '1-9 çalışan' },
   { value: 'small', label: '10-49 çalışan' },
   { value: 'medium', label: '50-249 çalışan' },
   { value: 'large', label: '250 ve üstü çalışan' },
-] as const
+] as const)
 export type LeadCompanySize = (typeof LeadCompanySizeOptions)[number]['value']
 
 export interface LeadDto {
@@ -108,7 +109,7 @@ export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'disq
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const LeadMachine = {
+export const LeadMachine = translated({
   initial: 'new',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['new', 'contacted', 'qualified'],
@@ -130,7 +131,7 @@ export const LeadMachine = {
   editable: readonly LeadStatus[]
   states: ReadonlyArray<{ id: LeadStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly LeadStatus[]; to: LeadStatus; group: string }>
-}
+})
 
 /** İzin: crm.lead.contact. Görüşüldü: new → contacted */
 export const ContactLead = defineCommand<{ readonly id: string; readonly version: number }, LeadDto>(

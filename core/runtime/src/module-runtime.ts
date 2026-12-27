@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import semver from 'semver'
-import { ConflictError, InfrastructureError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, InfrastructureError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { isModuleDefinition, type AdminModule, type ModuleManifest } from '@atlas/sdk'
 import { discoverModules } from './discovery.ts'
 import type { InstallState, ModuleInstallStore } from './install-store.ts'
@@ -112,7 +112,7 @@ export class ModuleRuntime {
         this.registry.fail(
           record.id,
           'resolution',
-          `kurulu sürüm ${row.version}, kod sürümü ${manifest.version}: upgrade gerekli`
+          __('kurulu sürüm {version}, kod sürümü {version2}: upgrade gerekli', { version: row.version, version2: manifest.version })
         )
         continue
       }
@@ -213,7 +213,7 @@ export class ModuleRuntime {
       const manifest = this.registry.get(s.id)?.manifest
       return {
         id: s.id,
-        name: manifest?.name ?? s.id,
+        name: manifest ? __(manifest.name) : s.id,
         version: s.version,
         trust: manifest?.trust,
         state: s.state,
@@ -250,7 +250,7 @@ export class ModuleRuntime {
       (dep) => this.registry.get(dep)?.state !== 'REGISTERED'
     )
     if (brokenDep) {
-      this.registry.fail(id, 'registration', `required bağımlılık kayıt olamadı: ${brokenDep}`)
+      this.registry.fail(id, 'registration', __('required bağımlılık kayıt olamadı: {brokenDep}', { brokenDep }))
       return
     }
     const scope = this.#options.root.createScope(id)
@@ -260,7 +260,7 @@ export class ModuleRuntime {
       )
       const definition = (imported as { default?: unknown }).default
       if (!isModuleDefinition(definition)) {
-        throw new ValidationError(`${id}: entry dosyasının varsayılan export’u bir ModuleDefinition değil.`)
+        throw new ValidationError(__('{id}: entry dosyasının varsayılan export’u bir ModuleDefinition değil.', { id }))
       }
       record.definition = definition
       record.scope = scope
@@ -297,7 +297,7 @@ export class ModuleRuntime {
     )
     if (brokenDep) {
       rollbackModule(id, this.#options)
-      this.registry.fail(id, 'boot', `required bağımlılık hazır değil: ${brokenDep}`)
+      this.registry.fail(id, 'boot', __('required bağımlılık hazır değil: {brokenDep}', { brokenDep }))
       return
     }
     this.registry.transition(id, 'BOOTING')
@@ -320,15 +320,15 @@ export class ModuleRuntime {
   #assertRequired(phase: string): void {
     for (const id of this.#required) {
       const record = this.registry.get(id)
-      if (!record) throw new ModuleRuntimeError(`Zorunlu modül "${id}" bulunamadı.`)
+      if (!record) throw new ModuleRuntimeError(__('Zorunlu modül "{id}" bulunamadı.', { id }))
       if (record.state === 'FAILED') {
-        throw new ModuleRuntimeError(`Zorunlu modül "${id}" ${phase} aşamasında başarısız: ${record.failure?.reason}`, {
+        throw new ModuleRuntimeError(__('Zorunlu modül "{id}" {phase} aşamasında başarısız: {reason}', { id, phase, reason: record.failure?.reason }), {
           details: { module: id, phase },
         })
       }
       if (this.#installStates.get(id) !== 'ENABLED') {
         throw new ModuleRuntimeError(
-          `Zorunlu modül "${id}" etkin değil (${this.#installStates.get(id) ?? 'NOT_INSTALLED'}).`
+          __('Zorunlu modül "{id}" etkin değil ({id2}).', { id, id2: this.#installStates.get(id) ?? 'NOT_INSTALLED' })
         )
       }
     }
@@ -341,7 +341,7 @@ export class ModuleRuntime {
     const store = this.#options.installStore
     const current = await store.stateOf(id)
     if (current !== 'NOT_INSTALLED' && current !== 'UNINSTALLED')
-      throw new ConflictError(`${id} zaten kurulu (${current}).`)
+      throw new ConflictError(__('{id} zaten kurulu ({current}).', { id, current }))
     await this.#assertDependenciesInstalled(manifest, ['INSTALLED', 'ENABLED', 'DISABLED'])
     // Migration'lar, şema denetimi ve kurulum kaydı tek transaction: biri başarısızsa hiçbiri kalmaz
     return this.#options.tx.transaction(async () => {
@@ -356,10 +356,10 @@ export class ModuleRuntime {
     const store = this.#options.installStore
     const current = await store.stateOf(id)
     if (current !== 'INSTALLED' && current !== 'DISABLED')
-      throw new ConflictError(`${id} etkinleştirilemez (${current}).`)
+      throw new ConflictError(__('{id} etkinleştirilemez ({current}).', { id, current }))
     await this.#assertDependenciesInstalled(manifest, ['ENABLED'])
     if ((await this.#options.migrations.pending(manifest, dir)).length > 0) {
-      throw new ConflictError(`${id}: bekleyen migration var; önce upgrade çalıştırın.`)
+      throw new ConflictError(__('{id}: bekleyen migration var; önce upgrade çalıştırın.', { id }))
     }
     const version = await this.#installedVersion(id)
     await this.#options.tx.transaction(() => store.upsert(id, version, 'ENABLED'))
@@ -368,7 +368,7 @@ export class ModuleRuntime {
   async disable(id: string): Promise<void> {
     const store = this.#options.installStore
     const current = await store.stateOf(id)
-    if (current !== 'ENABLED') throw new ConflictError(`${id} etkin değil (${current}).`)
+    if (current !== 'ENABLED') throw new ConflictError(__('{id} etkin değil ({current}).', { id, current }))
     await this.#assertNoDependents(id, ['ENABLED'])
     const version = await this.#installedVersion(id)
     await this.#options.tx.transaction(() => store.upsert(id, version, 'DISABLED'))
@@ -380,8 +380,8 @@ export class ModuleRuntime {
    */
   async setEnabled(id: string, enabled: boolean): Promise<string[]> {
     const manifests = this.#manifests()
-    if (!manifests.has(id)) throw new NotFoundError(`Modül "${id}" bulunamadı.`)
-    if (!enabled && this.#isLocked(id, manifests.get(id))) throw new ConflictError(`${manifests.get(id)!.name} kapatılamaz.`)
+    if (!manifests.has(id)) throw new NotFoundError(__('Modül "{id}" bulunamadı.', { id }))
+    if (!enabled && this.#isLocked(id, manifests.get(id))) throw new ConflictError(__('{name} kapatılamaz.', { name: manifests.get(id)!.name }))
     const store = this.#options.installStore
     return this.#options.tx.transaction(async () => {
       const changed: string[] = []
@@ -403,8 +403,8 @@ export class ModuleRuntime {
   async uninstall(id: string): Promise<void> {
     const store = this.#options.installStore
     const current = await store.stateOf(id)
-    if (current === 'NOT_INSTALLED' || current === 'UNINSTALLED') throw new ConflictError(`${id} kurulu değil.`)
-    if (current === 'ENABLED') throw new ConflictError(`${id} önce devre dışı bırakılmalı.`)
+    if (current === 'NOT_INSTALLED' || current === 'UNINSTALLED') throw new ConflictError(__('{id} kurulu değil.', { id }))
+    if (current === 'ENABLED') throw new ConflictError(__('{id} önce devre dışı bırakılmalı.', { id }))
     await this.#assertNoDependents(id, ['INSTALLED', 'ENABLED', 'DISABLED'])
     const version = await this.#installedVersion(id)
     await this.#options.tx.transaction(() => store.upsert(id, version, 'UNINSTALLED'))
@@ -414,9 +414,9 @@ export class ModuleRuntime {
     const { manifest, dir } = this.#validModule(id)
     const store = this.#options.installStore
     const row = (await store.list()).find((m) => m.id === id)
-    if (!row || row.state === 'UNINSTALLED') throw new ConflictError(`${id} kurulu değil.`)
+    if (!row || row.state === 'UNINSTALLED') throw new ConflictError(__('{id} kurulu değil.', { id }))
     if (semver.lt(manifest.version, row.version)) {
-      throw new ConflictError(`${id}: sürüm düşürme desteklenmez (${row.version} → ${manifest.version}).`)
+      throw new ConflictError(__('{id}: sürüm düşürme desteklenmez ({version} → {version2}).', { id, version: row.version, version2: manifest.version }))
     }
     const pending = await this.#options.migrations.pending(manifest, dir)
     if (pending.length > 0 && this.#options.backup) {
@@ -459,7 +459,7 @@ export class ModuleRuntime {
         sdkVersion,
       })
       if (!result.ok) {
-        const error = 'manifest geçersiz: ' + result.issues.map((i) => `${i.path}: ${i.message}`).join('; ')
+        const error = (__('manifest geçersiz:') + ' ') + result.issues.map((i) => `${i.path}: ${i.message}`).join('; ')
         return { id: found.folderName, dir: found.dir, error, phase: 'validation' }
       }
       const files = MigrationRunner.filesOf(found.dir)
@@ -470,7 +470,7 @@ export class ModuleRuntime {
       }
       const portability = MigrationRunner.portabilityIssues(files)
       if (portability.length > 0) {
-        const error = 'migration taşınabilirlik ihlali: ' + portability.map((i) => `${i.path}: ${i.message}`).join('; ')
+        const error = (__('migration taşınabilirlik ihlali:') + ' ') + portability.map((i) => `${i.path}: ${i.message}`).join('; ')
         return { id: found.folderName, dir: found.dir, error, phase: 'validation' }
       }
       return { id: found.folderName, dir: found.dir, manifest: result.manifest }
@@ -479,14 +479,14 @@ export class ModuleRuntime {
 
   #validModule(id: string): { manifest: ModuleManifest; dir: string } {
     const scanned = this.#scan().find((s) => s.id === id)
-    if (!scanned) throw new NotFoundError(`Modül "${id}" bulunamadı.`)
+    if (!scanned) throw new NotFoundError(__('Modül "{id}" bulunamadı.', { id }))
     if (scanned.error || !scanned.manifest) throw new ValidationError(`${id}: ${scanned.error}`)
     return { manifest: scanned.manifest, dir: scanned.dir }
   }
 
   async #installedVersion(id: string): Promise<string> {
     const row = (await this.#options.installStore.list()).find((m) => m.id === id)
-    if (!row) throw new NotFoundError(`${id} kurulu değil.`)
+    if (!row) throw new NotFoundError(__('{id} kurulu değil.', { id }))
     return row.version
   }
 
@@ -496,11 +496,11 @@ export class ModuleRuntime {
       const row = installed.get(dep)
       if (!row || !allowed.includes(row.state)) {
         throw new ConflictError(
-          `${manifest.id}: required bağımlılık "${dep}" uygun durumda değil (${row?.state ?? 'NOT_INSTALLED'}).`
+          __('{id}: required bağımlılık "{dep}" uygun durumda değil ({state}).', { id: manifest.id, dep, state: row?.state ?? 'NOT_INSTALLED' })
         )
       }
       if (!semver.satisfies(row.version, range)) {
-        throw new ConflictError(`${manifest.id}: "${dep}" sürümü ${row.version}, beklenen ${range}.`)
+        throw new ConflictError(__('{id}: "{dep}" sürümü {version}, beklenen {range}.', { id: manifest.id, dep, version: row.version, range }))
       }
     }
   }
@@ -512,7 +512,7 @@ export class ModuleRuntime {
       .filter((s) => states.includes(installed.get(s.id) ?? 'NOT_INSTALLED'))
       .map((s) => s.id)
     if (dependents.length > 0)
-      throw new ConflictError(`${id} şu modüllerin required bağımlılığı: ${dependents.join(', ')}`)
+      throw new ConflictError(__('{id} şu modüllerin required bağımlılığı: {dependents}', { id, dependents: dependents.join(', ') }))
   }
 }
 

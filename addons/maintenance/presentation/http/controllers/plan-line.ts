@@ -1,4 +1,5 @@
 /** Bakım · Bakım planı kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
+import { __, numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { type PlanLineDto, type PlanLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -11,7 +12,7 @@ export interface LineValues {
   qty: string
 }
 
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 
 /** Yeni satırın dolu gelen değerleri */
 const blankLine = (): LineValues => ({
@@ -63,7 +64,7 @@ async function productOptions(ctx: HttpRequestContext, lines: readonly LineValue
   const options = await outsideOptions(ctx, 'product')
   if (!options) return null
   const missing = lines.filter((l) => l.variantId && !options.some((o) => o.value === l.variantId))
-  return [...options, ...missing.map((l) => ({ value: l.variantId, label: l.partName || 'Listede olmayan ürün' }))]
+  return [...options, ...missing.map((l) => ({ value: l.variantId, label: l.partName || __('Listede olmayan ürün') }))]
 }
 
 /** Satır tablosunun ekran verisi: düzenlenebilir belgede form satırları, değilse metin hücreleri. */

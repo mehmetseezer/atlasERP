@@ -1,4 +1,5 @@
 /** Module builder · alan ve düğme kuralları: salt okunur, sınır, koşullu görünürlük, düğmenin sorduğu bilgiler. */
+import { __ } from '../lib/i18n.js'
 const NUMERIC = ['int', 'decimal', 'money']
 
 export const fieldRules = (input = {}) => ({
@@ -52,7 +53,7 @@ export const ruleMethods = {
   conditionValues(f) {
     const by = this.fields.find((x) => x.key === f.show.by)
     if (!by) return []
-    if (by.type === 'bool') return [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+    if (by.type === 'bool') return [{ value: 'true', label: __('Evet') }, { value: 'false', label: __('Hayır') }]
     return by.options.filter((o) => o.value).map((o) => ({ value: o.value, label: o.label || o.value }))
   },
   /** Yalnızca başlık alanlarında gönderilir; sınırlar satır ve ayar alanlarında da vardır. */

@@ -3,6 +3,7 @@
  * Locks existing record forms (form[data-fluent-record-form="true"]) into clean
  * read-only mode on load; clicking "Düzenle" unlocks fields & swaps Command Bar actions.
  */
+import { __ } from '../lib/i18n.js'
 export function initFluentRecordForms() {
   const forms = document.querySelectorAll('form[data-fluent-record-form="true"]')
   forms.forEach((form) => {
@@ -23,14 +24,14 @@ export function initFluentRecordForms() {
     editBtn.type = 'button'
     editBtn.className =
       'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors cursor-pointer'
-    editBtn.innerHTML = '<i class="ti ti-edit text-xs" aria-hidden="true"></i><span>Düzenle</span>'
+    editBtn.innerHTML = `<i class="ti ti-edit text-xs" aria-hidden="true"></i><span>${__('Düzenle')}</span>`
 
     const cancelEditBtn = document.createElement('button')
     cancelEditBtn.type = 'button'
     cancelEditBtn.className =
       'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] hover:bg-[#f5f5f5] text-[#242424] transition-colors cursor-pointer'
     cancelEditBtn.innerHTML =
-      '<i class="ti ti-x text-xs" aria-hidden="true"></i><span>Vazgeç</span>'
+      `<i class="ti ti-x text-xs" aria-hidden="true"></i><span>${__('Vazgeç')}</span>`
 
     actionsParent.insertBefore(cancelEditBtn, submitBtn)
     actionsParent.insertBefore(editBtn, submitBtn)
@@ -39,7 +40,7 @@ export function initFluentRecordForms() {
     editBanner.className =
       'fluent-edit-banner flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] text-xs font-medium'
     editBanner.innerHTML =
-      '<div class="flex items-center gap-2"><i class="ti ti-edit text-sm shrink-0" aria-hidden="true"></i><span><strong>Düzenleme modu aktif</strong> — Değişikliklerinizi tamamladıktan sonra <strong>Kaydet</strong> butonuna basın.</span></div><span class="text-[11px] opacity-80 hidden sm:inline shrink-0">İptal için Esc</span>'
+      `<div class="flex items-center gap-2"><i class="ti ti-edit text-sm shrink-0" aria-hidden="true"></i><span><strong>${__('Düzenleme modu aktif')}</strong> · ${__('Değişikliklerinizi tamamladıktan sonra Kaydet düğmesine basın.')}</span></div><span class="text-[11px] opacity-80 hidden sm:inline shrink-0">${__('İptal için Esc')}</span>`
     form.prepend(editBanner)
 
     let isEditing = false

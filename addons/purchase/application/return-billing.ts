@@ -3,7 +3,7 @@
  * siparişin kesinleşmiş alış faturalarına dağıtılır ve fatura başına bir iade taslağı açılır. İadenin
  * açık taslağı varken yenisi açılmaz.
  */
-import { DomainError, NotFoundError } from '@atlas/kernel'
+import { DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { BillPurchaseReturn, GetPurchaseReturnBilling, type PurchaseReturnBillingDto } from '../contracts/index.ts'
 import { creditableQty, qty, qtyText } from '../domain/purchase.ts'
@@ -42,7 +42,7 @@ export function returnBillingQueryHandlers(deps: PurchaseDeps) {
     access: R_READ,
     async handle(input, ctx) {
       const r = await deps.t.returns.findOne({ id: input.id })
-      if (!r) throw new NotFoundError('Satın alma iadesi bulunamadı.')
+      if (!r) throw new NotFoundError(__('Satın alma iadesi bulunamadı.'))
       const order = await loadOrder(deps, ctx, r.order_id) // kayıt kuralı siparişten gelir
       if (r.status !== 'confirmed' || !deps.modules.has('finance') || !(await ctx.can('finance.vendor-bill.read')))
         return { canInvoice: false, invoices: [] }
@@ -69,8 +69,8 @@ export function returnBillingCommandHandlers(deps: PurchaseDeps) {
     },
     async handle(input, ctx) {
       const r = await lockReturn(deps, ctx, input.id)
-      if (!deps.modules.has('finance')) throw new DomainError('Finans modülü kurulu değil; iade faturası açılamaz.')
-      assertStatus(['confirmed'], r.status, 'Yalnızca onaylı iadeden iade faturası açılır.')
+      if (!deps.modules.has('finance')) throw new DomainError(__('Finans modülü kurulu değil; iade faturası açılamaz.'))
+      assertStatus(['confirmed'], r.status, __('Yalnızca onaylı iadeden iade faturası açılır.'))
       // Aynı siparişin iadeleri sırayla faturalanır; toplamlar kilit altında okunur.
       const order = await loadOrder(deps, ctx, r.order_id, true)
       const request = await invoiceRequest(deps, r, order)
@@ -79,13 +79,13 @@ export function returnBillingCommandHandlers(deps: PurchaseDeps) {
         !(await deps.bills.returnInvoices(request)).invoices.length
       )
         throw new DomainError(
-          'İade edilen malın faturası kaydedilmemiş; iade faturası gerekmez. Miktar siparişin faturalanacak miktarından düşülür.'
+          __('İade edilen malın faturası kaydedilmemiş; iade faturası gerekmez. Miktar siparişin faturalanacak miktarından düşülür.')
         )
       const result = await deps.bills.draftReturnInvoices({
         ...request,
-        notes: `İade: ${r.number}, sipariş: ${order.number}`,
+        notes: sourceText('İade: {number}, sipariş: {number2}', { number: r.number, number2: order.number }),
       })
-      if (result.created) await ctx.activity.note(RETURN_RESOURCE, r.id, 'İadeden alış iade faturası taslağı açıldı.')
+      if (result.created) await ctx.activity.note(RETURN_RESOURCE, r.id, sourceText('İadeden alış iade faturası taslağı açıldı.'))
       return result
     },
   }

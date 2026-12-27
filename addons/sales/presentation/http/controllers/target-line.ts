@@ -1,4 +1,5 @@
 /** Satış ve pazarlama · Satış hedefi kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
+import { numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { type TargetLineDto, type TargetLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -10,7 +11,7 @@ export interface LineValues {
 }
 
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 
 /** Yeni satırın dolu gelen değerleri */
 const blankLine = (): LineValues => ({

@@ -2,7 +2,7 @@
  * Satış ekipleri: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/team.ts içindedir.
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type TeamLineDto, type TeamLineInput } from '../contracts/index.ts'
 
@@ -32,11 +32,11 @@ export const findTeamLines = async (table: ScopedTable<TeamLineRow>, teamId: str
 export function readTeamLines(input: unknown, r: InputReader): TeamLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {
@@ -49,7 +49,7 @@ export function readTeamLines(input: unknown, r: InputReader): TeamLineInput[] {
 
 function readTeamLine(r: InputReader): TeamLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
-  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     ...(id ? { id } : {}),
     userId: userId as string,
@@ -104,8 +104,8 @@ export async function assertTeamLineRefs(
         })
         known.set(key, !!found)
       }
-      if (!known.get(key)) issues.push({ path: `lines.${i}.${field}`, message: 'kayıt bulunamadı' })
+      if (!known.get(key)) issues.push({ path: `lines.${i}.${field}`, message: __('kayıt bulunamadı') })
     }
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }

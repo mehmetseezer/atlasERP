@@ -1,5 +1,5 @@
 /** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import { GetPartner, ListPartnerGroups, PartnerDeleteCheck, PartnerMergeCheck, ListPartnerNames } from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
@@ -33,12 +33,12 @@ export function contactsPartners(bus: () => QueryBus): Partners {
 export function registerPartnerChecks(extensions: ExtensionRegistry, t: AccountingTables): void {
   extensions.decide(PartnerDeleteCheck, async ({ partnerId }) =>
     (await t.lines.count({ partner_id: partnerId }))
-      ? deny('Cari muhasebe fişlerinde kullanılıyor; silmek yerine pasife alın.')
+      ? deny(__('Cari muhasebe fişlerinde kullanılıyor; silmek yerine pasife alın.'))
       : allow
   )
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) =>
     (await t.lines.count({ partner_id: partnerId, is_posted: 0 }))
-      ? deny('Birleşecek cari taslak muhasebe fişlerinde geçiyor. Önce fişleri kesinleştirin veya silin.')
+      ? deny(__('Birleşecek cari taslak muhasebe fişlerinde geçiyor. Önce fişleri kesinleştirin veya silin.'))
       : allow
   )
 }

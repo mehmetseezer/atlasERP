@@ -1,4 +1,5 @@
 /** Proje · Zaman çizelgesi (Gantt), kapasite ve kârlılık ekranları. */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetCapacity, GetProjectPlan, ListProfitability, ListProjects, MilestoneMachine, ProjectMachine, ShiftProjectPlan, type ProjectPlanDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -11,7 +12,7 @@ const monday = (date: string) => addDays(date, -((new Date(date).getUTCDay() + 6
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && addDays(v, 0) === v
 const isClosed = (status: string) => status === 'done' || status === 'cancelled'
 const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toLocaleUpperCase('tr-TR')).join('')
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+const MONTHS = translated(['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'])
 const COLORS = { task: '#0f6cbd', late: '#c50f1f', done: '#107c10', milestone: '#8764b8' } as const
 /** Çizelgede en çok bu kadar sütun; plan uzunsa sütunlar birkaç haftayı kapsar. */
 const COLUMNS = 16
@@ -32,7 +33,7 @@ function chart(ctx: HttpRequestContext, plan: ProjectPlanDto, person: (id: strin
   const tasks = bars.map((b) => ({
     title: `${b.number} ${b.name}`,
     href: ctx.url('tasks.show', { id: b.id }),
-    subtitle: b.conflicts.length ? `Öncülü bitmeden başlıyor: ${b.conflicts.join(', ')}` : '',
+    subtitle: b.conflicts.length ? __('Öncülü bitmeden başlıyor: {conflicts}', { conflicts: b.conflicts.join(', ') }) : '',
     dateLabel: `${dmy(b.from)} - ${dmy(b.to)}`,
     isOverdue: late(b),
     initials: initials(person(b.assigneeId)),
@@ -54,16 +55,16 @@ function chart(ctx: HttpRequestContext, plan: ProjectPlanDto, person: (id: strin
     barColor: COLORS.milestone,
   }))
   return {
-    leftHeader: 'Görev',
+    leftHeader: __('Görev'),
     columns: columns.map((c) => ({ label: `${Number(c.slice(8))} ${MONTHS[Number(c.slice(5, 7)) - 1]}`, subLabel: c.slice(0, 4), isToday: today >= c && today < addDays(c, step * 7) })),
     groups: [
-      { label: 'Görevler', dotHex: COLORS.task, items: tasks },
-      { label: 'Kilometre taşları', dotHex: COLORS.milestone, items: milestones },
+      { label: __('Görevler'), dotHex: COLORS.task, items: tasks },
+      { label: __('Kilometre taşları'), dotHex: COLORS.milestone, items: milestones },
     ],
     todayPercent: todayAt >= 0 && todayAt < total ? percent(todayAt) : null,
     totalItems: tasks.length + milestones.length,
     overdueCount: bars.filter(late).length,
-    emptyMessage: 'Planlanan başlangıcı ya da bitişi olan görev yok.',
+    emptyMessage: __('Planlanan başlangıcı ya da bitişi olan görev yok.'),
   }
 }
 
@@ -91,7 +92,7 @@ async function ganttPage(ctx: HttpRequestContext, projectId: string, extra: { fa
 
 export const gantt = (ctx: HttpRequestContext) => {
   const moved = Number(str(ctx.query.moved) || NaN)
-  return ganttPage(ctx, str(ctx.query.projectId), Number.isInteger(moved) ? { saved: moved ? `${moved} görev ileri alındı.` : 'Kaydırılacak görev yok.' } : {})
+  return ganttPage(ctx, str(ctx.query.projectId), Number.isInteger(moved) ? { saved: moved ? __('{moved} görev ileri alındı.', { moved }) : __('Kaydırılacak görev yok.') } : {})
 }
 
 export async function shift(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -114,18 +115,18 @@ export async function capacity(ctx: HttpRequestContext): Promise<HttpResponse> {
     weeks: data.weeks.map((w) => `${dmy(w).slice(0, 5)} - ${dmy(addDays(w, 4)).slice(0, 5)}`),
     rows: data.rows
       .map((r) => ({
-        name: person(r.userId) || 'Adı görüntülenemeyen kişi',
+        name: person(r.userId) || __('Adı görüntülenemeyen kişi'),
         openTasks: r.openTasks,
         cells: r.weeks.map((w) => ({
-          hours: `${hourText(w.load, 1)} / ${hourText(w.capacity, 1)} saat`,
-          badge: w.percent === null ? { text: Number(w.load) > 0 ? 'Kapasite yok' : 'Çalışmıyor', variant: Number(w.load) > 0 ? 'danger' : 'default' } : { text: `%${w.percent}`, variant: tone(w.percent) },
-          leave: w.leaveDays ? `${w.leaveDays} gün izinli` : '',
+          hours: __('{load} / {capacity} saat', { load: hourText(w.load, 1), capacity: hourText(w.capacity, 1) }),
+          badge: w.percent === null ? { text: Number(w.load) > 0 ? __('Kapasite yok') : __('Çalışmıyor'), variant: Number(w.load) > 0 ? 'danger' : 'default' } : { text: `%${w.percent}`, variant: tone(w.percent) },
+          leave: w.leaveDays ? __('{leaveDays} gün izinli', { leaveDays: w.leaveDays }) : '',
         })),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'tr')),
     notes: [
-      ...(data.unassigned ? [`${data.unassigned} açık görevin sorumlusu yok.`] : []),
-      ...(data.unestimated ? [`${data.unestimated} açık görevin tahmini süresi girilmemiş; doluluğa katılmıyor.`] : []),
+      ...(data.unassigned ? [__('{unassigned} açık görevin sorumlusu yok.', { unassigned: data.unassigned })] : []),
+      ...(data.unestimated ? [__('{unestimated} açık görevin tahmini süresi girilmemiş; doluluğa katılmıyor.', { unestimated: data.unestimated })] : []),
     ],
     links: { previous: href(addDays(first, -28)), current: ctx.url('capacity.index'), next: href(addDays(first, 28)), tasks: ctx.url('tasks.index') },
   })
@@ -146,7 +147,7 @@ export async function profitability(ctx: HttpRequestContext): Promise<HttpRespon
       unrated: Number(r.unratedHours) > 0,
       cells: [r.contractAmount, r.revenue, r.timeCost, r.expenseCost, r.profit].map((v) => moneyText(v, r.currencyCode)),
       loss: r.profit !== null && r.profit.startsWith('-'),
-      margin: r.marginPercent === null ? null : { text: `%${r.marginPercent.replace('.', ',')}`, variant: r.marginPercent.startsWith('-') ? 'danger' : 'success' },
+      margin: r.marginPercent === null ? null : { text: `%${decimalText(r.marginPercent)}`, variant: r.marginPercent.startsWith('-') ? 'danger' : 'success' },
       rest: [r.remainingBudget, r.unbilledAmount].map((v) => moneyText(v, r.currencyCode)),
     })),
     links: { toggle: ctx.url('profitability.index') + (all ? '' : '?all=1') },

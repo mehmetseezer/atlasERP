@@ -1,5 +1,5 @@
 /** Stok yönetimi · Yeniden sipariş kuralları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateReorderRule,
@@ -18,7 +18,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'reorder-rules'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('stock.reorder-rule.create'), ctx.can('stock.reorder-rule.update'), ctx.can('stock.reorder-rule.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListReorderRuleLinkChoices, { source: 'productVariant' }))
@@ -50,7 +50,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('stock.reorder-rule.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -64,8 +64,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     warehouseOptions(ctx),
   ])
   const fields = [
-    { value: 'variantId', label: 'Ürün', options: productVariantChoices },
-    { value: 'warehouseId', label: 'Depo', options: warehouseChoices },
+    { value: 'variantId', label: __('Ürün'), options: productVariantChoices },
+    { value: 'warehouseId', label: __('Depo'), options: warehouseChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageReorderRules, { grid })
@@ -104,7 +104,7 @@ async function form(
     'stock::reorder-rules/form',
     {
       record: record ?? null,
-      title: record ? 'Yeniden sipariş kuralı' : 'Yeni yeniden sipariş kuralı',
+      title: record ? __('Yeniden sipariş kuralı') : __('Yeni yeniden sipariş kuralı'),
       number: record ? '' : '',
       values,
       options: {
@@ -183,7 +183,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetReorderRule, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -205,7 +205,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetReorderRule, { id: ctx.params.id! })
   return respond.view('stock::reorder-rules/delete', {
     record,
-    title: 'Yeniden sipariş kuralı',
+    title: __('Yeniden sipariş kuralı'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

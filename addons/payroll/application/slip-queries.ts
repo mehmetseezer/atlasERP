@@ -1,5 +1,5 @@
 /** Bordro satırları, pusula, personel maliyeti ve banka dosyası sorguları. */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetBankFile,
@@ -44,7 +44,7 @@ export function slipQueryHandlers(deps: PayrollDeps) {
     validate: (input) => ({ id: idOf('id')(input) }),
     async handle({ id }) {
       const row = await t.slips.findOne({ id })
-      if (!row) throw new NotFoundError('Bordro satırı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Bordro satırı bulunamadı.'))
       const period = (await t.periods.findOne({ id: row.period_id }))!
       const lines = await t.slipLines.find({ slip_id: id }, { orderBy: [['sequence', 'asc']] })
       return { ...toSlip(row), lines: lines.map(toSlipLine), periodNumber: period.number, isPosted: period.status === 'posted' }
@@ -57,7 +57,7 @@ export function slipQueryHandlers(deps: PayrollDeps) {
     validate(input) {
       const r = new InputReader(input)
       const employeeId = r.text('employeeId', { required: true, pattern: ID }) ?? ''
-      const period = r.text('period', { required: true, pattern: MONTH, patternMessage: 'YYYY-AA' }) ?? ''
+      const period = r.text('period', { required: true, pattern: MONTH, patternMessage: __('YYYY-AA') }) ?? ''
       r.done()
       return { employeeId, period }
     },
@@ -74,7 +74,7 @@ export function slipQueryHandlers(deps: PayrollDeps) {
     async handle({ periodId }) {
       const rows: BankFileRowDto[] = []
       for (const p of await payable(deps, periodId))
-        rows.push({ employeeNo: p.employee_no, employeeName: p.employee_name, iban: await s.iban(p.employee_id), amount: p.payable, description: `${p.month} ucret` })
+        rows.push({ employeeNo: p.employee_no, employeeName: p.employee_name, iban: await s.iban(p.employee_id), amount: p.payable, description: sourceText('{month} ucret', { month: p.month }) })
       return rows
     },
   }
@@ -84,8 +84,8 @@ export function slipQueryHandlers(deps: PayrollDeps) {
 /** Kesinleşmiş dönemin ödenecek satırları */
 async function payable({ t }: PayrollDeps, periodId: string) {
   const period = await t.periods.findOne({ id: periodId })
-  if (!period) throw new NotFoundError('Bordro dönemi bulunamadı.')
-  if (period.status !== 'posted') throw new ValidationError('Banka dosyası yalnızca kesinleşmiş dönem için hazırlanır.')
+  if (!period) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
+  if (period.status !== 'posted') throw new ValidationError(__('Banka dosyası yalnızca kesinleşmiş dönem için hazırlanır.'))
   return (await t.slips.find({ period_id: periodId }, { orderBy: [['employee_no', 'asc']] })).filter((r) => !tl(r.payable).isZero())
 }
 
@@ -97,7 +97,7 @@ export const prepareBankFileHandler = (deps: PayrollDeps): CommandHandlerRegistr
     const rows = await payable(deps, periodId)
     const without: string[] = []
     for (const r of rows) if (!(await deps.s.maskedIban(r.employee_id))) without.push(r.employee_name)
-    if (without.length) throw new ValidationError(`IBAN kaydı olmayan personel var: ${without.join(', ')}. Personel kartından ekleyin.`)
+    if (without.length) throw new ValidationError(__('IBAN kaydı olmayan personel var: {without}. Personel kartından ekleyin.', { without: without.join(', ') }))
     for (const r of rows) await deps.s.recordIbanView(r.employee_id)
     ctx.audit.resource('payroll.period', periodId)
   },

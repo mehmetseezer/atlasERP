@@ -2,7 +2,7 @@
  * finance sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden): dönem kontrolü (finance iş kuralı 14),
  * fatura ekranında muhasebe kaydı paneli ve olayların çözülmesi.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { allow, deny, type EventDefinition, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   BankTransferCancelledV1,
@@ -48,7 +48,7 @@ export function financeVatDocuments(bus: () => QueryBus): VatDocuments {
         return (await bus().ask(GetVatReport, { from, to })).documents
       } catch (error) {
         if (error instanceof AuthorizationError)
-          throw new AuthorizationError('KDV hazırlığı için rolünüzde finans raporlarını görüntüleme (finance.report.read) izni de olmalı.', { cause: error })
+          throw new AuthorizationError(__('KDV hazırlığı için rolünüzde finans raporlarını görüntüleme (finance.report.read) izni de olmalı.'), { cause: error })
         throw error
       }
     },

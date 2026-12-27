@@ -2,6 +2,7 @@
  * Vardiya atamaları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/shift-assignment-panels.ts, görünüm resources/views/shift-assignments/_panel.edge içindedir.
  */
+import { dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { toShiftAssignment, visibleShiftAssignment, type ShiftAssignmentRow } from './shift-assignment.ts'
 import type { PeopleTables } from './rows.ts'
@@ -18,7 +19,7 @@ export const FindShiftAssignmentsForPanel = defineQuery<{ readonly field: PanelF
   'hr.find-shift-assignments-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

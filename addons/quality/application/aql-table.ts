@@ -2,7 +2,7 @@
  * AQL tabloları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -54,7 +54,7 @@ export function toAqlTable(r: AqlTableRow): AqlTableDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readAqlTableInput(r: InputReader): AqlTableInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   const active = r.bool('active') ?? true
@@ -77,7 +77,7 @@ const columnsOf = (input: AqlTableInput) => ({
 async function assertUnique(table: ScopedTable<AqlTableRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Kayıt ve satırları */
@@ -124,7 +124,7 @@ export function aqlTableQueryHandlers(table: ScopedTable<AqlTableRow>, lines: Sc
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('AQL tablosu bulunamadı.')
+      if (!row) throw new NotFoundError(__('AQL tablosu bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -173,7 +173,7 @@ export function aqlTableCommandHandlers(table: ScopedTable<AqlTableRow>, lines: 
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('AQL tablosu bulunamadı.')
+      if (!before) throw new NotFoundError(__('AQL tablosu bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       assertComplete(input.lines)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -195,14 +195,14 @@ export function aqlTableCommandHandlers(table: ScopedTable<AqlTableRow>, lines: 
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('AQL tablosu bulunamadı.')
+      if (!row) throw new NotFoundError(__('AQL tablosu bulunamadı.'))
       try {
         await lines.delete({ aql_table_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)
@@ -217,7 +217,7 @@ export function aqlTableCommandHandlers(table: ScopedTable<AqlTableRow>, lines: 
       for (const { code, name, rows } of STANDARD_TABLES) {
         if (await table.findOne({ code })) continue
         const lines = rows.map(([lotFrom, lotTo, sampleSize, acceptNumber]) => ({ lotFrom, ...(lotTo === null ? {} : { lotTo }), sampleSize, acceptNumber }))
-        await create.handle({ code, name, notes: 'ISO 2859-1 tek katlı normal muayene', active: true, lines }, ctx)
+        await create.handle({ code, name, notes: sourceText('ISO 2859-1 tek katlı normal muayene'), active: true, lines }, ctx)
         added++
       }
       return { added }

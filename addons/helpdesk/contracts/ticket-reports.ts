@@ -1,4 +1,5 @@
 /** Biletler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { TicketDto } from './ticket.ts'
 
@@ -18,7 +19,7 @@ export const TicketReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Bilet raporu',
@@ -27,7 +28,7 @@ export const TicketReports: ReadonlyArray<{
     groups: [{ name: 'channel', label: 'Kanal' }, { name: 'categoryId', label: 'Kategori' }, { name: 'teamId', label: 'Ekip' }, { name: 'assigneeId', label: 'Atanan' }, { name: 'priority', label: 'Öncelik' }, { name: 'status', label: 'Durum' }, { name: 'partnerId', label: 'Müşteri' }, { name: 'month', label: 'Ay' }],
     totals: [],
   },
-]
+])
 
 export interface TicketReportInput {
   readonly report: TicketReportId

@@ -1,5 +1,5 @@
 /** Bordro · İcralar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateGarnishment,
@@ -17,9 +17,9 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'garnishments'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.garnishment.create'), ctx.can('payroll.garnishment.update'), ctx.can('payroll.garnishment.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -38,7 +38,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const hrEmployeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListGarnishmentLinkChoices, { source: 'hrEmployee' }))
@@ -49,9 +49,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     hrEmployeeOptions(ctx),
   ])
   const fields = [
-    { value: 'employeeId', label: 'Personel', options: hrEmployeeChoices },
-    { value: 'fileNo', label: 'Dosya no' },
-    { value: 'office', label: 'İcra dairesi' },
+    { value: 'employeeId', label: __('Personel'), options: hrEmployeeChoices },
+    { value: 'fileNo', label: __('Dosya no') },
+    { value: 'office', label: __('İcra dairesi') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageGarnishments, { grid })
@@ -91,7 +91,7 @@ async function form(
     'payroll::garnishments/form',
     {
       record: record ?? null,
-      title: record ? record.office : 'Yeni icra',
+      title: record ? record.office : __('Yeni icra'),
       number: record ? record.fileNo : '',
       values,
       options: {
@@ -178,7 +178,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetGarnishment, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

@@ -1,4 +1,5 @@
 /** Ekipman performansı raporu; göstergelerin hesabı domain/performance.ts içindedir. */
+import { __ } from '@atlas/kernel'
 import { InputReader, localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import { RunEquipmentPerformance, type EquipmentPerformanceInput, type EquipmentPerformanceRow } from '../contracts/index.ts'
 import { format, sum, VALUE } from '../domain/decimal.ts'
@@ -18,7 +19,7 @@ export function performanceQueryHandlers(t: MaintenanceTables) {
       const r = new InputReader(input)
       const from = r.text('from', { required: true, max: 10, pattern: DATE }) ?? ''
       const to = r.text('to', { required: true, max: 10, pattern: DATE }) ?? ''
-      if (from && to && to < from) r.issues.push({ path: 'to', message: 'başlangıçtan önce olamaz' })
+      if (from && to && to < from) r.issues.push({ path: 'to', message: __('başlangıçtan önce olamaz') })
       const teamId = r.text('teamId')
       const typeId = r.text('typeId')
       r.done()

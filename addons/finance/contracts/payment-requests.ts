@@ -1,11 +1,12 @@
 /** Ödeme talepleri: başka modülün cari hesabı olmayan alacaklı (personel) için açtığı ödeme (ADR-0030). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
-export const PaymentRequestStatusOptions = [
+export const PaymentRequestStatusOptions = translated([
   { value: 'open', label: 'Ödenecek' },
   { value: 'paid', label: 'Ödendi' },
   { value: 'cancelled', label: 'İptal' },
-] as const
+] as const)
 export type PaymentRequestStatus = (typeof PaymentRequestStatusOptions)[number]['value']
 
 export interface PaymentRequestSource {

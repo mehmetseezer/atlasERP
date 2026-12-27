@@ -2,7 +2,7 @@
  * Personel belgeleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -39,12 +39,12 @@ const UPDATE = { permission: 'hr.employee-document.update' } as const
 const DELETE = { permission: 'hr.employee-document.delete' } as const
 const RESOURCE = 'hr.employee-document'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const EmployeeDocumentSequence = {
+export const EmployeeDocumentSequence = translated({
   code: RESOURCE,
   pattern: 'BLG-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Personel belgesi',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toEmployeeDocument(r: EmployeeDocumentRow): EmployeeDocumentDto {
@@ -66,12 +66,12 @@ export function toEmployeeDocument(r: EmployeeDocumentRow): EmployeeDocumentDto 
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readEmployeeDocumentInput(r: InputReader): EmployeeDocumentInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const documentNo = r.text('documentNo', { max: 200 }) ?? ''
-  const issuedOn = r.text('issuedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const validUntil = r.text('validUntil', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const responsibleUserId = r.text('responsibleUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const issuedOn = r.text('issuedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const validUntil = r.text('validUntil', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const responsibleUserId = r.text('responsibleUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     employeeId: employeeId as string,
@@ -99,7 +99,7 @@ function withCustom<T extends EmployeeDocumentInput>(value: T, input: unknown): 
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -124,9 +124,9 @@ async function assertRefs(refs: EmployeeDocumentRefs, input: EmployeeDocumentInp
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'hr.employee-document.read-all'
@@ -150,7 +150,7 @@ export async function visibleEmployeeDocument(ctx: Viewer, people: PeopleTables)
 /** Kayıt yalnızca görülebilen personele açılır; başkası bulunamaz. */
 async function assertStaff(ctx: Viewer, people: PeopleTables, input: Pick<EmployeeDocumentInput, 'employeeId'>) {
   if (!(await visibleEmployeeDocument(ctx, people))({ employee_id: input.employeeId }))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'employeeId', message: 'kayıt bulunamadı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'employeeId', message: __('kayıt bulunamadı') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -190,7 +190,7 @@ export function employeeDocumentQueryHandlers(people: PeopleTables, table: Scope
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleEmployeeDocument(ctx, people))(row)) throw new NotFoundError('Personel belgesi bulunamadı.')
+      if (!row || !(await visibleEmployeeDocument(ctx, people))(row)) throw new NotFoundError(__('Personel belgesi bulunamadı.'))
       return toEmployeeDocument(row)
     },
   }
@@ -241,7 +241,7 @@ export function employeeDocumentCommandHandlers(people: PeopleTables & DocumentT
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleEmployeeDocument(ctx, people))(before)) throw new NotFoundError('Personel belgesi bulunamadı.')
+      if (!before || !(await visibleEmployeeDocument(ctx, people))(before)) throw new NotFoundError(__('Personel belgesi bulunamadı.'))
       await assertRefs(refs, given, before, ctx.principal?.userId)
       await assertStaff(ctx, people, given)
       const input = await withValidity(people, given)
@@ -265,13 +265,13 @@ export function employeeDocumentCommandHandlers(people: PeopleTables & DocumentT
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleEmployeeDocument(ctx, people))(row)) throw new NotFoundError('Personel belgesi bulunamadı.')
+      if (!row || !(await visibleEmployeeDocument(ctx, people))(row)) throw new NotFoundError(__('Personel belgesi bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

@@ -3,7 +3,7 @@
  * iptal edilmemiş iade faturalarındaki miktarlar düşülür. Taslak iade de miktarı ayırır; böylece iki
  * taslak birlikte asıl miktarı aşamaz.
  */
-import { DomainError, ValidationError, type Quantity } from '@atlas/kernel'
+import { DomainError, ValidationError, type Quantity, __ } from '@atlas/kernel'
 import { InputReader, type InputIssue } from '@atlas/sdk'
 import type { ReturnLineInput, SourceReturnInput } from '../contracts/index.ts'
 import { qty, qtyText, type InvoiceType } from '../domain/invoice.ts'
@@ -21,7 +21,7 @@ export async function loadOrigin(deps: FinanceDeps, invoiceId: string, lock = fa
   const invoice = lock
     ? await deps.t.invoices.lockForUpdate({ id: invoiceId })
     : await deps.t.invoices.findOne({ id: invoiceId })
-  if (!invoice) throw new DomainError('İadenin asıl faturası bulunamadı.')
+  if (!invoice) throw new DomainError(__('İadenin asıl faturası bulunamadı.'))
   const lines = await deps.t.invoiceLines.find({ invoice_id: invoiceId }, { orderBy: [['sequence', 'asc']] })
   return { invoice, lines }
 }
@@ -61,14 +61,14 @@ export async function returnableQty(
 export function readReturnLines(r: InputReader, raw: unknown): ReturnLineInput[] | undefined {
   if (raw === undefined || raw === null) return undefined
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'liste olmalı' })
+    r.issues.push({ path: 'lines', message: __('liste olmalı') })
     return undefined
   }
   return raw.map((item, i) => {
     const l = new InputReader(item)
     const line = {
       lineId: l.text('lineId', { required: true, max: 64 }) ?? '',
-      qty: (l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı sayı' }) ?? '').replace(
+      qty: (l.text('qty', { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı sayı') }) ?? '').replace(
         ',',
         '.'
       ),
@@ -95,21 +95,21 @@ export async function buildReturnLines(
   wanted.forEach((w, i) => {
     const max = left.get(w.lineId)
     if (!max || chosen.has(w.lineId)) {
-      issues.push({ path: `lines.${i}.lineId`, message: max ? 'satır iki kez verildi' : 'asıl faturada böyle satır yok' })
+      issues.push({ path: `lines.${i}.lineId`, message: max ? __('satır iki kez verildi') : __('asıl faturada böyle satır yok') })
       return
     }
     if (qty(w.qty).compare(max) > 0)
-      issues.push({ path: `lines.${i}.qty`, message: `en çok ${qtyText(max)} iade edilebilir` })
+      issues.push({ path: `lines.${i}.qty`, message: __('en çok {max} iade edilebilir', { max: qtyText(max) }) })
     chosen.set(w.lineId, w.qty)
   })
-  if (issues.length) throw new ValidationError('İade miktarları geçersiz.', issues)
+  if (issues.length) throw new ValidationError(__('İade miktarları geçersiz.'), issues)
   const out = origin.lines.flatMap((l) => {
     const q = chosen.get(l.id)
     return q && !qty(q).isZero() ? [{ ...lineInput(l), qty: q, returnOfLineId: l.id }] : []
   })
   if (out.length) return out
-  if (input) throw new ValidationError('En az bir satırda iade miktarı girin.', [{ path: 'lines', message: 'boş' }])
-  throw new DomainError('Faturanın tamamı için iade faturası açılmış; önce taslak iadeyi silin veya iadeyi iptal edin.')
+  if (input) throw new ValidationError(__('En az bir satırda iade miktarı girin.'), [{ path: 'lines', message: __('boş') }])
+  throw new DomainError(__('Faturanın tamamı için iade faturası açılmış; önce taslak iadeyi silin veya iadeyi iptal edin.'))
 }
 
 /** Kaynak iade belgesinin dağıtımı: asıl fatura başına iade edilecek satırlar. */
@@ -199,14 +199,14 @@ export async function planSourceReturn(
 /** `[{ lineId, qty, returnedQty, uomCode }]`: kaynak iade belgesinin satırları. */
 export function readSourceReturnLines(r: InputReader, raw: unknown): SourceReturnInput['lines'] {
   if (!Array.isArray(raw) || !raw.length) {
-    r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+    r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
     return []
   }
   const seen = new Set<string>()
   return raw.map((item, i) => {
     const l = new InputReader(item)
     const amount = (key: string) =>
-      l.text(key, { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı sayı' }) ?? ''
+      l.text(key, { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı sayı') }) ?? ''
     const lineId = l.text('lineId', { required: true, max: 64 }) ?? ''
     const uomCode = l.text('uomCode', { max: 10 })
     const line = {
@@ -215,7 +215,7 @@ export function readSourceReturnLines(r: InputReader, raw: unknown): SourceRetur
       returnedQty: amount('returnedQty').replace(',', '.'),
       ...(uomCode ? { uomCode } : {}),
     }
-    if (seen.has(lineId)) l.issues.push({ path: 'lineId', message: 'satır iki kez verildi' })
+    if (seen.has(lineId)) l.issues.push({ path: 'lineId', message: __('satır iki kez verildi') })
     seen.add(lineId)
     r.absorb(`lines.${i}`, l)
     return line

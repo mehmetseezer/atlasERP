@@ -1,4 +1,5 @@
 /** DÖF kayıtları: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { CapaDto } from './capa.ts'
 
@@ -18,7 +19,7 @@ export const CapaReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'DÖF durumu',
@@ -27,7 +28,7 @@ export const CapaReports: ReadonlyArray<{
     groups: [{ name: 'ownerId', label: 'Sorumlu' }, { name: 'type', label: 'Tür' }, { name: 'status', label: 'Durum' }, { name: 'effective', label: 'Etkinlik' }, { name: 'month', label: 'Ay' }],
     totals: [],
   },
-]
+])
 
 export interface CapaReportInput {
   readonly report: CapaReportId

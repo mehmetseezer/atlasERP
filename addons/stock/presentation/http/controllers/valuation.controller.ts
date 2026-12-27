@@ -1,10 +1,11 @@
 /** Stok yönetimi · Değerleme: stok değerleme kayıtları ve maliyet kapanışı. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CloseCostPeriod, ListCostClosings, ListValuations, type AccountRole } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-const ROLE_LABEL: Record<AccountRole, string> = { inventory: 'Stok', cogs: 'Satılan malın maliyeti', variance: 'Fark', scrap: 'Fire', production: 'Üretim' }
+const ROLE_LABEL: Record<AccountRole, string> = translated({ inventory: 'Stok', cogs: 'Satılan malın maliyeti', variance: 'Fark', scrap: 'Fire', production: 'Üretim' })
 const trDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
 const q = (ctx: HttpRequestContext, key: string, re: RegExp) => {
   const v = ctx.query[key]
@@ -26,7 +27,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     range: `${trDate(data.from)} – ${trDate(data.to)}`,
     rows: data.rows.map((r) => ({ ...r, day: trDate(r.date), roleLabel: ROLE_LABEL[r.accountRole], href: r.transferId ? ctx.url('transfers.show', { id: r.transferId }) : null })),
     totals: data.totals.map((t) => ({ ...t, label: ROLE_LABEL[t.accountRole] })),
-    filters: [{ text: 'Tümü', href: href(''), variant: role ? undefined : 'primary' }].concat(
+    filters: [{ text: __('Tümü'), href: href(''), variant: role ? undefined : 'primary' }].concat(
       (Object.keys(ROLE_LABEL) as AccountRole[]).map((r) => ({ text: ROLE_LABEL[r], href: href(r), variant: role === r ? 'primary' : undefined }))
     ),
     links: { self: ctx.url('valuations.index') },
@@ -51,7 +52,7 @@ async function closingsPage(ctx: HttpRequestContext, extra: { failure?: FormFail
 }
 
 export const closings = (ctx: HttpRequestContext): Promise<HttpResponse> =>
-  closingsPage(ctx, typeof ctx.query.closed === 'string' && /^\d{4}-\d{2}$/.test(ctx.query.closed) ? { saved: `${ctx.query.closed} maliyet kapanışı yapıldı.` } : {})
+  closingsPage(ctx, typeof ctx.query.closed === 'string' && /^\d{4}-\d{2}$/.test(ctx.query.closed) ? { saved: __('{closed} maliyet kapanışı yapıldı.', { closed: ctx.query.closed }) } : {})
 
 export async function close(ctx: HttpRequestContext): Promise<HttpResponse> {
   const period = str(ctx.body.period)

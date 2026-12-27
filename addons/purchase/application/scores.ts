@@ -8,7 +8,7 @@
  *  - fiyat sapması: fatura birim fiyatının sipariş net birim fiyatından sapmalarının ortalaması.
  * Oranlar tam sayı aritmetiğiyle, yüzde ve bir ondalık yazılır.
  */
-import { divideRounded, ValidationError } from '@atlas/kernel'
+import { divideRounded, ValidationError, __ } from '@atlas/kernel'
 import {
   localDate,
   defineCommand,
@@ -207,9 +207,9 @@ function range(ctx: Pick<HandlerContext, 'now'>, input: { from?: string; to?: st
 }
 
 function readRange(r: InputReader) {
-  const from = r.text('from', { pattern: PERIOD, patternMessage: 'YYYY-AA' })
-  const to = r.text('to', { pattern: PERIOD, patternMessage: 'YYYY-AA' })
-  if (from && to && from > to) r.issues.push({ path: 'to', message: 'başlangıçtan önce olamaz' })
+  const from = r.text('from', { pattern: PERIOD, patternMessage: __('YYYY-AA') })
+  const to = r.text('to', { pattern: PERIOD, patternMessage: __('YYYY-AA') })
+  if (from && to && from > to) r.issues.push({ path: 'to', message: __('başlangıçtan önce olamaz') })
   return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
 }
 
@@ -269,7 +269,7 @@ export function scoreCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const inspected = units(input.qtyInspected)
       const rejected = units(input.qtyRejected)
-      if (rejected > inspected) throw new ValidationError('Red miktarı muayene miktarını aşamaz.', [])
+      if (rejected > inspected) throw new ValidationError(__('Red miktarı muayene miktarını aşamaz.'), [])
       const existing = await deps.t.supplierScores.findOne({ supplier_id: input.supplierId, period: input.period })
       if (!existing) await refreshSupplierScore(deps, ctx, input.supplierId, input.period)
       const row = (await deps.t.supplierScores.findOne({ supplier_id: input.supplierId, period: input.period }))!

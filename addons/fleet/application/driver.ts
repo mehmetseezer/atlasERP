@@ -2,7 +2,7 @@
  * Sürücüler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -69,10 +69,10 @@ export function toDriver(r: DriverRow): DriverDto {
 export function readDriverInput(r: InputReader): DriverInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const employeeId = r.text('employeeId', { max: 200 }) ?? ''
-  const userId = r.text('userId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const userId = r.text('userId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const phone = r.text('phone', { max: 200 }) ?? ''
-  const licenseClass = r.text('licenseClass', { pattern: /^(M|A1|A2|A|B1|B|BE|C1|C1E|C|CE|D1|D1E|D|DE|F|G)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const licenseValidTo = r.text('licenseValidTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const licenseClass = r.text('licenseClass', { pattern: /^(M|A1|A2|A|B1|B|BE|C1|C1E|C|CE|D1|D1E|D|DE|F|G)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const licenseValidTo = r.text('licenseValidTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const active = r.bool('active') ?? true
   return {
     name,
@@ -112,9 +112,9 @@ async function assertRefs(refs: DriverRefs, input: DriverInput, before?: DriverR
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function driverQueryHandlers(table: ScopedTable<DriverRow>) {
@@ -150,7 +150,7 @@ export function driverQueryHandlers(table: ScopedTable<DriverRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Sürücü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sürücü bulunamadı.'))
       return toDriver(row)
     },
   }
@@ -200,7 +200,7 @@ export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: Drive
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Sürücü bulunamadı.')
+      if (!before) throw new NotFoundError(__('Sürücü bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -222,14 +222,14 @@ export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: Drive
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Sürücü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sürücü bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await rules.removed?.(row, ctx)

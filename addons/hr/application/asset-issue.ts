@@ -2,7 +2,7 @@
  * Zimmetler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -46,12 +46,12 @@ const UPDATE = { permission: 'hr.asset-issue.update' } as const
 const DELETE = { permission: 'hr.asset-issue.delete' } as const
 const RESOURCE = 'hr.asset-issue'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const AssetIssueSequence = {
+export const AssetIssueSequence = translated({
   code: RESOURCE,
   pattern: 'ZMT-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Zimmet',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toAssetIssue(r: AssetIssueRow): AssetIssueDto {
@@ -79,15 +79,15 @@ export function toAssetIssue(r: AssetIssueRow): AssetIssueDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readAssetIssueInput(r: InputReader): AssetIssueInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const item = r.text('item', { required: true, max: 200 }) ?? ''
-  const category = r.text('category', { required: true, pattern: /^(computer|phone|vehicle|tool|clothing|card|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const category = r.text('category', { required: true, pattern: /^(computer|phone|vehicle|tool|clothing|card|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const assetRef = r.text('assetRef', { max: 200 }) ?? ''
   const serialNo = r.text('serialNo', { max: 200 }) ?? ''
-  const issuedOn = r.text('issuedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const dueOn = r.text('dueOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const issuedOn = r.text('issuedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const dueOn = r.text('dueOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const issueCondition = r.text('issueCondition', { max: 200 }) ?? ''
-  const issuedByUserId = r.text('issuedByUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const issuedByUserId = r.text('issuedByUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     employeeId: employeeId as string,
@@ -121,7 +121,7 @@ function withCustom<T extends AssetIssueInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -144,9 +144,9 @@ async function assertRefs(refs: AssetIssueRefs, input: AssetIssueInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'hr.asset-issue.read-all'
@@ -170,7 +170,7 @@ export async function visibleAssetIssue(ctx: Viewer, people: PeopleTables): Prom
 /** Kayıt yalnızca görülebilen personele açılır; başkası bulunamaz. */
 async function assertStaff(ctx: Viewer, people: PeopleTables, input: Pick<AssetIssueInput, 'employeeId'>) {
   if (!(await visibleAssetIssue(ctx, people))({ employee_id: input.employeeId }))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'employeeId', message: 'kayıt bulunamadı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'employeeId', message: __('kayıt bulunamadı') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -183,7 +183,7 @@ const statusLabel = (id: string) => AssetIssueMachine.states.find((st) => st.id 
 function assertEditable(row: AssetIssueRow) {
   if (row.status !== AssetIssueMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(AssetIssueMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(AssetIssueMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -191,7 +191,7 @@ function assertEditable(row: AssetIssueRow) {
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
 const ASKED: Partial<Record<(typeof AssetIssueMachine.transitions)[number]['id'], (r: InputReader) => Partial<AssetIssueRow>>> = {
   'return': (r) => {
-    const returnedOn = r.text('returnedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+    const returnedOn = r.text('returnedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
     const returnCondition = r.text('returnCondition', { max: 200 }) ?? ''
     return {
       returned_on: returnedOn as string,
@@ -199,7 +199,7 @@ const ASKED: Partial<Record<(typeof AssetIssueMachine.transitions)[number]['id']
     }
   },
   'lose': (r) => {
-    const returnedOn = r.text('returnedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+    const returnedOn = r.text('returnedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
     const returnCondition = r.text('returnCondition', { required: true, max: 200 }) ?? ''
     return {
       returned_on: returnedOn as string,
@@ -235,9 +235,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleAssetIssue(ctx, people))(before)) throw new NotFoundError('Zimmet bulunamadı.')
+      if (!before || !(await visibleAssetIssue(ctx, people))(before)) throw new NotFoundError(__('Zimmet bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       await assertAssetStep(people, ctx, { ...before, ...input.asked }, id)
       const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -281,7 +281,7 @@ export function assetIssueQueryHandlers(people: PeopleTables, table: ScopedTable
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleAssetIssue(ctx, people))(row)) throw new NotFoundError('Zimmet bulunamadı.')
+      if (!row || !(await visibleAssetIssue(ctx, people))(row)) throw new NotFoundError(__('Zimmet bulunamadı.'))
       return toAssetIssue(row)
     },
   }
@@ -335,7 +335,7 @@ export function assetIssueCommandHandlers(people: PeopleTables, table: ScopedTab
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleAssetIssue(ctx, people))(before)) throw new NotFoundError('Zimmet bulunamadı.')
+      if (!before || !(await visibleAssetIssue(ctx, people))(before)) throw new NotFoundError(__('Zimmet bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       await assertStaff(ctx, people, input)
@@ -360,14 +360,14 @@ export function assetIssueCommandHandlers(people: PeopleTables, table: ScopedTab
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleAssetIssue(ctx, people))(row)) throw new NotFoundError('Zimmet bulunamadı.')
+      if (!row || !(await visibleAssetIssue(ctx, people))(row)) throw new NotFoundError(__('Zimmet bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

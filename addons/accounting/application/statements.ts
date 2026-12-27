@@ -1,4 +1,5 @@
 /** Bilanço ve gelir tablosu (Modül Kitapçığı accounting, "Raporlar"; ADR-0038). */
+import { __ } from '@atlas/kernel'
 import type { Money } from '@atlas/kernel'
 import type { QueryHandlerRegistration } from '@atlas/sdk'
 import {
@@ -91,10 +92,10 @@ export function statementHandlers(deps: AccountingDeps) {
     query: GetBalanceSheet,
     access: REPORT,
     validate: validator((r) => {
-      const date = r.text('date', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const date = r.text('date', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       const compare = (r.text('compare') || undefined) as BalanceSheetCompareDto | undefined
       if (compare && !['year_end', 'same_date', 'none'].includes(compare))
-        r.issues.push({ path: 'compare', message: 'geçersiz' })
+        r.issues.push({ path: 'compare', message: __('geçersiz') })
       return { ...(date ? { date } : {}), ...(compare ? { compare } : {}) }
     }),
     async handle(input, ctx) {

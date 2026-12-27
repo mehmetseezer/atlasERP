@@ -2,6 +2,7 @@
  * Görevler: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/task-panels.ts, görünüm resources/views/tasks/_panel.edge içindedir.
  */
+import { dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { TaskPriorityOptions } from '../contracts/index.ts'
 import { toTask } from './task.ts'
@@ -20,7 +21,7 @@ export const FindTasksForPanel = defineQuery<{ readonly field: PanelField; reado
   'project.find-tasks-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

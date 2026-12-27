@@ -1,4 +1,5 @@
 /** Satın alma · Ana veriler · Tedarikçi fiyatları: liste, kayıt ve silme ekranları. */
+import { __ } from '@atlas/kernel'
 import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSupplierPrice,
@@ -53,9 +54,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         isPreferred: d.isPreferred,
       })),
       [
-        { value: 'supplier', label: 'Tedarikçi' },
-        { value: 'product', label: 'Ürün' },
-        { value: 'productCode', label: 'Ürün kodu' },
+        { value: 'supplier', label: __('Tedarikçi') },
+        { value: 'product', label: __('Ürün') },
+        { value: 'productCode', label: __('Ürün kodu') },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -77,7 +78,7 @@ async function form(
     'purchase::supplier-prices/form',
     {
       record: record ?? null,
-      title: record ? `${record.supplierName} · ${record.variantName}` : 'Yeni tedarikçi fiyatı',
+      title: record ? `${record.supplierName} · ${record.variantName}` : __('Yeni tedarikçi fiyatı'),
       values,
       editable: canManage,
       deletable: !!record && canManage,
@@ -148,7 +149,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetSupplierPriceRecord, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

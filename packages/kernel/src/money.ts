@@ -1,3 +1,4 @@
+import { __ } from './i18n.ts'
 import { ValidationError } from './errors.ts'
 
 /**
@@ -37,18 +38,18 @@ export function currencyExponent(currency: string): number {
 
 function assertSafe(value: bigint, what: string): number {
   if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) {
-    throw new ValidationError(`${what} güvenli tam sayı aralığını aşıyor.`)
+    throw new ValidationError(__('{what} güvenli tam sayı aralığını aşıyor.', { what }))
   }
   return Number(value)
 }
 
 function assertInteger(value: number, what: string): void {
-  if (!Number.isSafeInteger(value)) throw new ValidationError(`${what} güvenli bir tam sayı olmalı (float yasak): ${value}`)
+  if (!Number.isSafeInteger(value)) throw new ValidationError(__('{what} güvenli bir tam sayı olmalı (float yasak): {value}', { what, value }))
 }
 
 /** numerator / denominator bölümünü verilen kipe göre yuvarlar (denominator > 0). */
 export function divideRounded(numerator: bigint, denominator: bigint, mode: RoundingMode): bigint {
-  if (denominator <= 0n) throw new ValidationError('Bölen pozitif olmalı.')
+  if (denominator <= 0n) throw new ValidationError(__('Bölen pozitif olmalı.'))
   const negative = numerator < 0n
   const abs = negative ? -numerator : numerator
   let quotient = abs / denominator
@@ -67,7 +68,7 @@ export function divideRounded(numerator: bigint, denominator: bigint, mode: Roun
 /** Ondalık metni ("12.345") verilen ölçekte tam sayıya çevirir; fazla basamak yuvarlanır. */
 function parseScaled(text: string, scale: number, mode: RoundingMode, what: string): bigint {
   const match = DECIMAL.exec(text.trim())
-  if (!match) throw new ValidationError(`${what} geçerli bir ondalık sayı değil: "${text}"`)
+  if (!match) throw new ValidationError(__('{what} geçerli bir ondalık sayı değil: "{text}"', { what, text }))
   const [, sign, whole, fraction = ''] = match
   const digits = BigInt(whole! + fraction)
   const raw = sign === '-' ? -digits : digits
@@ -89,9 +90,9 @@ export interface Ratio {
 }
 
 export function ratio(numerator: number, denominator = 1): Ratio {
-  assertInteger(numerator, 'Oran payı')
-  assertInteger(denominator, 'Oran paydası')
-  if (denominator <= 0) throw new ValidationError('Oran paydası pozitif olmalı.')
+  assertInteger(numerator, __('Oran payı'))
+  assertInteger(denominator, __('Oran paydası'))
+  if (denominator <= 0) throw new ValidationError(__('Oran paydası pozitif olmalı.'))
   return Object.freeze({ numerator, denominator })
 }
 
@@ -108,8 +109,8 @@ export class Money {
 
   /** Küçük birim cinsinden tam sayıyla oluşturur: Money.of(1250, 'TRY') = 12,50 TL. */
   static of(amountMinor: number, currency: string): Money {
-    assertInteger(amountMinor, 'Para tutarı')
-    if (!CURRENCY_CODE.test(currency)) throw new ValidationError(`Geçersiz para birimi kodu: "${currency}"`)
+    assertInteger(amountMinor, __('Para tutarı'))
+    if (!CURRENCY_CODE.test(currency)) throw new ValidationError(__('Geçersiz para birimi kodu: "{currency}"', { currency }))
     return new Money(amountMinor === 0 ? 0 : amountMinor, currency)
   }
 
@@ -120,7 +121,7 @@ export class Money {
   /** "12.50" gibi ondalık metinden; fazla basamak verilen kipe göre yuvarlanır. */
   static parse(text: string, currency: string, mode: RoundingMode = 'half-up'): Money {
     const scale = currencyExponent(currency)
-    return Money.of(assertSafe(parseScaled(text, scale, mode, 'Para tutarı'), 'Para tutarı'), currency)
+    return Money.of(assertSafe(parseScaled(text, scale, mode, __('Para tutarı')), __('Para tutarı')), currency)
   }
 
   get exponent(): number {
@@ -129,12 +130,12 @@ export class Money {
 
   add(other: Money): Money {
     this.#assertSameCurrency(other)
-    return Money.of(assertSafe(BigInt(this.amount) + BigInt(other.amount), 'Toplam'), this.currency)
+    return Money.of(assertSafe(BigInt(this.amount) + BigInt(other.amount), __('Toplam')), this.currency)
   }
 
   subtract(other: Money): Money {
     this.#assertSameCurrency(other)
-    return Money.of(assertSafe(BigInt(this.amount) - BigInt(other.amount), 'Fark'), this.currency)
+    return Money.of(assertSafe(BigInt(this.amount) - BigInt(other.amount), __('Fark')), this.currency)
   }
 
   negate(): Money {
@@ -145,13 +146,13 @@ export class Money {
   multiply(factor: number | Ratio, mode: RoundingMode = 'half-up'): Money {
     const r = typeof factor === 'number' ? ratio(factor) : factor
     const value = divideRounded(BigInt(this.amount) * BigInt(r.numerator), BigInt(r.denominator), mode)
-    return Money.of(assertSafe(value, 'Çarpım'), this.currency)
+    return Money.of(assertSafe(value, __('Çarpım')), this.currency)
   }
 
   /** Birim fiyat × miktar: miktarın ölçeği hesaba katılır. */
   times(quantity: Quantity, mode: RoundingMode = 'half-up'): Money {
     const value = divideRounded(BigInt(this.amount) * BigInt(quantity.value), 10n ** BigInt(quantity.scale), mode)
-    return Money.of(assertSafe(value, 'Tutar'), this.currency)
+    return Money.of(assertSafe(value, __('Tutar')), this.currency)
   }
 
   /**
@@ -160,13 +161,13 @@ export class Money {
    * zaman tutara eşittir.
    */
   allocate(weights: readonly number[]): Money[] {
-    if (weights.length === 0) throw new ValidationError('En az bir pay gerekli.')
+    if (weights.length === 0) throw new ValidationError(__('En az bir pay gerekli.'))
     for (const w of weights) {
-      assertInteger(w, 'Pay')
-      if (w < 0) throw new ValidationError('Pay negatif olamaz.')
+      assertInteger(w, __('Pay'))
+      if (w < 0) throw new ValidationError(__('Pay negatif olamaz.'))
     }
     const total = weights.reduce((a, b) => a + BigInt(b), 0n)
-    if (total === 0n) throw new ValidationError('Payların toplamı sıfır olamaz.')
+    if (total === 0n) throw new ValidationError(__('Payların toplamı sıfır olamaz.'))
     const amount = BigInt(this.amount)
     const parts = weights.map((w) => (amount * BigInt(w)) / total)
     let remainder = amount - parts.reduce((a, b) => a + b, 0n)
@@ -211,7 +212,7 @@ export class Money {
 
   #assertSameCurrency(other: Money): void {
     if (other.currency !== this.currency) {
-      throw new ValidationError(`Farklı para birimleri birlikte kullanılamaz: ${this.currency} / ${other.currency}`)
+      throw new ValidationError(__('Farklı para birimleri birlikte kullanılamaz: {currency} / {currency2}', { currency: this.currency, currency2: other.currency }))
     }
   }
 }
@@ -233,14 +234,14 @@ export class Quantity {
   }
 
   static of(value: number, unit: string, scale = 0): Quantity {
-    assertInteger(value, 'Miktar')
-    if (!Number.isInteger(scale) || scale < 0 || scale > 9) throw new ValidationError('Miktar ölçeği 0–9 arasında olmalı.')
-    if (!UNIT_CODE.test(unit)) throw new ValidationError(`Geçersiz birim kodu: "${unit}"`)
+    assertInteger(value, __('Miktar'))
+    if (!Number.isInteger(scale) || scale < 0 || scale > 9) throw new ValidationError(__('Miktar ölçeği 0–9 arasında olmalı.'))
+    if (!UNIT_CODE.test(unit)) throw new ValidationError(__('Geçersiz birim kodu: "{unit}"', { unit }))
     return new Quantity(value === 0 ? 0 : value, scale, unit)
   }
 
   static parse(text: string, unit: string, scale: number, mode: RoundingMode = 'half-up'): Quantity {
-    return Quantity.of(assertSafe(parseScaled(text, scale, mode, 'Miktar'), 'Miktar'), unit, scale)
+    return Quantity.of(assertSafe(parseScaled(text, scale, mode, __('Miktar')), __('Miktar')), unit, scale)
   }
 
   /** Ölçeği değiştirir; küçültmede yuvarlanır. */
@@ -249,23 +250,23 @@ export class Quantity {
     const diff = scale - this.scale
     const value =
       diff > 0 ? BigInt(this.value) * 10n ** BigInt(diff) : divideRounded(BigInt(this.value), 10n ** BigInt(-diff), mode)
-    return Quantity.of(assertSafe(value, 'Miktar'), this.unit, scale)
+    return Quantity.of(assertSafe(value, __('Miktar')), this.unit, scale)
   }
 
   add(other: Quantity): Quantity {
     const [a, b] = this.#aligned(other)
-    return Quantity.of(assertSafe(BigInt(a.value) + BigInt(b.value), 'Toplam'), this.unit, a.scale)
+    return Quantity.of(assertSafe(BigInt(a.value) + BigInt(b.value), __('Toplam')), this.unit, a.scale)
   }
 
   subtract(other: Quantity): Quantity {
     const [a, b] = this.#aligned(other)
-    return Quantity.of(assertSafe(BigInt(a.value) - BigInt(b.value), 'Fark'), this.unit, a.scale)
+    return Quantity.of(assertSafe(BigInt(a.value) - BigInt(b.value), __('Fark')), this.unit, a.scale)
   }
 
   multiply(factor: number | Ratio, mode: RoundingMode = 'half-up'): Quantity {
     const r = typeof factor === 'number' ? ratio(factor) : factor
     const value = divideRounded(BigInt(this.value) * BigInt(r.numerator), BigInt(r.denominator), mode)
-    return Quantity.of(assertSafe(value, 'Çarpım'), this.unit, this.scale)
+    return Quantity.of(assertSafe(value, __('Çarpım')), this.unit, this.scale)
   }
 
   compare(other: Quantity): -1 | 0 | 1 {
@@ -299,7 +300,7 @@ export class Quantity {
 
   #aligned(other: Quantity): [Quantity, Quantity] {
     if (other.unit !== this.unit) {
-      throw new ValidationError(`Farklı birimler birlikte kullanılamaz: ${this.unit} / ${other.unit}`)
+      throw new ValidationError(__('Farklı birimler birlikte kullanılamaz: {unit} / {unit2}', { unit: this.unit, unit2: other.unit }))
     }
     const scale = Math.max(this.scale, other.scale)
     return [this.rescale(scale), other.rescale(scale)]

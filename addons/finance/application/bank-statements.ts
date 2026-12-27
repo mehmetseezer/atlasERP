@@ -3,7 +3,7 @@
  * önerileri yazar; tahsilat, ödeme ve fiş kullanıcı satırı onaylayınca açılır. Eşleşme satırı kasa/banka
  * defterindeki tek bir harekete bağlar.
  */
-import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError, formatIban } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError, formatIban, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -219,7 +219,7 @@ const isOpen = (l: BankLineRow) => l.match_status === 'unmatched' || l.match_sta
 
 async function loadStatement(deps: FinanceDeps, id: string, lock = false): Promise<BankStatementRow> {
   const s = lock ? await deps.t.bankStatements.lockForUpdate({ id }) : await deps.t.bankStatements.findOne({ id })
-  if (!s) throw new NotFoundError('Banka ekstresi bulunamadı.')
+  if (!s) throw new NotFoundError(__('Banka ekstresi bulunamadı.'))
   return s
 }
 
@@ -280,7 +280,7 @@ export function bankStatementQueryHandlers(deps: FinanceDeps) {
     async handle({ lineId }) {
       const line = await deps.t.bankLines.findOne({ id: lineId })
       const account = line && (await deps.t.bankAccounts.findOne({ id: line.bank_account_id }))
-      if (!line || !account) throw new NotFoundError('Ekstre satırı bulunamadı.')
+      if (!line || !account) throw new NotFoundError(__('Ekstre satırı bulunamadı.'))
       const amount = Money.parse(line.amount, account.currency_code)
       const [moves, invoices, partners, accounts, label] = await Promise.all([
         freeMoves(deps, account.id),
@@ -326,7 +326,7 @@ function readTarget(r: InputReader): BankMatchTarget {
     const invoiceId = readId(t, 'invoiceId')
     target = { kind, partnerId: id('partnerId'), ...(invoiceId ? { invoiceId } : {}) }
   } else if (kind === 'entry') target = { kind, description: t.text('description', { max: 500 }) ?? '' }
-  else if (kind && kind !== 'ignore') t.issues.push({ path: 'kind', message: 'geçersiz' })
+  else if (kind && kind !== 'ignore') t.issues.push({ path: 'kind', message: __('geçersiz') })
   r.absorb('target', t)
   return target
 }
@@ -342,15 +342,15 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
     })),
     async handle(input, ctx) {
       const account = await deps.t.bankAccounts.lockForUpdate({ id: input.bankAccountId })
-      if (!account) throw new NotFoundError('Banka hesabı bulunamadı.')
+      if (!account) throw new NotFoundError(__('Banka hesabı bulunamadı.'))
       const file = parseStatement(input.content)
-      if (file.lines.length > LINE_LIMIT) throw new DomainError(`Bir dosyada en çok ${LINE_LIMIT} hareket yüklenebilir; dönemi bölün.`)
+      if (file.lines.length > LINE_LIMIT) throw new DomainError(__('Bir dosyada en çok {LINE_LIMIT} hareket yüklenebilir; dönemi bölün.', { LINE_LIMIT }))
       if (file.iban && account.iban && file.iban !== account.iban)
-        failOn([{ path: 'bankAccountId', message: `ekstre başka hesabın: ${formatIban(file.iban).slice(0, 4)}…${file.iban.slice(-4)}` }])
+        failOn([{ path: 'bankAccountId', message: __('ekstre başka hesabın: {iban}…{iban2}', { iban: formatIban(file.iban).slice(0, 4), iban2: file.iban.slice(-4) }) }])
       if (file.currency && file.currency !== account.currency_code)
-        failOn([{ path: 'bankAccountId', message: `ekstre ${file.currency}, hesap ${account.currency_code}` }])
+        failOn([{ path: 'bankAccountId', message: __('ekstre {currency}, hesap {currency_code}', { currency: file.currency, currency_code: account.currency_code }) }])
       const last = file.lines.reduce((max, l) => (l.date > max ? l.date : max), '')
-      if (last > today(ctx)) throw new DomainError('Ekstrede ileri tarihli hareket var; tarih sütununu kontrol edin.')
+      if (last > today(ctx)) throw new DomainError(__('Ekstrede ileri tarihli hareket var; tarih sütununu kontrol edin.'))
       const now = ctx.now().toISOString()
       const known = new Set((await deps.t.bankLines.find({ bank_account_id: account.id })).map((l) => l.fingerprint))
       const seen = new Map<string, number>()
@@ -391,7 +391,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
           updated_at: now,
         })
       }
-      if (!added) throw new ConflictError('Dosyadaki bütün hareketler daha önce yüklenmiş.')
+      if (!added) throw new ConflictError(__('Dosyadaki bütün hareketler daha önce yüklenmiş.'))
       const statement: BankStatementRow = {
         id: statementId,
         company_id: ctx.companyId!,
@@ -431,7 +431,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
     async handle({ id }, ctx) {
       await loadStatement(deps, id, true)
       if (await deps.t.bankLines.count({ statement_id: id, match_status: 'matched' }))
-        throw new ConflictError('Eşleşmiş satırı olan ekstre silinemez; önce eşleşmeleri kaldırın.')
+        throw new ConflictError(__('Eşleşmiş satırı olan ekstre silinemez; önce eşleşmeleri kaldırın.'))
       await deps.t.bankLines.delete({ statement_id: id })
       await deps.t.bankStatements.delete({ id })
       ctx.audit.resource(RESOURCE, id)
@@ -442,8 +442,8 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
   async function resolveMove(ctx: HandlerContext, line: BankLineRow, target: Exclude<BankMatchTarget, { kind: 'ignore' }>): Promise<MoneyMoveRow> {
     if (target.kind === 'move') {
       const move = (await freeMoves(deps, line.bank_account_id)).find((m) => m.id === target.moveId)
-      if (!move) throw new ConflictError('Bu hareket başka satırla eşleşmiş ya da iptal edilmiş; önerileri yenileyin.')
-      if (moveAmount(move).compare(Money.parse(line.amount, move.currency_code)) !== 0) throw new DomainError('Defter hareketinin tutarı ekstre satırıyla aynı değil.')
+      if (!move) throw new ConflictError(__('Bu hareket başka satırla eşleşmiş ya da iptal edilmiş; önerileri yenileyin.'))
+      if (moveAmount(move).compare(Money.parse(line.amount, move.currency_code)) !== 0) throw new DomainError(__('Defter hareketinin tutarı ekstre satırıyla aynı değil.'))
       return move
     }
     const out = line.amount.startsWith('-')
@@ -451,7 +451,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
     const text = (line.description || line.counterparty_name || line.reference).slice(0, 500)
     let docId: string
     if (target.kind === 'payment') {
-      if (!(await allowed(ctx, 'finance.payment.post'))) throw new AuthorizationError('Tahsilat ve ödeme kesinleştirme izniniz yok.')
+      if (!(await allowed(ctx, 'finance.payment.post'))) throw new AuthorizationError(__('Tahsilat ve ödeme kesinleştirme izniniz yok.'))
       const payment = await registerPayment(deps, ctx, {
         direction: out ? 'out' : 'in',
         partnerId: target.partnerId,
@@ -468,7 +468,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
       const own = { bankAccountId: line.bank_account_id }
       const other = target.kind === 'transfer' ? { bankAccountId: target.accountId } : {}
       const account = target.kind === 'transfer' ? await findAccount(deps, ctx, other) : undefined
-      if (target.kind === 'transfer' && !account) throw new NotFoundError('Virman yapılacak hesap bulunamadı.')
+      if (target.kind === 'transfer' && !account) throw new NotFoundError(__('Virman yapılacak hesap bulunamadı.'))
       const accounts =
         target.kind === 'entry' ? own : out ? { ...own, targetBankAccountId: target.accountId } : { ...other, targetBankAccountId: line.bank_account_id }
       const entry = await entries.create.handle(
@@ -489,7 +489,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
 
   async function loadLine(id: string): Promise<BankLineRow> {
     const line = await deps.t.bankLines.lockForUpdate({ id })
-    if (!line) throw new NotFoundError('Ekstre satırı bulunamadı.')
+    if (!line) throw new NotFoundError(__('Ekstre satırı bulunamadı.'))
     return line
   }
   const match: CommandHandlerRegistration<Ref & { target: BankMatchTarget }, BankLineDto> = {
@@ -498,7 +498,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
     validate: validator((r) => ({ ...readRef(r), target: readTarget(r) })),
     async handle({ id, version, target }, ctx) {
       const line = await loadLine(id)
-      if (!isOpen(line)) throw new ConflictError('Bu satırın eşleşmesi zaten yapılmış.')
+      if (!isOpen(line)) throw new ConflictError(__('Bu satırın eşleşmesi zaten yapılmış.'))
       const move = target.kind === 'ignore' ? undefined : await resolveMove(ctx, line, target)
       await deps.t.bankLines.updateVersioned({ id }, version, {
         ...NO_SUGGESTION,
@@ -518,7 +518,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
     validate: validator(readRef),
     async handle({ id, version }, ctx) {
       const line = await loadLine(id)
-      if (isOpen(line)) throw new ConflictError('Bu satır eşleşmiş değil.')
+      if (isOpen(line)) throw new ConflictError(__('Bu satır eşleşmiş değil.'))
       await deps.t.bankLines.updateVersioned({ id }, version, {
         match_status: 'unmatched',
         move_id: null,

@@ -1,5 +1,5 @@
 /** base onay motoru (Bölüm 4.4: yalnızca adapters/ içinden). Komut, çağıranın transaction'ına katılır. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import type { CommandBus } from '@atlas/sdk'
 import { CancelApproval, RequestApproval } from '@atlas/addon-base/contracts'
 import type { Approvals } from '../../application/ports/catalog.ts'
@@ -14,7 +14,7 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
         // base talep açmak için onay okuma iznini ister; satış kullanıcısına neyin eksik olduğunu söyle.
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'Siparişi onaylamak için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+            __('Siparişi onaylamak için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.'),
             { cause: error }
           )
         throw error
@@ -26,7 +26,7 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
       } catch (error) {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'Onaydaki belgeyi iptal etmek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi belgeyle birlikte kapanır.',
+            __('Onaydaki belgeyi iptal etmek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi belgeyle birlikte kapanır.'),
             { cause: error }
           )
         throw error

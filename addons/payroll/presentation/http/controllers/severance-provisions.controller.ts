@@ -1,4 +1,5 @@
 /** Bordro · Kıdem tazminatı karşılığı: liste, hesap, kesinleştirme ve geri alma. */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSeveranceProvision,
@@ -13,12 +14,12 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, qty, str, trMoney, type FormFailure } from '../form-errors.ts'
 
-const STATUS = { draft: { text: 'Taslak', variant: 'info' }, posted: { text: 'Kesinleşti', variant: 'success' } } as const
-const FIELDS = [
+const STATUS = translated({ draft: { text: 'Taslak', variant: 'info' }, posted: { text: 'Kesinleşti', variant: 'success' } } as const)
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'month', label: 'Ay' },
-]
-const SAVED: Record<string, string> = { created: 'Karşılık hesaplandı.', updated: 'Karşılık yeniden hesaplandı.', posted: 'Karşılık kesinleşti; farkı muhasebeye gönderildi.', reversed: 'Karşılık geri alındı.' }
+])
+const SAVED: Record<string, string> = translated({ created: 'Karşılık hesaplandı.', updated: 'Karşılık yeniden hesaplandı.', posted: 'Karşılık kesinleşti; farkı muhasebeye gönderildi.', reversed: 'Karşılık geri alındı.' })
 type Values = Record<string, string>
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -51,17 +52,17 @@ async function form(ctx: HttpRequestContext, doc: SeveranceProvisionDetailDto | 
       badge: doc ? STATUS[doc.status] : null,
       meta: doc
         ? [
-            { icon: 'ti ti-coins', text: `Karşılık ${trMoney(doc.total)} TL` },
-            { icon: 'ti ti-history', text: `Önceki ${trMoney(doc.previousTotal)} TL` },
-            { icon: 'ti ti-trending-up', text: `Fark ${trMoney(doc.change)} TL` },
+            { icon: 'ti ti-coins', text: __('Karşılık {total} TL', { total: trMoney(doc.total) }) },
+            { icon: 'ti ti-history', text: __('Önceki {previousTotal} TL', { previousTotal: trMoney(doc.previousTotal) }) },
+            { icon: 'ti ti-trending-up', text: __('Fark {change} TL', { change: trMoney(doc.change) }) },
           ]
         : [],
       values: attempt.values ?? { month: doc?.month ?? '', leaverRate: qty(doc?.leaverRate ?? '0'), notes: doc?.notes ?? '' },
       lines: (doc?.lines ?? []).map((l) => ({
-        texts: [l.employeeNo, l.employeeName, l.costCenter || 'Tanımsız', dmy(l.hiredOn), `${l.years} yıl ${l.days} gün`],
+        texts: [l.employeeNo, l.employeeName, l.costCenter || __('Tanımsız'), dmy(l.hiredOn), __('{years} yıl {days} gün', { years: l.years, days: l.days })],
         amounts: [trMoney(l.wage), trMoney(l.liability), trMoney(l.provision)],
       })),
-      changes: (doc?.changes ?? []).map((c) => ({ center: c.costCenter || 'Tanımsız', change: trMoney(c.change) })),
+      changes: (doc?.changes ?? []).map((c) => ({ center: c.costCenter || __('Tanımsız'), change: trMoney(c.change) })),
       panels: doc ? await ctx.panels(SeveranceProvisionPanel, { provisionId: doc.id }) : [],
       ...(attempt.failure ? { failure: attempt.failure } : saved ? { saved } : {}),
       links: { index: ctx.url('severance-provisions.index'), action: doc ? at('update') : ctx.url('severance-provisions.store'), post: at('post'), reverse: at('reverse'), remove: at('destroy') },

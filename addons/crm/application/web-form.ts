@@ -2,7 +2,7 @@
  * Web formları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -88,12 +88,12 @@ export function toWebForm(r: WebFormRow): WebFormDto {
 export function readWebFormInput(r: InputReader): WebFormInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const active = r.bool('active') ?? true
-  const sourceId = r.text('sourceId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const campaignId = r.text('campaignId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const sourceId = r.text('sourceId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const campaignId = r.text('campaignId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const title = r.text('title', { required: true, max: 200 }) ?? ''
   const intro = r.text('intro', { max: 2000 }) ?? ''
-  const phoneField = r.text('phoneField', { required: true, pattern: /^(hidden|optional|required)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const phoneField = r.text('phoneField', { required: true, pattern: /^(hidden|optional|required)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const askIndustry = r.bool('askIndustry') ?? false
   const askCompanySize = r.bool('askCompanySize') ?? false
   const thanks = r.text('thanks', { max: 2000 }) ?? ''
@@ -153,9 +153,9 @@ async function assertRefs(refs: WebFormRefs, input: WebFormInput, before?: WebFo
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function webFormQueryHandlers(table: ScopedTable<WebFormRow>) {
@@ -191,7 +191,7 @@ export function webFormQueryHandlers(table: ScopedTable<WebFormRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Web formu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Web formu bulunamadı.'))
       return toWebForm(row)
     },
   }
@@ -242,7 +242,7 @@ export function webFormCommandHandlers(table: ScopedTable<WebFormRow>, refs: Web
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Web formu bulunamadı.')
+      if (!before) throw new NotFoundError(__('Web formu bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -262,13 +262,13 @@ export function webFormCommandHandlers(table: ScopedTable<WebFormRow>, refs: Web
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Web formu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Web formu bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.publicLinks.revoke(RESOURCE, row.id)
@@ -282,7 +282,7 @@ export function webFormCommandHandlers(table: ScopedTable<WebFormRow>, refs: Web
     validate: remove.validate!,
     async handle({ id }, ctx) {
       const before = await table.lockForUpdate({ id })
-      if (!before) throw new NotFoundError('Web formu bulunamadı.')
+      if (!before) throw new NotFoundError(__('Web formu bulunamadı.'))
       const patch = { token: await ctx.publicLinks.issue(RESOURCE, id), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id }, before.version, patch)
       ctx.audit.resource(RESOURCE, id)

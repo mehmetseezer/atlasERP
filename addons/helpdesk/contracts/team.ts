@@ -1,12 +1,13 @@
 /** Ekipler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery } from '@atlas/sdk'
 
 /** Atama seçenekleri */
-export const TeamAssignmentOptions = [
+export const TeamAssignmentOptions = translated([
   { value: 'manual', label: 'Elle' },
   { value: 'round_robin', label: 'Sırayla' },
   { value: 'least_loaded', label: 'En az yüklü' },
-] as const
+] as const)
 export type TeamAssignment = (typeof TeamAssignmentOptions)[number]['value']
 
 export interface TeamDto {

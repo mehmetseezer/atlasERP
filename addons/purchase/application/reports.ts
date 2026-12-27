@@ -3,7 +3,7 @@
  * siparişler ve geciken teslimatlar, fiyat değişim analizi, eşleştirme farkları ve talep–sipariş
  * süresi. Tutarlar yerel para biriminde, kuruş hassasiyetinde toplanır.
  */
-import { Money, Quantity, ValidationError } from '@atlas/kernel'
+import { Money, Quantity, ValidationError, __ } from '@atlas/kernel'
 import { InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetPurchaseReport, type MatchStatusDto, type PurchaseReportDto } from '../contracts/index.ts'
 import { DATE, LOCAL_CURRENCY, today, type PurchaseDeps } from './deps.ts'
@@ -31,11 +31,11 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
     access: REPORT,
     validate(input) {
       const r = new InputReader(input)
-      const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
-      const to = r.text('to', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const from = r.text('from', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
+      const to = r.text('to', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       r.done()
       if (from && to && from > to)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'to', message: 'başlangıçtan önce olamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'to', message: __('başlangıçtan önce olamaz') }])
       return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
     },
     async handle(input, ctx) {
@@ -76,7 +76,7 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
       const userNames = new Map(users.map((u) => [u.id, u.name]))
       const byBuyer = [...group((o) => o.buyer_user_id)].map(([buyerUserId, rows]) => ({
         buyerUserId,
-        buyerName: buyerUserId ? (userNames.get(buyerUserId) ?? '') : 'Atanmamış',
+        buyerName: buyerUserId ? (userNames.get(buyerUserId) ?? '') : __('Atanmamış'),
         orderCount: rows.length,
         totalLocal: sumLocal(rows),
       }))

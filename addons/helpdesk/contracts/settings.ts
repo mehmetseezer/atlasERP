@@ -1,13 +1,14 @@
 /** Destek ayarları (üreten: atlas make:settings). İzin: helpdesk.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Varsayılan öncelik seçenekleri */
-export const HelpdeskSettingsDefaultPriorityOptions = [
+export const HelpdeskSettingsDefaultPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type HelpdeskSettingsDefaultPriority = (typeof HelpdeskSettingsDefaultPriorityOptions)[number]['value']
 
 export interface HelpdeskSettingsDto {

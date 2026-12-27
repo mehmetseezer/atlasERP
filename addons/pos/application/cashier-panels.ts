@@ -2,6 +2,7 @@
  * Kasiyer yetkileri: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/cashier-panels.ts, görünüm resources/views/cashiers/_panel.edge içindedir.
  */
+import { __, numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { CashierRoleOptions } from '../contracts/index.ts'
 import { toCashier, type CashierRow } from './cashier.ts'
@@ -19,7 +20,7 @@ export const FindCashiersForPanel = defineQuery<{ readonly field: PanelField; re
 )
 
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 
@@ -38,7 +39,7 @@ export function cashierPanelQueryHandlers(table: ScopedTable<CashierRow>) {
       const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
       return (found).map(toCashier).map((d) => ({
         id: d.id,
-        cells: [d.userName, CashierRoleOptions.find((o) => o.value === d.role)?.label ?? '', num(d.discountLimit, 0), d.hasPin ? 'Evet' : 'Hayır'],
+        cells: [d.userName, CashierRoleOptions.find((o) => o.value === d.role)?.label ?? '', num(d.discountLimit, 0), d.hasPin ? __('Evet') : __('Hayır')],
       }))
     },
   }

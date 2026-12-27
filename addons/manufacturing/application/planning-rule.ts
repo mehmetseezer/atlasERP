@@ -2,7 +2,7 @@
  * Planlama kuralları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -88,31 +88,31 @@ export function ruleProblems(v: { readonly [K in 'method' | 'fixedQty' | 'minQty
   const q = (text: string | undefined) => parse(text ?? '0', QTY)
   const [min, multiple, most] = [q(v.minQty), q(v.multipleQty), q(v.maxQty)]
   const issues: Array<{ path: string; message: string }> = []
-  if (v.method === 'fixed' && q(v.fixedQty) === 0n) issues.push({ path: 'fixedQty', message: 'sabit miktar yönteminde gerekli' })
-  if (v.method === 'period' && !v.periodDays) issues.push({ path: 'periodDays', message: 'dönemlik yöntemde gerekli' })
-  if (v.method === 'min_max' && q(v.maxStock) <= q(v.safetyStock)) issues.push({ path: 'maxStock', message: 'emniyet stoğundan (en az seviye) büyük olmalı' })
-  if (most > 0n && most < min) issues.push({ path: 'maxQty', message: 'en az sipariş miktarından küçük olamaz' })
-  if (most > 0n && most < multiple) issues.push({ path: 'maxQty', message: 'kat miktarından küçük olamaz' })
+  if (v.method === 'fixed' && q(v.fixedQty) === 0n) issues.push({ path: 'fixedQty', message: __('sabit miktar yönteminde gerekli') })
+  if (v.method === 'period' && !v.periodDays) issues.push({ path: 'periodDays', message: __('dönemlik yöntemde gerekli') })
+  if (v.method === 'min_max' && q(v.maxStock) <= q(v.safetyStock)) issues.push({ path: 'maxStock', message: __('emniyet stoğundan (en az seviye) büyük olmalı') })
+  if (most > 0n && most < min) issues.push({ path: 'maxQty', message: __('en az sipariş miktarından küçük olamaz') })
+  if (most > 0n && most < multiple) issues.push({ path: 'maxQty', message: __('kat miktarından küçük olamaz') })
   return issues
 }
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readPlanningRuleInput(r: InputReader): PlanningRuleInput {
-  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const warehouseId = r.text('warehouseId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const procurement = r.text('procurement', { required: true, pattern: /^(auto|produce|buy)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const method = r.text('method', { required: true, pattern: /^(lot_for_lot|fixed|period|min_max|manual)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const fixedQty = r.text('fixedQty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const warehouseId = r.text('warehouseId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const procurement = r.text('procurement', { required: true, pattern: /^(auto|produce|buy)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const method = r.text('method', { required: true, pattern: /^(lot_for_lot|fixed|period|min_max|manual)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const fixedQty = r.text('fixedQty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const periodDays = r.int('periodDays', { min: 0 })
-  const minQty = r.text('minQty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const multipleQty = r.text('multipleQty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const maxQty = r.text('maxQty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const safetyStock = r.text('safetyStock', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const maxStock = r.text('maxStock', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const minQty = r.text('minQty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const multipleQty = r.text('multipleQty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const maxQty = r.text('maxQty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const safetyStock = r.text('safetyStock', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const maxStock = r.text('maxStock', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const leadDays = r.int('leadDays', { min: 0 })
   const marginDays = r.int('marginDays', { min: 0 })
   for (const [path, value] of Object.entries({ fixedQty, minQty, multipleQty, maxQty, safetyStock, maxStock }))
-    if (value && (!isDecimal(value, QTY) || parse(value, QTY) < 0n)) r.issues.push({ path, message: 'eksi olamaz, en çok 3 ondalık' })
+    if (value && (!isDecimal(value, QTY) || parse(value, QTY) < 0n)) r.issues.push({ path, message: __('eksi olamaz, en çok 3 ondalık') })
   if (!r.issues.length) r.issues.push(...ruleProblems({ method, fixedQty, periodDays, minQty, multipleQty, maxQty, safetyStock, maxStock }))
   const active = r.bool('active') ?? true
   const notes = r.text('notes', { max: 2000 }) ?? ''
@@ -172,15 +172,15 @@ async function assertRefs(refs: PlanningRuleRefs, input: PlanningRuleInput, befo
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Bir ürünün bir depoda (ya da bütün depolarda) tek kuralı olur. */
 async function assertUnique(table: ScopedTable<PlanningRuleRow>, input: PlanningRuleInput, selfId?: string) {
   const same = (await table.find({ variant_id: input.variantId })).find((r) => r.warehouse_id === (input.warehouseId ?? null) && r.id !== selfId)
-  if (same) throw new ValidationError('Geçersiz girdi', [{ path: 'variantId', message: input.warehouseId ? 'bu ürünün bu depoda kuralı var' : 'bu ürünün bütün depolar için kuralı var' }])
+  if (same) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'variantId', message: input.warehouseId ? __('bu ürünün bu depoda kuralı var') : __('bu ürünün bütün depolar için kuralı var') }])
 }
 
 export function planningRuleQueryHandlers(table: ScopedTable<PlanningRuleRow>) {
@@ -216,7 +216,7 @@ export function planningRuleQueryHandlers(table: ScopedTable<PlanningRuleRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Planlama kuralı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Planlama kuralı bulunamadı.'))
       return toPlanningRule(row)
     },
   }
@@ -264,7 +264,7 @@ export function planningRuleCommandHandlers(table: ScopedTable<PlanningRuleRow>,
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Planlama kuralı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Planlama kuralı bulunamadı.'))
       await assertRefs(refs, input, before)
       await assertUnique(table, input, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -285,13 +285,13 @@ export function planningRuleCommandHandlers(table: ScopedTable<PlanningRuleRow>,
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Planlama kuralı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Planlama kuralı bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

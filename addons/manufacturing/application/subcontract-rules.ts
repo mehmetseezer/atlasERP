@@ -1,5 +1,5 @@
 /** Fason operasyonun malzemesi ve hizmeti (ADR-0020); serbest bırakma, kapanış ve fason komutları buradan geçer. */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { COST, QTY, format, max, parse } from '../domain/decimal.ts'
 import { amountOf } from '../domain/planning.ts'
 import type { ProductionDeps, SourceDocument } from './ports.ts'
@@ -58,7 +58,7 @@ export const serviceCost = (done: string, unitCost: string): bigint => amountOf(
 export function assertReturned(operations: readonly WoOperationRow[], output: bigint, show: (v: bigint) => string): void {
   for (const op of operations.filter(isSubcontract)) {
     const back = qty(op.qty_done) + qty(op.qty_scrap)
-    if (output > back) throw new ValidationError('Geçersiz girdi', [{ path: 'qty', message: `"${op.name}" fasondan ${show(back)} döndü; önce kalanı teslim alın` }])
+    if (output > back) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'qty', message: __('"{name}" fasondan {back} döndü; önce kalanı teslim alın', { name: op.name, back: show(back) }) }])
   }
 }
 
@@ -67,7 +67,7 @@ export async function clearVendor(deps: ProductionDeps, wo: WorkOrderRow, operat
   for (const op of operations.filter(isSubcontract)) {
     const own = materialsFor(materials, op)
     if (own.some((m) => qty(m.qty_at_vendor) > 0n))
-      throw new ValidationError(`"${op.name}" fasonunda malzeme duruyor; Fason bölümünden geri alın ya da kullanıldıysa tüketin.`, [])
+      throw new ValidationError(__('"{name}" fasonunda malzeme duruyor; Fason bölümünden geri alın ya da kullanıldıysa tüketin.', { name: op.name }), [])
     if (!own.some((m) => qty(m.qty_shipping) > 0n)) continue
     await deps.stock.cancelShipments(subcontractRef(wo, op))
     for (const m of own) await deps.t.woMaterials.update({ id: m.id }, { qty_shipping: format(0n, QTY) })

@@ -1039,15 +1039,15 @@ export function controller(c: EntityContext): string {
   const asks = hasAsks(c)
   const needs = (t: string) => [...listed, ...system].some((f) => f.type === t) || totals.some((x) => x.type === t) || c.features.measures.some((x) => x.type === t)
   const fmt = [
-    ...(needs('date') ? ["const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')"] : []),
+    ...(needs('date') ? ["const dmy = (iso: string | null) => (iso ? dateText(iso) : '')"] : []),
     ...(needs('money')
       ? [
-          "const money = (v: string | null) =>\n  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })",
+          "const money = (v: string | null) =>\n  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })",
         ]
       : []),
     ...(needs('decimal')
       ? [
-          "const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))",
+          "const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))",
         ]
       : []),
   ]

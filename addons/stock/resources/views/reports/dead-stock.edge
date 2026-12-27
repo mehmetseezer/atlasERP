@@ -4,7 +4,7 @@
     tabs: [{ label: 'Ölü stok', active: true }],
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
-  @!component('ui::components/page_header', { title: 'Ölü stok', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Ölü stok' }], meta: [{ text: report.idleDays + ' gündür tüketilmeyen' }, { text: 'Toplam ' + report.totalValue + ' ' + report.currencyCode }] })
+  @!component('ui::components/page_header', { title: 'Ölü stok', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Ölü stok' }], meta: [{ text: `${report.idleDays} gündür tüketilmeyen` }, { text: 'Toplam ' + report.totalValue + ' ' + report.currencyCode }] })
   <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
     @if(warehouseId)
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
@@ -41,6 +41,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-clock-off', title: 'Ölü stok yok', description: report.idleDays + ' gündür tüketilmeyen stok yok.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-clock-off', title: 'Ölü stok yok', description: `${report.idleDays} gündür tüketilmeyen stok yok.` })
   @end
 @end

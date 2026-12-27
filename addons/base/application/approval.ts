@@ -2,7 +2,7 @@
  * Onay motoru (Modül Kitapçığı 5.3; base kural 8, MVP: sıralı adım, rol, tutar koşulu).
  * Kural seçimi ve adım hesabı domain/approval.ts içinde; burada tablo erişimi, olaylar ve bildirimler.
  */
-import { AuthorizationError, ConflictError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, NotFoundError, ValidationError, __, sourceText, translateStored } from '@atlas/kernel'
 import type { CommandHandlerRegistration, HandlerContext, QueryHandlerRegistration, ScopedTable } from '@atlas/sdk'
 import {
   ApprovalGrantedV1,
@@ -121,12 +121,12 @@ const READ_ALL = 'base.approval.read-all'
 const CURRENCY = /^[A-Z]{3}$/
 const STATUSES: readonly ApprovalStatusDto[] = ['pending', 'approved', 'rejected', 'withdrawn']
 
-const ruleNotFound = (id: string) => new NotFoundError('Onay kuralı bulunamadı.', { details: { id } })
-const requestNotFound = (id: string) => new NotFoundError('Onay talebi bulunamadı.', { details: { id } })
+const ruleNotFound = (id: string) => new NotFoundError(__('Onay kuralı bulunamadı.'), { details: { id } })
+const requestNotFound = (id: string) => new NotFoundError(__('Onay talebi bulunamadı.'), { details: { id } })
 
 function userId(ctx: Pick<HandlerContext, 'principal'>): string {
   const id = ctx.principal?.userId
-  if (!id) throw new AuthorizationError('Onay işlemleri yalnızca kullanıcı oturumuyla yapılabilir.')
+  if (!id) throw new AuthorizationError(__('Onay işlemleri yalnızca kullanıcı oturumuyla yapılabilir.'))
   return id
 }
 
@@ -176,8 +176,8 @@ function toRequestDto(row: ApprovalRequestRow, names: Awaited<ReturnType<typeof 
     no: row.no,
     documentType: row.document_type,
     documentId: row.document_id,
-    documentNo: row.document_no,
-    title: row.title,
+    documentNo: translateStored(row.document_no),
+    title: translateStored(row.title),
     amount: row.amount,
     currency: row.currency,
     link: row.link,
@@ -201,7 +201,7 @@ function readRuleInput(input: unknown): ApprovalRuleInput {
       required: true,
       max: 80,
       pattern: DOCUMENT_TYPE,
-      patternMessage: 'modül.belge biçiminde olmalı (ör. sales.order)',
+      patternMessage: __('modül.belge biçiminde olmalı (ör. sales.order)'),
     }) ?? ''
   const priority = r.int('priority', { required: true, min: 1, max: 9999 }) ?? 100
   const amount = (path: string) => {
@@ -209,7 +209,7 @@ function readRuleInput(input: unknown): ApprovalRuleInput {
     if (!v) return null
     const normalized = v.replace(',', '.')
     if (!isDecimal(normalized) || normalized.startsWith('-')) {
-      r.issues.push({ path, message: 'en çok 4 ondalıklı pozitif tutar olmalı' })
+      r.issues.push({ path, message: __('en çok 4 ondalıklı pozitif tutar olmalı') })
       return null
     }
     return normalized
@@ -217,21 +217,21 @@ function readRuleInput(input: unknown): ApprovalRuleInput {
   const minAmount = amount('minAmount')
   const maxAmount = amount('maxAmount')
   if (minAmount && maxAmount && toScaled(minAmount) >= toScaled(maxAmount)) {
-    r.issues.push({ path: 'maxAmount', message: 'alt sınırdan büyük olmalı' })
+    r.issues.push({ path: 'maxAmount', message: __('alt sınırdan büyük olmalı') })
   }
-  const currency = r.text('currency', { max: 3, pattern: CURRENCY, patternMessage: 'ISO 4217 kodu olmalı' }) || null
-  if ((minAmount || maxAmount) && !currency) r.issues.push({ path: 'currency', message: 'tutar koşulu için zorunlu' })
+  const currency = r.text('currency', { max: 3, pattern: CURRENCY, patternMessage: __('ISO 4217 kodu olmalı') }) || null
+  if ((minAmount || maxAmount) && !currency) r.issues.push({ path: 'currency', message: __('tutar koşulu için zorunlu') })
   const isActive = r.bool('isActive') ?? true
   const raw = input && typeof input === 'object' ? (input as { steps?: unknown }).steps : undefined
   const steps: Array<{ approverType: ApproverType; approverId: string }> = []
-  if (!Array.isArray(raw) || raw.length === 0) r.issues.push({ path: 'steps', message: 'en az bir adım gerekli' })
-  else if (raw.length > 10) r.issues.push({ path: 'steps', message: 'en çok 10 adım olabilir' })
+  if (!Array.isArray(raw) || raw.length === 0) r.issues.push({ path: 'steps', message: __('en az bir adım gerekli') })
+  else if (raw.length > 10) r.issues.push({ path: 'steps', message: __('en çok 10 adım olabilir') })
   else
     for (const [i, item] of raw.entries()) {
       const s = new InputReader(item)
       const approverType = s.text('approverType', { required: true }) ?? ''
       if (approverType && !APPROVER_TYPES.includes(approverType as ApproverType)) {
-        s.issues.push({ path: 'approverType', message: 'geçersiz onaylayıcı türü' })
+        s.issues.push({ path: 'approverType', message: __('geçersiz onaylayıcı türü') })
       }
       const approverId = s.text('approverId', { required: true, max: 64, pattern: ID }) ?? ''
       r.absorb(`steps[${i}]`, s)
@@ -246,13 +246,13 @@ async function checkApprovers(deps: ApprovalDeps, companyId: string, steps: Appr
   for (const [i, s] of steps.entries()) {
     if (s.approverType === 'user') {
       const member = await deps.userCompanies.findOne({ user_id: s.approverId, company_id: companyId })
-      if (!member) issues.push({ path: `steps[${i}].approverId`, message: 'şirkette böyle bir kullanıcı yok' })
+      if (!member) issues.push({ path: `steps[${i}].approverId`, message: __('şirkette böyle bir kullanıcı yok') })
     } else {
       const role = await deps.roles.findOne({ id: s.approverId, company_id: companyId })
-      if (!role) issues.push({ path: `steps[${i}].approverId`, message: 'şirkette böyle bir rol yok' })
+      if (!role) issues.push({ path: `steps[${i}].approverId`, message: __('şirkette böyle bir rol yok') })
     }
   }
-  if (issues.length) throw new ValidationError('Lütfen işaretli alanları düzeltin.', issues)
+  if (issues.length) throw new ValidationError(__('Lütfen işaretli alanları düzeltin.'), issues)
 }
 
 async function writeSteps(deps: ApprovalDeps, ruleId: string, steps: ApprovalRuleInput['steps']) {
@@ -309,8 +309,8 @@ async function notifyStep(
   const delegates = await delegatesOf(deps.delegations, approverIds, request.document_type, today(ctx))
   await ctx.notifications.notify([...approverIds, ...delegates], {
     kind: 'base.approval-requested',
-    title: `Onayınız bekleniyor: ${request.title}`,
-    body: `${request.document_no} · adım ${request.step}/${request.step_count}`,
+    title: sourceText('Onayınız bekleniyor: {title}', { title: request.title }),
+    body: sourceText('{document_no} · adım {step}/{step_count}', { document_no: request.document_no, step: request.step, step_count: request.step_count }),
     link: `/base/approvals/${request.id}`,
     resource: { type: 'approval-request', id: request.id },
     mandatory: true,
@@ -406,9 +406,9 @@ export function approvalQueryHandlers(deps: ApprovalDeps) {
       const r = new InputReader(input)
       const status = r.text('status') || undefined
       if (status && !STATUSES.includes(status as ApprovalStatusDto))
-        r.issues.push({ path: 'status', message: 'geçersiz' })
+        r.issues.push({ path: 'status', message: __('geçersiz') })
       const scope = r.text('scope') || 'to-me'
-      if (!['all', 'mine', 'to-me'].includes(scope)) r.issues.push({ path: 'scope', message: 'geçersiz' })
+      if (!['all', 'mine', 'to-me'].includes(scope)) r.issues.push({ path: 'scope', message: __('geçersiz') })
       r.done()
       return { ...(status ? { status: status as ApprovalStatusDto } : {}), scope: scope as 'all' | 'mine' | 'to-me' }
     },
@@ -418,7 +418,7 @@ export function approvalQueryHandlers(deps: ApprovalDeps) {
       const order = { orderBy: [['requested_at', 'desc'] as ['requested_at', 'desc']] }
       let rows: ApprovalRequestRow[]
       if (input.scope === 'all') {
-        if (!(await canReadAll(deps, ctx))) throw new AuthorizationError('Bütün onay taleplerini görme izniniz yok.')
+        if (!(await canReadAll(deps, ctx))) throw new AuthorizationError(__('Bütün onay taleplerini görme izniniz yok.'))
         rows = await deps.requests.find(input.status ? { status: input.status } : {}, order)
       } else if (input.scope === 'mine') {
         rows = await deps.requests.find({ requested_by: me, ...(input.status ? { status: input.status } : {}) }, order)
@@ -598,12 +598,12 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       const title = r.text('title', { required: true, max: 200 }) ?? ''
       const amountRaw = r.text('amount', { max: 20 }) || null
       if (amountRaw && !isDecimal(amountRaw))
-        r.issues.push({ path: 'amount', message: 'en çok 4 ondalıklı tutar olmalı' })
+        r.issues.push({ path: 'amount', message: __('en çok 4 ondalıklı tutar olmalı') })
       const currency = r.text('currency', { max: 3, pattern: CURRENCY }) || null
-      if (amountRaw && !currency) r.issues.push({ path: 'currency', message: 'tutar verildiyse zorunlu' })
+      if (amountRaw && !currency) r.issues.push({ path: 'currency', message: __('tutar verildiyse zorunlu') })
       const requestedBy = r.text('requestedBy', { pattern: ID })
       const link =
-        r.text('link', { max: 300, pattern: /^\/[^\s]*$/, patternMessage: 'uygulama içi yol olmalı' }) || null
+        r.text('link', { max: 300, pattern: /^\/[^\s]*$/, patternMessage: __('uygulama içi yol olmalı') }) || null
       r.done()
       return {
         documentType,
@@ -624,7 +624,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         document_id: input.documentId,
         status: 'pending',
       })
-      if (open) throw new ConflictError(`Belge zaten onay bekliyor (${open.no}).`, { details: { requestId: open.id } })
+      if (open) throw new ConflictError(__('Belge zaten onay bekliyor ({no}).', { no: open.no }), { details: { requestId: open.id } })
       const rules = await deps.rules.find({ document_type: input.documentType, is_active: 1 })
       const rule = selectRule(
         rules.map((r) => ({
@@ -641,7 +641,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       )
       if (!rule) return { required: false }
       const ruleSteps = await deps.ruleSteps.find({ rule_id: rule.id }, { orderBy: [['step', 'asc']] })
-      if (ruleSteps.length === 0) throw new DomainError(`"${rule.row.name}" kuralının adımı yok.`)
+      if (ruleSteps.length === 0) throw new DomainError(__('"{name}" kuralının adımı yok.', { name: rule.row.name }))
       const resolved: Array<{ step: ApprovalRuleStepRow; users: string[] }> = []
       for (const step of ruleSteps) {
         const users = await resolveApprovers(
@@ -653,7 +653,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         )
         if (users.length === 0) {
           throw new DomainError(
-            `"${rule.row.name}" kuralının ${step.step}. adımında belgeyi onaylayabilecek kullanıcı yok (kendi belgenizi onaylayamazsınız).`
+            __('"{name}" kuralının {step}. adımında belgeyi onaylayabilecek kullanıcı yok (kendi belgenizi onaylayamazsınız).', { name: rule.row.name, step: step.step })
           )
         }
         resolved.push({ step, users })
@@ -745,7 +745,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         ctx.publish(ApprovalGrantedV1, { ...eventBase(row, companyId), approvedBy: me })
         await ctx.notifications.notify([row.requested_by], {
           kind: 'base.approval-granted',
-          title: `Onaylandı: ${row.title}`,
+          title: sourceText('Onaylandı: {title}', { title: row.title }),
           body: row.document_no,
           link: row.link ?? `/base/approvals/${row.id}`,
           resource: { type: 'approval-request', id: row.id },
@@ -788,7 +788,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       })
       await ctx.notifications.notify([row.requested_by], {
         kind: 'base.approval-rejected',
-        title: `Reddedildi: ${row.title}`,
+        title: sourceText('Reddedildi: {title}', { title: row.title }),
         body: input.comment,
         link: row.link ?? `/base/approvals/${row.id}`,
         resource: { type: 'approval-request', id: row.id },
@@ -812,7 +812,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
     async handle(input, ctx) {
       const row = await lockPending(deps, input.requestId)
       if (row.status !== 'pending') return
-      if (row.document_id !== input.documentId) throw new DomainError('Onay talebi bu belgeye ait değil.')
+      if (row.document_id !== input.documentId) throw new DomainError(__('Onay talebi bu belgeye ait değil.'))
       const me = userId(ctx)
       const now = ctx.now().toISOString()
       await deps.actions.insert({
@@ -843,7 +843,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       const me = userId(ctx)
       const row = await lockPending(deps, input.id)
       if (row.status !== 'pending') throw new DomainError(ACT_DENIAL_MESSAGES['not-pending'])
-      if (row.requested_by !== me) throw new AuthorizationError('Talebi yalnızca talep sahibi geri çekebilir.')
+      if (row.requested_by !== me) throw new AuthorizationError(__('Talebi yalnızca talep sahibi geri çekebilir.'))
       const now = ctx.now().toISOString()
       await deps.actions.insert({
         id: ctx.newId(),

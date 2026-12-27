@@ -1,5 +1,6 @@
 /** Üretici: tools/refdata/generate-chart-of-accounts.mjs. Elle değiştirmeyin. Kaynak: 1 Sıra No.lu MSUGT, V-B. */
-export const CHART: ReadonlyArray<readonly [code: string, name: string]> = [
+import { translated } from '@atlas/kernel'
+export const CHART: ReadonlyArray<readonly [code: string, name: string]> = translated([
   ['1', 'Dönen Varlıklar'],
   ['10', 'Hazır Değerler'],
   ['100', 'Kasa'],
@@ -337,4 +338,4 @@ export const CHART: ReadonlyArray<readonly [code: string, name: string]> = [
   ['798', 'Gider Çeşitleri Yansıtma Hesabı'],
   ['799', 'Üretim Maliyet Hesabı'],
   ['9', 'Nazım Hesaplar'],
-]
+])

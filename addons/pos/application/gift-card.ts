@@ -1,7 +1,7 @@
 /**
  * Hediye çekleri: liste, kayıt ve süre (üreten: atlas make:entity). Çek kasada satılır, bakiyesi kasada değişir (gift-cards.ts).
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -61,7 +61,7 @@ export function toGiftCard(r: GiftCardRow): GiftCardDto {
 
 /** Boş tarih süresizdir. */
 function readGiftCardInput(r: InputReader): GiftCardInput {
-  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   return { ...(validTo ? { validTo } : {}), active: r.bool('active') ?? true }
 }
 
@@ -98,7 +98,7 @@ export function giftCardQueryHandlers(table: ScopedTable<GiftCardRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Hediye çeki bulunamadı.')
+      if (!row) throw new NotFoundError(__('Hediye çeki bulunamadı.'))
       return toGiftCard(row)
     },
   }
@@ -119,7 +119,7 @@ export function giftCardCommandHandlers(table: ScopedTable<GiftCardRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Hediye çeki bulunamadı.')
+      if (!before) throw new NotFoundError(__('Hediye çeki bulunamadı.'))
       const patch = { valid_to: input.validTo ?? null, active: input.active ? 1 : 0, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id, auditDiff({ validTo: before.valid_to, active: before.active }, { validTo: patch.valid_to, active: patch.active }, ['validTo', 'active']))

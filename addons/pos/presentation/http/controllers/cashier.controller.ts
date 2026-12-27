@@ -1,5 +1,5 @@
 /** Perakende satış · Kasiyer yetkileri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCashier,
@@ -19,7 +19,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'cashiers'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('pos.cashier.create'), ctx.can('pos.cashier.update'), ctx.can('pos.cashier.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -38,7 +38,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const storeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -54,8 +54,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'storeId', label: 'Mağaza', options: storeChoices },
-    { value: 'userId', label: 'Kullanıcı', options: baseUserChoices },
+    { value: 'storeId', label: __('Mağaza'), options: storeChoices },
+    { value: 'userId', label: __('Kullanıcı'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageCashiers, { grid })
@@ -63,7 +63,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(storeChoices, d.storeId), d.userName, optionLabel(CashierRoleOptions, d.role), num(d.discountLimit), d.hasPin ? 'Evet' : 'Hayır'],
+      cells: [optionLabel(storeChoices, d.storeId), d.userName, optionLabel(CashierRoleOptions, d.role), num(d.discountLimit), d.hasPin ? __('Evet') : __('Hayır')],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -89,7 +89,7 @@ async function form(
     'pos::cashiers/form',
     {
       record: record ?? null,
-      title: record ? record.userName : 'Yeni kasiyer yetkisi',
+      title: record ? record.userName : __('Yeni kasiyer yetkisi'),
       number: '',
       values,
       options: {
@@ -99,7 +99,7 @@ async function form(
       },
       editable: record ? canUpdate : canCreate,
       pinUrl: record?.role === 'manager' && (await ctx.can('pos.cashier.set-pin')) ? ctx.url(`${PREFIX}.pin`, { id: record.id }) : '',
-      system: record ? { hasPin: record.hasPin ? 'Evet' : 'Hayır' } : {},
+      system: record ? { hasPin: record.hasPin ? __('Evet') : __('Hayır') } : {},
       deletable: !!record && canDelete,
       ...extra,
       links: {
@@ -157,7 +157,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCashier, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -179,7 +179,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetCashier, { id: ctx.params.id! })
   return respond.view('pos::cashiers/delete', {
     record,
-    title: 'Kasiyer yetkisi',
+    title: __('Kasiyer yetkisi'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
@@ -202,7 +202,7 @@ export async function setPin(ctx: HttpRequestContext): Promise<HttpResponse> {
   const id = ctx.params.id!
   const pin = str(ctx.body.pin)
   try {
-    if (pin !== str(ctx.body.pinAgain)) throw new ValidationError('PIN tekrarı tutmuyor.', [{ path: 'pin', message: 'iki alana aynı PIN’i yazın' }])
+    if (pin !== str(ctx.body.pinAgain)) throw new ValidationError(__('PIN tekrarı tutmuyor.'), [{ path: 'pin', message: __('iki alana aynı PIN’i yazın') }])
     await ctx.commands.dispatch(SetCashierPin, { id, pin })
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id })}?saved=1`)
   } catch (error) {

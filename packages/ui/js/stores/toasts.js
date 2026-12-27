@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 
 export function registerToastStore(Alpine) {
   Alpine.store('toasts', {
@@ -51,13 +52,13 @@ export function registerToastStore(Alpine) {
   window.Atlas = window.Atlas || {}
   window.Atlas.toast = {
     show: (message, opts = {}) => Alpine.store('toasts').add({ message, ...opts }),
-    success: (message, title = 'İşlem Başarılı', opts = {}) =>
+    success: (message, title = __('İşlem Başarılı'), opts = {}) =>
       Alpine.store('toasts').add({ type: 'success', title, message, ...opts }),
-    error: (message, title = 'Hata Oluştu', opts = {}) =>
+    error: (message, title = __('Hata Oluştu'), opts = {}) =>
       Alpine.store('toasts').add({ type: 'error', title, message, ...opts }),
-    warning: (message, title = 'Dikkat', opts = {}) =>
+    warning: (message, title = __('Dikkat'), opts = {}) =>
       Alpine.store('toasts').add({ type: 'warning', title, message, ...opts }),
-    info: (message, title = 'Bilgilendirme', opts = {}) =>
+    info: (message, title = __('Bilgilendirme'), opts = {}) =>
       Alpine.store('toasts').add({ type: 'info', title, message, ...opts }),
   }
 

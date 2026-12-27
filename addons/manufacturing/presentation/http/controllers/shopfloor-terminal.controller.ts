@@ -1,4 +1,5 @@
 /** Üretim · Atölye ekranı: dokunmatik iş listesi ve iş emri; işlemler iş emri ekranıyla aynı komutlardır (ADR-0019). */
+import { __, dateText, numberLocale } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetShopfloor, GetShopfloorOperator, GetWorkOrder, ResolveShopfloorScan, type ShopfloorOperatorDto, type WorkOrderDto } from '../../../contracts/index.ts'
 import { str, type FormFailure } from '../form-errors.ts'
@@ -6,8 +7,8 @@ import { shopfloorFailure, type ReadShopfloorCommand } from './shopfloor.control
 import { OPERATION, productionView, type ProductionValues } from './work-order-production.view.ts'
 
 const ID = /^[A-Za-z0-9-]{1,64}$/
-const num = (v: string) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 3 })
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const num = (v: string) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 3 })
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 
 /** Operatör ve iş merkezi adreste taşınır: ekran yenilense de seçim kalır, çıkışta adresten düşer. */
 interface Station {
@@ -52,7 +53,7 @@ export async function list(ctx: HttpRequestContext): Promise<HttpResponse> {
     order: '',
     signIn: floor.signIn,
     unknown: str(ctx.query.unknown),
-    workcenters: [{ id: '', name: 'Tümü' }, ...floor.workcenters].map((w) => {
+    workcenters: [{ id: '', name: __('Tümü') }, ...floor.workcenters].map((w) => {
       const { workcenter: _current, ...rest } = station
       return { name: w.name, active: (station.workcenter ?? '') === w.id, href: withStation(ctx.url('shopfloor.show'), { ...rest, ...(w.id ? { workcenter: w.id } : {}) }) }
     }),
@@ -88,7 +89,7 @@ async function render(ctx: HttpRequestContext, record: WorkOrderDto, extra: { fa
       production: { ...production, links: { operation: url('operation'), consume: url('consume'), report: url('report-output') } },
       /** Okutulan malzemenin miktar kutusu odaklanır */
       focus: str(ctx.query.material),
-      saved: ctx.query.saved === '1' ? 'İşlem kaydedildi.' : '',
+      saved: ctx.query.saved === '1' ? __('İşlem kaydedildi.') : '',
       failure: extra.failure,
     },
     extra.failure ? 422 : 200

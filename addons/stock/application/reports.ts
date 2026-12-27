@@ -3,6 +3,7 @@
  * SKT raporu ve sayım farkları. Envanter quants'tan değil hareketlerden hesaplanır; böylece geçmiş
  * bir tarih için de aynı sonucu verir.
  */
+import { __ } from '@atlas/kernel'
 import { localDate, ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetCountDifferences,
@@ -70,7 +71,7 @@ export function reportQueryHandlers(deps: StockDeps) {
         rows.push({
           variantId,
           variantCode: p?.code ?? '?',
-          variantName: p?.name ?? 'Bilinmeyen ürün',
+          variantName: p?.name ?? __('Bilinmeyen ürün'),
           uomCode: p?.uomCode ?? '',
           warehouseId,
           warehouseCode: warehouses.get(warehouseId)?.code ?? '',
@@ -118,7 +119,7 @@ export function reportQueryHandlers(deps: StockDeps) {
           return {
             variantId: q.variant_id,
             variantCode: p?.code ?? '?',
-            variantName: p?.name ?? 'Bilinmeyen ürün',
+            variantName: p?.name ?? __('Bilinmeyen ürün'),
             lotCode: lot.code,
             expiryDate: lot.expiry_date!,
             daysLeft: Math.round((Date.parse(lot.expiry_date!) - Date.parse(today)) / DAY),
@@ -162,7 +163,7 @@ export function reportQueryHandlers(deps: StockDeps) {
             countDate: c.count_date,
             variantId: l.variant_id,
             variantCode: p?.code ?? '?',
-            variantName: p?.name ?? 'Bilinmeyen ürün',
+            variantName: p?.name ?? __('Bilinmeyen ürün'),
             locationPath: all.get(l.location_id)?.path ?? '',
             lotCode: l.lot_id ? (lots.get(l.lot_id)?.code ?? null) : null,
             qtyExpected: l.qty_expected,

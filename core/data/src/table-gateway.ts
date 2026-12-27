@@ -1,4 +1,4 @@
-import { ConcurrencyError, InfrastructureError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, InfrastructureError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybuilder'
 import type { SqlValue } from './connection.ts'
@@ -122,7 +122,7 @@ export class TableGateway<R extends Row = Row> {
     const uow = this.#tx.requireWritable()
     const values: Row = this.#sealedValues({ ...row, ...this.#scopeValues(row) }, row.id)
     const columns = Object.keys(values)
-    if (columns.length === 0) throw new ValidationError('Boş satır eklenemez.')
+    if (columns.length === 0) throw new ValidationError(__('Boş satır eklenemez.'))
     for (const c of columns) ident(c)
     await uow.connection.client.insertQuery().table(this.table).insert(values)
   }
@@ -147,7 +147,7 @@ export class TableGateway<R extends Row = Row> {
    */
   async updateVersioned(where: Where<R>, expectedVersion: number, patch: Partial<R>): Promise<number> {
     const uow = this.#tx.requireWritable()
-    if (!Number.isSafeInteger(expectedVersion)) throw new ValidationError('version tam sayı olmalı.')
+    if (!Number.isSafeInteger(expectedVersion)) throw new ValidationError(__('version tam sayı olmalı.'))
     if (Object.keys(where).length === 0) throw new InfrastructureError('Koşulsuz UPDATE reddedildi.')
     if ('version' in patch) throw new InfrastructureError(`${this.table}.version elle güncellenemez.`)
     this.#assertNoScopeColumns(patch)
@@ -155,9 +155,9 @@ export class TableGateway<R extends Row = Row> {
     const query = this.#scoped(uow.connection.client.query().from(this.table), where).where('version', expectedVersion)
     const changes = Number(await query.update({ ...this.#sealedValues(patch as Row, where.id), version: expectedVersion + 1 }))
     if (changes === 0) {
-      if ((await this.count(where)) === 0) throw new NotFoundError(`${this.table}: kayıt bulunamadı.`)
+      if ((await this.count(where)) === 0) throw new NotFoundError(__('{table}: kayıt bulunamadı.', { table: this.table }))
       throw new ConcurrencyError(
-        `${this.table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.`,
+        __('{table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.', { table: this.table }),
         {
           details: { expectedVersion },
         }

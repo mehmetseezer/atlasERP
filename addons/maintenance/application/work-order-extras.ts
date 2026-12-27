@@ -1,5 +1,5 @@
 /** Bakım iş emirleri: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetWorkOrderCustomFields, GetWorkOrderTimeline, type WorkOrderTimelineItem } from '../contracts/index.ts'
 import { visibleWorkOrder } from './access.ts'
@@ -9,7 +9,7 @@ const READ = { permission: 'maintenance.work-order.read' } as const
 const RESOURCE = 'maintenance.work-order'
 
 /** Komutun geçmişteki adı ve simgesi */
-const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated({
   'maintenance.create-work-order.v1': ['Kayıt açıldı', 'ti ti-plus'],
   'maintenance.update-work-order.v1': ['Düzenlendi', 'ti ti-pencil'],
   'maintenance.schedule-work-order.v1': ['Planla', 'ti ti-arrow-right'],
@@ -30,14 +30,14 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'maintenance.run-plans.v1': ['Bakım planından açıldı', 'ti ti-calendar-time'],
   'maintenance.accept-request.v1': ['Arıza bildiriminden açıldı', 'ti ti-alert-triangle'],
   'maintenance.create-meter-reading.v1': ['Sayaç eşiği aşıldı, plandan açıldı', 'ti ti-gauge'],
-}
-const LABELS: Readonly<Record<string, string>> = { subject: 'Konu', equipmentId: 'Ekipman', type: 'Tür', priority: 'Öncelik', failureCodeId: 'Arıza kodu', teamId: 'Ekip', technicianId: 'Teknisyen', plannedStart: 'Planlanan başlangıç', plannedEnd: 'Planlanan bitiş', estimatedMinutes: 'Tahmini süre (dk)', checklistId: 'Kontrol listesi', stopsEquipment: 'Ekipman durur', description: 'Yapılacak iş', planId: 'Bakım planı', dueOn: 'Hedef tarih', sourceId: 'Kaynak iş emri', actualStart: 'Gerçekleşen başlangıç', actualEnd: 'Gerçekleşen bitiş', downtimeMinutes: 'Duruş (dk)', laborMinutes: 'İşçilik (dk)', laborCost: 'İşçilik maliyeti', partsCost: 'Parça maliyeti', rootCause: 'Kök neden', resolution: 'Yapılan iş' }
+})
+const LABELS: Readonly<Record<string, string>> = translated({ subject: 'Konu', equipmentId: 'Ekipman', type: 'Tür', priority: 'Öncelik', failureCodeId: 'Arıza kodu', teamId: 'Ekip', technicianId: 'Teknisyen', plannedStart: 'Planlanan başlangıç', plannedEnd: 'Planlanan bitiş', estimatedMinutes: 'Tahmini süre (dk)', checklistId: 'Kontrol listesi', stopsEquipment: 'Ekipman durur', description: 'Yapılacak iş', planId: 'Bakım planı', dueOn: 'Hedef tarih', sourceId: 'Kaynak iş emri', actualStart: 'Gerçekleşen başlangıç', actualEnd: 'Gerçekleşen bitiş', downtimeMinutes: 'Duruş (dk)', laborMinutes: 'İşçilik (dk)', laborCost: 'İşçilik maliyeti', partsCost: 'Parça maliyeti', rootCause: 'Kök neden', resolution: 'Yapılan iş' })
 
 export function workOrderExtraQueryHandlers(t: MaintenanceTables) {
   const table = t.workOrders
   async function assertReadable(id: string, ctx: Parameters<typeof visibleWorkOrder>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleWorkOrder(ctx, t))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+    if (!row || !(await visibleWorkOrder(ctx, t))(row)) throw new NotFoundError(__('Bakım iş emri bulunamadı.'))
   }
   const timeline: QueryHandlerRegistration<{ id: string }, WorkOrderTimelineItem[]> = {
     query: GetWorkOrderTimeline,
@@ -53,10 +53,10 @@ export function workOrderExtraQueryHandlers(t: MaintenanceTables) {
       return (await ctx.activity.history(RESOURCE, input.id)).map((e) => {
         const base = { by: e.actorName, at: e.at }
         if (e.kind !== 'change')
-          return { ...base, title: { comment: 'Yorum', note: 'Not', attachment: 'Dosya eklendi' }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
-        const [title, icon] = ACTIONS[e.action ?? ''] ?? ['Güncellendi', 'ti ti-refresh']
+          return { ...base, title: { comment: __('Yorum'), note: __('Not'), attachment: __('Dosya eklendi') }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
+        const [title, icon] = ACTIONS[e.action ?? ''] ?? [__('Güncellendi'), 'ti ti-refresh']
         const changed = Object.keys(e.changes ?? {}).flatMap((name) => LABELS[name] ?? [])
-        return { ...base, title, icon, text: changed.length ? `Değişen: ${changed.join(', ')}` : '' }
+        return { ...base, title, icon, text: changed.length ? __('Değişen: {changed}', { changed: changed.join(', ') }) : '' }
       })
     },
   }

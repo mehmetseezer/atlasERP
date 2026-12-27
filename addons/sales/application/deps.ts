@@ -1,4 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
+import { translated } from '@atlas/kernel'
 import type { Approvals, Costs, Finance, Modules, Partners, Products, References, StockOrders } from './ports/catalog.ts'
 import type { SalesTables } from './rows.ts'
 
@@ -43,18 +44,18 @@ export const READ_ALL = 'sales.order.read-all'
 /** Liste fiyatının altına birim fiyatla inmek (iş kuralı 1: normalde iskonto kullanılır). */
 export const OVERRIDE_PRICE = 'sales.order.override-price'
 
-export const QUOTATION_SEQUENCE = {
+export const QUOTATION_SEQUENCE = translated({
   code: 'sales.quotation',
   pattern: 'TK-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Satış teklifi',
-} as const
-export const ORDER_SEQUENCE = {
+} as const)
+export const ORDER_SEQUENCE = translated({
   code: 'sales.order',
   pattern: 'SS-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Satış siparişi',
-} as const
+} as const)
 
 export const QUOTATION_RESOURCE = 'sales.quotation'
 export const ORDER_RESOURCE = 'sales.order'

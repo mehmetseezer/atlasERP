@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import limiter from '@adonisjs/limiter/services/main'
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ServicesTokens, type PublicLink } from '@atlas/core-services'
 import type { RegisteredRoute } from '@atlas/core-runtime'
 import { atlasApplication } from './atlas_state.ts'
@@ -18,7 +18,7 @@ export async function openPublicLink(ctx: HttpContext, route: RegisteredRoute, r
   if (route.method !== 'GET')
     await limiter.use({ requests: atlas.config.publicLinkRateLimitPerMinute, duration: '1 minute' }).consume(`public_link_${ctx.request.ip()}`)
   const link = await atlas.container.resolve(ServicesTokens.PublicLinks).resolve(resourceType, String(ctx.params.token ?? ''))
-  if (!link) throw new NotFoundError('Sayfa bulunamadı.')
+  if (!link) throw new NotFoundError(__('Sayfa bulunamadı.'))
   const csp = String(ctx.response.getHeader('content-security-policy') ?? '')
   ctx.response.header('Content-Security-Policy', csp.replace("frame-ancestors 'none'", 'frame-ancestors *'))
   ctx.response.removeHeader('X-Frame-Options')

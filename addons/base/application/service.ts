@@ -1,4 +1,4 @@
-import { AuthorizationError, ConflictError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, NotFoundError, __ } from '@atlas/kernel'
 import type { CredentialAccess, HandlerContext } from '@atlas/sdk'
 import type { CompanyDto, CompanyInput, RoleDto, UserDto } from '../contracts/index.ts'
 import {
@@ -94,7 +94,7 @@ export function companyRow(input: CompanyInput, id: string, nowIso: string): Com
 
 export async function insertCompany(deps: BaseDeps, input: CompanyInput, ctx: HandlerContext): Promise<CompanyRow> {
   if (await deps.t.companies.findOne({ code: input.code }))
-    throw new ConflictError(`"${input.code}" kodlu bir şirket zaten var.`)
+    throw new ConflictError(__('"{code}" kodlu bir şirket zaten var.', { code: input.code }))
   const row = companyRow(input, ctx.newId(), ctx.now().toISOString())
   await deps.t.companies.insert(row)
   await seedRoleTemplates(deps, row.id, ctx)
@@ -131,7 +131,7 @@ export async function insertUser(
 ): Promise<UserRow> {
   const email_normalized = normalizeEmail(input.email)
   if (await deps.t.users.findOne({ email_normalized }))
-    throw new ConflictError('Bu e-posta adresiyle bir kullanıcı zaten var.')
+    throw new ConflictError(__('Bu e-posta adresiyle bir kullanıcı zaten var.'))
   const nowIso = ctx.now().toISOString()
   const row: UserRow = {
     id: ctx.newId(),
@@ -218,12 +218,12 @@ export async function assertCanManageUser(
 ): Promise<void> {
   if (await callerIsAdmin(deps, ctx)) return
   if ((options.requireMembership ?? true) && !(await isMemberHere(deps, userId, ctx.companyId))) {
-    throw new NotFoundError('Kullanıcı bulunamadı.', {
+    throw new NotFoundError(__('Kullanıcı bulunamadı.'), {
       details: { id: userId },
     })
   }
   if (await isSystemAdminUser(deps, userId)) {
-    throw new AuthorizationError('Sistem yöneticisi hesabını yalnızca bir sistem yöneticisi değiştirebilir.')
+    throw new AuthorizationError(__('Sistem yöneticisi hesabını yalnızca bir sistem yöneticisi değiştirebilir.'))
   }
 }
 

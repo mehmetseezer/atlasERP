@@ -2,6 +2,7 @@
  * Zaman kayıtları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/timesheet-panels.ts, görünüm resources/views/timesheets/_panel.edge içindedir.
  */
+import { __, dateText, numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { TimesheetMachine } from '../contracts/index.ts'
 import { toTimesheet } from './timesheet.ts'
@@ -21,9 +22,9 @@ export const FindTimesheetsForPanel = defineQuery<{ readonly field: PanelField; 
   'project.find-timesheets-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 
@@ -44,7 +45,7 @@ export function timesheetPanelQueryHandlers(t: AccessTables & { readonly timeshe
       return (found).map(toTimesheet).map((d) => ({
         id: d.id,
         userId: d.userId,
-        cells: [dmy(d.workDate), num(d.hours, 0), d.billable ? 'Evet' : 'Hayır', d.description, TimesheetMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
+        cells: [dmy(d.workDate), num(d.hours, 0), d.billable ? __('Evet') : __('Hayır'), d.description, TimesheetMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
       }))
     },
   }

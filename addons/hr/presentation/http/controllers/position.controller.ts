@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Pozisyonlar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePosition,
@@ -34,7 +34,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const departmentOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -53,13 +53,13 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.code, d.name, optionLabel(departmentChoices, d.departmentId), d.headcount === null ? '' : String(d.headcount), d.grade, d.isActive ? 'Evet' : 'Hayır'],
+        cells: [d.code, d.name, optionLabel(departmentChoices, d.departmentId), d.headcount === null ? '' : String(d.headcount), d.grade, d.isActive ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Unvan', text: (r) => r.cells[1]! },
-        { value: 'departmentId', label: 'Departman', text: (r) => r.cells[2]! },
-        { value: 'grade', label: 'Derece', text: (r) => r.cells[4]! },
+        { value: 'code', label: __('Kod'), text: (r) => r.cells[0]! },
+        { value: 'name', label: __('Unvan'), text: (r) => r.cells[1]! },
+        { value: 'departmentId', label: __('Departman'), text: (r) => r.cells[2]! },
+        { value: 'grade', label: __('Derece'), text: (r) => r.cells[4]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -88,7 +88,7 @@ async function form(
     'hr::positions/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni pozisyon',
+      title: record ? record.name : __('Yeni pozisyon'),
       number: record ? record.code : '',
       values,
       options: {
@@ -158,7 +158,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetPosition, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

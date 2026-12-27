@@ -2,7 +2,7 @@
  * Araçlar: başka kayıtlardan okunan bilgiler (üreten: atlas make:entity). Kaynak sorgular
  * infrastructure/adapters/vehicle-links.ts içindedir; burada yalnızca modülün kendi sorgusu vardır.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetVehicleLinked, ListVehicleLinkChoices } from '../contracts/index.ts'
 import { visibleVehicle, type VehicleRow } from './vehicle.ts'
@@ -42,7 +42,7 @@ export function vehicleLinkQueryHandlers(table: ScopedTable<VehicleRow>, links: 
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError('Araç bulunamadı.')
+      if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError(__('Araç bulunamadı.'))
       return links.linked(row)
     },
   }

@@ -3,7 +3,7 @@
  * buradan değişir: hareket yazılır, quants güncellenir, maliyet ve değerleme kaydı oluşur.
  * Hareket değiştirilemez ve silinemez; düzeltme ters hareketle yapılır.
  */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { CanMoveStockOnDate } from '../contracts/index.ts'
 import { issue, receive, type CostMethod } from '../domain/costing.ts'
@@ -165,7 +165,7 @@ async function assertNotFrozen(deps: StockDeps, req: MoveRequest) {
     if (!root) continue
     for (const l of [req.from, req.to])
       if (l.id === root.id || l.path.startsWith(`${root.path}/`))
-        throw new ConflictError(`${req.productLabel}: ${l.path} lokasyonunda ${c.number} sayımı sürüyor; sayım bitene kadar hareket yapılamaz.`)
+        throw new ConflictError(__('{productLabel}: {path} lokasyonunda {number} sayımı sürüyor; sayım bitene kadar hareket yapılamaz.', { productLabel: req.productLabel, path: l.path, number: c.number }))
   }
 }
 
@@ -173,15 +173,15 @@ async function assertNotFrozen(deps: StockDeps, req: MoveRequest) {
 async function assertPeriodOpen(deps: StockDeps, req: MoveRequest) {
   const locked = (await deps.t.periodLocks.find({}, { orderBy: [['period', 'desc']], limit: 1 }))[0]
   if (locked && req.date.slice(0, 7) <= locked.period)
-    throw new ConflictError(`${locked.period} stok dönemi kilitli; ${req.date} tarihli hareket yapılamaz. Sonraki aydan bir tarih seçin ya da kilidi açın.`)
+    throw new ConflictError(__('{period} stok dönemi kilitli; {date} tarihli hareket yapılamaz. Sonraki aydan bir tarih seçin ya da kilidi açın.', { period: locked.period, date: req.date }))
   const last = (await deps.t.costClosings.find({}, { orderBy: [['period', 'desc']], limit: 1 }))[0]
   if (last && req.date.slice(0, 7) <= last.period)
-    throw new ConflictError(`${last.period} stok maliyet dönemi kapalı; ${req.date} tarihli hareket yapılamaz. Sonraki aydan bir tarih seçin.`)
+    throw new ConflictError(__('{period} stok maliyet dönemi kapalı; {date} tarihli hareket yapılamaz. Sonraki aydan bir tarih seçin.', { period: last.period, date: req.date }))
 }
 
 /** Hareketi yazar; quants, maliyet ve değerleme kaydını aynı transaction'da günceller. */
 export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req: MoveRequest): Promise<PostedMove> {
-  if (req.qty <= 0n) throw new ConflictError('Hareket miktarı sıfırdan büyük olmalı.')
+  if (req.qty <= 0n) throw new ConflictError(__('Hareket miktarı sıfırdan büyük olmalı.'))
   await ctx.extensions.require(CanMoveStockOnDate, { date: req.date })
   await assertPeriodOpen(deps, req)
   await assertNotFrozen(deps, req)
@@ -191,14 +191,14 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
     const have = await onHandAt(deps, req.variantId, req.from.id, req.lot?.id ?? null)
     if (have < req.qty)
       throw new ConflictError(
-        `${req.productLabel}: ${req.from.path} lokasyonunda${req.lot ? ` ${req.lot.code} lotundan` : ''} eldeki miktar ${format(have, QTY)}, çıkış ${format(req.qty, QTY)}. Negatif stok kapalı.`
+        __('{productLabel}: {path} lokasyonunda{lot} eldeki miktar {QTY}, çıkış {QTY2}. Negatif stok kapalı.', { productLabel: req.productLabel, path: req.from.path, lot: req.lot ? ` ${req.lot.code} lotundan` : '', QTY: format(have, QTY), QTY2: format(req.qty, QTY) })
       )
   }
   if (into && req.lot?.is_serial === 1) {
     const inStock = (await deps.t.quants.find({ variant_id: req.variantId, lot_id: req.lot.id })).filter((q) => parse(q.qty, QTY) > 0n)
     const elsewhere = inStock.filter((q) => q.location_id !== req.from.id)
     if (elsewhere.length || (!outOf && inStock.length))
-      throw new ConflictError(`${req.productLabel}: ${req.lot.code} seri numarası zaten stokta.`)
+      throw new ConflictError(__('{productLabel}: {code} seri numarası zaten stokta.', { productLabel: req.productLabel, code: req.lot.code }))
   }
 
   const moveId = ctx.newId()
@@ -223,7 +223,7 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
   } else if (outOf) {
     costed = await costOut(deps, ctx, s, req, fromKey)
     valuations.push({ role: roleFrom(req.to), value: -costed.value })
-  } else throw new ConflictError('Hareketin en az bir tarafı depo lokasyonu olmalı.')
+  } else throw new ConflictError(__('Hareketin en az bir tarafı depo lokasyonu olmalı.'))
 
   if (outOf) await changeQuant(deps, ctx, req.variantId, req.from.id, req.lot?.id ?? null, -req.qty)
   if (into) await changeQuant(deps, ctx, req.variantId, req.to.id, req.lot?.id ?? null, req.qty)

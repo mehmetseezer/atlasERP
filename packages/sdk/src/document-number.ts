@@ -2,7 +2,9 @@
  * Belge numarası onayda verilir (Modül Kitapçığı 03 "Numara serileri"): silinen ya da iptal edilen
  * taslak seride boşluk bırakmaz. Taslak, listede ayırt edilsin diye kimliğinin sonuyla gösterilir.
  */
-const PREFIX = 'Taslak '
+import { sourceText } from '@atlas/kernel'
+
+const PREFIX = `${sourceText('Taslak')} `
 
 export const draftNumber = (id: string): string => `${PREFIX}${id.slice(-6)}`
 

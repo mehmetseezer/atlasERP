@@ -13,6 +13,7 @@ import {
   divideRounded,
   ratio,
   type Ratio,
+  __,
 } from '@atlas/kernel'
 
 export const QTY_SCALE = 3
@@ -139,7 +140,7 @@ export function computeSalesLine(input: SalesLineInput): SalesLineAmounts {
 export function convertUnitPrice(price: string, fromRate: string, toRate: string): string {
   const scaled = (text: string, scale: number) => BigInt(Quantity.parse(text, 'x', scale).value)
   const to = scaled(toRate, 6)
-  if (to <= 0n) throw new ValidationError('Kur pozitif olmalı.', [])
+  if (to <= 0n) throw new ValidationError(__('Kur pozitif olmalı.'), [])
   const value = divideRounded(scaled(price, 4) * scaled(fromRate, 6), to, 'half-up')
   return `${value / 10000n}.${(value % 10000n).toString().padStart(4, '0')}`
 }

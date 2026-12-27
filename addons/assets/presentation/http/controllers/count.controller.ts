@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Kıymet sayımları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCount,
@@ -23,7 +23,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'counts'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.count.create'), ctx.can('assets.count.update'), ctx.can('assets.count.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -42,11 +42,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const locationOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -77,7 +77,7 @@ async function process(ctx: HttpRequestContext, record: CountDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -91,9 +91,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Sayım no' },
-    { value: 'locationId', label: 'Yer', options: locationChoices },
-    { value: 'counterUserId', label: 'Sayan', options: baseUserChoices },
+    { value: 'number', label: __('Sayım no') },
+    { value: 'locationId', label: __('Yer'), options: locationChoices },
+    { value: 'counterUserId', label: __('Sayan'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageCounts, { grid })
@@ -115,12 +115,12 @@ interface Values {
   notes: string
 }
 
-const RESULTS: Readonly<Record<CountResult, { readonly label: string; readonly tone: string }>> = {
+const RESULTS: Readonly<Record<CountResult, { readonly label: string; readonly tone: string }>> = translated({
   pending: { label: 'Bekliyor', tone: 'neutral' },
   found: { label: 'Bulundu', tone: 'success' },
   unexpected: { label: 'Beklenmeyen', tone: 'warning' },
   missing: { label: 'Eksik', tone: 'danger' },
-}
+})
 
 /** Sayım satırları; bitmiş sayımda farklar üstte durur. */
 async function sheet(ctx: HttpRequestContext, record: CountDto, locations: readonly Option[]) {
@@ -169,7 +169,7 @@ async function form(
     'assets::counts/form',
     {
       record: record ?? null,
-      title: record ? record.number : 'Yeni kıymet sayımı',
+      title: record ? record.number : __('Yeni kıymet sayımı'),
       number: record ? record.number : '',
       values,
       options: {
@@ -241,7 +241,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCount, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

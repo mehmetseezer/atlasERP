@@ -1,5 +1,5 @@
 /** Bütçe takibi (Modül Kitapçığı project, kural 6): onaylı zaman ve masrafın maliyeti, faturalanan ve faturalanmayı bekleyen tutar. */
-import { Money } from '@atlas/kernel'
+import { Money, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ListProjectBudgets, type ProjectBudgetDto } from '../contracts/index.ts'
 import { amountOf, sumMoney, timeLines, usedPercent, type TimeEntry } from '../domain/billing.ts'
@@ -114,7 +114,7 @@ export async function watchBudgets(t: ProjectAppTables, ctx: HandlerContext, pro
       if (!crossed) continue
       await ctx.notifications.notify([project.manager_user_id], {
         kind: 'project.budget-alert',
-        title: crossed === 100 ? 'Proje bütçesi doldu' : `Proje bütçesinin %${crossed} kadarı kullanıldı`,
+        title: crossed === 100 ? sourceText('Proje bütçesi doldu') : sourceText('Proje bütçesinin %{crossed} kadarı kullanıldı', { crossed }),
         body: `${project.code} · ${project.name}: %${now}`,
         link: `/project/projects/${project.id}`,
         resource: { type: 'project.project', id: project.id },

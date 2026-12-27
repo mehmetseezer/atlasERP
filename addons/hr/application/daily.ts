@@ -3,6 +3,7 @@
  * deneme süresi yedi gün sonra bitecek personelin yöneticisine haber verir. "Hak edişleri hesapla" düğmesi de aynı
  * komutu çalıştırır; hatırlatma yalnızca zamanlanmış işte gider.
  */
+import { sourceText } from '@atlas/kernel'
 import { defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { RunDaily, type DailyRunDto } from '../contracts/index.ts'
 import { addDays } from '../domain/leave.ts'
@@ -29,7 +30,7 @@ export function dailyCommandHandler(t: LeaveTables): CommandHandlerRegistration<
         if (manager?.user_id)
           reminded += await ctx.notifications.notify([manager.user_id], {
             kind: 'hr.employment-probation',
-            title: 'Deneme süresi bir hafta sonra bitiyor',
+            title: sourceText('Deneme süresi bir hafta sonra bitiyor'),
             body: `${employee.name} · ${employment.probation_end.split('-').reverse().join('.')}`,
             link: `/hr/employees/${employee.id}`,
             resource: { type: 'hr.employee', id: employee.id },

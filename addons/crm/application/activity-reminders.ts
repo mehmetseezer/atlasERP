@@ -2,7 +2,7 @@
  * Aktiviteler: günlük hatırlatmalar (üreten: atlas make:entity). İş her sabah 08.00'de çalışır
  * (ATLAS_CRM_ACTIVITY_REMINDERS_CRON ile değişir) ve tarihi gelen kayıtların kişilerine bildirim gönderir.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
 import type { ActivityRow } from './activity.ts'
 
@@ -23,7 +23,7 @@ interface Rule {
   /** Boşsa bütün durumlar */
   readonly states: readonly string[]
 }
-export const activityReminderRules: readonly Rule[] = [
+export const activityReminderRules: readonly Rule[] = translated([
   {
     id: 'due',
     title: 'Bugünkü aktiviteniz',
@@ -32,14 +32,14 @@ export const activityReminderRules: readonly Rule[] = [
     to: (r) => [r.owner_id],
     states: ['planned'],
   },
-]
+])
 
 export function activityReminderCommandHandlers(table: ScopedTable<ActivityRow>) {
   const send: CommandHandlerRegistration<Record<string, never>, { sent: number }> = {
     command: SendActivityReminders,
     access: UPDATE,
     async handle(_input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca zamanlanmış işe açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca zamanlanmış işe açıktır.'))
       const today = Date.parse(localDate(ctx.now()))
       let sent = 0
       for (const rule of activityReminderRules) {

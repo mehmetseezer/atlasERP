@@ -1,4 +1,5 @@
 /** Fiyatlar · Toplu fiyat güncelleme: seçim, önizleme ve uygulama (Modül Kitapçığı product, v1.1). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ApplyPriceUpdate,
@@ -49,23 +50,23 @@ async function page(ctx: HttpRequestContext, given: Values, failed?: FormFailure
     {
       values,
       failure,
-      saved: ctx.query.updated ? `${str(ctx.query.updated)} fiyat güncellendi.` : '',
+      saved: ctx.query.updated ? __('{updated} fiyat güncellendi.', { updated: str(ctx.query.updated) }) : '',
       listOptions: lists.map((l) => ({ value: l.id, label: l.name, sublabel: `${l.code} · ${l.currencyCode}` })),
       categoryOptions: categories.map((c) => ({ value: c.id, label: c.path, sublabel: c.code })),
       brandOptions: brands.map((b) => ({ value: b.id, label: b.name })),
       modeOptions: [
-        { value: 'percent', label: 'Yüzde' },
-        { value: 'amount', label: 'Tutar' },
+        { value: 'percent', label: __('Yüzde') },
+        { value: 'amount', label: __('Tutar') },
       ],
       roundOptions: ROUND_OPTIONS,
       preview: preview && {
         ...preview,
         rows: preview.rows.map((r) => ({
           ...r,
-          qtyText: Number(r.minQty) > 0 ? `${trDecimal(r.minQty)} ve üstü` : 'Her miktar',
+          qtyText: Number(r.minQty) > 0 ? __('{minQty} ve üstü', { minQty: trDecimal(r.minQty) }) : __('Her miktar'),
           oldText: trPrice(r.oldPrice),
           newText: trPrice(r.newPrice),
-          period: r.validFrom || r.validTo ? `${dmy(r.validFrom) || '…'} – ${dmy(r.validTo) || '…'}` : 'Süresiz',
+          period: r.validFrom || r.validTo ? `${dmy(r.validFrom) || '…'} – ${dmy(r.validTo) || '…'}` : __('Süresiz'),
         })),
       },
       startText: dmy(values.validFrom),

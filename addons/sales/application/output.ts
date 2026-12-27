@@ -1,5 +1,5 @@
 /** Belge yazdırma kaydı (Modül Kitapçığı 03 "Yazdırma"): yazdırma bir olaydır, etkinlik akışına düşer. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration } from '@atlas/sdk'
 import { RecordOrderPrint, RecordQuotationPrint, type LetterheadDto } from '../contracts/index.ts'
 import { ORDER_RESOURCE, O_READ, QUOTATION_RESOURCE, Q_READ, type SalesDeps } from './deps.ts'
@@ -18,8 +18,8 @@ export function outputCommandHandlers(deps: SalesDeps) {
     validate: readId,
     async handle(input, ctx) {
       const q = await deps.t.quotations.findOne({ id: input.id })
-      if (!q) throw new NotFoundError('Teklif bulunamadı.')
-      await ctx.activity.note(QUOTATION_RESOURCE, q.id, 'Yazdırıldı.')
+      if (!q) throw new NotFoundError(__('Teklif bulunamadı.'))
+      await ctx.activity.note(QUOTATION_RESOURCE, q.id, sourceText('Yazdırıldı.'))
       ctx.audit.resource(QUOTATION_RESOURCE, q.id)
       return deps.refs.company()
     },
@@ -30,8 +30,8 @@ export function outputCommandHandlers(deps: SalesDeps) {
     validate: readId,
     async handle(input, ctx) {
       const o = await deps.t.orders.findOne({ id: input.id })
-      if (!o) throw new NotFoundError('Sipariş bulunamadı.')
-      await ctx.activity.note(ORDER_RESOURCE, o.id, 'Yazdırıldı.')
+      if (!o) throw new NotFoundError(__('Sipariş bulunamadı.'))
+      await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Yazdırıldı.'))
       ctx.audit.resource(ORDER_RESOURCE, o.id)
       return deps.refs.company()
     },

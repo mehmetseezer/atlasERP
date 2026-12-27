@@ -1,30 +1,31 @@
 /** Ekran etiketleri. */
+import { translated } from '@atlas/kernel'
 type Badge = { text: string; variant: string }
 
-export const PERIOD_STATUS: Record<string, Badge> = {
+export const PERIOD_STATUS: Record<string, Badge> = translated({
   open: { text: 'Açık', variant: 'success' },
   soft_locked: { text: 'Yumuşak kilitli', variant: 'warning' },
   locked: { text: 'Kilitli', variant: 'danger' },
-}
-export const YEAR_STATUS: Record<string, Badge> = {
+})
+export const YEAR_STATUS: Record<string, Badge> = translated({
   open: { text: 'Açık', variant: 'success' },
   closing: { text: 'Kapanıyor', variant: 'warning' },
   closed: { text: 'Kapalı', variant: 'neutral' },
-}
-export const ENTRY_STATUS: Record<string, Badge> = {
+})
+export const ENTRY_STATUS: Record<string, Badge> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   posted: { text: 'Kesinleşmiş', variant: 'success' },
   reversed: { text: 'Ters kaydedildi', variant: 'warning' },
-}
-export const ENTRY_TYPE: Record<string, string> = {
+})
+export const ENTRY_TYPE: Record<string, string> = translated({
   general: 'Mahsup',
   receipt: 'Tahsil',
   payment: 'Tediye',
   opening: 'Açılış',
   adjustment: 'Düzeltme',
   closing: 'Kapanış',
-}
-export const ACCOUNT_TYPE: Record<string, string> = {
+})
+export const ACCOUNT_TYPE: Record<string, string> = translated({
   asset: 'Varlık',
   liability: 'Yabancı kaynak',
   equity: 'Öz kaynak',
@@ -32,21 +33,21 @@ export const ACCOUNT_TYPE: Record<string, string> = {
   expense: 'Gider',
   cost: 'Maliyet',
   memo: 'Nazım',
-}
-export const DOCUMENT_TYPE: Record<string, string> = {
+})
+export const DOCUMENT_TYPE: Record<string, string> = translated({
   invoice: 'Fatura',
   receipt: 'Makbuz',
   check: 'Çek',
   voucher: 'Senet',
   shipment: 'İrsaliye',
   other: 'Diğer',
-}
-export const POSTING_STATUS: Record<string, Badge> = {
+})
+export const POSTING_STATUS: Record<string, Badge> = translated({
   failed: { text: 'Eşlenemedi', variant: 'danger' },
   skipped: { text: 'Kapsam dışı', variant: 'neutral' },
   posted: { text: 'Fişi oluştu', variant: 'success' },
-}
-export const EVENT_TYPE: Record<string, string> = {
+})
+export const EVENT_TYPE: Record<string, string> = translated({
   'finance.invoice-posted.v1': 'Fatura kesinleşti',
   'finance.invoice-cancelled.v1': 'Fatura iptal edildi',
   'finance.payment-posted.v1': 'Tahsilat/ödeme kesinleşti',
@@ -73,30 +74,30 @@ export const EVENT_TYPE: Record<string, string> = {
   'assets.revalued.v1': 'Sabit kıymet yeniden değerlendi',
   'hr.expense-approved.v1': 'Personel masrafı onaylandı',
   'hr.expense-cancelled.v1': 'Personel masrafı iptal edildi',
-}
+})
 export const COST_SET: Record<string, string> = { '7A': '7/A', '7B': '7/B' }
-export const COST_CENTER_TYPE: Record<string, string> = {
+export const COST_CENTER_TYPE: Record<string, string> = translated({
   production: 'Üretim',
   service: 'Hizmet',
   admin: 'Yönetim',
   sales: 'Satış ve pazarlama',
-}
-export const VAT_OFFSET_STATUS: Record<string, Badge> = {
+})
+export const VAT_OFFSET_STATUS: Record<string, Badge> = translated({
   done: { text: 'Mahsup edildi', variant: 'success' },
   pending: { text: 'Bekliyor', variant: 'warning' },
   empty: { text: 'KDV yok', variant: 'neutral' },
-}
-export const VAT_RETURN_STATUS: Record<string, Badge> = {
+})
+export const VAT_RETURN_STATUS: Record<string, Badge> = translated({
   none: { text: 'Başlanmadı', variant: 'neutral' },
   draft: { text: 'Taslak', variant: 'warning' },
   final: { text: 'Kesinleşti', variant: 'success' },
-}
-export const RECURRING_STATUS: Record<string, Badge> = {
+})
+export const RECURRING_STATUS: Record<string, Badge> = translated({
   active: { text: 'Sürüyor', variant: 'warning' },
   done: { text: 'Tamamlandı', variant: 'success' },
   stopped: { text: 'Durduruldu', variant: 'neutral' },
-}
-export const RECURRING_KIND: Record<string, string> = { expense: 'Gider dağıtımı', income: 'Gelir dağıtımı' }
-export const PENDING_APPROVAL: Badge = { text: 'Onayda', variant: 'warning' }
+})
+export const RECURRING_KIND: Record<string, string> = translated({ expense: 'Gider dağıtımı', income: 'Gelir dağıtımı' })
+export const PENDING_APPROVAL: Badge = translated({ text: 'Onayda', variant: 'warning' })
 export const toOptions = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }))

@@ -2,10 +2,11 @@
  * Proje özeti sayfası (üreten: atlas make:page). Yerleşim builder/pages/overview.json tanımından gelir ve Module
  * builder ekranında düzenlenir; blokları ui::page görünümü gerçek ekran parçalarıyla çizer.
  */
+import { translated } from '@atlas/kernel'
 import { buildPage, respond, type HttpRequestContext, type HttpResponse, type PageDefinition } from '@atlas/sdk'
 import { ReadOverviewPage } from '../../../contracts/index.ts'
 
-export const PAGE: PageDefinition = {
+export const PAGE: PageDefinition = translated({
   id: 'overview',
   title: 'Proje özeti',
   module: 'Proje',
@@ -137,7 +138,7 @@ export const PAGE: PageDefinition = {
       ],
     },
   ],
-}
+})
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('ui::page/index', { ...buildPage(PAGE, await ctx.queries.ask(ReadOverviewPage, {}), ctx.query) })

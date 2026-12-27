@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Elden çıkarmalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, Money } from '@atlas/kernel'
+import { AuthorizationError, Money, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   DisposalPanel,
@@ -22,9 +22,9 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'disposals'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.disposal.create'), ctx.can('assets.disposal.update'), ctx.can('assets.disposal.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -43,7 +43,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const assetOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -72,7 +72,7 @@ async function process(ctx: HttpRequestContext, record: DisposalDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -82,9 +82,9 @@ async function process(ctx: HttpRequestContext, record: DisposalDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('assets.disposal.report'), ctx.can('assets.disposal.export')])
   return [
-    ...(canReport ? [{ text: 'Elden çıkarma raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Elden çıkarma raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -98,9 +98,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     ctx.queries.ask(GetDisposalLookups, {}),
   ])
   const fields = [
-    { value: 'number', label: 'İşlem no' },
-    { value: 'assetId', label: 'Sabit kıymet', options: assetChoices },
-    { value: 'buyerId', label: 'Alıcı', options: lookups.buyers },
+    { value: 'number', label: __('İşlem no') },
+    { value: 'assetId', label: __('Sabit kıymet'), options: assetChoices },
+    { value: 'buyerId', label: __('Alıcı'), options: lookups.buyers },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageDisposals, { grid })
@@ -146,7 +146,7 @@ async function form(
     {
       panels: record ? await ctx.panels(DisposalPanel, { disposalId: record.id, status: record.status }) : [],
       record: record ?? null,
-      title: record ? assetLabel || record.number : 'Yeni elden çıkarma',
+      title: record ? assetLabel || record.number : __('Yeni elden çıkarma'),
       number: record ? record.number : '',
       values,
       options: {
@@ -157,10 +157,10 @@ async function form(
       },
       result: record?.status === 'done'
         ? [
-            { label: 'Edinim bedeli (TL)', value: money(record.cost) },
-            { label: 'Birikmiş amortisman (TL)', value: money(record.accumulated) },
-            { label: 'Net defter değeri (TL)', value: money(difference(record.cost, record.accumulated)) },
-            ...(record.invoiceId ? [{ label: 'Satış faturası', value: optionLabel(financeInvoiceChoices, record.invoiceId) || 'Taslak açıldı' }] : []),
+            { label: __('Edinim bedeli (TL)'), value: money(record.cost) },
+            { label: __('Birikmiş amortisman (TL)'), value: money(record.accumulated) },
+            { label: __('Net defter değeri (TL)'), value: money(difference(record.cost, record.accumulated)) },
+            ...(record.invoiceId ? [{ label: __('Satış faturası'), value: optionLabel(financeInvoiceChoices, record.invoiceId) || __('Taslak açıldı') }] : []),
           ]
         : [],
       editable: record ? canUpdate && open : canCreate,
@@ -232,7 +232,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetDisposal, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

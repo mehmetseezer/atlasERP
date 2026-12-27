@@ -1,4 +1,5 @@
 /** e-Belge · Çalışma alanı: bekleyen, hatalı ve reddedilen giden belgeler, işlem ve yanıt bekleyen gelen belgeler. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetEDocumentSettings, GetInboxSummary, ListEDocuments, type DocumentStatusDto } from '../../../contracts/index.ts'
 
@@ -34,12 +35,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         alert: alert && found.length > 0,
       })
     }
-    tile('Kuyrukta', 'ti ti-clock', ['queued', 'sending'])
-    tile('Hatalı ya da gönderilemeyen', 'ti ti-alert-triangle', ['error', 'failed'], true)
-    tile('Alıcının reddettiği', 'ti ti-x', ['rejected'], true)
-    links.push({ label: 'e-Faturalar', href: ctx.url('efatura.index') })
-    links.push({ label: 'e-Arşiv faturalar', href: ctx.url('earsiv.index') })
-    links.push({ label: 'e-İrsaliyeler', href: ctx.url('eirsaliye.index') })
+    tile(__('Kuyrukta'), 'ti ti-clock', ['queued', 'sending'])
+    tile(__('Hatalı ya da gönderilemeyen'), 'ti ti-alert-triangle', ['error', 'failed'], true)
+    tile(__('Alıcının reddettiği'), 'ti ti-x', ['rejected'], true)
+    links.push({ label: __('e-Faturalar'), href: ctx.url('efatura.index') })
+    links.push({ label: __('e-Arşiv faturalar'), href: ctx.url('earsiv.index') })
+    links.push({ label: __('e-İrsaliyeler'), href: ctx.url('eirsaliye.index') })
   }
   if (canInbox) {
     const s = await ctx.queries.ask(GetInboxSummary, {})
@@ -51,25 +52,25 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         href: `${ctx.url(counts.eirsaliye && !counts.efatura ? 'inbox-eirsaliye.index' : 'inbox-efatura.index')}?view=${view}`,
         alert,
       })
-    inboxTile('Gelen, işlem bekleyen', 'ti ti-inbox', s.todo, 'todo')
-    inboxTile(s.urgent ? `Yanıt bekleyen (${s.urgent} tanesinin süresi doluyor)` : 'Yanıt bekleyen', 'ti ti-clock', s.waiting, 'waiting', s.urgent + s.failed > 0)
-    links.push({ label: 'Gelen e-Faturalar', href: ctx.url('inbox-efatura.index') })
-    links.push({ label: 'Gelen e-İrsaliyeler', href: ctx.url('inbox-eirsaliye.index') })
+    inboxTile(__('Gelen, işlem bekleyen'), 'ti ti-inbox', s.todo, 'todo')
+    inboxTile(s.urgent ? __('Yanıt bekleyen ({urgent} tanesinin süresi doluyor)', { urgent: s.urgent }) : __('Yanıt bekleyen'), 'ti ti-clock', s.waiting, 'waiting', s.urgent + s.failed > 0)
+    links.push({ label: __('Gelen e-Faturalar'), href: ctx.url('inbox-efatura.index') })
+    links.push({ label: __('Gelen e-İrsaliyeler'), href: ctx.url('inbox-eirsaliye.index') })
   }
-  if (canQuery) links.push({ label: 'Mükellef sorgula', href: ctx.url('taxpayers.index') })
+  if (canQuery) links.push({ label: __('Mükellef sorgula'), href: ctx.url('taxpayers.index') })
   let started = true
   if (canSetup) {
     const s = await ctx.queries.ask(GetEDocumentSettings, {})
     started = !!(s.efaturaSince || s.earsivSince || s.eirsaliyeSince)
-    links.push({ label: 'e-Belge ayarları', href: ctx.url('settings.show') })
-    links.push({ label: 'Seriler', href: ctx.url('series.index') })
+    links.push({ label: __('e-Belge ayarları'), href: ctx.url('settings.show') })
+    links.push({ label: __('Seriler'), href: ctx.url('series.index') })
   }
-  if (canProvider) links.push({ label: 'Entegratör', href: ctx.url('provider.show') })
+  if (canProvider) links.push({ label: __('Entegratör'), href: ctx.url('provider.show') })
   // atlas:tiles
   return respond.view('edocument::workspace', {
     started,
     tiles,
     setupUrl: ctx.url('settings.show'),
-    sideLinks: [{ title: 'Kayıtlar', links }],
+    sideLinks: [{ title: __('Kayıtlar'), links }],
   })
 }

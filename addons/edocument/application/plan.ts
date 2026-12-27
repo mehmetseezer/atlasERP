@@ -2,7 +2,7 @@
  * Faturadan hangi e-belgenin çıkacağı (iş kuralları 1–3) ve UBL-TR verisinin toplanması. Mükellef durumu yalnızca
  * önbellekten okunur; ağ çağrısı yapılmaz.
  */
-import { Money, ratio, type Ratio } from '@atlas/kernel'
+import { Money, ratio, type Ratio, __, sourceText } from '@atlas/kernel'
 import type { InvoiceKindDto } from '../contracts/index.ts'
 import {
   DOCUMENT_NO,
@@ -120,14 +120,14 @@ export async function planInvoice(deps: EDocumentDeps, ctx: { now(): Date }, inv
   const type = invoiceTypeOf({ isReturn: inv.type === 'purchase_return', taxes: inv.taxes })
   if ('unsupported' in type) return { outcome: 'unsupported', reason: `${type.unsupported}.` }
   const receiver = await deps.receivers.get(inv.partnerId)
-  if (!receiver) return { outcome: 'blocked', issues: ['Alıcı carisi bulunamadı.'], taxpayerToCheck: '' }
+  if (!receiver) return { outcome: 'blocked', issues: [__('Alıcı carisi bulunamadı.')], taxpayerToCheck: '' }
   const party = receiverParty(receiver)
   const content = await contentOf(deps, inv)
   // İade, asıl e-faturanın numarasını taşımak zorundadır; kâğıt faturanın iadesi e-belge olamaz.
   if (inv.type === 'purchase_return' && !DOCUMENT_NO.test(content.returnOf?.number ?? ''))
     return {
       outcome: 'unsupported',
-      reason: 'İade edilen alış faturasında satıcının 16 haneli e-belge numarası yok; iade e-belgeye çevrilmiyor.',
+      reason: sourceText('İade edilen alış faturasında satıcının 16 haneli e-belge numarası yok; iade e-belgeye çevrilmiyor.'),
     }
 
   let isUser = false
@@ -139,7 +139,7 @@ export async function planInvoice(deps: EDocumentDeps, ctx: { now(): Date }, inv
     const t = await deps.t.taxpayers.findOne({ vkn: party.taxId })
     if (!t?.checked_at) {
       taxpayerToCheck = receiver.id
-      issues.push(`Alıcının e-Fatura kullanıcısı olup olmadığı henüz sorgulanmadı; mükellef sorgusu bitince yeniden deneyin.`)
+      issues.push(__('Alıcının e-Fatura kullanıcısı olup olmadığı henüz sorgulanmadı; mükellef sorgusu bitince yeniden deneyin.'))
     } else {
       isUser = t.is_efatura === 1 && (!t.efatura_since || t.efatura_since <= inv.invoiceDate)
       alias = (JSON.parse(t.aliases) as string[])[0] ?? ''
@@ -149,8 +149,8 @@ export async function planInvoice(deps: EDocumentDeps, ctx: { now(): Date }, inv
   const kind = chooseKind(use, isUser)
   if (!kind && !taxpayerToCheck) return { outcome: 'none' }
 
-  if (inv.invoiceDate > today(ctx)) issues.push('e-Belge ileri tarihli düzenlenemez.')
-  issues.push(...partyIssues('Alıcı', party))
+  if (inv.invoiceDate > today(ctx)) issues.push(__('e-Belge ileri tarihli düzenlenemez.'))
+  issues.push(...partyIssues(__('Alıcı'), party))
   if ('issue' in type) issues.push(type.issue)
   else issues.push(...contentIssues({ type: type.type, currency: inv.currencyCode, rate: inv.rate, ...content }))
   if (issues.length || !kind || 'issue' in type) return { outcome: 'blocked', issues, taxpayerToCheck }
@@ -203,5 +203,5 @@ export async function documentContent(
     taxes: content.taxes,
     totals: { net: inv.totals.subtotal, discount: inv.totals.discount, total: inv.totals.total, payable: inv.totals.payable },
   }
-  return { data, issues: [...senderIssues(supplier), ...partyIssues('Alıcı', customer), ...contentIssues(data)] }
+  return { data, issues: [...senderIssues(supplier), ...partyIssues(__('Alıcı'), customer), ...contentIssues(data)] }
 }

@@ -1,5 +1,5 @@
 /** Proje · Görevler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTask,
@@ -23,7 +23,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'tasks'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('project.task.create'), ctx.can('project.task.update'), ctx.can('project.task.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -42,11 +42,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -66,9 +66,9 @@ const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('project.task.report'), ctx.can('project.task.export')])
   return [
-    ...(canReport ? [{ text: 'Görev raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Görev raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -78,13 +78,13 @@ export function taskViews(ctx: HttpRequestContext, current: 'index' | 'board' | 
   const mine = ctx.query.mine === '1'
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-    { name: 'board', text: 'Görev panosu', icon: 'ti ti-layout-kanban' },
-    { name: 'calendar', text: 'Görev takvimi', icon: 'ti ti-calendar' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'board', text: __('Görev panosu'), icon: 'ti ti-layout-kanban' },
+    { name: 'calendar', text: __('Görev takvimi'), icon: 'ti ti-calendar' },
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
+    ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Yalnızca benimkiler'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -124,11 +124,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Görev no' },
-    { value: 'name', label: 'Görev' },
-    { value: 'projectId', label: 'Proje', options: projectChoices },
-    { value: 'statusId', label: 'Durum', options: taskStatusChoices },
-    { value: 'assigneeId', label: 'Atanan', options: baseUserChoices },
+    { value: 'number', label: __('Görev no') },
+    { value: 'name', label: __('Görev') },
+    { value: 'projectId', label: __('Proje'), options: projectChoices },
+    { value: 'statusId', label: __('Durum'), options: taskStatusChoices },
+    { value: 'assigneeId', label: __('Atanan'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTasks, { grid })
@@ -163,10 +163,10 @@ interface Values {
 async function figures(ctx: HttpRequestContext, record: TaskDto) {
   const spent = Number((await ctx.queries.ask(GetTaskTime, { taskId: record.id })).hours)
   const estimate = Number(record.estimateHours ?? 0)
-  const text = (v: number) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+  const text = (v: number) => v.toLocaleString(numberLocale(), { maximumFractionDigits: 2 })
   const percent = estimate ? Math.floor((spent * 100) / estimate) : 0
   return [
-    { label: 'Yazılan süre', value: `${text(spent)} saat`, ...(estimate ? { sub: `Tahmin ${text(estimate)} saat · %${percent}`, meter: { value: percent, variant: percent > 100 ? 'danger' : 'primary' } } : {}) },
+    { label: __('Yazılan süre'), value: `${text(spent)} saat`, ...(estimate ? { sub: __('Tahmin {estimate} saat · %{percent}', { estimate: text(estimate), percent }), meter: { value: percent, variant: percent > 100 ? 'danger' : 'primary' } } : {}) },
   ]
 }
 
@@ -185,7 +185,7 @@ async function form(
     {
       record: record ?? null,
       figs: record ? await figures(ctx, record) : [],
-      title: record ? record.name : 'Yeni görev',
+      title: record ? record.name : __('Yeni görev'),
       number: record ? record.number : '',
       values,
       options: {
@@ -281,7 +281,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTask, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

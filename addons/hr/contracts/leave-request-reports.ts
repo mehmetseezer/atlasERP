@@ -1,4 +1,5 @@
 /** İzin talepleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { LeaveRequestDto } from './leave-request.ts'
 
@@ -18,7 +19,7 @@ export const LeaveRequestReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'usage',
     label: 'İzin kullanımı',
@@ -27,7 +28,7 @@ export const LeaveRequestReports: ReadonlyArray<{
     groups: [{ name: 'employeeId', label: 'Personel' }, { name: 'typeId', label: 'İzin türü' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'days', label: 'İzin günü' }],
   },
-]
+])
 
 export interface LeaveRequestReportInput {
   readonly report: LeaveRequestReportId

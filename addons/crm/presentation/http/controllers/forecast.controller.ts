@@ -1,16 +1,16 @@
 /** Müşteri ilişkileri · Aylık satış tahmini */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateLocale, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, respond, shiftMonth, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetSalesForecast, ListOpportunityLinkChoices, OpportunityReports, type ForecastCellDto, type ForecastGroup } from '../../../contracts/index.ts'
 
 const PREFIX = 'opportunities'
-const GROUPS: ReadonlyArray<{ value: ForecastGroup; label: string }> = [
+const GROUPS: ReadonlyArray<{ value: ForecastGroup; label: string }> = translated([
   { value: 'total', label: 'Yalnızca toplam' },
   { value: 'team', label: 'Satış ekibi' },
   { value: 'owner', label: 'Sahip' },
-]
-const money = (v: string | null) => (v === null ? '–' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
-const monthText = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+])
+const money = (v: string | null) => (v === null ? '–' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+const monthText = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
 /** Hedefin karşılanan yüzdesi; hedef yoksa boş */
 const reach = (c: ForecastCellDto) => (c.target !== null && Number(c.target) > 0 ? Math.round((Number(c.forecast) / Number(c.target)) * 100) : null)
 
@@ -33,7 +33,7 @@ async function load(ctx: HttpRequestContext) {
         })
       : []
   const nameOf = (key: string, label: string | null) =>
-    label ?? (key ? (users.find((u) => u.value === key)?.label ?? (key === ctx.userId ? 'Ben' : 'Listede olmayan kullanıcı')) : input.group === 'team' ? 'Ekipsiz' : 'Sahipsiz')
+    label ?? (key ? (users.find((u) => u.value === key)?.label ?? (key === ctx.userId ? __('Ben') : __('Listede olmayan kullanıcı'))) : input.group === 'team' ? __('Ekipsiz') : __('Sahipsiz'))
   return { input, data, rows: data.rows.map((r) => ({ ...r, name: nameOf(r.key, r.label) })) }
 }
 
@@ -58,25 +58,25 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const texts = (pick: (c: ForecastCellDto) => string | null) => ({ values: months.map((c) => Number(pick(c) ?? 0)), texts: months.map((c) => money(pick(c))) })
   return respond.view('crm::opportunities/forecast', {
     tabs: [
-      { label: 'Fırsatlar', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Fırsatlar'), href: ctx.url(`${PREFIX}.index`) },
       ...OpportunityReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`) })),
-      { label: 'Satış tahmini', href: ctx.url(`${PREFIX}.report-forecast`), active: true },
+      { label: __('Satış tahmini'), href: ctx.url(`${PREFIX}.report-forecast`), active: true },
     ],
     values: { from: input.from, months: String(input.months), group: input.group },
     options: {
-      months: [3, 6, 12].map((n) => ({ value: String(n), label: `${n} ay` })),
+      months: [3, 6, 12].map((n) => ({ value: String(n), label: __('{value} ay', { value: n }) })),
       from: Array.from({ length: 25 }, (_, i) => shiftMonth(localDate(new Date()).slice(0, 7), i - 12)).map((m) => ({ value: m, label: monthText(m) })),
       groups: GROUPS,
     },
     targeted,
     chart: {
-      title: 'Aylık tahmin (TRY)',
+      title: __('Aylık tahmin (TRY)'),
       type: 'column',
       ordered: true,
       digits: 2,
       limit: 12,
       labels: data.months.map(monthText),
-      series: [{ name: 'Kazanılan', ...texts((c) => c.won) }, { name: 'Ağırlıklı açık fırsat', ...texts((c) => c.weighted) }, ...(targeted ? [{ name: 'Hedef', ...texts((c) => c.target) }] : [])],
+      series: [{ name: __('Kazanılan'), ...texts((c) => c.won) }, { name: __('Ağırlıklı açık fırsat'), ...texts((c) => c.weighted) }, ...(targeted ? [{ name: __('Hedef'), ...texts((c) => c.target) }] : [])],
     },
     monthRows: data.months.map((m, i) => ({ label: monthText(m), ...cells(months[i]!) })),
     total: cells(total),
@@ -90,7 +90,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 /** Ekrandaki ölçütlerle, gruplanan her satır ve ay ayrı satırdadır. */
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { input, data, rows } = await load(ctx)
-  const number = (v: string | null) => (v ?? '').replace('.', ',')
+  const number = (v: string | null) => decimalText(v ?? '')
   const lines = (name: string, months: readonly ForecastCellDto[]) =>
     months.map((c, i) => [name, data.months[i]!, String(c.count), number(c.pipeline), number(c.weighted), number(c.won), number(c.forecast), number(c.target)])
   return {
@@ -98,8 +98,8 @@ export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> 
     filename: `satis-tahmini-${input.from}.csv`,
     contentType: 'text/csv; charset=utf-8',
     body: toCsv(
-      [input.group === 'team' ? 'Satış ekibi' : 'Sahip', 'Ay', 'Açık fırsat', 'Beklenen gelir', 'Ağırlıklı gelir', 'Kazanılan', 'Tahmin', 'Hedef'],
-      input.group === 'total' ? lines('Toplam', data.total.months) : rows.flatMap((r) => lines(r.name, r.months))
+      [input.group === 'team' ? __('Satış ekibi') : __('Sahip'), __('Ay'), __('Açık fırsat'), __('Beklenen gelir'), __('Ağırlıklı gelir'), __('Kazanılan'), __('Tahmin'), __('Hedef')],
+      input.group === 'total' ? lines(__('Toplam'), data.total.months) : rows.flatMap((r) => lines(r.name, r.months))
     ),
   }
 }

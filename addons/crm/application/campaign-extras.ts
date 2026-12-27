@@ -1,5 +1,5 @@
 /** Kampanyalar: özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetCampaignCustomFields } from '../contracts/index.ts'
 import { type CampaignRow } from './campaign.ts'
@@ -10,7 +10,7 @@ const RESOURCE = 'crm.campaign'
 export function campaignExtraQueryHandlers(table: ScopedTable<CampaignRow>) {
   async function assertReadable(id: string, _ctx: unknown) {
     const row = await table.findOne({ id })
-    if (!row) throw new NotFoundError('Kampanya bulunamadı.')
+    if (!row) throw new NotFoundError(__('Kampanya bulunamadı.'))
   }
   const custom: QueryHandlerRegistration<{ id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }> = {
     query: GetCampaignCustomFields,

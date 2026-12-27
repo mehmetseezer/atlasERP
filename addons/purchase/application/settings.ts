@@ -1,5 +1,5 @@
 /** Satın alma parametreleri, toleranslar ve belge ekranı seçenekleri (Modül Kitapçığı 15.7, 15.10). */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPurchaseLookups,
@@ -58,18 +58,18 @@ function readSettings(input: unknown): PurchaseSettingsInput {
     if (v === undefined) return undefined
     const p = parsePercent(v)
     if (!p) {
-      r.issues.push({ path, message: '0 ile 100 arasında, en çok 2 ondalık' })
+      r.issues.push({ path, message: __('0 ile 100 arasında, en çok 2 ondalık') })
       return undefined
     }
     return percentText(p)
   }
   const amount = (path: string) =>
-    r.text(path, { pattern: AMOUNT, patternMessage: 'en çok 2 ondalıklı tutar' })?.replace(',', '.') || undefined
+    r.text(path, { pattern: AMOUNT, patternMessage: __('en çok 2 ondalıklı tutar') })?.replace(',', '.') || undefined
   const choice = <T extends string>(path: string, allowed: readonly T[]) => {
     const v = r.text(path)
     if (v === undefined || v === '') return undefined
     if (!allowed.includes(v as T)) {
-      r.issues.push({ path, message: 'geçersiz' })
+      r.issues.push({ path, message: __('geçersiz') })
       return undefined
     }
     return v as T
@@ -146,7 +146,7 @@ export function settingsQueryHandlers(deps: PurchaseDeps) {
     },
     async handle(input) {
       const s = await deps.partners.get(input.supplierId)
-      if (!s) throw new NotFoundError('Tedarikçi bulunamadı.')
+      if (!s) throw new NotFoundError(__('Tedarikçi bulunamadı.'))
       return {
         supplierId: s.id,
         currencyCode: s.currencyCode ?? LOCAL_CURRENCY,
@@ -169,7 +169,7 @@ export function settingsCommandHandlers(deps: PurchaseDeps) {
       const current = await deps.t.settings.findOne({})
       const before = current ?? { ...DEFAULTS }
       if ((current?.version ?? 0) !== input.version)
-        throw new ValidationError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.', [])
+        throw new ValidationError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'), [])
       const patch = {
         receipt_on_confirm:
           input.receiptOnConfirm === undefined ? before.receipt_on_confirm : input.receiptOnConfirm ? 1 : 0,

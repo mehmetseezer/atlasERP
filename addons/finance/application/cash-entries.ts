@@ -3,7 +3,7 @@
  * kuralı 13): taslak → kesinleşmiş → iptal (ters kayıt). Cariyle olan para hareketi buradan değil
  * tahsilat/ödeme olarak girilir; böylece cari hesap ile kasa ayrışmaz.
  */
-import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError, __, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -46,7 +46,7 @@ type Accounts = Pick<CashEntryRow, 'cashbox_id' | 'bank_account_id' | 'target_ca
 const bankType = (a: Account | undefined) => (a?.kind === 'bank' ? a.type : '')
 
 const TYPES = ['in', 'out', 'transfer'] as const
-const LABEL: Record<EntryType, string> = { in: 'Giriş', out: 'Çıkış', transfer: 'Virman' }
+const LABEL: Record<EntryType, string> = translated({ in: 'Giriş', out: 'Çıkış', transfer: 'Virman' })
 /** Handler'a giriş izni; asıl yetki dokunulan hesaplara göre `requireAccounts` ile denetlenir. */
 const ENTRY = { permission: 'finance.workspace.read' } as const
 
@@ -59,7 +59,7 @@ async function canTouch(ctx: Ctx, r: Accounts, action: 'read' | 'manage'): Promi
 }
 async function requireAccounts(ctx: Ctx, r: Accounts) {
   if (!(await canTouch(ctx, r, 'manage')))
-    throw new AuthorizationError('Bu fişteki kasa veya banka hesabında işlem yapma izniniz yok.')
+    throw new AuthorizationError(__('Bu fişteki kasa veya banka hesabında işlem yapma izniniz yok.'))
 }
 
 function toEntry(r: CashEntryRow, name: Awaited<ReturnType<typeof accountNames>>): CashEntryDto {
@@ -87,7 +87,7 @@ function toEntry(r: CashEntryRow, name: Awaited<ReturnType<typeof accountNames>>
 
 const readEntry = (r: InputReader): CashEntryInput => {
   const type = r.text('type', { required: true }) as EntryType
-  if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz' })
+  if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: __('geçersiz') })
   const out: Record<string, unknown> = { type, amount: readAmount(r, 'amount') }
   const put = (key: string, value: unknown) => {
     if (value !== undefined) out[key] = value
@@ -103,7 +103,7 @@ async function load(deps: FinanceDeps, ctx: Ctx, id: string, lock = false): Prom
   const hidden = await hiddenCashboxes(deps, ctx)
   const visible =
     r && !hidden.has(r.cashbox_id ?? '') && !hidden.has(r.target_cashbox_id ?? '') && (await canTouch(ctx, r, 'read'))
-  if (!r || !visible) throw new NotFoundError('Kasa/banka fişi bulunamadı.')
+  if (!r || !visible) throw new NotFoundError(__('Kasa/banka fişi bulunamadı.'))
   return r
 }
 const detail = async (deps: FinanceDeps, id: string) =>
@@ -113,25 +113,25 @@ async function resolve(deps: FinanceDeps, ctx: Ctx, input: CashEntryInput) {
   const issues: InputIssue[] = []
   const pick = async (path: string, cashboxId?: string, bankAccountId?: string) => {
     if (!!cashboxId === !!bankAccountId) {
-      issues.push({ path, message: 'bir kasa ya da banka hesabı seçin' })
+      issues.push({ path, message: __('bir kasa ya da banka hesabı seçin') })
       return undefined
     }
     const a = await findAccount(deps, ctx, { cashboxId, bankAccountId })
-    if (!a) issues.push({ path, message: 'hesap bulunamadı' })
-    else if (!a.isActive) issues.push({ path, message: 'pasif hesap seçilemez' })
+    if (!a) issues.push({ path, message: __('hesap bulunamadı') })
+    else if (!a.isActive) issues.push({ path, message: __('pasif hesap seçilemez') })
     return a
   }
   const from = await pick('account', input.cashboxId, input.bankAccountId)
   if (input.type === 'transfer') {
     const to = await pick('target', input.targetCashboxId, input.targetBankAccountId)
-    if (from && to && from.id === to.id) issues.push({ path: 'target', message: 'kaynak ve hedef aynı olamaz' })
+    if (from && to && from.id === to.id) issues.push({ path: 'target', message: __('kaynak ve hedef aynı olamaz') })
     else if (from && to && from.currency !== to.currency)
-      issues.push({ path: 'target', message: `para birimi aynı olmalı (${from.currency} / ${to.currency})` })
+      issues.push({ path: 'target', message: __('para birimi aynı olmalı ({currency} / {currency2})', { currency: from.currency, currency2: to.currency }) })
   } else if (input.targetCashboxId || input.targetBankAccountId)
-    issues.push({ path: 'target', message: 'hedef hesap yalnızca virmanda verilir' })
+    issues.push({ path: 'target', message: __('hedef hesap yalnızca virmanda verilir') })
   failOn(issues)
   const amount = Money.parse(input.amount, from!.currency)
-  if (amount.isZero()) failOn([{ path: 'amount', message: 'sıfırdan büyük olmalı' }])
+  if (amount.isZero()) failOn([{ path: 'amount', message: __('sıfırdan büyük olmalı') }])
   const date = input.date ?? today(ctx)
   const { rate, local } = await localAmount(deps, amount, date)
   return {
@@ -179,7 +179,7 @@ async function writeMoves(
 async function lockAccounts(deps: FinanceDeps, ctx: Ctx, r: CashEntryRow) {
   const from = await findAccount(deps, ctx, source(r), true)
   const to = r.type === 'transfer' ? await findAccount(deps, ctx, target(r), true) : undefined
-  if (!from || (r.type === 'transfer' && !to)) throw new NotFoundError('Fişin kasa veya banka hesabı bulunamadı.')
+  if (!from || (r.type === 'transfer' && !to)) throw new NotFoundError(__('Fişin kasa veya banka hesabı bulunamadı.'))
   return { from, to }
 }
 
@@ -189,7 +189,7 @@ export function cashEntryQueryHandlers(deps: FinanceDeps) {
     access: ENTRY,
     validate: validator((r) => {
       const type = (r.text('type') || undefined) as EntryType | undefined
-      if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: __('geçersiz') })
       return type ? { type } : {}
     }),
     async handle(input, ctx) {
@@ -217,7 +217,7 @@ export function cashEntryQueryHandlers(deps: FinanceDeps) {
     access: ENTRY,
     validate: validator((r) => {
       const type = (r.text('type') || undefined) as EntryType | undefined
-      if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: __('geçersiz') })
       return { ...(type ? { type } : {}), grid: readPageRequest(r) }
     }),
     async handle(input, ctx) {
@@ -295,7 +295,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const r = await load(deps, ctx, input.id, true)
       await requireAccounts(ctx, r)
-      if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş değiştirilemez; iptal edip yeniden girin.')
+      if (r.status !== 'draft') throw new ConflictError(__('Kesinleşmiş fiş değiştirilemez; iptal edip yeniden girin.'))
       const values = await resolve(deps, ctx, input)
       await requireAccounts(ctx, values)
       await deps.t.cashEntries.updateVersioned({ id: r.id }, input.version, {
@@ -313,11 +313,11 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const r = await load(deps, ctx, input.id, true)
       await requireAccounts(ctx, r)
-      if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak fiş kesinleştirilebilir.')
+      if (r.status !== 'draft') throw new ConflictError(__('Yalnızca taslak fiş kesinleştirilebilir.'))
       await ctx.extensions.require(CanPostOnDate, { date: r.date, documentType: 'cash_entry', documentId: r.id })
       const accounts = await lockAccounts(deps, ctx, r)
       const passive = [accounts.from, accounts.to].find((a) => a && !a.isActive)
-      if (passive) throw new DomainError(`${passive.name} hesabı pasif; fiş kesinleştirilemez.`)
+      if (passive) throw new DomainError(__('{name} hesabı pasif; fiş kesinleştirilemez.', { name: passive.name }))
       const number = await ctx.sequences.next(CASH_ENTRY_SEQUENCE.code, { date: r.date })
       const now = ctx.now().toISOString()
       await deps.t.cashEntries.updateVersioned({ id: r.id }, input.version, {
@@ -361,7 +361,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const r = await load(deps, ctx, input.id, true)
       await requireAccounts(ctx, r)
-      if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fiş iptal edilebilir.')
+      if (r.status !== 'posted') throw new ConflictError(__('Yalnızca kesinleşmiş fiş iptal edilebilir.'))
       await requireCancelDates(ctx, { date: r.date, type: 'cash_entry', id: r.id })
       const now = ctx.now().toISOString()
       const number = r.number ?? ''
@@ -398,7 +398,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
       const r = await load(deps, ctx, input.id, true)
       await requireAccounts(ctx, r)
       if (r.status !== 'draft')
-        throw new ConflictError('Yalnızca taslak fiş silinebilir; kesinleşmiş fiş iptal edilir.')
+        throw new ConflictError(__('Yalnızca taslak fiş silinebilir; kesinleşmiş fiş iptal edilir.'))
       await deps.t.cashEntries.delete({ id: r.id })
       ctx.audit.resource(CASH_ENTRY_RESOURCE, r.id, { status: { before: r.status } })
     },

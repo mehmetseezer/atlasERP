@@ -1,5 +1,5 @@
 /** Ödeme talepleri (ADR-0030): kaynak modül açar ve iptal eder, finans tek fişle toplu öder. */
-import { ConflictError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CancelPaymentRequest,
@@ -49,7 +49,7 @@ export function paymentRequestQueryHandlers({ t }: FinanceDeps) {
     access: { permission: `${RESOURCE}.read` },
     validate: validator((r) => {
       const status = r.text('status', { required: true }) as PaymentRequestStatus
-      if (!PaymentRequestStatusOptions.some((o) => o.value === status)) r.issues.push({ path: 'status', message: 'geçersiz' })
+      if (!PaymentRequestStatusOptions.some((o) => o.value === status)) r.issues.push({ path: 'status', message: __('geçersiz') })
       return { status }
     }),
     handle: async ({ status }) =>
@@ -74,12 +74,12 @@ export function paymentRequestCommandHandlers({ t }: FinanceDeps, entries: Entry
         sourceId: r.text('sourceId', { required: true, pattern: ID }) ?? '',
         sourceNo: r.text('sourceNo', { required: true, max: 60 }) ?? '',
         payeeName: r.text('payeeName', { required: true, max: 200 }) ?? '',
-        amount: r.text('amount', { required: true, pattern: /^\d{1,13}(\.\d{1,2})?$/, patternMessage: 'en çok 2 ondalıklı tutar' }) ?? '',
+        amount: r.text('amount', { required: true, pattern: /^\d{1,13}(\.\d{1,2})?$/, patternMessage: __('en çok 2 ondalıklı tutar') }) ?? '',
         dueDate: readDate(r, 'dueDate') ?? '',
         description: r.text('description', { max: 500 }) ?? '',
       }))(input)
-      const issues = [...(value.dueDate ? [] : [{ path: 'dueDate', message: 'zorunlu' }]), ...(Money.parse(value.amount, CURRENCY).isZero() ? [{ path: 'amount', message: 'sıfırdan büyük olmalı' }] : [])]
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      const issues = [...(value.dueDate ? [] : [{ path: 'dueDate', message: __('zorunlu') }]), ...(Money.parse(value.amount, CURRENCY).isZero() ? [{ path: 'amount', message: __('sıfırdan büyük olmalı') }] : [])]
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       return value
     },
     async handle(input, ctx) {
@@ -112,7 +112,7 @@ export function paymentRequestCommandHandlers({ t }: FinanceDeps, entries: Entry
     async handle(input, ctx) {
       const row = await t.paymentRequests.lockForUpdate({ source_type: input.sourceType, source_id: input.sourceId })
       if (!row || row.status === 'cancelled') return
-      if (row.status === 'paid') throw new ConflictError(`${row.payee_name} ödemesi yapılmış; geri almak için önce finansta ödeme fişini iptal edin.`)
+      if (row.status === 'paid') throw new ConflictError(__('{payee_name} ödemesi yapılmış; geri almak için önce finansta ödeme fişini iptal edin.', { payee_name: row.payee_name }))
       await t.paymentRequests.updateVersioned({ id: row.id }, row.version, { status: 'cancelled', updated_at: ctx.now().toISOString() })
       ctx.audit.resource(RESOURCE, row.id, { status: { before: 'open', after: 'cancelled' } })
     },
@@ -122,7 +122,7 @@ export function paymentRequestCommandHandlers({ t }: FinanceDeps, entries: Entry
     access: { permission: `${RESOURCE}.pay` },
     validate: validator((r) => {
       const ids = [...new Set(r.list('ids', { pattern: ID, max: PAY_MAX }))]
-      if (!ids.length) r.issues.push({ path: 'ids', message: 'en az bir talep seçin' })
+      if (!ids.length) r.issues.push({ path: 'ids', message: __('en az bir talep seçin') })
       const [cashboxId, bankAccountId, date] = [readId(r, 'cashboxId'), readId(r, 'bankAccountId'), readDate(r, 'date')]
       return { ids, ...(cashboxId ? { cashboxId } : {}), ...(bankAccountId ? { bankAccountId } : {}), ...(date ? { date } : {}) }
     }),
@@ -130,14 +130,14 @@ export function paymentRequestCommandHandlers({ t }: FinanceDeps, entries: Entry
       const rows: PaymentRequestRow[] = []
       for (const id of ids) {
         const row = await t.paymentRequests.lockForUpdate({ id })
-        if (!row) throw new NotFoundError('Ödeme talebi bulunamadı.')
-        if (row.status !== 'open') throw new ConflictError(`${row.payee_name}: talep artık açık değil; listeyi yenileyin.`)
+        if (!row) throw new NotFoundError(__('Ödeme talebi bulunamadı.'))
+        if (row.status !== 'open') throw new ConflictError(__('{payee_name}: talep artık açık değil; listeyi yenileyin.', { payee_name: row.payee_name }))
         rows.push(row)
       }
       const total = rows.reduce((sum, r) => sum.add(Money.parse(r.amount, CURRENCY)), Money.zero(CURRENCY))
       const numbers = [...new Set(rows.map((r) => r.source_no))].join(', ')
-      const entry = await entries.create.handle({ ...account, type: 'out', amount: total.toDecimalString(), description: `Ödeme talepleri (${rows.length}): ${numbers}`.slice(0, 500) }, ctx)
-      if (entry.currencyCode !== CURRENCY) throw new ValidationError('Geçersiz girdi', [{ path: 'account', message: 'TL hesabı seçin' }])
+      const entry = await entries.create.handle({ ...account, type: 'out', amount: total.toDecimalString(), description: sourceText('Ödeme talepleri ({count}): {numbers}', { count: rows.length, numbers }).slice(0, 500) }, ctx)
+      if (entry.currencyCode !== CURRENCY) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'account', message: __('TL hesabı seçin') }])
       // Bağ kesinleştirmeden önce yazılır: olay, fişin hangi modülün taleplerini ödediğini taşır.
       for (const row of rows) await t.paymentRequests.updateVersioned({ id: row.id }, row.version, { status: 'paid', cash_entry_id: entry.id, updated_at: ctx.now().toISOString() })
       await entries.post.handle({ id: entry.id, version: entry.version }, ctx)

@@ -2,7 +2,7 @@
  * Fark bordrosu (ADR-0052): geriye dönük ücret artışının kesinleşmiş aylara düşen farkı. Onaylanan fark, açık dönemin
  * bordrosunda ayrı kazanç satırı olur; primi ait olduğu aylara, vergisi ödendiği aya yazılır.
  */
-import { ConflictError, NotFoundError, ratio, ValidationError, type Money } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ratio, ValidationError, type Money, __, translated } from '@atlas/kernel'
 import { ID, InputReader, readPageRequest, tablePage, type CommandHandlerRegistration, type HandlerContext, type InputIssue, type PageRequest, type PageResult, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ApproveRetroRun,
@@ -32,7 +32,7 @@ import type { PayrollTables } from './tables.ts'
 import { monthPeople, requireAllPeople } from './timesheet-fill.ts'
 
 export const RETRO_RUN = 'payroll.retro-run'
-export const RetroRunSequence = { code: RETRO_RUN, pattern: 'FB-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Fark bordrosu' } as const
+export const RetroRunSequence = translated({ code: RETRO_RUN, pattern: 'FB-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Fark bordrosu' } as const)
 const READ = { permission: 'payroll.retro-run.read' } as const
 const MANAGE = { permission: 'payroll.retro-run.manage' } as const
 const APPROVE = { permission: 'payroll.retro-run.approve' } as const
@@ -40,7 +40,7 @@ const AMOUNT = /^\d{1,13}([.,]\d{1,2})?$/
 const PERCENT = /^\d{1,3}([.,]\d{1,2})?$/
 
 const text = (m: Money) => m.toDecimalString()
-const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 
 const toDto = (r: RetroRunRow, period: PeriodRow | undefined): RetroRunDto => ({
   id: r.id,
@@ -81,7 +81,7 @@ export const retroRunsOver = async (t: PayrollTables, month: string): Promise<st
 
 async function detail(deps: PayrollDeps, id: string): Promise<RetroRunDetailDto> {
   const row = await deps.t.retroRuns.findOne({ id })
-  if (!row) throw new NotFoundError('Fark bordrosu bulunamadı.')
+  if (!row) throw new NotFoundError(__('Fark bordrosu bulunamadı.'))
   const [people, lines, period] = await Promise.all([
     deps.t.retroPeople.find({ run_id: id }, { orderBy: [['employee_no', 'asc']] }),
     deps.t.retroLines.find({ run_id: id }, { orderBy: [['month', 'asc']] }),
@@ -132,8 +132,8 @@ type Source = Awaited<ReturnType<typeof source>>
 /** Farkı hesaplanamayan personelin nedeni */
 function obstacle(x: Source, slips: readonly SlipRow[]): string | undefined {
   const contracts = slips.map(x.contractOf)
-  if (contracts.some((c) => c.is_minimum_wage)) return 'asgari ücretli'
-  if (contracts.some((c) => c.wage_type === 'net')) return 'net ücretli'
+  if (contracts.some((c) => c.is_minimum_wage)) return __('asgari ücretli')
+  if (contracts.some((c) => c.wage_type === 'net')) return __('net ücretli')
   return undefined
 }
 
@@ -174,8 +174,8 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
   const { t } = deps
   const lock = async (id: string, status: RetroRunRow['status'] = 'draft') => {
     const row = await t.retroRuns.lockForUpdate({ id })
-    if (!row) throw new NotFoundError('Fark bordrosu bulunamadı.')
-    if (row.status !== status) throw new ConflictError(status === 'draft' ? 'Fark bordrosu onaylanmış; değiştirmek için önce onayı geri alın.' : 'Fark bordrosu onaylanmamış.')
+    if (!row) throw new NotFoundError(__('Fark bordrosu bulunamadı.'))
+    if (row.status !== status) throw new ConflictError(status === 'draft' ? __('Fark bordrosu onaylanmış; değiştirmek için önce onayı geri alın.') : __('Fark bordrosu onaylanmamış.'))
     return row
   }
   const lastPosted = async () => (await t.periods.find({ status: 'posted' }, { orderBy: [['month', 'desc']], limit: 1 }))[0]?.month
@@ -188,7 +188,7 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
   /** Bütün ayların farkını yeniden yazar; son ay, son kesinleşmiş bordrodur. */
   async function calculate(ctx: HandlerContext, run: RetroRunRow): Promise<Partial<RetroRunRow>> {
     const to = await lastPosted()
-    if (!to || to < run.from_month) throw new ValidationError(`${run.from_month} ayından bu yana kesinleşmiş bordro yok.`)
+    if (!to || to < run.from_month) throw new ValidationError(__('{from_month} ayından bu yana kesinleşmiş bordro yok.', { from_month: run.from_month }))
     const x = await source(deps, run.from_month, to)
     const [people, earlier, exits] = await Promise.all([
       t.retroPeople.find({ run_id: run.id }),
@@ -201,7 +201,7 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
     for (const p of people) {
       const slips = x.slips.filter((s) => s.employee_id === p.employee_id)
       const reason = obstacle(x, slips)
-      if (reason) throw new ValidationError(`${p.employee_name} bu aylarda ${reason}; farkı hesaplanamaz, listeden çıkarın.`)
+      if (reason) throw new ValidationError(__('{employee_name} bu aylarda {reason}; farkı hesaplanamaz, listeden çıkarın.', { employee_name: p.employee_name, reason }))
       for (const slip of slips) {
         const wageLines = (await t.slipLines.find({ slip_id: slip.id, kind: 'earning' })).filter((l) => WAGE_LINES.includes(l.code))
         const before = settled.filter((l) => l.employee_id === p.employee_id && l.month === slip.month)
@@ -243,8 +243,8 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
     access: MANAGE,
     validate(input) {
       const r = new InputReader(input)
-      const fromMonth = r.text('fromMonth', { required: true, pattern: MONTH, patternMessage: 'YYYY-AA' }) ?? ''
-      const percent = r.text('percent', { required: true, pattern: PERCENT, patternMessage: 'en çok 2 ondalıklı pozitif sayı' })?.replace(',', '.') ?? '0'
+      const fromMonth = r.text('fromMonth', { required: true, pattern: MONTH, patternMessage: __('YYYY-AA') }) ?? ''
+      const percent = r.text('percent', { required: true, pattern: PERCENT, patternMessage: __('en çok 2 ondalıklı pozitif sayı') })?.replace(',', '.') ?? '0'
       const reason = r.text('reason', { required: true, max: 300 }) ?? ''
       r.done()
       return { fromMonth, percent, reason }
@@ -252,7 +252,7 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
     async handle(input, ctx) {
       await requireAllPeople(ctx)
       const to = await lastPosted()
-      if (!to || to < input.fromMonth) throw invalid('fromMonth', 'bu aydan bu yana kesinleşmiş bordro yok; artışı doğrudan ücret tanımına girin')
+      if (!to || to < input.fromMonth) throw invalid('fromMonth', __('bu aydan bu yana kesinleşmiş bordro yok; artışı doğrudan ücret tanımına girin'))
       const x = await source(deps, input.fromMonth, to)
       const next = nextMonth(to)
       const current = new Set((await monthPeople(deps, next)).map((p) => p.employeeId))
@@ -277,7 +277,7 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
       for (const id of new Set(x.slips.map((s) => s.employee_id))) {
         const slips = x.slips.filter((s) => s.employee_id === id)
         const last = slips.at(-1)!
-        const reason = current.has(id) ? obstacle(x, slips) : 'ayrılmış'
+        const reason = current.has(id) ? obstacle(x, slips) : __('ayrılmış')
         if (reason) {
           skipped.push(`${last.employee_name} (${reason})`)
           continue
@@ -312,7 +312,7 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
       const wages = (Array.isArray(raw) ? raw : []).map((item) => {
         const w = new InputReader(item)
         const employeeId = w.text('employeeId', { required: true, pattern: ID }) ?? ''
-        const newWage = w.text('newWage', { required: true, pattern: AMOUNT, patternMessage: 'en çok 2 ondalıklı pozitif sayı' })?.replace(',', '.') ?? ''
+        const newWage = w.text('newWage', { required: true, pattern: AMOUNT, patternMessage: __('en çok 2 ondalıklı pozitif sayı') })?.replace(',', '.') ?? ''
         r.absorb(`wages.${employeeId}`, w)
         return { employeeId, newWage }
       })
@@ -324,10 +324,10 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
       const people = new Map((await t.retroPeople.find({ run_id: row.id })).map((p) => [p.employee_id, p]))
       const issues = input.wages.flatMap((w): InputIssue[] => {
         const p = people.get(w.employeeId)
-        if (!p) return [{ path: `wages.${w.employeeId}.newWage`, message: 'listede olmayan personel' }]
-        return tl(w.newWage).compare(tl(p.old_wage)) < 0 ? [{ path: `wages.${w.employeeId}.newWage`, message: 'eski ücretten az olamaz' }] : []
+        if (!p) return [{ path: `wages.${w.employeeId}.newWage`, message: __('listede olmayan personel') }]
+        return tl(w.newWage).compare(tl(p.old_wage)) < 0 ? [{ path: `wages.${w.employeeId}.newWage`, message: __('eski ücretten az olamaz') }] : []
       })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       for (const w of input.wages) await t.retroPeople.update({ run_id: row.id, employee_id: w.employeeId }, { new_wage: text(tl(w.newWage)) })
       return save(ctx, row, input.version, { reason: input.reason, ...(await calculate(ctx, row)) })
     },
@@ -371,12 +371,12 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
       const row = await lock(input.id)
       await requireAllPeople(ctx)
       const values = await calculate(ctx, row)
-      if (tl(values.gross_total).isZero()) throw new ValidationError('Ödenecek fark yok; yeni ücretleri yazın.')
+      if (tl(values.gross_total).isZero()) throw new ValidationError(__('Ödenecek fark yok; yeni ücretleri yazın.'))
       const [period] = await t.periods.find({ status: 'open' }, { orderBy: [['month', 'asc']], limit: 1 })
-      if (!period || period.month !== nextMonth(values.to_month!)) throw new ValidationError(`Fark ${nextMonth(values.to_month!)} bordrosunda ödenir; önce o dönemi açın ya da girişlere geri alın.`)
+      if (!period || period.month !== nextMonth(values.to_month!)) throw new ValidationError(__('Fark {to_month} bordrosunda ödenir; önce o dönemi açın ya da girişlere geri alın.', { to_month: nextMonth(values.to_month!) }))
       const working = new Set((await monthPeople(deps, period.month)).map((p) => p.employeeId))
       const gone = (await t.retroPeople.find({ run_id: row.id })).filter((p) => !working.has(p.employee_id))
-      if (gone.length) throw new ValidationError(`${period.month} ayında çalışmayan personel var: ${gone.map((p) => p.employee_name).join(', ')}. Listeden çıkarın; farkını çıkış hesabında ödeyin.`)
+      if (gone.length) throw new ValidationError(__('{month} ayında çalışmayan personel var: {employee_name}. Listeden çıkarın; farkını çıkış hesabında ödeyin.', { month: period.month, employee_name: gone.map((p) => p.employee_name).join(', ') }))
       return save(ctx, row, input.version, { ...values, status: 'approved', period_id: period.id })
     },
   }
@@ -388,7 +388,7 @@ export function retroRunCommandHandlers(deps: PayrollDeps) {
     async handle(input, ctx) {
       const row = await lock(input.id, 'approved')
       const period = await t.periods.lockForUpdate({ id: row.period_id! })
-      if (period && period.status !== 'open') throw new ConflictError(`Fark ${period.month} bordrosunda hesaplanmış; önce o dönemi girişlere geri alın.`)
+      if (period && period.status !== 'open') throw new ConflictError(__('Fark {month} bordrosunda hesaplanmış; önce o dönemi girişlere geri alın.', { month: period.month }))
       return save(ctx, row, input.version, { status: 'draft', period_id: null })
     },
   }

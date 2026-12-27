@@ -1,5 +1,5 @@
 /** Muayenenin ölçüm sayfası: özellikler plandan kopyalanır, sonuçlar limitlere göre değerlendirilir (iş kuralları 3, 4, 9). */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   FillInspectionResults,
@@ -91,7 +91,7 @@ export function sheetQueryHandlers(deps: QualityDeps) {
     },
     async handle(input) {
       const inspection = await deps.t.inspections.findOne({ id: input.id })
-      if (!inspection) throw new NotFoundError('Muayene bulunamadı.')
+      if (!inspection) throw new NotFoundError(__('Muayene bulunamadı.'))
       const totals = await sheetTotals(deps, inspection)
       const sampleSize = inspection.sample_size ?? 0
       const pages = Math.max(1, Math.ceil(sampleSize / PAGE))
@@ -134,8 +134,8 @@ export function sheetQueryHandlers(deps: QualityDeps) {
 
 async function running(deps: QualityDeps, id: string): Promise<InspectionRow> {
   const inspection = await deps.t.inspections.lockForUpdate({ id })
-  if (!inspection) throw new NotFoundError('Muayene bulunamadı.')
-  if (inspection.status !== 'in_progress') throw new ValidationError('Ölçüm yalnızca süren muayeneye girilir; önce muayeneyi başlatın.', [])
+  if (!inspection) throw new NotFoundError(__('Muayene bulunamadı.'))
+  if (inspection.status !== 'in_progress') throw new ValidationError(__('Ölçüm yalnızca süren muayeneye girilir; önce muayeneyi başlatın.'), [])
   return inspection
 }
 
@@ -152,7 +152,7 @@ export function sheetCommandHandlers(deps: QualityDeps) {
       const list = (key: 'results' | 'instruments'): unknown[] => {
         const raw = (input as Record<string, unknown> | null)?.[key] ?? []
         if (Array.isArray(raw) && raw.length <= 5000) return raw
-        r.issues.push({ path: key, message: 'en çok 5000 öğelik liste olmalı' })
+        r.issues.push({ path: key, message: __('en çok 5000 öğelik liste olmalı') })
         return []
       }
       const results = list('results').map((x, i) => {
@@ -187,7 +187,7 @@ export function sheetCommandHandlers(deps: QualityDeps) {
         const c = byId.get(line.characteristicId)
         const path = `results.${i}.value`
         if (!c || line.sampleNo > (inspection.sample_size ?? 0)) {
-          issues.push({ path, message: 'bu muayenede olmayan özellik ya da numune' })
+          issues.push({ path, message: __('bu muayenede olmayan özellik ya da numune') })
           continue
         }
         const key = `${c.id}|${line.sampleNo}`
@@ -199,7 +199,7 @@ export function sheetCommandHandlers(deps: QualityDeps) {
         }
         const result = evaluate(limitsOf(c), line.value)
         if ('problem' in result) {
-          issues.push({ path, message: `${c.name}, numune ${line.sampleNo}: ${result.problem}` })
+          issues.push({ path, message: __('{name}, numune {sampleNo}: {problem}', { name: c.name, sampleNo: line.sampleNo, problem: result.problem }) })
           continue
         }
         const values = { value: result.value, passed: result.passed ? 1 : 0, note: line.note ?? before?.note ?? '' }
@@ -211,7 +211,7 @@ export function sheetCommandHandlers(deps: QualityDeps) {
         }
         saved++
       }
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       ctx.audit.resource(RESOURCE, inspection.id)
       return { saved }
     },
@@ -256,18 +256,18 @@ async function saveInstruments(
     const c = characteristics.get(line.characteristicId)
     const path = `instruments.${i}.instrumentId`
     if (!c) {
-      issues.push({ path, message: 'bu muayenede olmayan özellik' })
+      issues.push({ path, message: __('bu muayenede olmayan özellik') })
       continue
     }
     if ((line.instrumentId ?? null) === c.instrument_id) continue
     if (line.instrumentId) {
       const instrument = await deps.t.instruments.findOne({ id: line.instrumentId })
       if (!instrument || instrument.active !== 1) {
-        issues.push({ path, message: 'ölçüm aleti bulunamadı ya da pasif' })
+        issues.push({ path, message: __('ölçüm aleti bulunamadı ya da pasif') })
         continue
       }
       if (!instrument.next_due_on || instrument.next_due_on < today) {
-        issues.push({ path, message: `${instrument.code} kalibrasyonu ${instrument.next_due_on ? 'geçmiş' : 'yapılmamış'}; muayenede kullanılamaz` })
+        issues.push({ path, message: __('{code} kalibrasyonu {next_due_on}; muayenede kullanılamaz', { code: instrument.code, next_due_on: instrument.next_due_on ? __('geçmiş') : __('yapılmamış') }) })
         continue
       }
     }

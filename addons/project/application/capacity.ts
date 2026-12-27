@@ -1,5 +1,5 @@
 /** Kapasite ve doluluk (Modül Kitapçığı project): kişi başına haftalık kapasite, açık görevlerin kalan süresi ve izin. */
-import { Quantity } from '@atlas/kernel'
+import { Quantity, __ } from '@atlas/kernel'
 import { InputReader, localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetCapacity, type CapacityDto } from '../contracts/index.ts'
 import { usedPercent } from '../domain/billing.ts'
@@ -27,7 +27,7 @@ export function capacityQueryHandlers(t: ProjectAppTables, calendar: Calendar) {
     validate(input) {
       const r = new InputReader(input)
       const date = r.text('date', { max: 10 }) || undefined
-      if (date && !isDate(date)) r.issues.push({ path: 'date', message: 'YYYY-AA-GG biçiminde tarih' })
+      if (date && !isDate(date)) r.issues.push({ path: 'date', message: __('YYYY-AA-GG biçiminde tarih') })
       r.done()
       return date ? { date } : {}
     },

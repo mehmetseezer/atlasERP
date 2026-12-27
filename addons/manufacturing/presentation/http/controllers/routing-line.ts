@@ -1,5 +1,5 @@
 /** Üretim · Rota kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { ListWorkcenters, ListRoutingLinkChoices, type RoutingLineDto, type RoutingLineInput } from '../../../contracts/index.ts'
 import { flag, str } from '../form-errors.ts'
@@ -14,7 +14,7 @@ export interface LineValues {
   serviceVariantId: string
 }
 
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -36,7 +36,7 @@ const withCurrent = (options: Option[], ...values: string[]): Option[] => [
   ...options,
   ...[...new Set(values)]
     .filter((v) => v && !options.some((o) => o.value === v))
-    .map((value) => ({ value, label: 'Listede olmayan kayıt' })),
+    .map((value) => ({ value, label: __('Listede olmayan kayıt') })),
 ]
 const workcenterOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -116,7 +116,7 @@ export async function lineScreen(
   return {
     blank,
     rows: rows.map((l) => ({ ...l, amountText: '' })),
-    cells: saved.map((l) => [l.name, optionLabel(withCurrent(workcenterChoices, l.workcenterId), l.workcenterId), num(l.setupMinutes), num(l.runMinutes), l.qualityCheck ? 'Evet' : 'Hayır', optionLabel(withCurrent(productVariantChoices, l.serviceVariantId ?? ''), l.serviceVariantId)]),
+    cells: saved.map((l) => [l.name, optionLabel(withCurrent(workcenterChoices, l.workcenterId), l.workcenterId), num(l.setupMinutes), num(l.runMinutes), l.qualityCheck ? __('Evet') : __('Hayır'), optionLabel(withCurrent(productVariantChoices, l.serviceVariantId ?? ''), l.serviceVariantId)]),
     options: {
       workcenterId: withCurrent(workcenterChoices, ...values.map((l) => l.workcenterId)),
       serviceVariantId: withCurrent(productVariantChoices, ...values.map((l) => l.serviceVariantId)),

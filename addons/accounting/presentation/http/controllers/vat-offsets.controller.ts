@@ -1,4 +1,5 @@
 /** Genel muhasebe · Vergi · KDV mahsubu: dönem listesi, önizleme, oluşturma ve iptal. */
+import { __, translated } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CancelVatOffset, CreateVatOffset, GetVatOffset, ListVatOffsets } from '../../../contracts/index.ts'
 import { formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
@@ -18,7 +19,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links: { previous: `${self}?year=${shown - 1}`, next: `${self}?year=${shown + 1}` },
     rows: periods.map((p) => ({
       name: p.periodName,
-      badge: p.endDate > today && p.status !== 'done' ? { text: 'Dönem sürüyor', variant: 'neutral' } : VAT_OFFSET_STATUS[p.status],
+      badge: p.endDate > today && p.status !== 'done' ? { text: __('Dönem sürüyor'), variant: 'neutral' } : VAT_OFFSET_STATUS[p.status],
       isStale: p.isStale,
       entry: p.entry ? { number: p.entry.number, href: canEntry ? ctx.url('entries.show', { id: p.entry.id }) : '' } : null,
       href: ctx.url('vat-offsets.show', { id: p.periodId }),
@@ -26,10 +27,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   create: 'KDV mahsubu fişi oluşturuldu ve kesinleşti.',
   cancel: 'KDV mahsubu iptal edildi; ters fişi oluştu.',
-}
+})
 
 async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<HttpResponse> {
   const id = ctx.params.id!
@@ -56,12 +57,12 @@ async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<Htt
       canCancel: v.status === 'done' && !v.problem,
       entry: v.entry ? { number: v.entry.number, href: canEntry ? ctx.url('entries.show', { id: v.entry.id }) : '' } : null,
       tiles: [
-        { title: 'Hesaplanan KDV (391)', value: trMoney(v.outputVat), icon: 'ti ti-arrow-up' },
-        { title: 'İndirilecek KDV (191)', value: trMoney(v.inputVat), icon: 'ti ti-arrow-down' },
-        { title: 'Önceki dönemden kullanılan (190)', value: trMoney(v.carriedUsed), icon: 'ti ti-history' },
+        { title: __('Hesaplanan KDV (391)'), value: trMoney(v.outputVat), icon: 'ti ti-arrow-up' },
+        { title: __('İndirilecek KDV (191)'), value: trMoney(v.inputVat), icon: 'ti ti-arrow-down' },
+        { title: __('Önceki dönemden kullanılan (190)'), value: trMoney(v.carriedUsed), icon: 'ti ti-history' },
         /[1-9]/.test(v.carriedForward)
-          ? { title: 'Devreden KDV (190)', value: trMoney(v.carriedForward), icon: 'ti ti-arrow-forward' }
-          : { title: 'Ödenecek KDV (360)', value: trMoney(v.payable), icon: 'ti ti-receipt-2' },
+          ? { title: __('Devreden KDV (190)'), value: trMoney(v.carriedForward), icon: 'ti ti-arrow-forward' }
+          : { title: __('Ödenecek KDV (360)'), value: trMoney(v.payable), icon: 'ti ti-receipt-2' },
       ],
       lines: v.lines.map((l) => ({ ...l, debit: amount(l.debit), credit: amount(l.credit) })),
       links: {

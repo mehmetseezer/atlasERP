@@ -1,4 +1,5 @@
 /** Kalite · Ölçüm girişi ve muayenedeki malı karantinaya alma. Hata aynı ekranda gösterilir. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { FillInspectionResults, GetInspection, GetInspectionLetterhead, GetInspectionSheet, GetPlan, HoldInspection, InspectionMachine, ListInstruments, SaveInspectionResults } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -53,25 +54,25 @@ export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('quality::inspections/print', {
     company,
     goods: facts([
-      ['Ürün', name(products, d.variantId)],
-      ['Lot no', d.lotNo],
-      ['Seri no', d.serials],
-      ['Tedarikçi', name(partners, d.supplierId)],
-      ['Kontrol planı', plan ? `${plan.code} · ${plan.name}` : ''],
-      ['TSE belge no', plan?.certificateNo ?? ''],
+      [__('Ürün'), name(products, d.variantId)],
+      [__('Lot no'), d.lotNo],
+      [__('Seri no'), d.serials],
+      [__('Tedarikçi'), name(partners, d.supplierId)],
+      [__('Kontrol planı'), plan ? `${plan.code} · ${plan.name}` : ''],
+      [__('TSE belge no'), plan?.certificateNo ?? ''],
     ]),
     facts: facts([
-      ['Muayene no', d.number],
-      ['Kaynak belge', d.sourceNo],
-      ['Parti miktarı', qty(d.qtyReceived)],
-      ['Numune', String(first.sampleSize)],
-      ['Kabul sayısı', String(first.acceptNumber)],
-      ['Uygun olmayan numune', String(first.defects)],
-      ['Sonuç', InspectionMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
-      ['Karar tarihi', dmy(d.decidedOn)],
-      ['Kabul edilen', qty(d.qtyAccepted)],
-      ['Reddedilen', qty(d.qtyRejected)],
-      ['Reddedilen seriler', d.rejectedSerials],
+      [__('Muayene no'), d.number],
+      [__('Kaynak belge'), d.sourceNo],
+      [__('Parti miktarı'), qty(d.qtyReceived)],
+      [__('Numune'), String(first.sampleSize)],
+      [__('Kabul sayısı'), String(first.acceptNumber)],
+      [__('Uygun olmayan numune'), String(first.defects)],
+      [__('Sonuç'), InspectionMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
+      [__('Karar tarihi'), dmy(d.decidedOn)],
+      [__('Kabul edilen'), qty(d.qtyAccepted)],
+      [__('Reddedilen'), qty(d.qtyRejected)],
+      [__('Reddedilen seriler'), d.rejectedSerials],
     ]),
     characteristics: first.characteristics.map((c) => ({ name: c.critical ? `${c.name} (kritik)` : c.name, limits: limitsOf(c), instrument: instruments.find((i) => i.id === c.instrumentId)?.code ?? '' })),
     samples: samples.map((s) => ({ no: s.no, cells: s.cells.map((m, i) => ({ text: shown(first.characteristics[i]!, m), failed: m !== null && !m.passed })) })),

@@ -2,6 +2,7 @@
  * Platform uçları: bildirim kutusu ve tercihleri (Modül Kitapçığı 02 · Bildirimler) ve canlı
  * iletim (PDF 14.5). Hepsi oturum ve şirket bağlamı ister; kullanıcı yalnızca kendi bildirimini görür.
  */
+import { __ } from '@atlas/kernel'
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
 import { ServicesTokens } from '@atlas/core-services'
@@ -27,7 +28,7 @@ export function registerNotificationRoutes(): void {
   router
     .get('/notifications/flyout', async (ctx) => {
       const userId = actor(ctx)
-      if (!userId) return ctx.response.unauthorized('Oturum gerekli.')
+      if (!userId) return ctx.response.unauthorized(__('Oturum gerekli.'))
       const items = await service().list(userId, { limit: 15 })
       const unread = await service().unreadCount(userId)
       return ctx.view.render('partials/notifications_flyout', { items, unread })
@@ -39,7 +40,7 @@ export function registerNotificationRoutes(): void {
       const userId = actor(ctx)
       if (!userId) return ctx.response.redirect().toPath('/')
       const opened = await service().open(userId, String(ctx.params.id))
-      if (!opened) return ctx.response.notFound('Bildirim bulunamadı.')
+      if (!opened) return ctx.response.notFound(__('Bildirim bulunamadı.'))
       const link = opened.link && opened.link.startsWith('/') && !opened.link.startsWith('//') ? opened.link : '/'
       return ctx.response.redirect().status(303).toPath(link)
     })
@@ -48,7 +49,7 @@ export function registerNotificationRoutes(): void {
   router
     .post('/notifications/read-all', async (ctx) => {
       const userId = actor(ctx)
-      if (!userId) return ctx.response.unauthorized('Oturum gerekli.')
+      if (!userId) return ctx.response.unauthorized(__('Oturum gerekli.'))
       await service().markRead(userId)
       return ctx.response.redirect().status(303).toPath('/notifications/flyout')
     })

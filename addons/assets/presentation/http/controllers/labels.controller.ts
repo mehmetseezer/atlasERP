@@ -1,4 +1,5 @@
 /** Sabit kıymetler · Kıymet etiketleri: tek kart, sınıf ya da yer için yazdırılabilir çizgi kodlu etiketler. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListAssets, ListClasses, ListLocations } from '../../../contracts/index.ts'
 import { code128 } from '../code128.ts'
@@ -23,7 +24,7 @@ export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
       classId: classes.map((c) => ({ value: c.id, label: c.name })),
       locationId: locations.map((l) => ({ value: l.id, label: l.name })),
     },
-    more: found.length > MAX ? `İlk ${MAX} etiket gösteriliyor; sınıf ya da yer seçerek daraltın.` : '',
+    more: found.length > MAX ? __('İlk {MAX} etiket gösteriliyor; sınıf ya da yer seçerek daraltın.', { MAX }) : '',
     labels: found.slice(0, MAX).map((a) => {
       const text = a.barcode || a.code
       return { name: a.name, code: a.code, text, bars: code128(text) ?? null }

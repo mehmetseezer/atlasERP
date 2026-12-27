@@ -1,4 +1,5 @@
 /** Kapatma satırlarının gösterimi (fatura, tahsilat/ödeme ve cari ekranları). */
+import { __ } from '@atlas/kernel'
 import type { InvoiceTypeDto, SettlementDto } from '../../contracts/index.ts'
 import { dmy, trMoney } from './form-errors.ts'
 
@@ -16,7 +17,7 @@ export function settlementRows(rows: readonly SettlementDto[], ownId?: string) {
       date: dmy(s.date),
       amount: `${trMoney(s.amount)} ${s.currencyCode}`,
       fx: Number(s.fxDiff) ? `${trMoney(s.fxDiff)} TRY` : '',
-      how: s.auto ? 'Otomatik' : 'Elle',
+      how: s.auto ? __('Otomatik') : __('Elle'),
     }
   })
 }

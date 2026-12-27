@@ -3,7 +3,7 @@
  * emri, kaynağa göre iptal, rezervasyon. Aynı kaynak için açık emir varsa ikinci emir açılmaz
  * (kabul 7); bus düzeyindeki idempotency anahtarı da aynı komutun tekrarını engeller.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import {
   CancelTransferBySource,
@@ -43,7 +43,7 @@ function readSourceRef(r: InputReader, input: unknown): SourceRef {
 function readOrderLines(r: InputReader, input: unknown): OrderLineInput[] {
   const raw = (input as { lines?: unknown })?.lines
   if (!Array.isArray(raw) || !raw.length) {
-    r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+    r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
     return []
   }
   return raw.map((x, i) => {
@@ -51,10 +51,10 @@ function readOrderLines(r: InputReader, input: unknown): OrderLineInput[] {
     const sourceLineId = lr.text('sourceLineId', { required: true, max: 64 }) ?? ''
     const variantId = lr.text('variantId', { required: true, pattern: ID }) ?? ''
     const qty = lr.text('qty', { required: true }) ?? ''
-    if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+    if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalık') })
     const uomCode = lr.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/ })
     const unitCost = lr.text('unitCost')
-    if (unitCost && !isDecimal(unitCost, COST)) lr.issues.push({ path: 'unitCost', message: 'en çok 4 ondalık' })
+    if (unitCost && !isDecimal(unitCost, COST)) lr.issues.push({ path: 'unitCost', message: __('en çok 4 ondalık') })
     const quarantine = lr.bool('quarantine') ?? false
     const lots = readLots(lr, x)
     for (const issue of lr.issues) r.issues.push({ path: `lines.${i}.${issue.path}`, message: issue.message })
@@ -69,7 +69,7 @@ function readLots(r: InputReader, line: unknown): Array<{ code: string; qty: str
     const lr = new InputReader(x ?? {})
     const code = lr.text('code', { required: true, max: 60 })?.trim() ?? ''
     const qty = lr.text('qty', { required: true }) ?? ''
-    if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+    if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalık') })
     for (const issue of lr.issues) r.issues.push({ path: `lots.${i}.${issue.path}`, message: issue.message })
     return { code, qty }
   })
@@ -90,7 +90,7 @@ function readOrder(input: unknown, receipt: boolean) {
   const kinds: readonly string[] = receipt ? ['receipt', 'return_in'] : ['delivery', 'return_out']
   const kind = r.text('kind') ?? kinds[0]!
   if (!kinds.includes(kind)) r.issues.push({ path: 'kind', message: kinds.join(' ya da ') })
-  if (fromQuarantine && kind !== 'return_out') r.issues.push({ path: 'fromQuarantine', message: 'yalnızca tedarikçiye iadede' })
+  if (fromQuarantine && kind !== 'return_out') r.issues.push({ path: 'fromQuarantine', message: __('yalnızca tedarikçiye iadede') })
   r.done()
   return {
     source,
@@ -111,7 +111,7 @@ function readOrder(input: unknown, receipt: boolean) {
 async function warehouseFor(deps: StockDeps, id?: string): Promise<WarehouseRow> {
   const all = (await deps.t.warehouses.find({ is_active: 1 }, { orderBy: [['code', 'asc']] }))
   const w = id ? all.find((x) => x.id === id) : (all.find((x) => x.type === 'main') ?? all[0])
-  if (!w) throw new ValidationError('Geçersiz girdi', [{ path: 'warehouseId', message: id ? 'depo bulunamadı ya da pasif' : 'stok modülünde etkin depo tanımlı değil' }])
+  if (!w) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'warehouseId', message: id ? __('depo bulunamadı ya da pasif') : __('stok modülünde etkin depo tanımlı değil') }])
   return w
 }
 
@@ -134,7 +134,7 @@ export async function split<L extends { readonly variantId: string; readonly sou
     const p = await deps.catalog.product(l.variantId)
     if (p && p.type === 'stockable') stocked.push(l)
     else if (p) skipped.push(l.sourceLineId)
-    else throw new ValidationError('Geçersiz girdi', [{ path: 'lines', message: `ürün bulunamadı: ${l.variantId}` }])
+    else throw new ValidationError(__('Geçersiz girdi'), [{ path: 'lines', message: __('ürün bulunamadı: {variantId}', { variantId: l.variantId }) }])
   }
   return { stocked, skipped }
 }

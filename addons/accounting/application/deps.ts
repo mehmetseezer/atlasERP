@@ -1,5 +1,5 @@
 /** Uygulama katmanının bağımlılıkları, erişim tanımları ve ortak girdi okuyucuları. */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { Approvals, Partners, Products, References } from './ports/catalog.ts'
 import type { VatDocuments } from './ports/vat-documents.ts'
@@ -32,12 +32,12 @@ export const VAT_RETURN_RESOURCE = 'accounting.vat-return'
 export const RECURRING_RESOURCE = 'accounting.recurring-entry'
 /** Onay kuralının belge türü */
 export const APPROVAL_ENTRY = 'accounting.journal-entry'
-export const ENTRY_SEQUENCE = {
+export const ENTRY_SEQUENCE = translated({
   code: 'accounting.journal-entry',
   pattern: 'YF-{YYYY}-{SEQ:6}',
   reset: 'yearly',
   label: 'Yevmiye fişi',
-} as const
+} as const)
 
 /** Okuyucuyu `validate` işlevine çevirir. */
 export const validator =
@@ -54,5 +54,5 @@ export const readRef = (r: InputReader): Ref => ({
   version: r.int('version', { required: true, min: 1 }) ?? 0,
 })
 export function failOn(issues: readonly InputIssue[]): void {
-  if (issues.length) throw new ValidationError('Geçersiz girdi', [...issues])
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), [...issues])
 }

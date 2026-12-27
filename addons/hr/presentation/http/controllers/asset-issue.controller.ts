@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Zimmetler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAssetIssue,
@@ -23,7 +23,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'asset-issues'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.asset-issue.create'), ctx.can('hr.asset-issue.update'), ctx.can('hr.asset-issue.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -42,11 +42,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const employeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -88,7 +88,7 @@ async function process(ctx: HttpRequestContext, record: AssetIssueDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -98,9 +98,9 @@ async function process(ctx: HttpRequestContext, record: AssetIssueDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('hr.asset-issue.report'), ctx.can('hr.asset-issue.export')])
   return [
-    ...(canReport ? [{ text: 'Zimmet listesi', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Zimmet listesi'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -136,10 +136,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     employeeOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Zimmet no' },
-    { value: 'employeeId', label: 'Personel', options: employeeChoices },
-    { value: 'item', label: 'Verilen eşya' },
-    { value: 'serialNo', label: 'Seri no' },
+    { value: 'number', label: __('Zimmet no') },
+    { value: 'employeeId', label: __('Personel'), options: employeeChoices },
+    { value: 'item', label: __('Verilen eşya') },
+    { value: 'serialNo', label: __('Seri no') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageAssetIssues, { grid })
@@ -184,7 +184,7 @@ async function form(
     'hr::asset-issues/form',
     {
       record: record ?? null,
-      title: record ? record.item : 'Yeni zimmet',
+      title: record ? record.item : __('Yeni zimmet'),
       number: record ? record.number : '',
       values,
       options: {
@@ -279,7 +279,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetAssetIssue, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

@@ -3,7 +3,7 @@
  * Limit yalnızca tanımdır; kullanılan tutarı `finance` hesaplar. Risk geçişleri gerekçe ister
  * ve etkinlik akışına yazılır.
  */
-import { Money, ValidationError } from '@atlas/kernel'
+import { Money, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPartnerCredit,
@@ -54,9 +54,9 @@ export function creditCommandHandlers(deps: ContactsDeps) {
     validate(input) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      const creditLimit = r.text('creditLimit', { pattern: AMOUNT, patternMessage: 'tutar (150000,00)' })
-      const currency = r.text('currency', { pattern: /^[A-Z]{3}$/, patternMessage: 'para birimi kodu' })
-      if (creditLimit && !currency) r.issues.push({ path: 'currency', message: 'zorunlu' })
+      const creditLimit = r.text('creditLimit', { pattern: AMOUNT, patternMessage: __('tutar (150000,00)') })
+      const currency = r.text('currency', { pattern: /^[A-Z]{3}$/, patternMessage: __('para birimi kodu') })
+      if (creditLimit && !currency) r.issues.push({ path: 'currency', message: __('zorunlu') })
       r.done()
       return { id, ...(creditLimit ? { creditLimit, currency: currency! } : {}) }
     },
@@ -66,7 +66,7 @@ export function creditCommandHandlers(deps: ContactsDeps) {
       let currency: string | null = null
       if (input.creditLimit && input.currency) {
         if (!(await deps.refs.currency(input.currency)))
-          throw new ValidationError('Geçersiz girdi', [{ path: 'currency', message: 'listede yok' }])
+          throw new ValidationError(__('Geçersiz girdi'), [{ path: 'currency', message: __('listede yok') }])
         amount = Money.parse(input.creditLimit.replace(',', '.'), input.currency).toDecimalString()
         currency = input.currency
       }
@@ -82,8 +82,8 @@ export function creditCommandHandlers(deps: ContactsDeps) {
         credit_limit: { before: before.credit_limit, after: amount },
         credit_limit_currency: { before: before.credit_limit_currency, after: currency },
       })
-      const text = amount ? `${amount} ${currency}` : 'tanımsız'
-      await ctx.activity.note('contacts.partner', before.id, `Kredi limiti değişti: ${text}.`)
+      const text = amount ? `${amount} ${currency}` : __('tanımsız')
+      await ctx.activity.note('contacts.partner', before.id, sourceText('Kredi limiti değişti: {text}.', { text }))
       ctx.publish(PartnerUpdatedV1, { partnerId: before.id, changed: ['creditLimit'] }, { aggregateId: before.id })
       return toCredit({ ...before, ...patch })
     },
@@ -97,9 +97,9 @@ export function creditCommandHandlers(deps: ContactsDeps) {
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const status = r.text('status', { required: true }) ?? ''
       if (status && !RISK_STATUSES.includes(status as RiskStatusDto))
-        r.issues.push({ path: 'status', message: 'geçersiz' })
+        r.issues.push({ path: 'status', message: __('geçersiz') })
       const reason = r.text('reason', { required: true, max: 500 }) ?? ''
-      if (reason && reason.length < 5) r.issues.push({ path: 'reason', message: 'en az 5 karakter' })
+      if (reason && reason.length < 5) r.issues.push({ path: 'reason', message: __('en az 5 karakter') })
       r.done()
       return { id, status: status as RiskStatusDto, reason }
     },
@@ -107,7 +107,7 @@ export function creditCommandHandlers(deps: ContactsDeps) {
       const before = await lockPartner(deps, ctx, input.id)
       const from = before.risk_status as RiskStatusDto
       if (from === input.status)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'status', message: 'cari zaten bu durumda' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'status', message: __('cari zaten bu durumda') }])
       const patch = {
         risk_status: input.status,
         blocked_reason: input.reason,
@@ -122,7 +122,7 @@ export function creditCommandHandlers(deps: ContactsDeps) {
       await ctx.activity.note(
         'contacts.partner',
         before.id,
-        `Risk durumu ${RISK_LABELS[from]} → ${RISK_LABELS[input.status]}. Gerekçe: ${input.reason}`
+        sourceText('Risk durumu {from} → {status}. Gerekçe: {reason}', { from: RISK_LABELS[from], status: RISK_LABELS[input.status], reason: input.reason })
       )
       ctx.publish(
         PartnerRiskChangedV1,
@@ -140,7 +140,7 @@ export function creditCommandHandlers(deps: ContactsDeps) {
           kind: 'contacts.partner-risk-changed',
           link: `/contacts/partners/${before.id}`,
           resource: { type: 'contacts.partner', id: before.id },
-          title: `${before.code} · ${before.name}: risk durumu ${RISK_LABELS[input.status]}`,
+          title: sourceText('{code} · {name}: risk durumu {status}', { code: before.code, name: before.name, status: RISK_LABELS[input.status] }),
           body: input.reason,
         })
       return toCredit({ ...before, ...patch })

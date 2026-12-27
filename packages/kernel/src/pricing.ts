@@ -1,3 +1,4 @@
+import { __ } from './i18n.ts'
 import { ValidationError } from './errors.ts'
 import { Money, Quantity, divideRounded, ratio, type Ratio, type RoundingMode } from './money.ts'
 
@@ -22,7 +23,7 @@ export class UnitPrice {
   }
 
   static of(value: number, currency: string): UnitPrice {
-    if (!Number.isSafeInteger(value)) throw new ValidationError(`Birim fiyat güvenli bir tam sayı olmalı: ${value}`)
+    if (!Number.isSafeInteger(value)) throw new ValidationError(__('Birim fiyat güvenli bir tam sayı olmalı: {value}', { value }))
     Money.zero(currency) // para birimi kodunu doğrular
     return new UnitPrice(value, currency)
   }
@@ -66,13 +67,13 @@ export interface LineAmounts {
 }
 
 function assertUnitRatio(r: Ratio | undefined, what: string): void {
-  if (r && (r.numerator < 0 || r.numerator > r.denominator)) throw new ValidationError(`${what} 0 ile 1 arasında olmalı.`)
+  if (r && (r.numerator < 0 || r.numerator > r.denominator)) throw new ValidationError(__('{what} 0 ile 1 arasında olmalı.', { what }))
 }
 
 export function computeLine(input: LineInput): LineAmounts {
-  assertUnitRatio(input.discount, 'İskonto oranı')
-  assertUnitRatio(input.withholding, 'Tevkifat oranı')
-  if (input.taxRate.numerator < 0) throw new ValidationError('KDV oranı negatif olamaz.')
+  assertUnitRatio(input.discount, __('İskonto oranı'))
+  assertUnitRatio(input.withholding, __('Tevkifat oranı'))
+  if (input.taxRate.numerator < 0) throw new ValidationError(__('KDV oranı negatif olamaz.'))
   const currency = input.unitPrice.currency
   const exp = BigInt(Money.zero(currency).exponent)
   // miktar(ölçek q) × fiyat(ölçek 4) → küçük birim (ölçek exp): tek seferde yuvarla
@@ -127,7 +128,7 @@ export function taxBreakdown(lines: ReadonlyArray<{ readonly taxRate: Ratio; rea
  */
 export function convertMoney(amount: Money, rate: string, to: string, mode: RoundingMode = 'half-up'): Money {
   const r = Quantity.parse(rate, 'rate', 6, mode)
-  if (r.value <= 0) throw new ValidationError('Kur pozitif olmalı.')
+  if (r.value <= 0) throw new ValidationError(__('Kur pozitif olmalı.'))
   const target = Money.zero(to)
   const num = BigInt(amount.amount) * BigInt(r.value) * 10n ** BigInt(target.exponent)
   const den = 10n ** BigInt(6 + amount.exponent)
@@ -139,9 +140,9 @@ export function convertMoney(amount: Money, rate: string, to: string, mode: Roun
  * toplamı tam olarak `total`'dır (en büyük kalan yöntemi).
  */
 export function allocateProportional(total: Money, bases: readonly Money[]): Money[] {
-  if (bases.length === 0) throw new ValidationError('En az bir satır gerekli.')
+  if (bases.length === 0) throw new ValidationError(__('En az bir satır gerekli.'))
   const sum = bases.reduce((a, b) => a + BigInt(b.amount), 0n)
-  if (sum <= 0n) throw new ValidationError('Dağıtım tabanı pozitif olmalı.')
+  if (sum <= 0n) throw new ValidationError(__('Dağıtım tabanı pozitif olmalı.'))
   const amount = BigInt(total.amount)
   const sign = amount < 0n ? -1n : 1n
   const abs = amount * sign

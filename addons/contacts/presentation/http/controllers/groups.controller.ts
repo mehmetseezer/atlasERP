@@ -1,4 +1,5 @@
 /** Kurulum · Cari grupları (Modül Kitapçığı contacts, "Ekranlar ve menü"). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePartnerGroup,
@@ -77,7 +78,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   return form(
     ctx,
     { group, values: { ...group, parentId: group.parentId ?? '' } },
-    ctx.query.saved === '1' ? { saved: 'Grup kaydedildi.' } : {}
+    ctx.query.saved === '1' ? { saved: __('Grup kaydedildi.') } : {}
   )
 }
 

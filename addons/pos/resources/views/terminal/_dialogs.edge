@@ -162,7 +162,7 @@
     <div class="ax-dialog__body ax-pos__stack">
       <template x-for="q in queue" x-bind:key="q.sale.uuid">
         <div>
-          <div class="ax-terminal__row"><span x-text="new Date(q.sale.offlineAt).toLocaleString('tr-TR')"></span><strong x-text="show(q.total) + ' TL'"></strong></div>
+          <div class="ax-terminal__row"><span x-text="when(q.sale.offlineAt)"></span><strong x-text="show(q.total) + ' TL'"></strong></div>
           <small class="ax-pos__error" x-show="q.error" x-text="q.error"></small>
         </div>
       </template>

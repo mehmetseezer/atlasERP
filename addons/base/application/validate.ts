@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { EMAIL, InputReader } from '@atlas/sdk'
 import type { CompanyInput } from '../contracts/index.ts'
 import { taxNumberIssue } from '../domain/tax-number.ts'
@@ -18,7 +19,7 @@ export function readCompany(r: InputReader): CompanyInput {
         required: true,
         max: 20,
         pattern: /^[A-Z0-9_-]+$/,
-        patternMessage: 'büyük harf, rakam, - ve _',
+        patternMessage: __('büyük harf, rakam, - ve _'),
       }) ?? '',
     legalName: r.text('legalName', { required: true, max: 250 }) ?? '',
     ...optional('tradeName', r.text('tradeName', { max: 120 })),
@@ -29,7 +30,7 @@ export function readCompany(r: InputReader): CompanyInput {
       r.text('mersisNo', {
         max: 16,
         pattern: /^\d{16}$/,
-        patternMessage: '16 haneli olmalı',
+        patternMessage: __('16 haneli olmalı'),
       })
     ),
     ...optional('address', r.text('address', { max: 500 })),
@@ -39,7 +40,7 @@ export function readCompany(r: InputReader): CompanyInput {
       r.text('email', {
         max: 254,
         pattern: EMAIL,
-        patternMessage: 'geçerli bir e-posta değil',
+        patternMessage: __('geçerli bir e-posta değil'),
       })
     ),
     ...optional(
@@ -47,7 +48,7 @@ export function readCompany(r: InputReader): CompanyInput {
       r.text('currencyCode', {
         max: 3,
         pattern: /^[A-Z]{3}$/,
-        patternMessage: 'ISO 4217 kodu olmalı',
+        patternMessage: __('ISO 4217 kodu olmalı'),
       })
     ),
     ...optional('timezone', r.text('timezone', { max: 64 })),

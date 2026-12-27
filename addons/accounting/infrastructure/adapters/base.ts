@@ -1,5 +1,5 @@
 /** base para birimi, kur, vergi ve onay sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { GetCurrencyRate, ListCurrencies, ListTaxes, RequestApproval } from '@atlas/addon-base/contracts'
 import type { Approvals, References } from '../../application/ports/catalog.ts'
@@ -29,7 +29,7 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
       } catch (error) {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'Onay eşiğindeki fişi onaya göndermek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı.',
+            __('Onay eşiğindeki fişi onaya göndermek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı.'),
             { cause: error }
           )
         throw error

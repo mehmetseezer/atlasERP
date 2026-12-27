@@ -109,7 +109,7 @@
                   @!component('ui::components/input', { name: field('accountCode'), id: 'account-' + i, value: l.accountCode, size: 'sm', error: lerr('accountCode'), hint: l.accountName, autocomplete: 'off', attributes: { list: 'account-codes', 'aria-label': label('hesap kodu') } })
                 </td>
                 <td style="min-width: 140px">
-                  @!component('ui::components/input', { name: field('partnerCode'), id: 'partner-' + i, value: l.partnerCode, size: 'sm', error: lerr('partnerId'), hint: l.partnerName, autocomplete: 'off', attributes: { list: 'partner-codes', 'aria-label': label('cari kodu') } })
+                  @!component('ui::components/input', { name: field('partnerCode'), id: 'partner-' + i, value: l.partnerCode, size: 'sm', error: lerr('partnerId'), hint: l.partnerName, autocomplete: 'off', attributes: { list: 'partner-codes', 'aria-label': label('Cari kodu') } })
                 </td>
                 <td style="min-width: 120px">
                   @!component('ui::components/input', { name: field('costCenterCode'), id: 'cost-center-' + i, value: l.costCenterCode, size: 'sm', error: lerr('costCenterId'), autocomplete: 'off', attributes: { list: 'cost-center-codes', 'aria-label': label('masraf merkezi') } })
@@ -133,10 +133,10 @@
                   @!component('ui::components/select', { name: field('documentType'), id: 'document-type-' + i, value: l.documentType, options: options.documentTypes, size: 'sm', error: lerr('documentType') })
                 </td>
                 <td style="min-width: 120px">
-                  @!component('ui::components/input', { name: field('documentNo'), id: 'document-no-' + i, value: l.documentNo, size: 'sm', error: lerr('documentNo'), attributes: { 'aria-label': label('belge no') } })
+                  @!component('ui::components/input', { name: field('documentNo'), id: 'document-no-' + i, value: l.documentNo, size: 'sm', error: lerr('documentNo'), attributes: { 'aria-label': label('Belge no') } })
                 </td>
                 <td style="min-width: 140px">
-                  @!component('ui::components/input', { type: 'date', name: field('documentDate'), id: 'document-date-' + i, value: l.documentDate, size: 'sm', error: lerr('documentDate'), attributes: { 'aria-label': label('belge tarihi') } })
+                  @!component('ui::components/input', { type: 'date', name: field('documentDate'), id: 'document-date-' + i, value: l.documentDate, size: 'sm', error: lerr('documentDate'), attributes: { 'aria-label': label('Belge tarihi') } })
                 </td>
               </tr>
             @end

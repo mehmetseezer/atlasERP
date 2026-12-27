@@ -1,4 +1,4 @@
-import { AuthenticationError } from '@atlas/kernel'
+import { AuthenticationError, __ } from '@atlas/kernel'
 import type { QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetCompany,
@@ -73,7 +73,7 @@ export function queryHandlers(deps: BaseDeps) {
     query: ListColleagues,
     access: { public: true },
     async handle(_input, ctx) {
-      if (!ctx.principal) throw new AuthenticationError('Kimlik doğrulaması gerekli.')
+      if (!ctx.principal) throw new AuthenticationError(__('Kimlik doğrulaması gerekli.'))
       const members = new Set((await deps.t.userCompanies.find({ company_id: ctx.companyId! })).map((m) => m.user_id))
       const rows = await deps.t.users.find({ is_active: 1 }, { orderBy: [['name', 'asc']] })
       return rows.filter((r) => members.has(r.id)).map((r) => ({ id: r.id, name: r.name }))

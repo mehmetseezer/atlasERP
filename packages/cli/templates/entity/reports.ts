@@ -280,7 +280,7 @@ import {
 } from '../../../contracts/index.ts'${hasGuarded(c) ? `\nimport { ${withheldName(c)} } from './${c.name}.controller.ts'` : ''}
 
 const PREFIX = ${q(c.plural)}
-${choices ? `interface Option {\n  readonly value: string\n  readonly label: string\n}\n` : ''}${has('date') ? "const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')\n" : ''}${
+${choices ? `interface Option {\n  readonly value: string\n  readonly label: string\n}\n` : ''}${has('date') ? "const dmy = (iso: string | null) => (iso ? dateText(iso) : '')\n" : ''}${
     usesOptions
       ? "const labelOf = (options: readonly Option[], value: string | null) =>\n  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''\n"
       : ''
@@ -346,7 +346,7 @@ ${
 `
     : ''
 }
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',
@@ -368,7 +368,7 @@ ${
   reports.length
     ? `
 const num = (v: string, digits: number) =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 const TOTAL_DIGITS: Readonly<Record<string, number>> = { ${digitsOf.map(([n, d]) => `${n}: ${d}`).join(', ')} }
 const reportOf = (id: ${c.pascal}ReportId) => ${reportsName(c)}.find((r) => r.id === id)!
 
@@ -388,7 +388,7 @@ ${
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(${choices ? 'options: Options, ' : ''}group: string, key: string): string {
   if (!key) return 'Belirtilmemiş'
-${month ? "  if (group === 'month') return key.split('-').reverse().join('.')\n" : ''}${choices ? '  const list = (options as Readonly<Record<string, readonly Option[]>>)[group]\n  return list ? labelOf(list, key) : key' : '  return key'}
+${month ? "  if (group === 'month') return dateText(key)\n" : ''}${choices ? '  const list = (options as Readonly<Record<string, readonly Option[]>>)[group]\n  return list ? labelOf(list, key) : key' : '  return key'}
 }
 
 /** Grupları etiketler ve sıralar: ay eskiden yeniye, öbürleri büyükten küçüğe. */
@@ -468,7 +468,7 @@ ${
 
 export function reportView(c: EntityContext): string {
   return `{{-- ${c.module.name} · ${c.pluralLabel} raporu: ölçütler, grafik, tablo ve toplamlar (üreten: atlas make:entity) --}}
-@let(day = (iso) => (iso ? iso.split('-').reverse().join('.') : '…'))
+@let(day = (iso) => (iso ? dateText(iso) : '…'))
 @let(summary = [
   { label: dateLabel, value: values.from || values.to ? day(values.from) + ' – ' + day(values.to) : 'Hepsi' },
   ...filters.filter((f) => f.value).map((f) => ({ label: f.label, value: (f.options.find((o) => o.value === f.value) || f).label })),

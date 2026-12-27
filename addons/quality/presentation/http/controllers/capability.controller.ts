@@ -1,4 +1,5 @@
 /** Kalite · Süreç yeterliliği: ürün ve ölçüm özelliği başına Cp, Cpk ve Ppk. */
+import { __, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { RunCapability } from '../../../contracts/index.ts'
 import { qty } from '../outside.ts'
@@ -23,12 +24,12 @@ async function load(ctx: HttpRequestContext) {
   const input = criteria(ctx)
   const [rows, products] = await Promise.all([ctx.queries.ask(RunCapability, input), productVariantOptions(ctx)])
   const names = new Map(products.map((p) => [p.value, p.label]))
-  return { input, products, rows: rows.map((r) => ({ ...r, product: names.get(r.variantId) ?? 'Listede olmayan ürün' })) }
+  return { input, products, rows: rows.map((r) => ({ ...r, product: names.get(r.variantId) ?? __('Listede olmayan ürün') })) }
 }
 
 /** Yaygın kabul: 1,33 ve üstü yeterli, 1,00 altı yetersiz */
 const tone = (v: string | null) => (v === null ? 'neutral' : Number(v) >= 1.33 ? 'success' : Number(v) >= 1 ? 'warning' : 'danger')
-const comma = (v: string | number | null) => String(v ?? '').replace('.', ',')
+const comma = (v: string | number | null) => decimalText(String(v ?? ''))
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { input, products, rows } = await load(ctx)
@@ -37,7 +38,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
     products,
     rows: rows.map((r) => ({
       texts: [r.product, r.unit ? `${r.characteristic} (${r.unit})` : r.characteristic],
-      cpk: r.cpk === null ? 'Veri yok' : comma(r.cpk),
+      cpk: r.cpk === null ? __('Veri yok') : comma(r.cpk),
       tone: tone(r.cpk),
       numbers: [comma(r.cp), comma(r.ppk), qty(r.lowerLimit), qty(r.upperLimit), qty(r.mean), comma(r.deviation), qty(r.min), qty(r.max), String(r.count), String(r.inspections), String(r.outside)],
     })),
@@ -53,7 +54,7 @@ export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> 
     filename: `process-capability-${localDate(new Date())}.csv`,
     contentType: 'text/csv; charset=utf-8',
     body: toCsv(
-      ['Ürün', 'Özellik', 'Birim', 'Alt limit', 'Üst limit', 'Muayene', 'Ölçüm', 'Ortalama', 'En küçük', 'En büyük', 'Standart sapma', 'Cp', 'Cpk', 'Ppk', 'Limit dışı'],
+      [__('Ürün'), __('Özellik'), __('Birim'), __('Alt limit'), __('Üst limit'), __('Muayene'), __('Ölçüm'), __('Ortalama'), __('En küçük'), __('En büyük'), __('Standart sapma'), __('Cp'), __('Cpk'), __('Ppk'), __('Limit dışı')],
       rows.map((r) => [r.product, r.characteristic, r.unit, ...[r.lowerLimit, r.upperLimit, r.inspections, r.count, r.mean, r.min, r.max, r.deviation, r.cp, r.cpk, r.ppk, r.outside].map(comma)])
     ),
   }

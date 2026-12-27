@@ -1,5 +1,5 @@
 /** Kasa ekranının okudukları: kasalar, durum, çevrim dışı katalog, fiyat ve cari arama. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   EcrProviders,
@@ -63,7 +63,7 @@ export function terminalQueryHandlers(deps: PosDeps) {
         id: r.id,
         uuid: r.offline_uuid,
         at: r.sold_at.slice(0, 5),
-        note: r.ecr_status ? 'Yazar kasa fişi basılmadı' : r.notes,
+        note: r.ecr_status ? __('Yazar kasa fişi basılmadı') : r.notes,
         total: r.total ?? '0.00',
         pending: r.ecr_status === 'pending',
         partnerId: r.partner_id,
@@ -98,7 +98,7 @@ export function terminalQueryHandlers(deps: PosDeps) {
         invoiceLimit: String(invoiceLimit),
         offlineHours: settings.offlineHours,
         returnWithoutReceipt: settings.returnWithoutReceipt,
-        managers: managers.map((m) => ({ id: m.id, name: m.user_name || 'Yönetici' })),
+        managers: managers.map((m) => ({ id: m.id, name: m.user_name || __('Yönetici') })),
         parked: shift ? await parkedOf(shift.id) : [],
       }
     },
@@ -150,8 +150,8 @@ export function terminalQueryHandlers(deps: PosDeps) {
         cashboxes,
         cardAccounts,
         ecrProviders: [
-          { value: FISCAL_EARCHIVE, label: 'Yazar kasa yok, e-Arşiv düzenlenir' },
-          { value: FISCAL_MANUAL, label: 'Bağlı olmayan yazar kasa, fiş no elle girilir' },
+          { value: FISCAL_EARCHIVE, label: __('Yazar kasa yok, e-Arşiv düzenlenir') },
+          { value: FISCAL_MANUAL, label: __('Bağlı olmayan yazar kasa, fiş no elle girilir') },
           ...providers.flat().map((p) => ({ value: p.code, label: p.name })),
         ],
       }

@@ -1,5 +1,5 @@
 /** Üretim ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -91,13 +91,13 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Man
 type Input = Partial<{ [K in keyof ManufacturingSettingsDto]: NonNullable<ManufacturingSettingsDto[K]> }> & { version: number }
 
 export function readSettingsInput(r: InputReader) {
-  const consumption = r.text('consumption', { required: true, pattern: /^(backflush|manual)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const consumption = r.text('consumption', { required: true, pattern: /^(backflush|manual)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const enforceSequence = r.bool('enforceSequence') ?? true
-  const overTolerance = r.text('overTolerance', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const overheadRate = r.text('overheadRate', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  if (Number(overTolerance) < 0) r.issues.push({ path: 'overTolerance', message: 'eksi olamaz' })
-  if (Number(overheadRate) < 0) r.issues.push({ path: 'overheadRate', message: 'eksi olamaz' })
-  const makeToOrder = r.text('makeToOrder', { required: true, pattern: /^(off|shortage|always)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const overTolerance = r.text('overTolerance', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const overheadRate = r.text('overheadRate', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  if (Number(overTolerance) < 0) r.issues.push({ path: 'overTolerance', message: __('eksi olamaz') })
+  if (Number(overheadRate) < 0) r.issues.push({ path: 'overheadRate', message: __('eksi olamaz') })
+  const makeToOrder = r.text('makeToOrder', { required: true, pattern: /^(off|shortage|always)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const mrpHorizonDays = r.int('mrpHorizonDays', { required: true, min: 1, max: 730 })
   const mrpFreezeDays = r.int('mrpFreezeDays', { required: true, min: 0, max: 365 })
   const mrpLateSupplyDays = r.int('mrpLateSupplyDays', { required: true, min: 0, max: 365 })
@@ -108,7 +108,7 @@ export function readSettingsInput(r: InputReader) {
   const mrpAdvanceMargin = r.int('mrpAdvanceMargin', { required: true, min: 0, max: 365 })
   const mrpPostponeMargin = r.int('mrpPostponeMargin', { required: true, min: 0, max: 365 })
   const mrpNightly = r.bool('mrpNightly') ?? false
-  const shopfloorSignIn = r.text('shopfloorSignIn', { required: true, pattern: /^(user|badge)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const shopfloorSignIn = r.text('shopfloorSignIn', { required: true, pattern: /^(user|badge)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   return {
     consumption: consumption as ManufacturingSettingsConsumption,
     enforceSequence,
@@ -152,7 +152,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         consumption: input.consumption,
         enforce_sequence: input.enforceSequence ? 1 : 0,

@@ -2,7 +2,7 @@
  * SLA politikaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -72,14 +72,14 @@ export function toSlaPolicy(r: SlaPolicyRow): SlaPolicyDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readSlaPolicyInput(r: InputReader): SlaPolicyInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const priority = r.text('priority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const partnerGroupId = r.text('partnerGroupId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const priority = r.text('priority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const partnerGroupId = r.text('partnerGroupId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const firstResponseMinutes = r.int('firstResponseMinutes', { required: true, min: 1, max: MAX_MINUTES })
   const resolutionMinutes = r.int('resolutionMinutes', { required: true, min: 1, max: MAX_MINUTES })
-  if (firstResponseMinutes && resolutionMinutes && resolutionMinutes < firstResponseMinutes) r.issues.push({ path: 'resolutionMinutes', message: 'ilk yanıt süresinden kısa olamaz' })
+  if (firstResponseMinutes && resolutionMinutes && resolutionMinutes < firstResponseMinutes) r.issues.push({ path: 'resolutionMinutes', message: __('ilk yanıt süresinden kısa olamaz') })
   const aroundTheClock = r.bool('aroundTheClock') ?? false
   const pauseOnPending = r.bool('pauseOnPending') ?? true
   const active = r.bool('active') ?? true
@@ -114,7 +114,7 @@ const columnsOf = (input: SlaPolicyInput) => ({
 async function assertUnique(table: ScopedTable<SlaPolicyRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/sla-policy-refs.ts). */
@@ -136,9 +136,9 @@ async function assertRefs(refs: SlaPolicyRefs, input: SlaPolicyInput, before?: S
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function slaPolicyQueryHandlers(table: ScopedTable<SlaPolicyRow>) {
@@ -160,7 +160,7 @@ export function slaPolicyQueryHandlers(table: ScopedTable<SlaPolicyRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('SLA politikası bulunamadı.')
+      if (!row) throw new NotFoundError(__('SLA politikası bulunamadı.'))
       return toSlaPolicy(row)
     },
   }
@@ -208,7 +208,7 @@ export function slaPolicyCommandHandlers(table: ScopedTable<SlaPolicyRow>, refs:
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('SLA politikası bulunamadı.')
+      if (!before) throw new NotFoundError(__('SLA politikası bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -229,13 +229,13 @@ export function slaPolicyCommandHandlers(table: ScopedTable<SlaPolicyRow>, refs:
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('SLA politikası bulunamadı.')
+      if (!row) throw new NotFoundError(__('SLA politikası bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

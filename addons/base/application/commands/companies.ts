@@ -1,4 +1,4 @@
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import { auditDiff, type CommandHandlerRegistration } from '@atlas/sdk'
 import {
   CompanyUpdatedV1,
@@ -54,12 +54,12 @@ export function updateCompanyHandler(
     },
     async handle(input, ctx) {
       if (input.id !== ctx.companyId && !(await callerIsAdmin(deps, ctx))) {
-        throw new AuthorizationError('Yalnızca çalıştığınız şirketin bilgilerini değiştirebilirsiniz.')
+        throw new AuthorizationError(__('Yalnızca çalıştığınız şirketin bilgilerini değiştirebilirsiniz.'))
       }
       const before = await deps.t.companies.findOne({ id: input.id })
       if (!before) throw companyNotFound(input.id)
       const clash = await deps.t.companies.findOne({ code: input.code })
-      if (clash && clash.id !== input.id) throw new ConflictError(`"${input.code}" kodlu bir şirket zaten var.`)
+      if (clash && clash.id !== input.id) throw new ConflictError(__('"{code}" kodlu bir şirket zaten var.', { code: input.code }))
       const patch = {
         code: input.code,
         legal_name: input.legalName,

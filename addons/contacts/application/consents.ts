@@ -1,5 +1,5 @@
 /** KVKK aydınlatma ve ticari elektronik ileti izinleri: silinmeyen kayıt, geçerli durum son satırdan okunur. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ListConsentStatus,
@@ -60,7 +60,7 @@ export function consentQueryHandlers(deps: ContactsDeps) {
         return {
           id: r.id,
           personId: r.person_id,
-          personName: r.person_id ? (name.get(r.person_id) ?? 'Silinmiş kişi') : '',
+          personName: r.person_id ? (name.get(r.person_id) ?? __('Silinmiş kişi')) : '',
           type: r.type,
           granted: r.granted === 1,
           grantedAt: r.granted_at,
@@ -99,7 +99,7 @@ export function consentQueryHandlers(deps: ContactsDeps) {
     access: READ,
     async handle(input, ctx) {
       const row = await deps.t.consents.findOne({ id: String(input?.id ?? '') })
-      if (!row?.document_file_id) throw new NotFoundError('Belge bulunamadı.')
+      if (!row?.document_file_id) throw new NotFoundError(__('Belge bulunamadı.'))
       await loadPartner(deps, ctx, row.partner_id)
       const { file, data } = await ctx.files.read(row.document_file_id)
       return { name: file.name, mime: file.mime, data }
@@ -117,14 +117,14 @@ export function consentCommandHandlers(deps: ContactsDeps) {
       const partnerId = r.text('partnerId', { required: true, pattern: ID }) ?? ''
       const personId = r.text('personId', { pattern: ID })
       const type = r.text('type', { required: true }) ?? ''
-      if (type && !(CONSENT_TYPES as readonly string[]).includes(type)) r.issues.push({ path: 'type', message: 'geçersiz değer' })
+      if (type && !(CONSENT_TYPES as readonly string[]).includes(type)) r.issues.push({ path: 'type', message: __('geçersiz değer') })
       const channel = r.text('channel', { required: true }) ?? ''
       if (channel && !(CONSENT_CHANNELS as readonly string[]).includes(channel))
-        r.issues.push({ path: 'channel', message: 'geçersiz değer' })
+        r.issues.push({ path: 'channel', message: __('geçersiz değer') })
       const granted = r.bool('granted')
-      if (granted === undefined) r.issues.push({ path: 'granted', message: 'zorunlu' })
-      else if (!granted && type === 'disclosure') r.issues.push({ path: 'granted', message: 'aydınlatma geri alınamaz' })
-      const grantedAt = r.text('grantedAt', { required: true, pattern: /^\d{4}-\d{2}-\d{2}$/, patternMessage: 'YYYY-AA-GG' }) ?? ''
+      if (granted === undefined) r.issues.push({ path: 'granted', message: __('zorunlu') })
+      else if (!granted && type === 'disclosure') r.issues.push({ path: 'granted', message: __('aydınlatma geri alınamaz') })
+      const grantedAt = r.text('grantedAt', { required: true, pattern: /^\d{4}-\d{2}-\d{2}$/, patternMessage: __('YYYY-AA-GG') }) ?? ''
       const note = r.text('note', { max: 500 })
       r.done()
       const document = (input as ConsentInput).document
@@ -144,9 +144,9 @@ export function consentCommandHandlers(deps: ContactsDeps) {
       assertWritable(partner)
       const r = new InputReader({})
       if (input.personId && !(await deps.t.people.findOne({ id: input.personId, partner_id: partner.id })))
-        r.issues.push({ path: 'personId', message: 'carinin kişileri arasında yok' })
+        r.issues.push({ path: 'personId', message: __('carinin kişileri arasında yok') })
       if (input.grantedAt > ctx.now().toLocaleDateString('sv', { timeZone: 'Europe/Istanbul' }))
-        r.issues.push({ path: 'grantedAt', message: 'ileri tarih olamaz' })
+        r.issues.push({ path: 'grantedAt', message: __('ileri tarih olamaz') })
       r.done()
       const file = input.document ? await ctx.files.store(input.document) : undefined
       const row: ConsentRow = {
@@ -166,7 +166,7 @@ export function consentCommandHandlers(deps: ContactsDeps) {
       }
       await deps.t.consents.insert(row)
       ctx.audit.resource('contacts.partner', partner.id, {
-        [`consent.${input.type}`]: { before: null, after: `${input.granted ? 'verildi' : 'geri alındı'} · ${input.grantedAt}` },
+        [`consent.${input.type}`]: { before: null, after: `${input.granted ? __('verildi') : __('geri alındı')} · ${input.grantedAt}` },
       })
       return { id: row.id }
     },

@@ -1,4 +1,5 @@
 /** Finans · Ödeme önerisi: vadesi gelen satıcı faturaları, seçim, toplu ödeme ve talimat dosyası. */
+import { __, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePaymentRun,
@@ -88,13 +89,13 @@ async function detail(ctx: HttpRequestContext, extra: Extra = {}, code?: number)
               late: draft && l.dueDate < today,
               residual: trMoney(l.residual),
               amountText: trMoney(l.amount),
-              amount: body ? str(body[AMOUNT + l.id]) : l.amount.replace('.', ','),
+              amount: body ? str(body[AMOUNT + l.id]) : decimalText(l.amount),
               picked: body ? PICK + l.id in body : l.selected,
               error: extra.failure?.fields[`lines.${l.id}.amount`] ?? '',
             })),
         })),
       links: { index: ctx.url('payment-runs.index'), update: url('update'), remove: url('delete'), pain001: `${url('file')}?format=pain001`, csv: `${url('file')}?format=csv` },
-      ...(ctx.query.saved === '1' ? { saved: 'Seçim kaydedildi.' } : ctx.query.posted ? { saved: `${Number(ctx.query.posted) || 0} ödeme kesinleşti.` } : {}),
+      ...(ctx.query.saved === '1' ? { saved: __('Seçim kaydedildi.') } : ctx.query.posted ? { saved: __('{posted} ödeme kesinleşti.', { posted: Number(ctx.query.posted) || 0 }) } : {}),
       ...extra,
     },
     code

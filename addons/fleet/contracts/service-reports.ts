@@ -1,4 +1,5 @@
 /** Servisler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { ServiceDto } from './service.ts'
 
@@ -18,7 +19,7 @@ export const ServiceReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Servis gideri',
@@ -27,7 +28,7 @@ export const ServiceReports: ReadonlyArray<{
     groups: [{ name: 'vehicleId', label: 'Araç' }, { name: 'typeId', label: 'Servis türü' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'cost', label: 'Tutar, KDV dahil (TL)' }],
   },
-]
+])
 
 export interface ServiceReportInput {
   readonly report: ServiceReportId

@@ -2,7 +2,7 @@
  * Hakedişler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated, sourceText, numberLocale } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -47,12 +47,12 @@ const UPDATE = { permission: 'project.progress-bill.update' } as const
 const DELETE = { permission: 'project.progress-bill.delete' } as const
 const RESOURCE = 'project.progress-bill'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ProgressBillSequence = {
+export const ProgressBillSequence = translated({
   code: RESOURCE,
   pattern: 'HAK-{YYYY}-{SEQ:4}',
   reset: 'yearly',
   label: 'Hakediş',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -80,9 +80,9 @@ export function toProgressBill(r: ProgressBillRow): ProgressBillDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readProgressBillInput(r: InputReader): ProgressBillInput {
-  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const periodEnd = r.text('periodEnd', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const progressPercent = r.text('progressPercent', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const periodEnd = r.text('periodEnd', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const progressPercent = r.text('progressPercent', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('progressPercent', progressPercent, { min: '0', max: '100' })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -117,9 +117,9 @@ async function assertRefs(refs: ProgressBillRefs, input: ProgressBillInput, befo
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const OPEN: ReadonlySet<string> = new Set(['draft', 'pending_approval'])
@@ -128,18 +128,18 @@ const OPEN: ReadonlySet<string> = new Set(['draft', 'pending_approval'])
 async function amountsFor(t: ProjectAppTables, ctx: HandlerContext, input: ProgressBillInput, selfId?: string) {
   const issues: Array<{ path: string; message: string }> = []
   const project = await openProject(t, ctx, input.projectId, issues)
-  if (!isDate(input.periodEnd)) issues.push({ path: 'periodEnd', message: 'geçerli bir tarih değil' })
+  if (!isDate(input.periodEnd)) issues.push({ path: 'periodEnd', message: __('geçerli bir tarih değil') })
   const others = (await t.progressBills.find({ project_id: input.projectId })).filter((b) => b.id !== selfId)
   const open = others.find((b) => OPEN.has(b.status))
-  if (open) issues.push({ path: 'projectId', message: `projenin açık hakedişi var (${open.number}); önce onu onaylayın` })
+  if (open) issues.push({ path: 'projectId', message: __('projenin açık hakedişi var ({number}); önce onu onaylayın', { number: open.number }) })
   const last = others.filter((b) => !OPEN.has(b.status)).sort((a, b) => comparePercent(b.progress_percent, a.progress_percent))[0]
   if (last && comparePercent(input.progressPercent, last.progress_percent) <= 0)
-    issues.push({ path: 'progressPercent', message: `önceki hakedişten (%${Number(last.progress_percent).toLocaleString('tr-TR')}) büyük olmalı` })
-  else if (comparePercent(input.progressPercent, '0') <= 0) issues.push({ path: 'progressPercent', message: 'sıfırdan büyük olmalı' })
-  if (last && input.periodEnd < last.period_end) issues.push({ path: 'periodEnd', message: 'önceki hakedişin döneminden önce olamaz' })
-  if (project && project.billing_type !== 'progress') issues.push({ path: 'projectId', message: 'projenin sözleşme türü "Hakediş" değil' })
-  else if (project && !project.contract_amount) issues.push({ path: 'projectId', message: 'projede sözleşme bedeli girilmemiş' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    issues.push({ path: 'progressPercent', message: __('önceki hakedişten (%{progress_percent}) büyük olmalı', { progress_percent: Number(last.progress_percent).toLocaleString(numberLocale()) }) })
+  else if (comparePercent(input.progressPercent, '0') <= 0) issues.push({ path: 'progressPercent', message: __('sıfırdan büyük olmalı') })
+  if (last && input.periodEnd < last.period_end) issues.push({ path: 'periodEnd', message: __('önceki hakedişin döneminden önce olamaz') })
+  if (project && project.billing_type !== 'progress') issues.push({ path: 'projectId', message: __('projenin sözleşme türü "Hakediş" değil') })
+  else if (project && !project.contract_amount) issues.push({ path: 'projectId', message: __('projede sözleşme bedeli girilmemiş') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   const contract = project!.contract_amount!
   const amounts = progressAmounts(contract, input.progressPercent, last?.cumulative_amount ?? null, project!.currency_code)
   return { contract_amount: contract, cumulative_amount: amounts.cumulative, previous_amount: amounts.previous, this_amount: amounts.current }
@@ -155,7 +155,7 @@ const statusLabel = (id: string) => ProgressBillMachine.states.find((st) => st.i
 function assertEditable(row: ProgressBillRow) {
   if (row.status !== ProgressBillMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(ProgressBillMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(ProgressBillMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -208,13 +208,13 @@ export async function applyProgressBillStep(
 async function valuesFor(t: ProjectAppTables, ctx: HandlerContext, invoicing: Invoicing, row: ProgressBillRow, id: ProgressBillTransitionId): Promise<Partial<ProgressBillRow>> {
   if (id === 'approve') return amountsFor(t, ctx, toProgressBill(row), row.id)
   if (id === 'invoice') {
-    const description = `${row.number} hakediş, ${row.period_end.split('-').reverse().join('.')}, birikimli %${Number(row.progress_percent).toLocaleString('tr-TR')}`
+    const description = sourceText('{number} hakediş, {reverse}, birikimli %{progress_percent}', { number: row.number, reverse: row.period_end.split('-').reverse().join('.'), progress_percent: Number(row.progress_percent).toLocaleString('tr-TR') })
     return { invoice_id: await invoiceItem(t, ctx, invoicing, { type: RESOURCE, id: row.id, version: row.version, projectId: row.project_id, description, amount: row.this_amount }) }
   }
   // Sonraki hakediş bunun birikimli tutarından hesaplandığı için yalnızca sonuncusu geri alınır.
   const others = (await t.progressBills.find({ project_id: row.project_id })).filter((b) => b.id !== row.id)
   if (others.some((b) => OPEN.has(b.status) || comparePercent(b.progress_percent, row.progress_percent) > 0))
-    throw new ValidationError('Yalnızca projenin son hakedişi taslağa alınır; önce sonrakini silin.', [])
+    throw new ValidationError(__('Yalnızca projenin son hakedişi taslağa alınır; önce sonrakini silin.'), [])
   return {}
 }
 
@@ -240,9 +240,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Hakediş bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Hakediş bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const after = await applyProgressBillStep({ table, actions }, ctx, before, id, { version: input.version, currency: (await t.projects.findOne({ id: before.project_id }))!.currency_code, values: await valuesFor(t, ctx, invoicing, before, id) })
       ctx.audit.resource(RESOURCE, before.id, progressBillChanges(before, after))
       return toProgressBill(after)
@@ -284,7 +284,7 @@ export function progressBillQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Hakediş bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Hakediş bulunamadı.'))
       return toProgressBill(row)
     },
   }
@@ -339,7 +339,7 @@ export function progressBillCommandHandlers(t: ProjectAppTables, refs: ProgressB
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Hakediş bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Hakediş bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await amountsFor(t, ctx, input, before.id)), updated_at: ctx.now().toISOString() }
@@ -361,14 +361,14 @@ export function progressBillCommandHandlers(t: ProjectAppTables, refs: ProgressB
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Hakediş bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Hakediş bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

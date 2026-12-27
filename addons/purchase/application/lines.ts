@@ -3,7 +3,7 @@
  * alınabilirlik, birim, varsayılan fiyat, iskonto, alış KDV'si, alıcı tevkifatı ve tutarlar.
  * Satırlar her kayıtta baştan hesaplanır; belge toplamı satır toplamlarıdır.
  */
-import { UnitPrice, ratio, type Ratio } from '@atlas/kernel'
+import { UnitPrice, ratio, type Ratio, __ } from '@atlas/kernel'
 import { ID, InputReader, type InputIssue } from '@atlas/sdk'
 import type { PurchaseOrderLineInput } from '../contracts/index.ts'
 import {
@@ -31,16 +31,16 @@ const dot = (s: string) => s.replace(',', '.')
 export function readLines(r: InputReader, raw: unknown): PurchaseOrderLineInput[] {
   if (raw === undefined || raw === null) return []
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'liste olmalı' })
+    r.issues.push({ path: 'lines', message: __('liste olmalı') })
     return []
   }
-  if (raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+  if (raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
   return raw.slice(0, MAX_LINES).map((item, i) => {
     const l = new InputReader(item)
     const out: Record<string, string> = {
       variantId: l.text('variantId', { required: true, pattern: ID }) ?? '',
       qty: dot(
-        l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
+        l.text('qty', { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') }) ?? ''
       ),
     }
     const put = (k: string, v: string | undefined) => {
@@ -48,10 +48,10 @@ export function readLines(r: InputReader, raw: unknown): PurchaseOrderLineInput[
     }
     put('description', l.text('description', { max: 500 }))
     put('uomCode', l.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/ }))
-    put('unitPrice', l.text('unitPrice', { pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' }))
+    put('unitPrice', l.text('unitPrice', { pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') }))
     put('discount', l.text('discount', { max: 6 }))
     put('withholdingCode', l.text('withholdingCode', { pattern: /^\d{3}$/ }))
-    put('expectedDate', l.text('expectedDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }))
+    put('expectedDate', l.text('expectedDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG') }))
     put('requisitionLineId', l.text('requisitionLineId', { pattern: ID }))
     r.absorb(`lines.${i}`, l)
     return out as unknown as PurchaseOrderLineInput
@@ -89,21 +89,21 @@ export async function buildLines(
   for (const [i, input] of inputs.entries()) {
     const at = (field: string, message: string) => issues.push({ path: `lines.${i}.${field}`, message })
     const variant = variants.get(input.variantId)
-    if (!variant) at('variantId', 'ürün bulunamadı')
+    if (!variant) at('variantId', __('ürün bulunamadı'))
     const q = input.qty ? dot(input.qty) : ''
     if (!q) at('qty', 'zorunlu')
-    else if (Number(q) <= 0) at('qty', 'sıfırdan büyük olmalı')
+    else if (Number(q) <= 0) at('qty', __('sıfırdan büyük olmalı'))
     const discount = parsePercent(input.discount ?? '')
-    if (!discount) at('discount', '0 ile 100 arasında, en çok 2 ondalık')
+    if (!discount) at('discount', __('0 ile 100 arasında, en çok 2 ondalık'))
     let withholding: Ratio = ratio(0)
     if (input.withholdingCode) {
       const rate = withholdings.get(input.withholdingCode)
-      if (!rate) at('withholdingCode', 'tevkifat kodu bulunamadı')
+      if (!rate) at('withholdingCode', __('tevkifat kodu bulunamadı'))
       else withholding = rate
     }
     if (!variant || !q || Number(q) <= 0 || !discount) continue
     const purchasable = await deps.products.purchasable(variant.id)
-    if (!purchasable.purchasable) at('variantId', purchasable.reason || 'ürün satın almaya kapalı')
+    if (!purchasable.purchasable) at('variantId', purchasable.reason || __('ürün satın almaya kapalı'))
     const uom = input.uomCode ?? purchasable.purchaseUomCode
     let unitPrice = input.unitPrice ? dot(input.unitPrice) : ''
     let source: PriceSource = 'manual'
@@ -121,7 +121,7 @@ export async function buildLines(
     )
     if (!unitPrice) {
       if (!resolved.found) {
-        at('unitPrice', 'tedarikçi fiyatı, sözleşme ya da son alış fiyatı yok; birim fiyat girin')
+        at('unitPrice', __('tedarikçi fiyatı, sözleşme ya da son alış fiyatı yok; birim fiyat girin'))
         continue
       }
       unitPrice = resolved.unitPrice

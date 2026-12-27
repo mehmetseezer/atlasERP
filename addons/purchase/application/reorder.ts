@@ -3,7 +3,7 @@
  * ayara göre taslak talep veya doğrudan taslak sipariş olarak açılır. Aynı varyant ve depo için açık
  * öneri varsa ve bağlı belge hâlâ taslaksa yeni belge açılmaz, miktar güncellenir.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   ID,
@@ -90,7 +90,7 @@ async function openTarget(
       currencyCode: supplier?.currencyCode ?? LOCAL_CURRENCY,
       ...(e.warehouseId && deps.modules.has('stock') ? { warehouseId: e.warehouseId } : {}),
       ...(e.neededBy >= date ? { expectedDate: e.neededBy } : {}),
-      notesInternal: `İkmal önerisi${e.originRef ? ` (${e.originRef})` : ''}`,
+      notesInternal: sourceText('İkmal önerisi{originRef}', { originRef: e.originRef ? ` (${e.originRef})` : '' }),
       lines: [{ variantId: e.variantId, qty }],
     })
     return { target_type: 'order', target_id: orderId, target_line_id: '' }
@@ -101,11 +101,11 @@ async function openTarget(
     ...(e.originRef ? { originRef: e.originRef } : {}),
     ...(e.warehouseId ? { warehouseId: e.warehouseId } : {}),
     ...(e.neededBy ? { neededBy: e.neededBy } : {}),
-    reason: e.additional ? 'İhtiyaç planlaması (MRP)' : 'Kritik stok ikmal önerisi',
+    reason: e.additional ? sourceText('İhtiyaç planlaması (MRP)') : sourceText('Kritik stok ikmal önerisi'),
     lines: [{ variantId: e.variantId, qty, ...(supplierId ? { suggestedSupplierId: supplierId } : {}) }],
   })
   const line = (await deps.t.requisitionLines.find({ requisition_id: id }))[0]!
-  await ctx.activity.note(REQUISITION_RESOURCE, id, 'Stok ikmal önerisinden açıldı.')
+  await ctx.activity.note(REQUISITION_RESOURCE, id, sourceText('Stok ikmal önerisinden açıldı.'))
   return { target_type: 'requisition', target_id: id, target_line_id: line.id }
 }
 
@@ -223,7 +223,7 @@ export function reorderCommandHandlers(deps: PurchaseDeps) {
     },
     async handle(input, ctx) {
       const s = await deps.t.reorderSuggestions.findOne({ id: input.id })
-      if (!s) throw new NotFoundError('İkmal önerisi bulunamadı.')
+      if (!s) throw new NotFoundError(__('İkmal önerisi bulunamadı.'))
       if (s.status !== 'open') return
       await deps.t.reorderSuggestions.update({ id: s.id }, { status: 'dismissed', updated_at: ctx.now().toISOString() })
     },

@@ -7,7 +7,7 @@
 @let(variant = rawVariant === 'error' ? 'danger' : rawVariant)
 @let(title = $props.get('title'))
 @let(slotContent = await $slots.main())
-@let(message = slotContent ? slotContent.trim() : $props.get('message') || '')
+@let(message = slotContent ? slotContent.trim() : storedText($props.get('message') || ''))
 @let(icon = $props.get('icon') || ({ success: 'ti ti-circle-check', warning: 'ti ti-alert-triangle', danger: 'ti ti-alert-circle' }[variant] || 'ti ti-info-circle'))
 @let(classes = [
   'ax-msgbar',

@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { InvalidNoteTitleError } from '../errors/note-errors.ts'
 
 export const NOTE_TITLE_MAX = 120
@@ -25,9 +26,9 @@ export class Note {
 
   static create(input: { id: string; title: string; body?: string; now: Date }): Note {
     const title = input.title.trim()
-    if (title.length === 0) throw new InvalidNoteTitleError('Not başlığı boş olamaz.')
+    if (title.length === 0) throw new InvalidNoteTitleError(__('Not başlığı boş olamaz.'))
     if (title.length > NOTE_TITLE_MAX) {
-      throw new InvalidNoteTitleError(`Not başlığı en fazla ${NOTE_TITLE_MAX} karakter olabilir.`)
+      throw new InvalidNoteTitleError(__('Not başlığı en fazla {NOTE_TITLE_MAX} karakter olabilir.', { NOTE_TITLE_MAX }))
     }
     return new Note({ id: input.id, title, body: input.body?.trim() ?? '', createdAt: input.now })
   }

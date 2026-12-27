@@ -2,6 +2,7 @@
  * Grafik verisi (ui::components/chart): dönem anahtarları, iki alana göre kırılım ve liste raporlarının grafikleri.
  * Buradaki sayılar yalnızca çizilir; kaydedilen ve yazılan tutarlar ondalık metinden gelir (report.ts).
  */
+import { __, currentLocale, dateText } from '@atlas/kernel'
 import { shiftMonth } from './dates.ts'
 import { summarize, type ReportGroup, type ReportTotals, type ReportValue } from './report.ts'
 
@@ -51,7 +52,7 @@ export function periodKey(day: string, period: ChartPeriod): string {
   return new Date(at - ((new Date(at).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10)
 }
 export const periodLabel = (key: string, period: ChartPeriod): string =>
-  period === 'quarter' ? key.replace('-', '-Ç') : key.split('-').reverse().join('.')
+  period === 'quarter' ? key.replace('-', '-Ç') : dateText(key)
 
 function nextPeriod(key: string, period: ChartPeriod): string {
   if (period === 'year') return String(Number(key) + 1).padStart(4, '0')
@@ -123,7 +124,7 @@ export interface ReportChartInput {
 }
 const MONTH = 'month'
 const MAX_PANELS = 6
-const lower = (s: string) => s.toLocaleLowerCase('tr-TR')
+const lower = (s: string) => s.toLocaleLowerCase(currentLocale())
 
 /**
  * Gruplama yoksa rapor küçük bir pano olur: ay ay gidiş ve her gruplama için veriye uygun bir grafik. Gruplama varsa tek
@@ -133,7 +134,7 @@ export function reportCharts(o: ReportChartInput): ChartProps[] {
   const { report, input, data } = o
   const measures = [
     ...report.totals.map((t) => ({ label: t.label, digits: o.digits[t.name] ?? 0, of: (g: ReportTotals) => Number(g.totals[t.name] ?? 0) })),
-    { label: 'Kayıt sayısı', digits: 0, of: (g: ReportTotals) => g.count },
+    { label: __('Kayıt sayısı'), digits: 0, of: (g: ReportTotals) => g.count },
   ]
   type Measure = (typeof measures)[number]
   const filters = new Set(report.filters.map((f) => f.name))
@@ -167,7 +168,7 @@ export function reportCharts(o: ReportChartInput): ChartProps[] {
     const all = measures.map((m) => ({ label: m.label, digits: m.digits, ...of(m) }))
     const { label, ...only } = all[0]!
     const size = wide ? { class: 'ax-chart--wide' } : {}
-    return all.length > 1 ? { title: `${title} bazında`, type, measures: all, ...size } : { title: `${label}, ${lower(title)} bazında`, type, ...only, ...size }
+    return all.length > 1 ? { title: __('{title} bazında', { title }), type, measures: all, ...size } : { title: __('{label}, {title} bazında', { label, title: lower(title) }), type, ...only, ...size }
   }
   const labelOf = (name: string) => report.groups.find((g) => g.name === name)?.label ?? name
 

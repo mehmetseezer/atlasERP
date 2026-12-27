@@ -6,7 +6,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
-    tabs: [{ label: doc ? k.single : 'Yeni ' + k.single.toLocaleLowerCase('tr'), active: true }],
+    tabs: [{ label: doc ? k.single : `Yeni ${k.single.toLocaleLowerCase(locale())}`, active: true }],
     groups: [
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []),
       ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form } : { text: a.text, icon: a.icon, href: a.href }) }] : [])
@@ -39,7 +39,7 @@
       figs: totals ? [{ label: totals.grand.label, value: totals.grand.value + ' ' + doc.currencyCode, sub: totals.local || (text.residual ? 'Kalan ' + text.residual : 'Vergiler dahil') }] : []
     })
   @else
-    @!component('ui::components/page_header', { title: 'Yeni ' + k.single.toLocaleLowerCase('tr'), breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
+    @!component('ui::components/page_header', { title: `Yeni ${k.single.toLocaleLowerCase(locale())}`, breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
   @end
   @include('finance::partials/_messages')
   @if(banner)

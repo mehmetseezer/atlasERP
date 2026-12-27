@@ -2,7 +2,7 @@
  * Kasada satış (Modül Kitapçığı pos, iş kuralları 1-5, 8). Bağlı ÖKC varsa satış iki adımdır: `BeginSale` denetler ve
  * taslağı yazar, cihaz fişi basınca `CompleteSale` tamamlar; cihaz çağrısı transaction dışındadır (application/checkout.ts).
  */
-import { ConflictError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import {
   BeginSale,
@@ -48,12 +48,12 @@ export async function priceLines(deps: PosDeps, station: Station, lines: readonl
     const given = text(money(l.unitPrice))
     if (item.unitPrice !== given) {
       if (!offline)
-        throw new ConflictError(`${item.name} fiyatı değişti: ${tl(item.unitPrice)}. Sepet yeni fiyatla güncellenecek.`)
+        throw new ConflictError(__('{name} fiyatı değişti: {unitPrice}. Sepet yeni fiyatla güncellenecek.', { name: item.name, unitPrice: tl(item.unitPrice) }))
       notes.push(`${item.name}: kasada ${tl(given)}, listede ${tl(item.unitPrice)}`)
     }
     const discountRate = l.discountRate ?? '0'
     const totals = lineTotals({ qty: l.qty, unitPrice: given, discountRate, taxRate: item.taxRate })
-    if (money(totals.total).isZero() && discountRate !== '100') throw new ValidationError('Geçersiz girdi', [{ path: `lines.${i}.unitPrice`, message: `${item.name} için tutar sıfır` }])
+    if (money(totals.total).isZero() && discountRate !== '100') throw new ValidationError(__('Geçersiz girdi'), [{ path: `lines.${i}.unitPrice`, message: __('{name} için tutar sıfır', { name: item.name }) }])
     out.push({
       variant_id: item.variantId,
       barcode: l.barcode ?? '',
@@ -86,7 +86,7 @@ async function assertDiscount(deps: PosDeps, ctx: HandlerContext, station: Stati
   const limit = await discountLimitOf(deps, ctx, station)
   const over = input.lines.find((l) => money(l.discountRate).compare(money(limit)) > 0)
   if (!over) return ''
-  return useApproval(deps.t, ctx, station, 'discount', input.approvalId, `%${over.discountRate} iskonto sınırınızı (%${limit}) aşıyor.`)
+  return useApproval(deps.t, ctx, station, 'discount', input.approvalId, __('%{discountRate} iskonto sınırınızı (%{limit}) aşıyor.', { discountRate: over.discountRate, limit }))
 }
 
 /** Stok düşümü anındaysa mal hemen çıkar (iş kuralı 3). `deferred`: kayıt depoda tamamlanmak üzere açılır. */
@@ -109,7 +109,7 @@ async function deliver(deps: PosDeps, station: Station, row: ReceiptRow, deferre
 
 async function issueEArchive(deps: PosDeps, station: Station, row: ReceiptRow, input: CheckoutInput): Promise<string> {
   const service = deps.s.earchive()
-  if (!service) throw new DomainError('Bu kasada yazar kasa tanımlı değil ve e-Belge modülü kurulu değil; satışa mali belge düzenlenemez.')
+  if (!service) throw new DomainError(__('Bu kasada yazar kasa tanımlı değil ve e-Belge modülü kurulu değil; satışa mali belge düzenlenemez.'))
   return service.issue({
     receiptId: row.id,
     number: row.number,
@@ -144,10 +144,10 @@ export function saleCommandHandlers(deps: PosDeps) {
     async handle(input, ctx) {
       const station = await stationOf(t, ctx, input.registerId)
       const existing = await t.receipts.lockForUpdate({ offline_uuid: input.uuid })
-      if (existing && existing.register_id !== station.register.id) throw new ConflictError('Bu satış başka bir kasada açılmış.')
+      if (existing && existing.register_id !== station.register.id) throw new ConflictError(__('Bu satış başka bir kasada açılmış.'))
       const recorded = existing && (existing.status !== 'draft' || existing.ecr_status === 'pending')
       if (recorded && text(sum(input.payments.map((p) => p.amount))) !== existing.total)
-        throw new ConflictError(`Bu satış ${tl(existing.total!)} olarak kaydedilmiş (${existing.number || 'fiş bekliyor'}); farklı tutarla yeniden kaydedilemez.`)
+        throw new ConflictError(__('Bu satış {total} olarak kaydedilmiş ({number}); farklı tutarla yeniden kaydedilemez.', { total: tl(existing.total!), number: existing.number || __('fiş bekliyor') }))
       if (existing && existing.status !== 'draft') return { receipt: toReceipt(existing) }
       // Cihazdan yanıt alınamadıysa fiş basılmış olabilir: aynı içerik yeniden sorulur, sepet değiştirilemez.
       if (existing?.ecr_status === 'pending') return { receipt: toReceipt(existing), ecr: await ecrRequest(deps, station.register, existing) }
@@ -155,7 +155,7 @@ export function saleCommandHandlers(deps: PosDeps) {
       const shift = await openShiftOf(t, ctx, station)
       const offline = !!input.offlineAt
       const at = offline ? new Date(input.offlineAt!) : ctx.now()
-      if (at.getTime() > ctx.now().getTime() + FUTURE_TOLERANCE_MS) throw new ValidationError('Satış saati ileride; kasa bilgisayarının saatini düzeltin.')
+      if (at.getTime() > ctx.now().getTime() + FUTURE_TOLERANCE_MS) throw new ValidationError(__('Satış saati ileride; kasa bilgisayarının saatini düzeltin.'))
       const date = localDate(at)
       const priced = await priceLines(deps, station, input.lines, date, offline)
       const notes = [...priced.notes]
@@ -164,7 +164,7 @@ export function saleCommandHandlers(deps: PosDeps) {
       if (!offline) approvedBy = await assertDiscount(deps, ctx, station, input)
       else if (input.lines.some((l) => Number(l.discountRate ?? 0) > 0)) {
         const limit = await discountLimitOf(deps, ctx, station)
-        if (input.lines.some((l) => money(l.discountRate).compare(money(limit)) > 0)) notes.push(`İskonto kasiyer sınırını (%${limit}) aşıyor`)
+        if (input.lines.some((l) => money(l.discountRate).compare(money(limit)) > 0)) notes.push(sourceText('İskonto kasiyer sınırını (%{limit}) aşıyor', { limit }))
       }
       const total = text(sum(priced.lines.map((l) => l.total)))
       checkPayments(input.payments, total, station.register.card_account_id)
@@ -173,14 +173,14 @@ export function saleCommandHandlers(deps: PosDeps) {
       const typedNo = input.ecrReceiptNo ?? ''
       const limit = await ctx.parameters.require<string | number>(INVOICE_LIMIT_PARAMETER, date)
       if (!input.buyer && money(total).compare(money(String(limit))) >= 0) {
-        const message = `${tl(String(limit))} ve üstü satışta fatura zorunlu; alıcının VKN/TCKN, ad ve adresini girin.`
-        if (!offline) throw new ValidationError(message, [{ path: 'buyer', message: 'alıcı bilgisi zorunlu' }])
-        notes.push('Fatura sınırının üstünde, alıcı bilgisi yok')
+        const message = __('{limit} ve üstü satışta fatura zorunlu; alıcının VKN/TCKN, ad ve adresini girin.', { limit: tl(String(limit)) })
+        if (!offline) throw new ValidationError(message, [{ path: 'buyer', message: __('alıcı bilgisi zorunlu') }])
+        notes.push(sourceText('Fatura sınırının üstünde, alıcı bilgisi yok'))
       }
       const earchive = !!input.buyer || mode === 'earchive'
       if (!earchive && !typedNo && (mode === 'manual' || offline)) {
-        if (!offline) throw new ValidationError('Yazar kasanın bastığı fişin numarasını girin.', [{ path: 'ecrReceiptNo', message: 'zorunlu' }])
-        notes.push('Yazar kasa fiş numarası girilmedi')
+        if (!offline) throw new ValidationError(__('Yazar kasanın bastığı fişin numarasını girin.'), [{ path: 'ecrReceiptNo', message: __('zorunlu') }])
+        notes.push(sourceText('Yazar kasa fiş numarası girilmedi'))
       }
       const askDevice = !earchive && mode === 'provider' && !typedNo && !offline
 
@@ -197,7 +197,7 @@ export function saleCommandHandlers(deps: PosDeps) {
       await redeem.apply(t, ctx, await paymentsOf(t, row.id))
       const stock = await deliver(deps, station, row, input.deferStock === true)
       const earchiveNo = earchive ? await issueEArchive(deps, station, row, input) : ''
-      const deferred = input.deferStock ? { review_note: [...notes, 'Stok çıkışı depoda tamamlanacak'].join('. ') } : {}
+      const deferred = input.deferStock ? { review_note: [...notes, sourceText('Stok çıkışı depoda tamamlanacak')].join('. ') } : {}
       return { receipt: toReceipt(await markPaid(t, ctx, row, { ...stock, ...deferred, earchive_no: earchiveNo })) }
     },
   }
@@ -220,7 +220,7 @@ export function saleCommandHandlers(deps: PosDeps) {
     async handle({ id, ecrReceiptNo }, ctx) {
       const { row, station } = await pending(ctx, id)
       if (row.status !== 'draft') return toReceipt(row)
-      if (row.ecr_status !== 'pending') throw new ConflictError('Bu satış cihaz yanıtı beklemiyor.')
+      if (row.ecr_status !== 'pending') throw new ConflictError(__('Bu satış cihaz yanıtı beklemiyor.'))
       await redeem.apply(t, ctx, await paymentsOf(t, row.id))
       const stock = await deliver(deps, station, row, false)
       return toReceipt(await markPaid(t, ctx, row, { ...stock, ecr_receipt_no: ecrReceiptNo, ecr_status: 'printed', review_note: '' }))
@@ -243,8 +243,8 @@ export function saleCommandHandlers(deps: PosDeps) {
       ctx.audit.resource(RECEIPT_RESOURCE, id, { ecrStatus: { before: row.ecr_status, after: ecr_status } })
       await alert(ctx, managerAndTechnical(station.store), {
         kind: 'pos.ecr-failed',
-        title: `${station.register.name}: yazar kasa fişi basılamadı`,
-        body: `${message} ${row.number} numaralı satış tamamlanmadı.`,
+        title: sourceText('{name}: yazar kasa fişi basılamadı', { name: station.register.name }),
+        body: sourceText('{message} {number} numaralı satış tamamlanmadı.', { message, number: row.number }),
         link: `/pos/registers/${station.register.id}`,
       })
     },
@@ -265,7 +265,7 @@ export function saleCommandHandlers(deps: PosDeps) {
       const station = await stationOf(t, ctx, input.registerId)
       const shift = await openShiftOf(t, ctx, station)
       const existing = await t.receipts.findOne({ offline_uuid: input.uuid })
-      if (existing?.ecr_status === 'pending') throw new ConflictError('Satış yazar kasanın yanıtını bekliyor; önce ödemeyi yeniden deneyin.')
+      if (existing?.ecr_status === 'pending') throw new ConflictError(__('Satış yazar kasanın yanıtını bekliyor; önce ödemeyi yeniden deneyin.'))
       const { lines } = await priceLines(deps, station, input.lines, localDate(ctx.now()), true)
       return toReceipt(await writeDraft(t, ctx, { uuid: input.uuid, kind: 'sale', station, shift, at: ctx.now(), partnerId: input.partnerId }, lines, [], { notes: input.note ?? '' }))
     },
@@ -281,8 +281,8 @@ export function saleCommandHandlers(deps: PosDeps) {
     },
     async handle({ id }, ctx) {
       const { row } = await pending(ctx, id)
-      if (row.status !== 'draft') throw new ConflictError('Yalnızca askıdaki satış silinir.')
-      if (row.ecr_status === 'pending') throw new ConflictError('Satış yazar kasanın yanıtını bekliyor; cihazda fiş basılmış olabilir. Önce ödemeyi yeniden deneyin.')
+      if (row.status !== 'draft') throw new ConflictError(__('Yalnızca askıdaki satış silinir.'))
+      if (row.ecr_status === 'pending') throw new ConflictError(__('Satış yazar kasanın yanıtını bekliyor; cihazda fiş basılmış olabilir. Önce ödemeyi yeniden deneyin.'))
       await t.receiptLines.delete({ receipt_id: id })
       await t.payments.delete({ receipt_id: id })
       await ctx.customFields.remove(RECEIPT_RESOURCE, id)
@@ -302,11 +302,11 @@ export function saleCommandHandlers(deps: PosDeps) {
     async handle({ registerId, count, oldest }, ctx) {
       const { register, store } = await stationOf(t, ctx, registerId)
       const at = new Date(oldest)
-      if (Number.isNaN(at.getTime())) throw new NotFoundError('Satış saati okunamadı.')
+      if (Number.isNaN(at.getTime())) throw new NotFoundError(__('Satış saati okunamadı.'))
       await alert(ctx, technical(store), {
         kind: 'pos.late-sync',
-        title: `${register.name}: çevrim dışı satışlar geç aktarıldı`,
-        body: `${count} satış bir saatten uzun bekledi; en eskisi ${localDate(at).split('-').reverse().join('.')} ${clockText(at)}. Kasanın bağlantısını kontrol edin.`,
+        title: sourceText('{name}: çevrim dışı satışlar geç aktarıldı', { name: register.name }),
+        body: sourceText('{count} satış bir saatten uzun bekledi; en eskisi {reverse} {at}. Kasanın bağlantısını kontrol edin.', { count, reverse: localDate(at).split('-').reverse().join('.'), at: clockText(at) }),
         link: `/pos/registers/${register.id}`,
       })
     },

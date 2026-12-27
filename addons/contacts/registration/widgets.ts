@@ -1,3 +1,4 @@
+import { __, numberLocale } from '@atlas/kernel'
 import { type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetPartnerWorkspace } from '../contracts/index.ts'
 
@@ -16,7 +17,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission,
     async load(ctx) {
       const { total, counts } = await overview(ctx)
-      return { value: total.toLocaleString('tr-TR'), note: `bu ay ${counts.newThisMonth} yeni`, href: ctx.url('partners.index') }
+      return { value: total.toLocaleString(numberLocale()), note: __('bu ay {newThisMonth} yeni', { newThisMonth: counts.newThisMonth }), href: ctx.url('partners.index') }
     },
   })
   widgets.define({
@@ -31,9 +32,9 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         title: p.name,
         detail: p.code,
         href: ctx.url('partners.show', { id: p.id }),
-        badge: p.riskStatus === 'blocked' ? { text: 'Bloke', tone: 'danger' as const } : { text: 'İzlemede', tone: 'warning' as const },
+        badge: p.riskStatus === 'blocked' ? { text: __('Bloke'), tone: 'danger' as const } : { text: __('İzlemede'), tone: 'warning' as const },
       })),
-      empty: 'Riskli cari yok.',
+      empty: __('Riskli cari yok.'),
       href: ctx.url('workspace.index'),
     }),
   })

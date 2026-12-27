@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
+import { NotFoundError, ValidationError, type IdGenerator, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { FileAccess } from '@atlas/sdk'
@@ -26,9 +26,9 @@ export class LocalBlobStore implements BlobStore {
   }
 
   #path(key: string): string {
-    if (!STORAGE_KEY.test(key)) throw new ValidationError(`Geçersiz depolama anahtarı: ${key}`)
+    if (!STORAGE_KEY.test(key)) throw new ValidationError(__('Geçersiz depolama anahtarı: {key}', { key }))
     const path = resolve(this.#root, key)
-    if (!path.startsWith(this.#root + sep)) throw new ValidationError(`Geçersiz depolama anahtarı: ${key}`)
+    if (!path.startsWith(this.#root + sep)) throw new ValidationError(__('Geçersiz depolama anahtarı: {key}', { key }))
     return path
   }
 
@@ -44,7 +44,7 @@ export class LocalBlobStore implements BlobStore {
     try {
       return await readFile(this.#path(key))
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new NotFoundError('Dosya içeriği bulunamadı.')
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new NotFoundError(__('Dosya içeriği bulunamadı.'))
       throw error
     }
   }
@@ -143,7 +143,7 @@ export function sanitizeFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? ''
   // eslint-disable-next-line no-control-regex
   const clean = base.replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '').replace(/^\.+/, '').trim()
-  if (!clean) throw new ValidationError('Dosya adı geçersiz.')
+  if (!clean) throw new ValidationError(__('Dosya adı geçersiz.'))
   if (clean.length <= 150) return clean
   const dot = clean.lastIndexOf('.')
   const ext = dot > 0 && clean.length - dot <= 10 ? clean.slice(dot) : ''
@@ -171,13 +171,13 @@ export class FileService {
     const name = sanitizeFileName(input.name)
     const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : ''
     const type = TYPES[ext]
-    if (!type || !this.#extensions.has(ext)) throw new ValidationError(`Bu dosya türüne izin verilmiyor: .${ext || '?'}`)
-    if (input.data.byteLength === 0) throw new ValidationError('Dosya boş.')
+    if (!type || !this.#extensions.has(ext)) throw new ValidationError(__('Bu dosya türüne izin verilmiyor: .{ext}', { ext: ext || '?' }))
+    if (input.data.byteLength === 0) throw new ValidationError(__('Dosya boş.'))
     if (input.data.byteLength > this.#max) {
-      throw new ValidationError(`Dosya çok büyük (en fazla ${Math.floor(this.#max / 1024 / 1024)} MB).`)
+      throw new ValidationError(__('Dosya çok büyük (en fazla {max} MB).', { max: Math.floor(this.#max / 1024 / 1024) }))
     }
     if (type.magic && !type.magic.some((sig) => sig.every((b, i) => input.data[i] === b))) {
-      throw new ValidationError('Dosya içeriği uzantısıyla uyuşmuyor.')
+      throw new ValidationError(__('Dosya içeriği uzantısıyla uyuşmuyor.'))
     }
     const id = this.#o.ids.next()
     const now = this.#o.context.now()
@@ -235,7 +235,7 @@ export class FileService {
   /** Modülün kendi dosyaları: başka modülün dosyası ya da kayda eklenen dosya "bulunamadı" verir. */
   accessFor(owner: string): FileAccess {
     const own = async (id: string) => {
-      if ((await this.#row(id, false)).owner !== owner) throw new NotFoundError('Dosya bulunamadı.')
+      if ((await this.#row(id, false)).owner !== owner) throw new NotFoundError(__('Dosya bulunamadı.'))
     }
     return {
       store: ({ name, data }) => this.store({ name, data, owner }),
@@ -271,7 +271,7 @@ export class FileService {
     const row = await this.#o.tx
       .connectionForRead()
       .get<FileRow>('SELECT * FROM core_files WHERE id = ? AND company_id = ?', [id, companyId])
-    if (!row || (!includeHidden && row.hidden_at !== null)) throw new NotFoundError('Dosya bulunamadı.')
+    if (!row || (!includeHidden && row.hidden_at !== null)) throw new NotFoundError(__('Dosya bulunamadı.'))
     return row
   }
 }

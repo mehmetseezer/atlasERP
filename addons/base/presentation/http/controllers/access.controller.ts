@@ -1,4 +1,5 @@
 /** Yetki yönetimi ekranları (ADR-0036): kullanıcı × modül özeti ve bir kullanıcının modül yetkileri. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetUserAccess,
@@ -10,12 +11,12 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
-export const LEVELS: Record<AccessLevelDto, { text: string; variant: string }> = {
+export const LEVELS: Record<AccessLevelDto, { text: string; variant: string }> = translated({
   none: { text: 'Erişim yok', variant: 'neutral' },
   read: { text: 'Görüntüleme', variant: 'info' },
   partial: { text: 'Kısmi', variant: 'warning' },
   full: { text: 'Tam yetki', variant: 'success' },
-}
+})
 
 const EVERY = '*'
 
@@ -25,7 +26,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const module = modules.find((m) => m.id === ctx.query.module)
   const names = new Map(modules.map((m) => [m.id, m.name]))
   const label = (ids: readonly string[]) =>
-    ids.includes(EVERY) ? 'Tüm modüller' : ids.map((id) => names.get(id) ?? id).join(', ')
+    ids.includes(EVERY) ? __('Tüm modüller') : ids.map((id) => names.get(id) ?? id).join(', ')
   return respond.view('base::access/index', {
     module,
     levels: LEVELS,
@@ -42,7 +43,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     }),
     total: modules.length,
     views: [
-      { label: 'Tüm modüller', href: ctx.url('access.index'), active: !module },
+      { label: __('Tüm modüller'), href: ctx.url('access.index'), active: !module },
       ...modules.map((m) => ({ label: m.name, href: `${ctx.url('access.index')}?module=${m.id}`, active: m.id === module?.id })),
     ],
     links: { index: ctx.url('access.index') },
@@ -83,7 +84,7 @@ async function detail(
       overrides: modules.reduce((n, m) => n + m.permissions.filter((p) => p.granted !== p.fromRole).length, 0),
       openCount: modules.filter((m) => m.granted > 0).length,
       every: access.delegated.includes(EVERY),
-      saved: ctx.query.saved === '1' ? 'Yetkiler kaydedildi; kullanıcının bir sonraki isteğinde geçerli olur.' : undefined,
+      saved: ctx.query.saved === '1' ? __('Yetkiler kaydedildi; kullanıcının bir sonraki isteğinde geçerli olur.') : undefined,
       failure: extra.failure,
       links: {
         index: ctx.url('access.index'),

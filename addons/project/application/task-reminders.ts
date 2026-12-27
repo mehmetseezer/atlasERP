@@ -2,7 +2,7 @@
  * Görevler: günlük hatırlatmalar (üreten: atlas make:entity). İş her sabah 08.00'de çalışır
  * (ATLAS_PROJECT_TASK_REMINDERS_CRON ile değişir) ve tarihi gelen kayıtların kişilerine bildirim gönderir.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import type { ProjectAppTables, TaskRow } from './rows.ts'
 import { isClosed } from './time.ts'
@@ -22,7 +22,7 @@ interface Rule {
   readonly on: (date: string) => Partial<TaskRow>
   readonly to: (row: TaskRow) => ReadonlyArray<string | null>
 }
-export const taskReminderRules: readonly Rule[] = [
+export const taskReminderRules: readonly Rule[] = translated([
   {
     id: 'due',
     title: 'Görevin termini yarın',
@@ -37,14 +37,14 @@ export const taskReminderRules: readonly Rule[] = [
     on: (date) => ({ planned_end: date }),
     to: (r) => [r.assignee_id],
   },
-]
+])
 
 export function taskReminderCommandHandlers(t: Pick<ProjectAppTables, 'projects' | 'tasks' | 'taskStatuses'>) {
   const send: CommandHandlerRegistration<Record<string, never>, { sent: number }> = {
     command: SendTaskReminders,
     access: UPDATE,
     async handle(_input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca zamanlanmış işe açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca zamanlanmış işe açıktır.'))
       const today = Date.parse(localDate(ctx.now()))
       // Biten görevin ve kapanan projenin termini hatırlatılmaz.
       const done = new Set((await t.taskStatuses.find({ is_done: 1 })).map((s) => s.id))

@@ -2,6 +2,7 @@
  * Yasal takip: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/compliance-panels.ts, görünüm resources/views/compliances/_panel.edge içindedir.
  */
+import { dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ComplianceTypeOptions } from '../contracts/index.ts'
 import { toCompliance, visibleCompliance, type ComplianceRow } from './compliance.ts'
@@ -18,7 +19,7 @@ export const FindCompliancesForPanel = defineQuery<{ readonly field: PanelField;
   'fleet.find-compliances-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

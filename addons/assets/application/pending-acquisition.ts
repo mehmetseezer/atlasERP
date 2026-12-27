@@ -2,7 +2,7 @@
  * Bekleyen edinimler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { AuthorizationError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, Money, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -79,12 +79,12 @@ export function toPendingAcquisition(r: PendingAcquisitionRow): PendingAcquisiti
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readPendingAcquisitionInput(r: InputReader): PendingAcquisitionInput {
   const invoiceNo = r.text('invoiceNo', { required: true, max: 200 }) ?? ''
-  const invoiceDate = r.text('invoiceDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const vendorBillId = r.text('vendorBillId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const invoiceDate = r.text('invoiceDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const vendorBillId = r.text('vendorBillId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const invoiceLineId = r.text('invoiceLineId', { required: true, max: 200 }) ?? ''
   const description = r.text('description', { required: true, max: 200 }) ?? ''
-  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   return {
     invoiceNo,
     invoiceDate: invoiceDate as string,
@@ -123,9 +123,9 @@ async function assertRefs(refs: PendingAcquisitionRefs, input: PendingAcquisitio
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -151,12 +151,12 @@ function card(table: ScopedTable<PendingAcquisitionRow>, cards: AcquisitionCards
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const assetId = r.text('assetId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+      const assetId = r.text('assetId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
       if (assetId) {
         r.done()
         return { id, version, assetId }
       }
-      const classId = r.text('classId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
+      const classId = r.text('classId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
       const code = r.text('code', { required: true, max: 26 }) ?? ''
       const name = r.text('name', { required: true, max: 200 }) ?? ''
       const count = r.int('count', { min: 1, max: 100 }) ?? 1
@@ -165,16 +165,16 @@ function card(table: ScopedTable<PendingAcquisitionRow>, cards: AcquisitionCards
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Bekleyen edinim bulunamadı.')
+      if (!before) throw new NotFoundError(__('Bekleyen edinim bulunamadı.'))
       if (before.status !== 'pending')
-        throw new ValidationError(`"Karta dönüştür" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"Karta dönüştür" bu durumda yapılamaz (şu an: {status}).', { status: statusLabel(before.status) }), [])
       const record = toPendingAcquisition(before)
       let assetId = input.assetId
       if (assetId) await cards.addTo(assetId, record)
       else {
         const count = input.count ?? 1
         const parts = Money.parse(before.amount, CURRENCY).allocate(Array.from({ length: count }, () => 1))
-        if (parts.some((p) => p.isZero())) throw new ValidationError('Geçersiz girdi', [{ path: 'count', message: 'tutar bu kadar karta bölünemez' }])
+        if (parts.some((p) => p.isZero())) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'count', message: __('tutar bu kadar karta bölünemez') }])
         for (const [i, cost] of parts.entries()) {
           const code = count > 1 ? `${input.code}-${i + 1}` : input.code!
           const opened = await cards.open({ code, name: input.name!, classId: input.classId!, cost: cost.toDecimalString() }, record)
@@ -209,9 +209,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Bekleyen edinim bulunamadı.')
+      if (!before) throw new NotFoundError(__('Bekleyen edinim bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: PendingAcquisitionRow = { ...before, ...patch, version }
@@ -254,7 +254,7 @@ export function pendingAcquisitionQueryHandlers(table: ScopedTable<PendingAcquis
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Bekleyen edinim bulunamadı.')
+      if (!row) throw new NotFoundError(__('Bekleyen edinim bulunamadı.'))
       return toPendingAcquisition(row)
     },
   }
@@ -279,7 +279,7 @@ export function pendingAcquisitionCommandHandlers(table: ScopedTable<PendingAcqu
       return value
     },
     async handle(input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bekleyen edinim yalnızca alış faturasından düşer.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bekleyen edinim yalnızca alış faturasından düşer.'))
       await assertRefs(refs, input)
       const now = ctx.now().toISOString()
       const row: PendingAcquisitionRow = {
@@ -303,16 +303,16 @@ export function pendingAcquisitionCommandHandlers(table: ScopedTable<PendingAcqu
     command: CancelInvoiceAcquisitions,
     access: CREATE,
     async handle({ vendorBillId, invoiceNo }, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bekleyen edinim yalnızca fatura iptaliyle kapanır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bekleyen edinim yalnızca fatura iptaliyle kapanır.'))
       for (const { id } of await table.find({ vendor_bill_id: vendorBillId })) {
         const before = (await table.lockForUpdate({ id }))!
         if (before.status === 'carded' && before.asset_id)
-          await ctx.activity.note('assets.asset', before.asset_id, `Uyarı: ${invoiceNo} alış faturası iptal edildi; bu faturadan gelen edinim bedelini kontrol edin.`)
+          await ctx.activity.note('assets.asset', before.asset_id, sourceText('Uyarı: {invoiceNo} alış faturası iptal edildi; bu faturadan gelen edinim bedelini kontrol edin.', { invoiceNo }))
         if (before.status !== 'pending') continue
         const patch = { status: 'ignored', updated_at: ctx.now().toISOString() }
         const version = await table.updateVersioned({ id }, before.version, patch)
         ctx.audit.resource(RESOURCE, id, pendingAcquisitionChanges(before, { ...before, ...patch, version }))
-        await ctx.activity.note(RESOURCE, id, `${invoiceNo} alış faturası iptal edildiği için yok sayıldı.`)
+        await ctx.activity.note(RESOURCE, id, sourceText('{invoiceNo} alış faturası iptal edildiği için yok sayıldı.', { invoiceNo }))
       }
     },
   }

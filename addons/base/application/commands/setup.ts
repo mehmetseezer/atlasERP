@@ -1,4 +1,4 @@
-import { AuthorizationError, ConflictError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration } from '@atlas/sdk'
 import { SetupInstallation, type SetupInput, type SetupResult } from '../../contracts/index.ts'
 import { EMAIL, InputReader, readCompany } from '../validate.ts'
@@ -26,19 +26,19 @@ export function setupInstallationHandler(deps: BaseDeps): CommandHandlerRegistra
           required: true,
           max: 254,
           pattern: EMAIL,
-          patternMessage: 'geçerli bir e-posta değil',
+          patternMessage: __('geçerli bir e-posta değil'),
         }) ?? ''
       const raw = (input as { admin?: { password?: unknown } } | null)?.admin?.password
-      if (typeof raw !== 'string' || raw === '') a.issues.push({ path: 'password', message: 'zorunlu' })
+      if (typeof raw !== 'string' || raw === '') a.issues.push({ path: 'password', message: __('zorunlu') })
       r.absorb('admin', a)
       r.done()
       return { company, admin: { name, email, password: raw as string } }
     },
     async handle(input, ctx) {
       if (ctx.principal?.kind !== 'system')
-        throw new AuthorizationError('Kurulum yalnızca komut satırından yapılabilir.')
+        throw new AuthorizationError(__('Kurulum yalnızca komut satırından yapılabilir.'))
       if ((await deps.t.users.count()) > 0)
-        throw new ConflictError('Kurulum daha önce yapılmış: kullanıcı kayıtları var.')
+        throw new ConflictError(__('Kurulum daha önce yapılmış: kullanıcı kayıtları var.'))
       const company = await insertCompany(deps, input.company, ctx)
       const nowIso = ctx.now().toISOString()
       const roleId = ctx.newId()

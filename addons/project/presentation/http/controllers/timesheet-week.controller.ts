@@ -1,10 +1,11 @@
 /** Proje · Haftalık zaman çizelgesi: kişi haftasını tek tabloda girer ve onaya gönderir. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetTimesheetWeek, SaveTimesheetWeek, type WeekCellDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { dmy, hourText } from '../time-view.ts'
 
-const DAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+const DAYS = translated(['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'])
 /** Yeni iş için açık duran boş satır */
 const BLANK_ROWS = 3
 const MAX_ROWS = 100
@@ -43,7 +44,7 @@ async function page(ctx: HttpRequestContext, date: string, failure: FormFailure 
       rejected: week.rejected.map((r) => ({ day: dmy(r.workDate), reason: r.reason, href: ctx.url('timesheets.show', { id: r.id }) })),
       canSubmit,
       failure,
-      saved: ctx.query.saved === 'submitted' ? 'Haftanız kaydedildi ve onaya gönderildi.' : ctx.query.saved ? 'Haftanız kaydedildi.' : null,
+      saved: ctx.query.saved === 'submitted' ? __('Haftanız kaydedildi ve onaya gönderildi.') : ctx.query.saved ? __('Haftanız kaydedildi.') : null,
       links: { save: ctx.url('timesheets.week-save'), previous: link(shift(week.from, -7)), next: link(shift(week.from, 7)), today: ctx.url('timesheets.week'), index: ctx.url('timesheets.index') },
     },
     status

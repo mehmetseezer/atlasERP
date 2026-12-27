@@ -3,7 +3,7 @@
  * siparişin kesinleşmiş faturalarına dağıtılır ve fatura başına bir iade taslağı açılır. İadenin açık
  * taslağı varken yenisi açılmaz. İade şekli "yerine ürün gönderimi" olan iade faturalanmaz.
  */
-import { DomainError, NotFoundError } from '@atlas/kernel'
+import { DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetSalesReturnInvoicing, InvoiceSalesReturn, type SalesReturnInvoicingDto } from '../contracts/index.ts'
 import { creditableQty, effectiveInvoicePolicy, qty, qtyText } from '../domain/fulfilment.ts'
@@ -26,7 +26,7 @@ async function invoiceRequest(deps: SalesDeps, r: ReturnRow): Promise<ReturnInvo
       uomCode: l.uom_code ?? '',
     })
   const order = await deps.t.orders.findOne({ id: r.order_id })
-  if (!order) throw new NotFoundError('Sipariş bulunamadı.')
+  if (!order) throw new NotFoundError(__('Sipariş bulunamadı.'))
   const total = await creditReturns(deps, order.id)
   const lines = new Map((await deps.t.orderLines.find({ document_id: order.id })).map((l) => [l.id, l]))
   const policy = effectiveInvoicePolicy(order.status, order.invoice_policy)
@@ -79,26 +79,26 @@ export function returnInvoicingCommandHandlers(deps: SalesDeps) {
     validate: readId,
     async handle(input, ctx) {
       const r = await loadReturn(deps, ctx, input.id, true)
-      if (!deps.modules.has('finance')) throw new DomainError('Finans modülü kurulu değil; iade faturası açılamaz.')
-      assertStatus(['confirmed'], r.status, 'Yalnızca onaylı iadeden iade faturası açılır.')
+      if (!deps.modules.has('finance')) throw new DomainError(__('Finans modülü kurulu değil; iade faturası açılamaz.'))
+      assertStatus(['confirmed'], r.status, __('Yalnızca onaylı iadeden iade faturası açılır.'))
       if (r.refund_method !== 'credit_note')
-        throw new DomainError('İade şekli "Yerine ürün gönderimi" olan iadeden iade faturası açılmaz.')
+        throw new DomainError(__('İade şekli "Yerine ürün gönderimi" olan iadeden iade faturası açılmaz.'))
       // Aynı siparişin iadeleri sırayla faturalanır; toplamlar kilit altında okunur.
       const order = await deps.t.orders.lockForUpdate({ id: r.order_id })
-      if (!order) throw new NotFoundError('Sipariş bulunamadı.')
+      if (!order) throw new NotFoundError(__('Sipariş bulunamadı.'))
       const request = await invoiceRequest(deps, r)
       if (
         request.lines.every((l) => qty(l.returnedQty).isZero()) &&
         !(await deps.finance.returnInvoices(request)).invoices.length
       )
         throw new DomainError(
-          'İade edilen mal faturalanmamış; iade faturası gerekmez. Miktar siparişin faturalanacak miktarından düşülür.'
+          __('İade edilen mal faturalanmamış; iade faturası gerekmez. Miktar siparişin faturalanacak miktarından düşülür.')
         )
       const result = await deps.finance.draftReturnInvoices({
         ...request,
-        notes: `İade: ${r.number}, sipariş: ${order.number}`,
+        notes: sourceText('İade: {number}, sipariş: {number2}', { number: r.number, number2: order.number }),
       })
-      if (result.created) await ctx.activity.note(RETURN_RESOURCE, r.id, 'İadeden satış iade faturası taslağı açıldı.')
+      if (result.created) await ctx.activity.note(RETURN_RESOURCE, r.id, sourceText('İadeden satış iade faturası taslağı açıldı.'))
       return result
     },
   }

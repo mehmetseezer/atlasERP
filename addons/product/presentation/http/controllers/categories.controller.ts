@@ -1,4 +1,5 @@
 /** Kurulum · Kategoriler (Modül Kitapçığı product, "Ekranlar ve menü"). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCategory,
@@ -16,7 +17,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('product::categories/index', {
     categories,
     canManage,
-    saved: ctx.query.saved === '1' ? 'Kategori kaydedildi.' : '',
+    saved: ctx.query.saved === '1' ? __('Kategori kaydedildi.') : '',
     links: { create: ctx.url('categories.new'), show: (id: string) => ctx.url('categories.show', { id }) },
   })
 }
@@ -91,7 +92,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
       category,
       values: { ...category, parentId: category.parentId ?? '', defaultTaxGroupId: category.defaultTaxGroupId ?? '' },
     },
-    ctx.query.saved === '1' ? { saved: 'Kategori kaydedildi.' } : {}
+    ctx.query.saved === '1' ? { saved: __('Kategori kaydedildi.') } : {}
   )
 }
 

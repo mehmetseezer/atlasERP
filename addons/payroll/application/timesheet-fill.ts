@@ -1,5 +1,5 @@
 /** Puantajın hr kayıtlarından doldurulması (iş kuralı 7): dönem açılınca, düğmeyle ve hr olaylarında. */
-import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { FillTimesheets, type FillResultDto, type PayrollSettingsDto, type PeriodStatus } from '../contracts/index.ts'
 import { fillDays, monthEnd, monthStart, paidDays, type CalendarDay } from '../domain/calendar.ts'
@@ -15,7 +15,7 @@ export async function requireAllPeople(ctx: Ctx): Promise<void> {
   if (ctx.principal?.kind === 'system') return
   for (const permission of ['hr.employee.read-all', 'hr.employment.read', 'hr.leave-request.read-all'])
     if (!(await ctx.can(permission)))
-      throw new AuthorizationError(`Bordro bütün personelle hesaplanır; rolünüzde "${permission}" izni de olmalı.`)
+      throw new AuthorizationError(__('Bordro bütün personelle hesaplanır; rolünüzde "{permission}" izni de olmalı.', { permission }))
 }
 
 export const monthPeople = (deps: PayrollDeps, month: string): Promise<Person[]> => deps.s.people(monthStart(month), monthEnd(month))
@@ -110,8 +110,8 @@ export function timesheetFillHandlers(deps: PayrollDeps) {
     async handle({ periodId }, ctx) {
       await requireAllPeople(ctx)
       const period = await deps.t.periods.lockForUpdate({ id: periodId })
-      if (!period) throw new NotFoundError('Bordro dönemi bulunamadı.')
-      if (period.status !== 'open') throw new ValidationError('Puantaj yalnızca açık dönemde doldurulur.')
+      if (!period) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
+      if (period.status !== 'open') throw new ValidationError(__('Puantaj yalnızca açık dönemde doldurulur.'))
       const result = await fillPeriod(deps, ctx, period)
       ctx.audit.resource(PERIOD, period.id)
       return result
@@ -121,12 +121,12 @@ export function timesheetFillHandlers(deps: PayrollDeps) {
     command: ApplyPeopleChange,
     access: { permission: 'payroll.timesheet.update' },
     async handle(input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
       for (const period of await deps.t.periods.find()) {
         if (period.status === 'open') await fillPeriod(deps, ctx, period, input.employeeId)
         else if ((FROZEN as readonly string[]).includes(period.status)) {
           const person = (await monthPeople(deps, period.month)).find((p) => p.employeeId === input.employeeId)
-          if (person) await ctx.activity.note(PERIOD, period.id, `${person.name}: ${input.reason}. Bu dönemi etkiliyorsa girişlere geri dönüp yeniden hesaplayın.`)
+          if (person) await ctx.activity.note(PERIOD, period.id, sourceText('{name}: {reason}. Bu dönemi etkiliyorsa girişlere geri dönüp yeniden hesaplayın.', { name: person.name, reason: input.reason }))
         }
       }
     },

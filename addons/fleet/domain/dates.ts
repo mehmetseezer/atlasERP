@@ -1,4 +1,5 @@
 /** Takvim günü hesapları (YYYY-AA-GG). */
+import { dateText } from '@atlas/kernel'
 const DAY = 86_400_000
 
 export const addDays = (date: string, days: number): string => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10)
@@ -12,4 +13,4 @@ export function addMonths(date: string, months: number): string {
   return new Date(Date.UTC(year, month - 1 + months, Math.min(day, last))).toISOString().slice(0, 10)
 }
 
-export const dmy = (date: string): string => date.split('-').reverse().join('.')
+export const dmy = (date: string): string => dateText(date)

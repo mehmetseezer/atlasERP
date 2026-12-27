@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Sabit kıymetler: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportAssets,
@@ -22,10 +22,10 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -71,31 +71,31 @@ interface Column {
   readonly text: (d: AssetDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Kod', listed: true, text: (d) => d.code },
-  { label: 'Ad', listed: true, text: (d) => d.name },
-  { label: 'Sınıf', listed: true, text: (d) => labelOf(o.classId, d.classId) },
-  { label: 'Edinim tarihi', listed: true, text: (d) => dmy(d.acquisitionDate) },
-  { label: 'Kullanıma alma tarihi', listed: true, text: (d) => dmy(d.inServiceDate) },
-  { label: 'Edinim bedeli (TL)', listed: true, digits: 2, text: (d) => d.acquisitionCost },
-  { label: 'Hurda değeri (TL)', listed: false, digits: 2, text: (d) => d.salvageValue ?? '' },
-  { label: 'Değer artışı ve yeniden değerleme (TL)', listed: false, digits: 2, text: (d) => d.costAdjustment ?? '' },
-  { label: 'Birikmiş amortismanın yeniden değerlemesi (TL)', listed: false, digits: 2, text: (d) => d.accumulatedAdjustment ?? '' },
-  { label: 'Faydalı ömür (ay)', listed: false, digits: 0, text: (d) => String(d.usefulLifeMonths ?? '') },
-  { label: 'Amortisman yöntemi', listed: false, text: (d) => labelOf(o.method, d.method) },
-  { label: 'Binek otomobil', listed: false, text: (d) => labelOf(o.isPassengerCar, String(d.isPassengerCar)) },
-  { label: 'Kıst amortisman', listed: false, text: (d) => labelOf(o.prorata, String(d.prorata)) },
-  { label: 'Yer', listed: false, text: (d) => labelOf(o.locationId, d.locationId) },
-  { label: 'Sorumlu', listed: false, text: (d) => labelOf(o.custodianUserId, d.custodianUserId) },
-  { label: 'Masraf merkezi kodu', listed: false, text: (d) => d.costCenter },
-  { label: 'Seri no', listed: false, text: (d) => d.serialNo },
-  { label: 'Etiket (barkod)', listed: false, text: (d) => d.barcode },
-  { label: 'Alış faturası', listed: false, text: (d) => labelOf(o.vendorBillId, d.vendorBillId) },
-  { label: 'Garanti bitişi', listed: false, text: (d) => dmy(d.warrantyUntil) },
-  { label: 'Not', listed: false, text: (d) => d.notes },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Kod'), listed: true, text: (d) => d.code },
+  { label: __('Ad'), listed: true, text: (d) => d.name },
+  { label: __('Sınıf'), listed: true, text: (d) => labelOf(o.classId, d.classId) },
+  { label: __('Edinim tarihi'), listed: true, text: (d) => dmy(d.acquisitionDate) },
+  { label: __('Kullanıma alma tarihi'), listed: true, text: (d) => dmy(d.inServiceDate) },
+  { label: __('Edinim bedeli (TL)'), listed: true, digits: 2, text: (d) => d.acquisitionCost },
+  { label: __('Hurda değeri (TL)'), listed: false, digits: 2, text: (d) => d.salvageValue ?? '' },
+  { label: __('Değer artışı ve yeniden değerleme (TL)'), listed: false, digits: 2, text: (d) => d.costAdjustment ?? '' },
+  { label: __('Birikmiş amortismanın yeniden değerlemesi (TL)'), listed: false, digits: 2, text: (d) => d.accumulatedAdjustment ?? '' },
+  { label: __('Faydalı ömür (ay)'), listed: false, digits: 0, text: (d) => String(d.usefulLifeMonths ?? '') },
+  { label: __('Amortisman yöntemi'), listed: false, text: (d) => labelOf(o.method, d.method) },
+  { label: __('Binek otomobil'), listed: false, text: (d) => labelOf(o.isPassengerCar, String(d.isPassengerCar)) },
+  { label: __('Kıst amortisman'), listed: false, text: (d) => labelOf(o.prorata, String(d.prorata)) },
+  { label: __('Yer'), listed: false, text: (d) => labelOf(o.locationId, d.locationId) },
+  { label: __('Sorumlu'), listed: false, text: (d) => labelOf(o.custodianUserId, d.custodianUserId) },
+  { label: __('Masraf merkezi kodu'), listed: false, text: (d) => d.costCenter },
+  { label: __('Seri no'), listed: false, text: (d) => d.serialNo },
+  { label: __('Etiket (barkod)'), listed: false, text: (d) => d.barcode },
+  { label: __('Alış faturası'), listed: false, text: (d) => labelOf(o.vendorBillId, d.vendorBillId) },
+  { label: __('Garanti bitişi'), listed: false, text: (d) => dmy(d.warrantyUntil) },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',
@@ -115,7 +115,7 @@ export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> 
 }
 
 const num = (v: string, digits: number) =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 const TOTAL_DIGITS: Readonly<Record<string, number>> = { acquisitionCost: 2 }
 const reportOf = (id: AssetReportId) => AssetReports.find((r) => r.id === id)!
 
@@ -132,8 +132,8 @@ function criteria(ctx: HttpRequestContext, id: AssetReportId): AssetReportInput 
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
-  if (group === 'month') return key.split('-').reverse().join('.')
+  if (!key) return __('Belirtilmemiş')
+  if (group === 'month') return dateText(key)
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
 }
@@ -161,7 +161,7 @@ export const report = (id: AssetReportId) => async (ctx: HttpRequestContext): Pr
   return respond.view('assets::assets/report', {
     title: meta.label,
     tabs: [
-      { label: 'Sabit kıymetler', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Sabit kıymetler'), href: ctx.url(`${PREFIX}.index`) },
       ...AssetReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -172,7 +172,7 @@ export const report = (id: AssetReportId) => async (ctx: HttpRequestContext): Pr
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -192,7 +192,7 @@ export const exportReport = (id: AssetReportId) => async (ctx: HttpRequestContex
     const { groups, totals } = reportOf(id)
     return download(
       `assets-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

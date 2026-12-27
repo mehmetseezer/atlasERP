@@ -2,7 +2,7 @@
  * İzin hak edişleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -67,11 +67,11 @@ export function toLeaveEntitlement(r: LeaveEntitlementRow): LeaveEntitlementDto 
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readLeaveEntitlementInput(r: InputReader): LeaveEntitlementInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const grantedOn = r.text('grantedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const days = r.text('days', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const source = r.text('source', { pattern: /^(seniority|manual|carryover|payout)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const grantedOn = r.text('grantedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const days = r.text('days', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const source = r.text('source', { pattern: /^(seniority|manual|carryover|payout)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     employeeId: employeeId as string,
@@ -113,17 +113,17 @@ async function assertRefs(refs: LeaveEntitlementRefs, input: LeaveEntitlementInp
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Elle yalnızca düzeltme ve devir yazılır; kıdem ve çıkış satırlarını sistem oluşturur. */
 async function assertManual(refs: LeaveEntitlementRefs, input: LeaveEntitlementInput, before?: LeaveEntitlementRow) {
   if (before && (before.source === 'seniority' || before.source === 'payout'))
-    throw new ValidationError('Sistemin oluşturduğu hak ediş değiştirilemez; düzeltme için ayrı bir satır ekleyin (eksi gün verilebilir).', [])
-  if (input.source === 'seniority' || input.source === 'payout') throw new ValidationError('Geçersiz girdi', [{ path: 'source', message: 'bu kaynağı yalnızca sistem yazar' }])
-  if (!(await refs.isAnnual(input.typeId))) throw new ValidationError('Geçersiz girdi', [{ path: 'typeId', message: 'yıllık izin bakiyesinden düşen bir tür seçin' }])
+    throw new ValidationError(__('Sistemin oluşturduğu hak ediş değiştirilemez; düzeltme için ayrı bir satır ekleyin (eksi gün verilebilir).'), [])
+  if (input.source === 'seniority' || input.source === 'payout') throw new ValidationError(__('Geçersiz girdi'), [{ path: 'source', message: __('bu kaynağı yalnızca sistem yazar') }])
+  if (!(await refs.isAnnual(input.typeId))) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'typeId', message: __('yıllık izin bakiyesinden düşen bir tür seçin') }])
 }
 
 export function leaveEntitlementQueryHandlers(table: ScopedTable<LeaveEntitlementRow>) {
@@ -159,7 +159,7 @@ export function leaveEntitlementQueryHandlers(table: ScopedTable<LeaveEntitlemen
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('İzin hak edişi bulunamadı.')
+      if (!row) throw new NotFoundError(__('İzin hak edişi bulunamadı.'))
       return toLeaveEntitlement(row)
     },
   }
@@ -208,7 +208,7 @@ export function leaveEntitlementCommandHandlers(table: ScopedTable<LeaveEntitlem
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İzin hak edişi bulunamadı.')
+      if (!before) throw new NotFoundError(__('İzin hak edişi bulunamadı.'))
       await assertRefs(refs, input, before)
       await assertManual(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -229,14 +229,14 @@ export function leaveEntitlementCommandHandlers(table: ScopedTable<LeaveEntitlem
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('İzin hak edişi bulunamadı.')
-      if (row.source === 'payout') throw new ValidationError('İşten çıkışta kapanan bakiye silinemez.', [])
+      if (!row) throw new NotFoundError(__('İzin hak edişi bulunamadı.'))
+      if (row.source === 'payout') throw new ValidationError(__('İşten çıkışta kapanan bakiye silinemez.'), [])
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

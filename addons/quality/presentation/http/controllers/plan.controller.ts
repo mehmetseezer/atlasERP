@@ -1,5 +1,5 @@
 /** Kalite · Kontrol planları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePlan,
@@ -42,7 +42,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const productProductOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListPlanLinkChoices, { source: 'productProduct' }))
@@ -61,7 +61,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('quality.plan.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -99,11 +99,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     contactsPartnerOptions(ctx),
   ])
   const fields = [
-    { value: 'code', label: 'Kod' },
-    { value: 'name', label: 'Ad' },
-    { value: 'productId', label: 'Ürün', options: productProductChoices },
-    { value: 'categoryId', label: 'Ürün kategorisi', options: productCategoryChoices },
-    { value: 'supplierId', label: 'Tedarikçi', options: contactsPartnerChoices },
+    { value: 'code', label: __('Kod') },
+    { value: 'name', label: __('Ad') },
+    { value: 'productId', label: __('Ürün'), options: productProductChoices },
+    { value: 'categoryId', label: __('Ürün kategorisi'), options: productCategoryChoices },
+    { value: 'supplierId', label: __('Tedarikçi'), options: contactsPartnerChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PagePlans, { grid })
@@ -155,7 +155,7 @@ async function form(
     'quality::plans/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni kontrol planı',
+      title: record ? record.name : __('Yeni kontrol planı'),
       number: record ? record.code : '',
       values,
       options: {
@@ -277,7 +277,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetPlan, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

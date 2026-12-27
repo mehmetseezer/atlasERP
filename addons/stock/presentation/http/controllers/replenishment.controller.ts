@@ -1,4 +1,5 @@
 /** Stok yönetimi · Planlama · İkmal önerileri: kuralların bugünkü durumu ve önerinin satın almaya/üretime gönderilmesi. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListReplenishment, ReorderRuleRouteOptions, RunReplenishment } from '../../../contracts/index.ts'
 import { formFailure, list, type FormFailure } from '../form-errors.ts'
@@ -23,8 +24,8 @@ async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
           href: ctx.url('reorder-rules.show', { id: r.ruleId }),
         })),
       filters: [
-        { label: 'İhtiyacı olanlar', href: ctx.url('replenishment.index'), active: !all },
-        { label: 'Tüm kurallar', href: `${ctx.url('replenishment.index')}?all=1`, active: all },
+        { label: __('İhtiyacı olanlar'), href: ctx.url('replenishment.index'), active: !all },
+        { label: __('Tüm kurallar'), href: `${ctx.url('replenishment.index')}?all=1`, active: all },
       ],
       links: { run: ctx.url('replenishment.run'), rules: ctx.url('reorder-rules.index') },
     },
@@ -34,12 +35,12 @@ async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
 
 export function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const sent = Number(ctx.query.sent)
-  return page(ctx, Number.isInteger(sent) && ctx.query.sent ? { saved: sent ? `${sent} öneri gönderildi: satın alma ya da üretim taslağı birazdan açılır.` : 'Gönderilecek ihtiyaç yok.' } : {})
+  return page(ctx, Number.isInteger(sent) && ctx.query.sent ? { saved: sent ? __('{sent} öneri gönderildi: satın alma ya da üretim taslağı birazdan açılır.', { sent }) : __('Gönderilecek ihtiyaç yok.') } : {})
 }
 
 export async function run(ctx: HttpRequestContext): Promise<HttpResponse> {
   const ruleIds = list(ctx.body.ruleIds)
-  if (!ruleIds.length) return page(ctx, { failure: { message: 'En az bir öneri seçin.', fields: {} } })
+  if (!ruleIds.length) return page(ctx, { failure: { message: __('En az bir öneri seçin.'), fields: {} } })
   try {
     const r = await ctx.commands.dispatch(RunReplenishment, { ruleIds })
     return respond.redirect(`${ctx.url('replenishment.index')}?sent=${r.suggested}`)

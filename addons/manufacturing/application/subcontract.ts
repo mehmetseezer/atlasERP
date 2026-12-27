@@ -1,5 +1,5 @@
 /** Fason komutları (ADR-0020): gönder, teslim al, kalan malzemeyi geri al; stok olayından fasoncudaki miktarın güncellenmesi. */
-import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { DomainError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ListSubcontractJobs,
@@ -57,27 +57,27 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
       const wo = await lock(deps, input)
       const all = await operationsOf(deps, wo.id)
       const op = all.find((o) => o.id === input.operationId)
-      if (!op || !isSubcontract(op)) throw new NotFoundError('Fason operasyon bulunamadı.')
+      if (!op || !isSubcontract(op)) throw new NotFoundError(__('Fason operasyon bulunamadı.'))
       await ctx.activity.note(RESOURCE, wo.id, await run(ctx, input, { wo, op, all }))
       return toWorkOrder(await writeWorkOrder(deps, ctx, wo, input.version, await begin(deps, ctx, wo)))
     },
   })
 
   const assertOpen = (op: WoOperationRow) => {
-    if (op.status === 'done') throw new DomainError(`"${op.name}" operasyonu kapandı.`)
+    if (op.status === 'done') throw new DomainError(__('"{name}" operasyonu kapandı.', { name: op.name }))
   }
 
   const send = command<Ref>(SendToSubcontractor, () => ({}), async (ctx, _input, { wo, op }) => {
     assertOpen(op)
     const partner = await deps.partners.find(op.supplier_id)
-    if (!partner) throw new NotFoundError('Fasoncu cari bulunamadı.')
+    if (!partner) throw new NotFoundError(__('Fasoncu cari bulunamadı.'))
     const materials = await materialsOf(deps, wo.id)
     const lines = materialsFor(materials, op)
       .filter((m) => m.is_stocked === 1)
       .map((m) => ({ m, left: qty(m.qty_required) - qty(m.qty_consumed) - qty(m.qty_shipping) - qty(m.qty_at_vendor) }))
       .filter((x) => x.left > 0n)
-    if (!lines.length && op.started_at) throw new DomainError('Fasona gönderilecek malzeme kalmadı.')
-    let note = `"${op.name}" işi ${partner.name} fasoncusuna gönderildi.`
+    if (!lines.length && op.started_at) throw new DomainError(__('Fasona gönderilecek malzeme kalmadı.'))
+    let note = sourceText('"{name}" işi {name2} fasoncusuna gönderildi.', { name: op.name, name2: partner.name })
     if (lines.length) {
       const r = await deps.stock.ship({
         source: subcontractRef(wo, op),
@@ -90,7 +90,7 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
       // Satırların rezervasyonu sevk emrine geçti.
       for (const { m } of lines) await t.woMaterials.update({ id: m.id }, { qty_reserved: format(0n, QTY) })
       await refreshMaterials(deps, wo, op, materials)
-      note = `"${op.name}" malzemesi için ${partner.name} fasoncusuna ${r.transferNo} sevk emri açıldı${r.status === 'waiting' ? '; depoda eksik malzeme var' : ''}.`
+      note = __('"{name}" malzemesi için {name2} fasoncusuna {transferNo} sevk emri açıldı{status}.', { name: op.name, name2: partner.name, transferNo: r.transferNo, status: r.status === 'waiting' ? '; depoda eksik malzeme var' : '' })
     }
     await t.woOperations.update({ id: op.id }, { status: 'in_progress', started_at: op.started_at ?? ctx.now().toISOString(), operator_user_id: ctx.principal?.userId ?? null })
     return note
@@ -102,7 +102,7 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
       const qtyDone = readQty(r, 'qtyDone', true) ?? ''
       const qtyScrap = readQty(r, 'qtyScrap')
       const last = r.bool('last') ?? false
-      if (!r.issues.length && !last && Number(qtyDone) + Number(qtyScrap ?? 0) === 0) r.issues.push({ path: 'qtyDone', message: 'teslim alınan miktarı girin' })
+      if (!r.issues.length && !last && Number(qtyDone) + Number(qtyScrap ?? 0) === 0) r.issues.push({ path: 'qtyDone', message: __('teslim alınan miktarı girin') })
       return { qtyDone, last, ...(qtyScrap !== undefined ? { qtyScrap } : {}) }
     },
     async (ctx, input, { wo, op, all }) => {
@@ -114,7 +114,7 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
       const [done, scrap] = [qty(op.qty_done) + now, qty(op.qty_scrap) + scrapNow]
       const planned = qty(wo.qty_planned)
       const limit = maxOutput(planned, (await loadSettings(t.settings)).overTolerance)
-      if (done > limit) throw new ValidationError('Geçersiz girdi', [{ path: 'qtyDone', message: `en çok ${show(limit - qty(op.qty_done))} teslim alınabilir` }])
+      if (done > limit) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'qtyDone', message: __('en çok {qty_done} teslim alınabilir', { qty_done: show(limit - qty(op.qty_done)) }) }])
       // Fasoncunun kullandığı malzeme ayrıca bildirilmez: tüketim ayarından bağımsız, reçeteye göre düşülür.
       if (now + scrapNow > 0n) await backflush(deps, ctx, wo, done + scrap, (m) => m.operation_no === op.sequence, undefined, true)
       const row = { ...op, qty_done: format(done, QTY), qty_scrap: format(scrap, QTY) }
@@ -126,7 +126,7 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
         )
       await settleServices(deps, [row])
       await reportService(deps, wo, op, done)
-      return `"${op.name}" fasonundan ${show(now)} teslim alındı${scrapNow > 0n ? `, ${show(scrapNow)} fire` : ''}.`
+      return __('"{name}" fasonundan {now} teslim alındı{scrapNow}.', { name: op.name, now: show(now), scrapNow: scrapNow > 0n ? `, ${show(scrapNow)} fire` : '' })
     }
   )
 
@@ -135,7 +135,7 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
     const source = subcontractRef(wo, op)
     const shipping = before.some((m) => qty(m.qty_shipping) > 0n)
     const held = before.filter((m) => qty(m.qty_at_vendor) > 0n)
-    if (!shipping && !held.length) throw new DomainError('Fasoncuda geri alınacak malzeme yok.')
+    if (!shipping && !held.length) throw new DomainError(__('Fasoncuda geri alınacak malzeme yok.'))
     if (shipping) await deps.stock.cancelShipments(source)
     if (held.length)
       await deps.stock.takeBack({
@@ -147,7 +147,7 @@ export function subcontractCommandHandlers(deps: ProductionDeps) {
       })
     await refreshMaterials(deps, wo, op, before)
     await reserveMissing(deps, wo)
-    return held.length ? `"${op.name}" fasonunda kalan malzeme depoya geri alındı.` : `"${op.name}" fason sevk emri iptal edildi.`
+    return held.length ? __('"{name}" fasonunda kalan malzeme depoya geri alındı.', { name: op.name }) : `"${op.name}" fason sevk emri iptal edildi.`
   })
 
   const refresh: CommandHandlerRegistration<{ operationId: string; note: string }, void> = {

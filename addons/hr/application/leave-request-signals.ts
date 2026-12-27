@@ -2,6 +2,7 @@
  * İzin talepleri: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { __, sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { LeaveApprovedV1, LeaveCancelledV1, type LeaveRequestDto } from '../contracts/index.ts'
 import type { LeaveRequestRow, LeaveTables } from './rows.ts'
@@ -18,14 +19,14 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
     await ctx.notifications.notify(users, {
       kind,
       title,
-      body: `${record.number} · ${dmy(record.startDate)} - ${dmy(record.endDate)} · ${record.days ?? '0'} gün`,
+      body: sourceText('{number} · {startDate} - {endDate} · {days} gün', { number: record.number, startDate: dmy(record.startDate), endDate: dmy(record.endDate), days: record.days ?? '0' }),
       link: `/hr/leave-requests/${record.id}`,
       resource: { type: 'hr.leave-request', id: record.id },
     })
 }
 
 export async function signalLeaveRequest(ctx: HandlerContext, on: LeaveRequestSignal, after: LeaveRequestDto, _before?: LeaveRequestDto): Promise<void> {
-  if (on === 'submit') await notify(ctx, [after.approverUserId], 'hr.leave-request-requested', 'Onayınızı bekleyen izin talebi', after)
+  if (on === 'submit') await notify(ctx, [after.approverUserId], 'hr.leave-request-requested', sourceText('Onayınızı bekleyen izin talebi'), after)
 }
 
 /**
@@ -48,7 +49,7 @@ export async function announceLeave(t: LeaveTables, ctx: HandlerContext, on: Lea
     if (cancelled) ctx.publish(LeaveCancelledV1, payload, { aggregateId: after.id })
     else ctx.publish(LeaveApprovedV1, { ...payload, ...(after.document_no ? { documentNo: after.document_no } : {}) }, { aggregateId: after.id })
   }
-  const title = { approve: 'İzin talebiniz onaylandı', reject: 'İzin talebiniz reddedildi', cancel: 'İzin talebiniz iptal edildi', shorten: 'İzniniz kısaltıldı' }[on as string]
+  const title = { approve: __('İzin talebiniz onaylandı'), reject: __('İzin talebiniz reddedildi'), cancel: __('İzin talebiniz iptal edildi'), shorten: __('İzniniz kısaltıldı') }[on as string]
   if (!title) return
   const employee = await t.employees.findOne({ id: after.employee_id })
   await notify(ctx, [employee?.user_id ?? null], `hr.leave-request-${on}`, title, toRecord(after))

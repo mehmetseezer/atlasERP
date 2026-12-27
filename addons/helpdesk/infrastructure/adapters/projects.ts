@@ -1,5 +1,5 @@
 /** Bilete harcanan sürenin projeye yazılması (kabul 5). Komut çağıranın transaction'ına katılır; project isteğe bağlıdır. */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { DeleteTimesheet, ListProjects, LogTime } from '@atlas/addon-project/contracts'
 import type { TicketProjects } from '../../application/rows.ts'
@@ -27,10 +27,10 @@ export const ticketProjects = (bus: () => QueryBus, commands: () => CommandBus, 
     }
   },
   log: async (entry) =>
-    (await explain('Bilet bir projeye bağlı; süre yazmak için rolünüzde "project.timesheet.create" izni de olmalı.', () => commands().dispatch(LogTime, { ...entry, source: 'helpdesk' }))).id,
+    (await explain(__('Bilet bir projeye bağlı; süre yazmak için rolünüzde "project.timesheet.create" izni de olmalı.'), () => commands().dispatch(LogTime, { ...entry, source: 'helpdesk' }))).id,
   async remove(entryId) {
     try {
-      await explain('Süre projeye de yazılmış; silmek için rolünüzde "project.timesheet.delete" izni de olmalı.', () => commands().dispatch(DeleteTimesheet, { id: entryId }))
+      await explain(__('Süre projeye de yazılmış; silmek için rolünüzde "project.timesheet.delete" izni de olmalı.'), () => commands().dispatch(DeleteTimesheet, { id: entryId }))
     } catch (error) {
       // Projeden önce silinmiş olabilir.
       if (!(error instanceof NotFoundError)) throw error

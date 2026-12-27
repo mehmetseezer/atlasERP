@@ -1,6 +1,7 @@
 /**
  * Cari ayarları ekranı (Modül Kitapçığı contacts, "Ayarlar").
  */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetContactsSettings, GetPartnerLookups, UpdateContactsSettings } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
@@ -32,7 +33,7 @@ async function page(ctx: HttpRequestContext, values?: Values, extra: { failure?:
 }
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
-  return page(ctx, undefined, ctx.query.saved === '1' ? { saved: 'Cari ayarları kaydedildi.' } : {})
+  return page(ctx, undefined, ctx.query.saved === '1' ? { saved: __('Cari ayarları kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

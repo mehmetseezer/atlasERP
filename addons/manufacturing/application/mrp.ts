@@ -1,4 +1,5 @@
 /** İhtiyaç planlaması çalıştırması (iş kuralı 8): veriyi toplar, planı hesaplar, önerileri ve ihtiyaç satırlarını yazar. */
+import { sourceText, translated } from '@atlas/kernel'
 import { defineJob, localDate, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { RunMrp, RunNightlyMrp, type MrpDemandRefDto, type MrpRunDto, type MrpSuggestionKind, type MrpWarningDto } from '../contracts/index.ts'
 import { QTY, format } from '../domain/decimal.ts'
@@ -10,7 +11,7 @@ import { loadSettings } from './settings.ts'
 
 const RUN = { permission: 'manufacturing.mrp.run' } as const
 export const RUN_RESOURCE = 'manufacturing.mrp-run'
-export const MrpRunSequence = { code: RUN_RESOURCE, pattern: 'MRP-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'İhtiyaç planlaması' } as const
+export const MrpRunSequence = translated({ code: RUN_RESOURCE, pattern: 'MRP-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'İhtiyaç planlaması' } as const)
 const MAX_WARNINGS = 200
 const MAX_REFS = 50
 
@@ -235,8 +236,8 @@ export function mrpRunCommandHandlers(deps: ProductionDeps) {
       if (last?.user_id && total + done.late_count > 0)
         await ctx.notifications.notify([last.user_id], {
           kind: 'manufacturing.mrp-done',
-          title: `İhtiyaç planlaması tamamlandı: ${total} öneri`,
-          body: `${done.produce_count} üretim, ${done.buy_count} satın alma, ${done.action_count} değişiklik önerisi; ${done.late_count} sipariş gecikiyor.`,
+          title: sourceText('İhtiyaç planlaması tamamlandı: {total} öneri', { total }),
+          body: sourceText('{produce_count} üretim, {buy_count} satın alma, {action_count} değişiklik önerisi; {late_count} sipariş gecikiyor.', { produce_count: done.produce_count, buy_count: done.buy_count, action_count: done.action_count, late_count: done.late_count }),
           link: '/manufacturing/mrp-suggestions',
           resource: { type: RUN_RESOURCE, id: done.id },
         })

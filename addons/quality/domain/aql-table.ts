@@ -1,6 +1,7 @@
 /**
  * AQL tabloları: satır kuralları ve hazır tablolar (iskelet: atlas make:entity). Saf TypeScript, I/O yok.
  */
+import { __ } from '@atlas/kernel'
 
 /** Kuralların gördüğü satır alanları */
 export interface AqlTableLineValues {
@@ -12,13 +13,13 @@ export interface AqlTableLineValues {
 
 /** Parti aralıkları küçükten büyüğe, boşluksuz ve çakışmasız olmalı; üst sınırı boş olan yalnızca son satırdır. */
 export function aqlTableProblems(lines: readonly AqlTableLineValues[]): string[] {
-  if (!lines.length) return ['En az bir satır girin.']
+  if (!lines.length) return [__('En az bir satır girin.')]
   return lines.flatMap((line, i) => {
     const next = lines[i + 1]
-    const at = `${i + 1}. satır:`
-    if (line.lotTo !== null && line.lotTo !== undefined && line.lotTo < line.lotFrom) return [`${at} parti üst sınırı alt sınırdan küçük olamaz.`]
-    if (line.acceptNumber >= line.sampleSize) return [`${at} kabul sayısı numuneden küçük olmalı.`]
-    if (next && next.lotFrom !== (line.lotTo ?? Number.NaN) + 1) return [`${at} sonraki satır bu aralığın bittiği yerden başlamalı.`]
+    const at = __('{value}. satır:', { value: i + 1 })
+    if (line.lotTo !== null && line.lotTo !== undefined && line.lotTo < line.lotFrom) return [__('{at} parti üst sınırı alt sınırdan küçük olamaz.', { at })]
+    if (line.acceptNumber >= line.sampleSize) return [__('{at} kabul sayısı numuneden küçük olmalı.', { at })]
+    if (next && next.lotFrom !== (line.lotTo ?? Number.NaN) + 1) return [__('{at} sonraki satır bu aralığın bittiği yerden başlamalı.', { at })]
     return []
   })
 }

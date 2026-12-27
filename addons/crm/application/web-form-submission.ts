@@ -1,5 +1,5 @@
 /** Web formu gönderiminden aday açılması (Modül Kitapçığı crm, "Kapsam": web formu ile aday oluşturma). */
-import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { EMAIL, InputReader, ID, type CommandBus, type CommandHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { CreateLead, LeadCompanySizeOptions, LeadIndustryOptions, SubmitWebForm, type LeadInput, type WebFormSubmission } from '../contracts/index.ts'
 import type { LeadRow } from './lead.ts'
@@ -18,22 +18,22 @@ export function webFormSubmissionCommandHandlers(forms: ScopedTable<WebFormRow>,
       const formId = r.text('formId', { required: true, pattern: ID }) ?? ''
       const contactName = r.text('contactName', { required: true, max: 200 }) ?? ''
       const companyName = r.text('companyName', { max: 200 }) ?? ''
-      const email = r.text('email', { required: true, max: 200, pattern: EMAIL, patternMessage: 'geçerli bir e-posta adresi yazın' }) ?? ''
+      const email = r.text('email', { required: true, max: 200, pattern: EMAIL, patternMessage: __('geçerli bir e-posta adresi yazın') }) ?? ''
       const phone = r.text('phone', { max: 40 }) ?? ''
       const industry = r.text('industry', { max: 40 }) ?? ''
       const companySize = r.text('companySize', { max: 40 }) ?? ''
       const message = r.text('message', { max: 2000 }) ?? ''
       const privacyRead = r.bool('privacyRead') ?? false
       const consentMarketing = r.bool('consentMarketing') ?? false
-      if (!privacyRead) r.issues.push({ path: 'privacyRead', message: 'göndermek için aydınlatma metnini okuduğunuzu işaretleyin' })
+      if (!privacyRead) r.issues.push({ path: 'privacyRead', message: __('göndermek için aydınlatma metnini okuduğunuzu işaretleyin') })
       r.done()
       return { formId, contactName, companyName, email, phone, industry, companySize, message, privacyRead, consentMarketing }
     },
     async handle(input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca dışarıya açık web formundan çalışır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca dışarıya açık web formundan çalışır.'))
       const form = await forms.lockForUpdate({ id: input.formId })
-      if (!form?.active) throw new NotFoundError('Sayfa bulunamadı.')
-      if (form.phone_field === 'required' && !input.phone) throw new ValidationError('Geçersiz girdi', [{ path: 'phone', message: 'zorunlu alan' }])
+      if (!form?.active) throw new NotFoundError(__('Sayfa bulunamadı.'))
+      if (form.phone_field === 'required' && !input.phone) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'phone', message: __('zorunlu alan') }])
       const companyName = input.companyName || input.contactName
       const now = ctx.now()
       const repeated = (await leads.find({ email: input.email, company_name: companyName }, { orderBy: [['created_at', 'desc']], limit: 5 })).some(
@@ -59,7 +59,7 @@ export function webFormSubmissionCommandHandlers(forms: ScopedTable<WebFormRow>,
       await ctx.activity.note(
         'crm.lead',
         lead.id,
-        `"${form.name}" web formundan geldi. Aydınlatma metni okundu (formun ${form.version}. sürümü).${form.ask_consent ? ` Pazarlama izni ${consent ? 'verildi' : 'verilmedi'}.` : ''}`
+        sourceText('"{name}" web formundan geldi. Aydınlatma metni okundu (formun {version}. sürümü).{ask_consent}', { name: form.name, version: form.version, ask_consent: form.ask_consent ? sourceText(' Pazarlama izni {consent}.', { consent: consent ? 'verildi' : 'verilmedi' }) : '' })
       )
       // Sürüm artmaz: formu o sırada düzenleyen kullanıcının kaydını bozmaz.
       await forms.update({ id: form.id }, { submission_count: form.submission_count + 1, last_submission_at: now.toISOString() })

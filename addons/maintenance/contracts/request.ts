@@ -1,13 +1,14 @@
 /** Arıza bildirimleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Öncelik seçenekleri */
-export const RequestPriorityOptions = [
+export const RequestPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type RequestPriority = (typeof RequestPriorityOptions)[number]['value']
 
 export interface RequestDto {
@@ -58,7 +59,7 @@ export type RequestStatus = 'new' | 'accepted' | 'rejected'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const RequestMachine = {
+export const RequestMachine = translated({
   initial: 'new',
   states: [
     { id: 'new', label: 'Yeni', tone: 'warning' },
@@ -73,7 +74,7 @@ export const RequestMachine = {
   initial: RequestStatus
   states: ReadonlyArray<{ id: RequestStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly RequestStatus[]; to: RequestStatus; group: string }>
-}
+})
 
 /** İzin: maintenance.request.accept. Kabul et ve iş emri aç: new → accepted */
 export const AcceptRequest = defineCommand<{ readonly id: string; readonly version: number }, RequestDto>(

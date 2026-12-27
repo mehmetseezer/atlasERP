@@ -1,5 +1,5 @@
 /** Komut hatasını forma çevirir (referans modüllerle aynı kalıp). */
-import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __, dateTimeText } from '@atlas/kernel'
 
 export interface FormFailure {
   readonly message: string
@@ -11,11 +11,11 @@ export function formFailure(error: unknown): FormFailure {
   if (error instanceof ValidationError) {
     const fields: Record<string, string> = {}
     for (const issue of error.issues) fields[issue.path] ??= issue.message
-    return { message: error.issues.length ? 'Lütfen işaretli alanları düzeltin.' : error.message, fields }
+    return { message: error.issues.length ? __('Lütfen işaretli alanları düzeltin.') : error.message, fields }
   }
   if (error instanceof ConcurrencyError) {
     return {
-      message: 'Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.',
+      message: __('Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.'),
       fields: {},
     }
   }
@@ -31,5 +31,5 @@ export { dmy, trMoney } from '../../application/content-view.ts'
 /** "2026-12-24T09:05:00Z" → "24.12.2026 12:05" (İstanbul) */
 export const dateTime = (iso: string) =>
   iso
-    ? new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
+    ? dateTimeText(iso)
     : ''

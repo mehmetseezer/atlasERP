@@ -2,7 +2,7 @@
  * Siparişe üretim (iş kuralı 10): onaylanan satış siparişinin üretilen ürünleri için planlanan iş emri açılır; sipariş
  * iptal olursa başlamamış iş emirleri de iptal edilir. Bu komutları yalnızca olay tüketicileri çağırır.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { QTY, format, parse } from '../domain/decimal.ts'
 import type { ProductionDeps } from './ports.ts'
@@ -40,7 +40,7 @@ export interface ReorderRequest {
 export const OpenReorderWorkOrder = defineCommand<ReorderRequest, { readonly number: string | null }>('manufacturing.open-reorder-work-order.v1')
 
 export function assertEvent(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca stok ve satış olaylarına açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca stok ve satış olaylarına açıktır.'))
 }
 
 export function makeToOrderCommandHandlers(deps: ProductionDeps) {
@@ -73,7 +73,7 @@ export function makeToOrderCommandHandlers(deps: ProductionDeps) {
           },
           { source: 'sales', sourceId: input.orderId, sourceLineId: line.lineId, sourceNo: input.number }
         )
-        await ctx.activity.note(RESOURCE, row.id, `${input.number} numaralı satış siparişinden açıldı.`)
+        await ctx.activity.note(RESOURCE, row.id, sourceText('{number} numaralı satış siparişinden açıldı.', { number: input.number }))
         opened++
       }
       return { opened }
@@ -105,7 +105,7 @@ export function makeToOrderCommandHandlers(deps: ProductionDeps) {
         { variantId: input.variantId, qtyPlanned: format(qty, QTY), warehouseId: input.warehouseId, plannedStart: today, ...(input.neededBy > today ? { plannedEnd: input.neededBy } : {}) },
         { source: 'reorder', sourceId: input.ruleId, sourceLineId: '', sourceNo: '' }
       )
-      await ctx.activity.note(RESOURCE, row.id, 'Yeniden sipariş kuralından açıldı.')
+      await ctx.activity.note(RESOURCE, row.id, sourceText('Yeniden sipariş kuralından açıldı.'))
       return { number: row.number }
     },
   }
@@ -121,7 +121,7 @@ export function makeToOrderCommandHandlers(deps: ProductionDeps) {
           await writeWorkOrder(deps, ctx, wo, wo.version, { status: 'cancelled' }, 'cancel')
           cancelled++
         } else if (wo.status !== 'done' && wo.status !== 'cancelled')
-          await ctx.activity.note(RESOURCE, wo.id, `${input.number} numaralı satış siparişi iptal edildi; iş emri başladığı için açık bırakıldı.`)
+          await ctx.activity.note(RESOURCE, wo.id, sourceText('{number} numaralı satış siparişi iptal edildi; iş emri başladığı için açık bırakıldı.', { number: input.number }))
       }
       return { cancelled }
     },

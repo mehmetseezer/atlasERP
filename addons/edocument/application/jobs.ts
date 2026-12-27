@@ -1,6 +1,7 @@
 /**
  * Arka plan işleri: bütün ağ çağrıları buradadır ve transaction dışında çalışır. Sonuçlar komutlarla yazılır.
  */
+import { __ } from '@atlas/kernel'
 import type { JobContext, JobRegistration, ScheduleRegistration } from '@atlas/sdk'
 import { ProviderError, type EDocumentProvider, type ProviderContext } from '../contracts/index.ts'
 import type { EDocumentDeps } from './deps.ts'
@@ -41,7 +42,7 @@ import { GetTaxpayerNumber, ListStaleTaxpayers, REFRESH_LIMIT, RecordTaxpayer } 
 async function connect(ctx: JobContext, via?: ProviderKey): Promise<{ provider: EDocumentProvider; context: ProviderContext; via: ProviderKey }> {
   const c = await ctx.queries.ask(GetConnection, via ?? {})
   if (!c.provider)
-    throw new ProviderError(`"${c.providerCode}" entegratörünün modülü kurulu değil; Kurulum · Entegratör ekranından başka bir entegratör seçin.`, {
+    throw new ProviderError(__('"{providerCode}" entegratörünün modülü kurulu değil; Kurulum · Entegratör ekranından başka bir entegratör seçin.', { providerCode: c.providerCode }), {
       transient: false,
     })
   return { provider: c.provider, context: await providerContext(c, ctx.secrets), via: { providerCode: c.providerCode, environment: c.environment } }
@@ -57,7 +58,7 @@ export function jobHandlers(deps: EDocumentDeps) {
           outcome: 'failed',
           transient: false,
           code: 'XSD',
-          message: `Belge UBL-TR şemasına uymuyor: ${errors.slice(0, 3).join(' ')}`,
+          message: __('Belge UBL-TR şemasına uymuyor: {errors}', { errors: errors.slice(0, 3).join(' ') }),
         }
       const { provider, context } = await connect(ctx, request.via)
       let document = request.document
@@ -75,8 +76,8 @@ export function jobHandlers(deps: EDocumentDeps) {
             transient: false,
             code: '',
             message: isUser
-              ? 'Alıcı artık e-Fatura kullanıcısı; e-Arşiv fatura gönderilemez. Faturayı iptal edip yeniden düzenleyin.'
-              : 'Alıcı e-Fatura kullanıcılığından çıkmış; e-Fatura gönderilemez. Faturayı iptal edip yeniden düzenleyin.',
+              ? __('Alıcı artık e-Fatura kullanıcısı; e-Arşiv fatura gönderilemez. Faturayı iptal edip yeniden düzenleyin.')
+              : __('Alıcı e-Fatura kullanıcılığından çıkmış; e-Fatura gönderilemez. Faturayı iptal edip yeniden düzenleyin.'),
           }
         if (document.kind === 'efatura') document = { ...document, receiverAlias: info.aliases[0] ?? document.receiverAlias }
       }
@@ -171,7 +172,7 @@ export function jobHandlers(deps: EDocumentDeps) {
         const { provider, context } = await connect(ctx, via)
         await provider.testConnection(context)
       } catch (e) {
-        error = providerFailure(e).message || 'Bağlantı kurulamadı.'
+        error = providerFailure(e).message || __('Bağlantı kurulamadı.')
       }
       await ctx.commands.dispatch(RecordConnectionTest, { ...via, error })
     },
@@ -187,7 +188,7 @@ export function jobHandlers(deps: EDocumentDeps) {
       const errors: string[] = []
       try {
         const { provider, context, via } = await connect(ctx)
-        if (!provider.listInbox) throw new ProviderError(`${provider.name} gelen belgeleri iletmiyor.`, { transient: false })
+        if (!provider.listInbox) throw new ProviderError(__('{name} gelen belgeleri iletmiyor.', { name: provider.name }), { transient: false })
         for (const document of await provider.listInbox(cursor, context)) {
           const result = await ctx.commands.dispatch(ReceiveInbox, { via, document })
           if (result.outcome === 'received') received++
@@ -207,7 +208,7 @@ export function jobHandlers(deps: EDocumentDeps) {
       let error: ReturnType<typeof providerFailure> | undefined
       try {
         const { provider, context } = await connect(ctx, request.via)
-        if (!provider.respond) throw new ProviderError(`${provider.name} yanıt iletmiyor; yanıtı entegratörün ekranından verin.`, { transient: false })
+        if (!provider.respond) throw new ProviderError(__('{name} yanıt iletmiyor; yanıtı entegratörün ekranından verin.', { name: provider.name }), { transient: false })
         await provider.respond(request.response, context)
       } catch (e) {
         error = providerFailure(e)

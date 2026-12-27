@@ -2,7 +2,7 @@
  * İskonto anlaşmaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -89,22 +89,22 @@ export function toDiscountAgreement(r: DiscountAgreementRow): DiscountAgreementD
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readDiscountAgreementInput(r: InputReader): DiscountAgreementInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const customerScope = r.text('customerScope', { required: true, pattern: /^(all|group|customer)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const partnerGroupId = r.text('partnerGroupId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const customerId = r.text('customerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const productScope = r.text('productScope', { required: true, pattern: /^(all|category|product)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const variantId = r.text('variantId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const percent = r.text('percent', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const customerScope = r.text('customerScope', { required: true, pattern: /^(all|group|customer)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const partnerGroupId = r.text('partnerGroupId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const customerId = r.text('customerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const productScope = r.text('productScope', { required: true, pattern: /^(all|category|product)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const variantId = r.text('variantId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const percent = r.text('percent', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('percent', percent, { min: '0', max: '100' })
-  const minQty = r.text('minQty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const minQty = r.text('minQty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('minQty', minQty, { min: '0' })
-  const minAmount = r.text('minAmount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const minAmount = r.text('minAmount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('minAmount', minAmount, { min: '0' })
-  const validFrom = r.text('validFrom', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const validFrom = r.text('validFrom', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const stackable = r.bool('stackable') ?? false
   const active = r.bool('active') ?? true
   const notes = r.text('notes', { max: 2000 }) ?? ''
@@ -115,13 +115,13 @@ export function readDiscountAgreementInput(r: InputReader): DiscountAgreementInp
     categoryId: ['category'].includes(productScope ?? ''),
     variantId: ['product'].includes(productScope ?? ''),
   }
-  if (shown.partnerGroupId && !partnerGroupId) r.issues.push({ path: 'partnerGroupId', message: 'zorunlu' })
-  if (shown.customerId && !customerId) r.issues.push({ path: 'customerId', message: 'zorunlu' })
-  if (shown.categoryId && !categoryId) r.issues.push({ path: 'categoryId', message: 'zorunlu' })
-  if (shown.variantId && !variantId) r.issues.push({ path: 'variantId', message: 'zorunlu' })
+  if (shown.partnerGroupId && !partnerGroupId) r.issues.push({ path: 'partnerGroupId', message: __('zorunlu') })
+  if (shown.customerId && !customerId) r.issues.push({ path: 'customerId', message: __('zorunlu') })
+  if (shown.categoryId && !categoryId) r.issues.push({ path: 'categoryId', message: __('zorunlu') })
+  if (shown.variantId && !variantId) r.issues.push({ path: 'variantId', message: __('zorunlu') })
   if (percent !== undefined && (!parsePercent(percent) || Number(percent) <= 0))
-    r.issues.push({ path: 'percent', message: 'sıfırdan büyük, en çok 2 ondalık' })
-  if (validFrom && validTo && validTo < validFrom) r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+    r.issues.push({ path: 'percent', message: __('sıfırdan büyük, en çok 2 ondalık') })
+  if (validFrom && validTo && validTo < validFrom) r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
   return {
     code,
     name,
@@ -165,7 +165,7 @@ const columnsOf = (input: DiscountAgreementInput) => ({
 async function assertUnique(table: ScopedTable<DiscountAgreementRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/discount-agreement-refs.ts). */
@@ -191,9 +191,9 @@ async function assertRefs(refs: DiscountAgreementRefs, input: DiscountAgreementI
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function discountAgreementQueryHandlers(table: ScopedTable<DiscountAgreementRow>) {
@@ -229,7 +229,7 @@ export function discountAgreementQueryHandlers(table: ScopedTable<DiscountAgreem
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('İskonto anlaşması bulunamadı.')
+      if (!row) throw new NotFoundError(__('İskonto anlaşması bulunamadı.'))
       return toDiscountAgreement(row)
     },
   }
@@ -277,7 +277,7 @@ export function discountAgreementCommandHandlers(table: ScopedTable<DiscountAgre
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İskonto anlaşması bulunamadı.')
+      if (!before) throw new NotFoundError(__('İskonto anlaşması bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -298,13 +298,13 @@ export function discountAgreementCommandHandlers(table: ScopedTable<DiscountAgre
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('İskonto anlaşması bulunamadı.')
+      if (!row) throw new NotFoundError(__('İskonto anlaşması bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

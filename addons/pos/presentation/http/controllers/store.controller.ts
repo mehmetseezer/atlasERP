@@ -1,5 +1,5 @@
 /** Perakende satış · Mağazalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateStore,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const stockWarehouseOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListStoreLinkChoices, { source: 'stockWarehouse' }))
@@ -55,12 +55,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'code', label: 'Kod' },
-    { value: 'name', label: 'Ad' },
-    { value: 'warehouseId', label: 'Depo', options: stockWarehouseChoices },
-    { value: 'pricelistId', label: 'Fiyat listesi', options: productPricelistChoices },
-    { value: 'customerId', label: 'Perakende müşteri carisi', options: contactsPartnerChoices },
-    { value: 'managerId', label: 'Mağaza müdürü', options: baseUserChoices },
+    { value: 'code', label: __('Kod') },
+    { value: 'name', label: __('Ad') },
+    { value: 'warehouseId', label: __('Depo'), options: stockWarehouseChoices },
+    { value: 'pricelistId', label: __('Fiyat listesi'), options: productPricelistChoices },
+    { value: 'customerId', label: __('Perakende müşteri carisi'), options: contactsPartnerChoices },
+    { value: 'managerId', label: __('Mağaza müdürü'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageStores, { grid })
@@ -100,7 +100,7 @@ async function form(
     'pos::stores/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni mağaza',
+      title: record ? record.name : __('Yeni mağaza'),
       number: record ? record.code : '',
       values,
       options: {
@@ -184,7 +184,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetStore, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

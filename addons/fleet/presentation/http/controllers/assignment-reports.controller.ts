@@ -1,5 +1,5 @@
 /** Filo · Sürücü atamaları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportAssignments,
@@ -14,9 +14,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -56,17 +56,17 @@ interface Column {
   readonly text: (d: AssignmentDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Araç', listed: true, text: (d) => labelOf(o.vehicleId, d.vehicleId) },
-  { label: 'Sürücü', listed: true, text: (d) => labelOf(o.driverId, d.driverId) },
-  { label: 'Sürücünün kullanıcısı', listed: true, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
-  { label: 'Başlangıç', listed: true, text: (d) => dmy(d.startsOn) },
-  { label: 'Başlangıç km', listed: true, digits: 0, text: (d) => String(d.startKm ?? '') },
-  { label: 'Bitiş', listed: true, text: (d) => dmy(d.endsOn) },
-  { label: 'Bitiş km', listed: false, digits: 0, text: (d) => String(d.endKm ?? '') },
-  { label: 'Not', listed: false, text: (d) => d.note },
+  { label: __('Araç'), listed: true, text: (d) => labelOf(o.vehicleId, d.vehicleId) },
+  { label: __('Sürücü'), listed: true, text: (d) => labelOf(o.driverId, d.driverId) },
+  { label: __('Sürücünün kullanıcısı'), listed: true, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
+  { label: __('Başlangıç'), listed: true, text: (d) => dmy(d.startsOn) },
+  { label: __('Başlangıç km'), listed: true, digits: 0, text: (d) => String(d.startKm ?? '') },
+  { label: __('Bitiş'), listed: true, text: (d) => dmy(d.endsOn) },
+  { label: __('Bitiş km'), listed: false, digits: 0, text: (d) => String(d.endKm ?? '') },
+  { label: __('Not'), listed: false, text: (d) => d.note },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

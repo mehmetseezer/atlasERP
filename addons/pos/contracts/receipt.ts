@@ -1,21 +1,22 @@
 /** Fişler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const ReceiptKindOptions = [
+export const ReceiptKindOptions = translated([
   { value: 'sale', label: 'Satış' },
   { value: 'return', label: 'İade' },
   { value: 'gift_card', label: 'Hediye çeki satışı' },
-] as const
+] as const)
 export type ReceiptKind = (typeof ReceiptKindOptions)[number]['value']
 
 /** Durum seçenekleri */
-export const ReceiptStatusOptions = [
+export const ReceiptStatusOptions = translated([
   { value: 'draft', label: 'Askıda' },
   { value: 'paid', label: 'Ödendi' },
   { value: 'returned', label: 'İade edildi' },
   { value: 'voided', label: 'İptal' },
-] as const
+] as const)
 export type ReceiptStatus = (typeof ReceiptStatusOptions)[number]['value']
 
 export interface ReceiptDto {

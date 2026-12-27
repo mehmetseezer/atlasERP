@@ -2,7 +2,7 @@
  * Pozisyonlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -59,9 +59,9 @@ export function toPosition(r: PositionRow): PositionDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readPositionInput(r: InputReader): PositionInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const departmentId = r.text('departmentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const departmentId = r.text('departmentId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const headcount = r.int('headcount', { min: 0 })
   const grade = r.text('grade', { max: 200 }) ?? ''
   const isActive = r.bool('isActive') ?? true
@@ -88,7 +88,7 @@ const columnsOf = (input: PositionInput) => ({
 async function assertUnique(table: ScopedTable<PositionRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/position-refs.ts). */
@@ -108,9 +108,9 @@ async function assertRefs(refs: PositionRefs, input: PositionInput, before?: Pos
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function positionQueryHandlers(table: ScopedTable<PositionRow>) {
@@ -132,7 +132,7 @@ export function positionQueryHandlers(table: ScopedTable<PositionRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Pozisyon bulunamadı.')
+      if (!row) throw new NotFoundError(__('Pozisyon bulunamadı.'))
       return toPosition(row)
     },
   }
@@ -180,7 +180,7 @@ export function positionCommandHandlers(table: ScopedTable<PositionRow>, refs: P
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Pozisyon bulunamadı.')
+      if (!before) throw new NotFoundError(__('Pozisyon bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -201,13 +201,13 @@ export function positionCommandHandlers(table: ScopedTable<PositionRow>, refs: P
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Pozisyon bulunamadı.')
+      if (!row) throw new NotFoundError(__('Pozisyon bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

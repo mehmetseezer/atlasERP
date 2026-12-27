@@ -2,7 +2,7 @@
  * Yasal parametreler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -64,9 +64,9 @@ export function toParameter(r: ParameterRow): ParameterDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readParameterInput(r: InputReader): ParameterInput {
-  const name = r.text('name', { required: true, pattern: /^(asgari_ucret_brut|sgk_tavan_katsayi|sgk_isci_orani|sgk_isveren_orani|issizlik_isci|issizlik_isveren|sgdp_isci_orani|sgdp_isveren_orani|cirak_matrah_orani|cirak_isveren_orani|gv_dilimleri|damga_orani|engellilik_1|engellilik_2|engellilik_3|yemek_istisna_sgk|yemek_istisna_gv|sigorta_indirim_orani|fazla_mesai_orani|fazla_sure_orani|icra_azami_oran|kidem_tavani|ihbar_sureleri)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const validFrom = r.text('validFrom', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const name = r.text('name', { required: true, pattern: /^(asgari_ucret_brut|sgk_tavan_katsayi|sgk_isci_orani|sgk_isveren_orani|issizlik_isci|issizlik_isveren|sgdp_isci_orani|sgdp_isveren_orani|cirak_matrah_orani|cirak_isveren_orani|gv_dilimleri|damga_orani|engellilik_1|engellilik_2|engellilik_3|yemek_istisna_sgk|yemek_istisna_gv|sigorta_indirim_orani|fazla_mesai_orani|fazla_sure_orani|icra_azami_oran|kidem_tavani|ihbar_sureleri)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const validFrom = r.text('validFrom', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const value = r.text('value', { required: true, max: 200 }) ?? ''
   const source = r.text('source', { max: 200 }) ?? ''
   return {
@@ -123,7 +123,7 @@ export function parameterQueryHandlers(table: ScopedTable<ParameterRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Yasal parametre bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yasal parametre bulunamadı.'))
       return toParameter(row)
     },
   }
@@ -171,7 +171,7 @@ export function parameterCommandHandlers(table: ScopedTable<ParameterRow>, rules
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yasal parametre bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yasal parametre bulunamadı.'))
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: ParameterRow = { ...before, ...patch, version }
@@ -191,14 +191,14 @@ export function parameterCommandHandlers(table: ScopedTable<ParameterRow>, rules
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Yasal parametre bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yasal parametre bulunamadı.'))
       await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

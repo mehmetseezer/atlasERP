@@ -1,4 +1,5 @@
 /** Masraf türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface ExpenseCategoryDto {
@@ -36,7 +37,7 @@ export const UpdateExpenseCategory = defineCommand<
 export const DeleteExpenseCategory = defineCommand<{ readonly id: string }, void>('hr.delete-expense-category.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultExpenseCategories: readonly ExpenseCategoryInput[] = [
+export const DefaultExpenseCategories: readonly ExpenseCategoryInput[] = translated([
   { code: 'YOL', name: 'Ulaşım', receiptRequired: true, active: true },
   { code: 'YEMEK', name: 'Yemek', receiptRequired: true, active: true },
   { code: 'KONAKLAMA', name: 'Konaklama', receiptRequired: true, active: true },
@@ -44,6 +45,6 @@ export const DefaultExpenseCategories: readonly ExpenseCategoryInput[] = [
   { code: 'TEMSIL', name: 'Temsil ve ağırlama', receiptRequired: true, active: true },
   { code: 'KIRTASIYE', name: 'Kırtasiye', receiptRequired: true, active: true },
   { code: 'DIGER', name: 'Diğer', receiptRequired: false, active: true },
-]
+])
 /** İzin: hr.expense-category.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultExpenseCategories = defineCommand<Record<string, never>, { readonly added: number }>('hr.load-default-expense-categories.v1')

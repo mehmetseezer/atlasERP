@@ -36,6 +36,8 @@ export const appConfigSchema = defineConfig({
    */
   fieldKeys: { type: 'string', env: 'ATLAS_FIELD_KEYS', secret: true, optional: true },
   appKey: { type: 'string', env: 'APP_KEY', secret: true, optional: true },
+  /** Dil seçmemiş kullanıcının ve giriş ekranının dili (ADR-0064): 'tr' ya da i18n kataloğu bulunan bir dil. */
+  defaultLocale: { type: 'string', env: 'ATLAS_DEFAULT_LOCALE', default: 'tr' },
   addonsPath: { type: 'string', env: 'ATLAS_ADDONS_PATH', default: 'addons' },
   /** Virgülle ayrılmış zorunlu modüller (PDF 5.6). Base geldiğinde varsayılanı "base" olacak. */
   requiredModules: { type: 'string', env: 'ATLAS_REQUIRED_MODULES', optional: true },

@@ -1,4 +1,5 @@
 /** Genel muhasebe · Mali tablolar · Masraf merkezi raporu (ekran ve CSV). */
+import { __ } from '@atlas/kernel'
 import type { HttpRequestContext, HttpResponse } from '@atlas/sdk'
 import { GetCostCenterReport, GetReportLookups, type CostCenterReportDto } from '../../../contracts/index.ts'
 import { str, trMoney } from '../form-errors.ts'
@@ -45,7 +46,7 @@ export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> 
   const r = await ctx.queries.ask(GetCostCenterReport, filterOf(ctx))
   return csv(
     `masraf-merkezi-${r.from}-${r.to}`,
-    ['Masraf merkezi kodu', 'Masraf merkezi', 'Tür', 'Hesap kodu', 'Hesap adı', 'Tutar (TRY)'],
+    [__('Masraf merkezi kodu'), __('Masraf merkezi'), __('Tür'), __('Hesap kodu'), __('Hesap adı'), __('Tutar (TRY)')],
     r.rows.flatMap((c) => c.accounts.map((a) => [c.code, c.name, COST_CENTER_TYPE[c.type] ?? '', a.code, a.name, a.amount]))
   )
 }

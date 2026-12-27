@@ -1,4 +1,5 @@
 /** İzin türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface LeaveTypeDto {
@@ -42,7 +43,7 @@ export const UpdateLeaveType = defineCommand<
 export const DeleteLeaveType = defineCommand<{ readonly id: string }, void>('hr.delete-leave-type.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultLeaveTypes: readonly LeaveTypeInput[] = [
+export const DefaultLeaveTypes: readonly LeaveTypeInput[] = translated([
   { code: 'YILLIK', name: 'Yıllık ücretli izin', isPaid: true, affectsAnnual: true, isActive: true },
   { code: 'MAZERET', name: 'Mazeret izni', isPaid: true, isActive: true },
   { code: 'EVLILIK', name: 'Evlilik izni', isPaid: true, maxDays: 3, isActive: true },
@@ -52,6 +53,6 @@ export const DefaultLeaveTypes: readonly LeaveTypeInput[] = [
   { code: 'DOGUM-COGUL', name: 'Doğum izni (çoğul gebelik)', requiresDocument: true, calendarDays: true, maxDays: 182, isActive: true },
   { code: 'RAPOR', name: 'İstirahat raporu', requiresDocument: true, calendarDays: true, isActive: true },
   { code: 'UCRETSIZ', name: 'Ücretsiz izin', calendarDays: true, isActive: true },
-]
+])
 /** İzin: hr.leave-type.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultLeaveTypes = defineCommand<Record<string, never>, { readonly added: number }>('hr.load-default-leave-types.v1')

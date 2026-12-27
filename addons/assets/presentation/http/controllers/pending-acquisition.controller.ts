@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Bekleyen edinimler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, Money, Quantity } from '@atlas/kernel'
+import { AuthorizationError, Money, Quantity, __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPendingAcquisition,
@@ -17,9 +17,9 @@ import {
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const PREFIX = 'pending-acquisitions'
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
-const money = (v: string) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
+const money = (v: string) => Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -61,7 +61,7 @@ async function process(ctx: HttpRequestContext, record: PendingAcquisitionDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -69,10 +69,10 @@ async function process(ctx: HttpRequestContext, record: PendingAcquisitionDto) {
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'invoiceNo', label: 'Fatura no' },
   { value: 'description', label: 'Açıklama' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const grid = pageRequest(ctx.query, FIELDS)
@@ -121,12 +121,12 @@ async function page(
       title: record.description,
       number: record.invoiceNo,
       details: [
-        { label: 'Fatura no', value: record.invoiceNo },
-        { label: 'Fatura tarihi', value: dmy(record.invoiceDate) },
-        { label: 'Alış faturası', value: optionLabel(bills, record.vendorBillId) || '–' },
-        { label: 'Miktar', value: num(record.qty) },
-        { label: 'Tutar (TL, KDV hariç)', value: money(record.amount) },
-        ...(linked ? [{ label: 'Sabit kıymet', value: `${linked.code} · ${linked.name}` }] : []),
+        { label: __('Fatura no'), value: record.invoiceNo },
+        { label: __('Fatura tarihi'), value: dmy(record.invoiceDate) },
+        { label: __('Alış faturası'), value: optionLabel(bills, record.vendorBillId) || '–' },
+        { label: __('Miktar'), value: num(record.qty) },
+        { label: __('Tutar (TL, KDV hariç)'), value: money(record.amount) },
+        ...(linked ? [{ label: __('Sabit kıymet'), value: `${linked.code} · ${linked.name}` }] : []),
       ],
       belowLimit: record.status === 'pending' && Money.parse(record.amount, 'TRY').compare(allowance) <= 0 ? money(settings.directExpenseLimit) : '',
       canCard: canCard && record.status === 'pending',
@@ -148,7 +148,7 @@ const defaults = (d: PendingAcquisitionDto): Partial<CardValues> => ({ name: d.d
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetPendingAcquisition, { id: ctx.params.id! })
-  return page(ctx, record, defaults(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return page(ctx, record, defaults(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 /** Karta dönüştür: taslak karta ekler ya da yeni kart açar. */

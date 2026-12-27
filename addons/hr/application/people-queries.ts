@@ -1,5 +1,5 @@
 /** Personel, yönetici, izin ve bakiye sorguları (contracts/people.ts). Hepsi kayıt kuralına uyar. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetEmployeeByUser,
@@ -40,8 +40,8 @@ const input =
     const out = {} as Fields<K>
     for (const k of ids) out[k] = r.text(k, { required: true, pattern: ID }) ?? ''
     for (const k of dates) {
-      out[k] = r.text(k, { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) ?? ''
-      if (DATE.test(out[k]) && !isDate(out[k])) r.issues.push({ path: k, message: 'geçerli bir tarih değil' })
+      out[k] = r.text(k, { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) ?? ''
+      if (DATE.test(out[k]) && !isDate(out[k])) r.issues.push({ path: k, message: __('geçerli bir tarih değil') })
     }
     r.done()
     return out
@@ -52,13 +52,13 @@ type Ctx = Pick<HandlerContext, 'principal' | 'can'>
 export function peopleQueryHandlers(t: LeaveTables) {
   async function employeeOf(ctx: Ctx, id: string): Promise<EmployeeRow> {
     const row = await t.employees.findOne({ id })
-    if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError('Personel bulunamadı.')
+    if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError(__('Personel bulunamadı.'))
     return row
   }
   /** İzin bilgisi, izin taleplerinin kayıt kuralına uyar. */
   async function assertLeaveReadable(ctx: Ctx, employeeId: string) {
     if (!(await t.employees.findOne({ id: employeeId })) || !(await visibleLeaveRequest(ctx, t))({ employee_id: employeeId, approver_user_id: null }))
-      throw new NotFoundError('Personel bulunamadı.')
+      throw new NotFoundError(__('Personel bulunamadı.'))
   }
   async function leavesOf(employeeId: string, from: string, to: string) {
     const rows = await t.leaveRequests.find({ employee_id: employeeId, status: 'approved' }, { orderBy: [['start_date', 'asc']] })
@@ -152,7 +152,7 @@ export function peopleQueryHandlers(t: LeaveTables) {
     validate: input(['id']),
     async handle({ id }, ctx) {
       const row = await t.leaveRequests.findOne({ id })
-      if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError('İzin talebi bulunamadı.')
+      if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
       const employee = await t.employees.findOne({ id: row.employee_id })
       const type = await t.leaveTypes.findOne({ id: row.type_id })
       const approver = row.approver_user_id ? await t.employees.findOne({ user_id: row.approver_user_id }) : undefined
@@ -160,11 +160,11 @@ export function peopleQueryHandlers(t: LeaveTables) {
       const warnings: string[] = []
       if (['draft', 'submitted', 'pending_approval'].includes(row.status)) {
         if (annual && days(annual.remaining).compare(days(row.days ?? '0')) < 0)
-          warnings.push(`Yıllık izin bakiyesi yetersiz: kalan ${annual.remaining} gün, istenen ${row.days ?? '0'} gün.`)
+          warnings.push(__('Yıllık izin bakiyesi yetersiz: kalan {remaining} gün, istenen {days} gün.', { remaining: annual.remaining, days: row.days ?? '0' }))
         const years = new Set((await t.holidays.find({})).map((h) => h.date.slice(0, 4)))
         for (const year of new Set([row.start_date.slice(0, 4), row.end_date.slice(0, 4)]))
-          if (!years.has(year)) warnings.push(`${year} için resmî tatil girilmemiş; tatiller izin gününden düşülmedi.`)
-        if (row.status !== 'draft' && !row.approver_user_id) warnings.push('Personelin sistem kullanıcısı olan bir yöneticisi yok; talebi insan kaynakları onaylar.')
+          if (!years.has(year)) warnings.push(__('{year} için resmî tatil girilmemiş; tatiller izin gününden düşülmedi.', { year }))
+        if (row.status !== 'draft' && !row.approver_user_id) warnings.push(__('Personelin sistem kullanıcısı olan bir yöneticisi yok; talebi insan kaynakları onaylar.'))
       }
       return { employeeName: employee?.name ?? '', approverName: approver?.name ?? '', canDecide: await canDecide(ctx, row, employee), balance: annual, warnings }
     },

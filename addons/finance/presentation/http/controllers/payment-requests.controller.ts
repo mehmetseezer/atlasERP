@@ -1,4 +1,5 @@
 /** Finans · Ödeme talepleri: bordro gibi modüllerin açtığı talepler, seçilenler tek fişle ödenir. */
+import { __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetTreasuryLookups, ListPaymentRequests, PayPaymentRequests, PaymentRequestStatusOptions, type PaymentRequestStatus } from '../../../contracts/index.ts'
 import { accountInput, accountOptions } from '../accounts.ts'
@@ -20,7 +21,7 @@ async function list(ctx: HttpRequestContext, extra: { failure?: FormFailure; val
       accounts: payable ? accountOptions((await ctx.queries.ask(GetTreasuryLookups, {})).accounts.filter((a) => a.currencyCode === 'TRY')) : [],
       values: { date: today, account: '' },
       failure: null,
-      done: ctx.query.paid ? `${Number(ctx.query.paid) || 0} talep ödendi.` : '',
+      done: ctx.query.paid ? __('{paid} talep ödendi.', { paid: Number(ctx.query.paid) || 0 }) : '',
       rows: rows.map((r) => ({
         ...r,
         amount: trMoney(r.amount),
@@ -44,7 +45,7 @@ export const index = (ctx: HttpRequestContext) => list(ctx)
 export async function pay(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = { date: str(ctx.body.date), account: str(ctx.body.account) }
   const ids = picked(ctx.body)
-  if (!ids.length) return list(ctx, { failure: { message: 'Listeden en az bir talep seçin.', fields: {} }, values, picks: ids }, 422)
+  if (!ids.length) return list(ctx, { failure: { message: __('Listeden en az bir talep seçin.'), fields: {} }, values, picks: ids }, 422)
   try {
     const { paid } = await ctx.commands.dispatch(PayPaymentRequests, { ids, ...accountInput(values.account), ...(values.date ? { date: values.date } : {}) })
     return respond.redirect(`${ctx.url('payment-requests.index')}?paid=${paid}`)

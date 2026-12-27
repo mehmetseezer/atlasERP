@@ -1,4 +1,5 @@
 /** Satın alma · Sözleşmeler (Modül Kitapçığı 15.7): çerçeve sözleşme listesi, kaydı ve siparişe çekme. */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { gridPage, openRows, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ActivateAgreement,
@@ -17,13 +18,13 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-export const AGREEMENT_STATUS: Record<string, { text: string; variant: string }> = {
+export const AGREEMENT_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   active: { text: 'Etkin', variant: 'success' },
   expired: { text: 'Süresi doldu', variant: 'warning' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const TYPE: Record<string, string> = { price: 'Fiyat sözleşmesi', quantity: 'Miktar sözleşmesi' }
+})
+const TYPE: Record<string, string> = translated({ price: 'Fiyat sözleşmesi', quantity: 'Miktar sözleşmesi' })
 const BLANK_ROWS = 3
 interface LineValues {
   variantId: string
@@ -57,12 +58,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         type: TYPE[a.type] ?? a.type,
         validity: `${dmy(a.validFrom)} – ${dmy(a.validTo)}`,
         currency: a.currencyCode,
-        daysLeft: a.daysLeft === null ? '' : `${a.daysLeft} gün`,
+        daysLeft: a.daysLeft === null ? '' : __('{daysLeft} gün', { daysLeft: a.daysLeft }),
         badge: AGREEMENT_STATUS[a.status] ?? { text: a.status, variant: 'neutral' },
       })),
       [
-        { value: 'number', label: 'Numara' },
-        { value: 'supplier', label: 'Tedarikçi' },
+        { value: 'number', label: __('Numara') },
+        { value: 'supplier', label: __('Tedarikçi') },
       ]
     ),
     canManage: await ctx.can('purchase.agreement.manage'),
@@ -144,12 +145,12 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'Sözleşme taslağı açıldı. Kontrol edip etkinleştirin.',
   header: 'Sözleşme kaydedildi.',
   activate: 'Sözleşme etkinleştirildi; fiyatları siparişte önceliklidir.',
   cancel: 'Sözleşme iptal edildi.',
-}
+})
 
 const load = (ctx: HttpRequestContext) => ctx.queries.ask(GetAgreement, { id: ctx.params.id! })
 
@@ -214,11 +215,11 @@ async function form(
   const editable = canManage && s === 'draft'
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc && canManage && s === 'draft')
-    actions.push({ text: 'Etkinleştir', icon: 'ti ti-circle-check', form: 'act-activate' })
+    actions.push({ text: __('Etkinleştir'), icon: 'ti ti-circle-check', form: 'act-activate' })
   if (doc && canManage && (s === 'active' || s === 'expired'))
-    actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+    actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   if (doc && canManage && (s === 'draft' || s === 'cancelled'))
-    actions.push({ text: 'Sil', icon: 'ti ti-trash', form: 'act-delete' })
+    actions.push({ text: __('Sil'), icon: 'ti ti-trash', form: 'act-delete' })
   const rows = editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : values.lines
   const issues = extra.failure ? Object.entries(extra.failure.fields).map((e) => e[1]) : []
   return respond.view(
@@ -237,7 +238,7 @@ async function form(
         ? [
             { icon: 'ti ti-building', text: doc.supplierName },
             { icon: 'ti ti-calendar', text: `${dmy(doc.validFrom)} – ${dmy(doc.validTo)}` },
-            ...(doc.daysLeft !== null ? [{ icon: 'ti ti-calendar', text: `Bitişe ${doc.daysLeft} gün` }] : []),
+            ...(doc.daysLeft !== null ? [{ icon: 'ti ti-calendar', text: __('Bitişe {daysLeft} gün', { daysLeft: doc.daysLeft }) }] : []),
             { icon: 'ti ti-tag', text: `${TYPE[doc.type] ?? doc.type} · ${doc.currencyCode}` },
           ]
         : [],
@@ -249,7 +250,7 @@ async function form(
             price: `${trPrice(l.unitPrice)} ${doc.currencyCode}`,
             committed: l.qtyCommitted === '0' ? '–' : trQty(l.qtyCommitted),
             ordered: trQty(l.qtyOrdered),
-            percent: l.usagePercent ? `%${l.usagePercent.replace('.', ',')}` : '–',
+            percent: l.usagePercent ? `%${decimalText(l.usagePercent)}` : '–',
             over: !!l.usagePercent && Number(l.usagePercent) > 100,
           }))
         : [],

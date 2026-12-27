@@ -2,7 +2,7 @@
  * Siparişten proje (Modül Kitapçığı project, kabul 4): hizmet satırı olan sipariş onaylanınca proje açılır. Ayar
  * kapalıysa ya da sipariş için proje zaten varsa bir şey yapılmaz. Bedel satış siparişinden faturalanır.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration } from '@atlas/sdk'
 import { ProjectCurrencyCodeOptions, ProjectMachine } from '../contracts/index.ts'
 import { signalProject } from './project-signals.ts'
@@ -38,15 +38,15 @@ export function orderProjectCommandHandlers(t: ProjectAppTables) {
     command: CreateProjectFromOrder,
     access: { permission: 'project.project.create' },
     async handle(input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca sipariş olayına açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(sourceText('Bu işlem yalnızca sipariş olayına açıktır.'))
       if (!(await loadSettings(t.settings)).projectFromOrder) return { projectId: null }
       const existing = await t.projects.findOne({ sales_order_ref: input.orderNo })
       if (existing) return { projectId: existing.id }
       if (!ProjectCurrencyCodeOptions.some((o) => o.value === input.currencyCode)) {
         await ctx.notifications.notify([input.managerUserId], {
           kind: 'project.order-project-skipped',
-          title: 'Siparişten proje açılamadı',
-          body: `${input.orderNo}: projeler ${input.currencyCode} para biriminde açılamıyor`,
+          title: sourceText('Siparişten proje açılamadı'),
+          body: sourceText('{orderNo}: projeler {currencyCode} para biriminde açılamıyor', { orderNo: input.orderNo, currencyCode: input.currencyCode }),
           link: '/project/projects/new',
           includeActor: true,
         })
@@ -70,7 +70,7 @@ export function orderProjectCommandHandlers(t: ProjectAppTables) {
         currency_code: input.currencyCode,
         hourly_rate: null,
         tax_id: null,
-        description: `${input.orderNo} siparişindeki hizmetler: ${input.services.join(', ')}`.slice(0, 2000),
+        description: sourceText('{orderNo} siparişindeki hizmetler: {services}', { orderNo: input.orderNo, services: input.services.join(', ') }).slice(0, 2000),
         sales_order_ref: input.orderNo,
         status: ProjectMachine.initial,
         version: 1,

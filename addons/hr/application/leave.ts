@@ -1,5 +1,5 @@
 /** İzin kuralları: çalışma takvimi, bakiye, kıdem hak edişi ve talebin denetimi (kural 1-3). */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { addYears, ageOn, annualLeaveDays, addDays, days, daysText, isDate, leaveDays, spanDays, sumDays, workCalendar, type AnnualLeaveRules, type CalendarDay } from '../domain/leave.ts'
 import type { LeaveBalanceDto } from '../contracts/index.ts'
@@ -13,11 +13,11 @@ const WAITING = ['submitted', 'pending_approval']
 export const holdsDates = (row: LeaveRequestRow) => row.status === 'approved' || WAITING.includes(row.status)
 const MAX_SPAN = 731
 
-const issue = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const issue = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 
 export async function calendarOf(t: Pick<LeaveTables, 'holidays' | 'settings'>, from: string, to: string): Promise<CalendarDay[]> {
-  if (to < from) throw issue('endDate', 'başlangıçtan önce olamaz')
-  if (spanDays(from, to) > MAX_SPAN) throw issue('endDate', 'en çok iki yıllık aralık verilebilir')
+  if (to < from) throw issue('endDate', __('başlangıçtan önce olamaz'))
+  if (spanDays(from, to) > MAX_SPAN) throw issue('endDate', __('en çok iki yıllık aralık verilebilir'))
   const settings = await loadSettings(t.settings)
   const holidays = (await t.holidays.find({})).map((h) => ({ date: h.date, name: h.name, halfDay: h.half_day === 1 }))
   return workCalendar(from, to, { saturday: settings.saturdayWorkday, sunday: settings.sundayWorkday }, holidays)
@@ -79,29 +79,29 @@ export type LeavePlan = Pick<LeaveRequestRow, 'employee_id' | 'type_id' | 'start
 
 /** Talebin gün sayısı; tarih, tür ve istihdam kuralları tutmuyorsa hata. */
 export async function planLeave(t: LeaveTables, plan: LeavePlan): Promise<string> {
-  if (!isDate(plan.start_date)) throw issue('startDate', 'geçerli bir tarih değil')
-  if (!isDate(plan.end_date)) throw issue('endDate', 'geçerli bir tarih değil')
+  if (!isDate(plan.start_date)) throw issue('startDate', __('geçerli bir tarih değil'))
+  if (!isDate(plan.end_date)) throw issue('endDate', __('geçerli bir tarih değil'))
   const type = await t.leaveTypes.findOne({ id: plan.type_id })
-  if (!type) throw issue('typeId', 'kayıt bulunamadı')
+  if (!type) throw issue('typeId', __('kayıt bulunamadı'))
   const employment = await t.employments.findOne({ employee_id: plan.employee_id, status: 'active' })
-  if (!employment) throw issue('employeeId', 'çalışan personel değil; önce istihdam dönemi başlatılmalı')
-  if (plan.start_date < employment.start_date) throw issue('startDate', 'işe giriş tarihinden önce olamaz')
-  if (employment.end_date && plan.end_date > employment.end_date) throw issue('endDate', 'son çalışma gününden sonra olamaz')
-  if (plan.half_day && plan.start_date !== plan.end_date) throw issue('halfDay', 'yarım gün yalnızca tek günlük izinde seçilir')
+  if (!employment) throw issue('employeeId', __('çalışan personel değil; önce istihdam dönemi başlatılmalı'))
+  if (plan.start_date < employment.start_date) throw issue('startDate', __('işe giriş tarihinden önce olamaz'))
+  if (employment.end_date && plan.end_date > employment.end_date) throw issue('endDate', __('son çalışma gününden sonra olamaz'))
+  if (plan.half_day && plan.start_date !== plan.end_date) throw issue('halfDay', __('yarım gün yalnızca tek günlük izinde seçilir'))
   const total = leaveDays(await calendarOf(t, plan.start_date, plan.end_date), { halfDay: plan.half_day === 1, calendarDays: type.calendar_days === 1 })
-  if (days(total).isZero()) throw issue('endDate', 'seçilen tarihlerde iş günü yok')
-  if (type.max_days && days(total).compare(days(type.max_days)) > 0) throw issue('endDate', `"${type.name}" en çok ${type.max_days} gündür (hesaplanan: ${total})`)
+  if (days(total).isZero()) throw issue('endDate', __('seçilen tarihlerde iş günü yok'))
+  if (type.max_days && days(total).compare(days(type.max_days)) > 0) throw issue('endDate', __('"{name}" en çok {max_days} gündür (hesaplanan: {total})', { name: type.name, max_days: type.max_days, total }))
   return total
 }
 
 /** Onaya giden talep: tarihler çakışmaz; yıllık izinde bakiye yeter ya da avans izin ayarı açıktır. */
 export async function assertRequestable(t: LeaveTables, row: LeaveRequestRow): Promise<void> {
   const type = await t.leaveTypes.findOne({ id: row.type_id })
-  if (type?.is_active !== 1) throw issue('typeId', 'bu izin türü artık kullanılmıyor')
+  if (type?.is_active !== 1) throw issue('typeId', __('bu izin türü artık kullanılmıyor'))
   const clash = (await t.leaveRequests.find({ employee_id: row.employee_id })).find((r) => r.id !== row.id && holdsDates(r) && r.start_date <= row.end_date && r.end_date >= row.start_date)
-  if (clash) throw new ValidationError(`Bu tarihlerde başka bir izin var: ${clash.number}.`, [{ path: 'startDate', message: `${clash.number} ile çakışıyor` }])
+  if (clash) throw new ValidationError(__('Bu tarihlerde başka bir izin var: {number}.', { number: clash.number }), [{ path: 'startDate', message: __('{number} ile çakışıyor', { number: clash.number }) }])
   if (type.affects_annual !== 1 || (await loadSettings(t.settings)).allowAdvance) return
   const { remaining } = await balanceOf(t, row.employee_id, row.id)
   if (days(remaining).compare(days(row.days ?? '0')) < 0)
-    throw new ValidationError(`Yıllık izin bakiyesi yetersiz: kalan ${remaining} gün, istenen ${row.days ?? '0'} gün. Avans izin, İnsan kaynakları ayarlarından açılır.`, [])
+    throw new ValidationError(__('Yıllık izin bakiyesi yetersiz: kalan {remaining} gün, istenen {days} gün. Avans izin, İnsan kaynakları ayarlarından açılır.', { remaining, days: row.days ?? '0' }), [])
 }

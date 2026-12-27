@@ -1,5 +1,5 @@
 /** Personel self servis: kişi kendi kaydını okur ve iletişim bilgisini değiştirir. Başkasının kaydına yol yoktur. */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import { InputReader, localDate, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetMyStaff, UpdateMyContact, type MyContactInput, type MyStaffDto } from '../contracts/index.ts'
 import { toAssetIssue } from './asset-issue.ts'
@@ -73,9 +73,9 @@ export function selfServiceHandlers(t: StaffTables) {
     },
     async handle(input, ctx) {
       const me = ctx.principal?.userId
-      if (!me) throw new AuthorizationError('Bu işlem oturum açmış personele açıktır.')
+      if (!me) throw new AuthorizationError(__('Bu işlem oturum açmış personele açıktır.'))
       const before = await t.employees.lockForUpdate({ user_id: me })
-      if (!before) throw new NotFoundError('Kullanıcınız bir personel kaydına bağlı değil.')
+      if (!before) throw new NotFoundError(__('Kullanıcınız bir personel kaydına bağlı değil.'))
       const patch = {
         phone: input.phone ?? '',
         address: input.address ?? '',

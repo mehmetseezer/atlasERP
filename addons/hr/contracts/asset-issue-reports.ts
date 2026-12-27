@@ -1,4 +1,5 @@
 /** Zimmetler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { AssetIssueDto } from './asset-issue.ts'
 
@@ -18,7 +19,7 @@ export const AssetIssueReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Zimmet listesi',
@@ -27,7 +28,7 @@ export const AssetIssueReports: ReadonlyArray<{
     groups: [{ name: 'employeeId', label: 'Personel' }, { name: 'category', label: 'Tür' }, { name: 'status', label: 'Durum' }],
     totals: [],
   },
-]
+])
 
 export interface AssetIssueReportInput {
   readonly report: AssetIssueReportId

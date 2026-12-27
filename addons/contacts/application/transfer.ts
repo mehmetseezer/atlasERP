@@ -3,7 +3,7 @@
  * aynıdır; dosya biçimi (CSV, Excel) sunum katmanındadır. İçe aktarma ya hep ya hiç çalışır:
  * bir satır bile hatalıysa hiçbir kayıt yazılmaz ve hatalar satır numarasıyla döner.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, translated, sourceText, spellings } from '@atlas/kernel'
 import { InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ExportPartners,
@@ -32,25 +32,25 @@ import { loadSettings } from './settings.ts'
 
 export const MAX_IMPORT_ROWS = 1000
 
-/** Dosya sütunları: başlıkta Türkçe ad ya da anahtar kabul edilir. */
+/** Dosya sütunları: başlıkta ekran dilindeki ad, Türkçe ad ya da anahtar kabul edilir. */
 export const PARTNER_COLUMNS = [
-  { key: 'code', label: 'Kod' },
-  { key: 'kind', label: 'Tür' },
-  { key: 'name', label: 'Unvan' },
-  { key: 'short_name', label: 'Kısa ad' },
-  { key: 'roles', label: 'Roller' },
-  { key: 'country', label: 'Ülke' },
-  { key: 'tax_number', label: 'VKN' },
-  { key: 'national_id', label: 'TCKN' },
-  { key: 'tax_office', label: 'Vergi dairesi kodu' },
-  { key: 'foreign_tax_id', label: 'Yabancı vergi no' },
-  { key: 'group', label: 'Grup kodu' },
-  { key: 'currency', label: 'Para birimi' },
-  { key: 'email', label: 'E-posta' },
-  { key: 'phone', label: 'Telefon' },
-  { key: 'website', label: 'Web sitesi' },
-  { key: 'notes', label: 'Notlar' },
-  { key: 'active', label: 'Etkin' },
+  { key: 'code', label: sourceText('Kod') },
+  { key: 'kind', label: sourceText('Tür') },
+  { key: 'name', label: sourceText('Unvan') },
+  { key: 'short_name', label: sourceText('Kısa ad') },
+  { key: 'roles', label: sourceText('Roller') },
+  { key: 'country', label: sourceText('Ülke') },
+  { key: 'tax_number', label: sourceText('VKN') },
+  { key: 'national_id', label: sourceText('TCKN') },
+  { key: 'tax_office', label: sourceText('Vergi dairesi kodu') },
+  { key: 'foreign_tax_id', label: sourceText('Yabancı vergi no') },
+  { key: 'group', label: sourceText('Grup kodu') },
+  { key: 'currency', label: sourceText('Para birimi') },
+  { key: 'email', label: sourceText('E-posta') },
+  { key: 'phone', label: sourceText('Telefon') },
+  { key: 'website', label: sourceText('Web sitesi') },
+  { key: 'notes', label: sourceText('Notlar') },
+  { key: 'active', label: sourceText('Etkin') },
 ] as const
 export type PartnerColumnKey = (typeof PARTNER_COLUMNS)[number]['key']
 
@@ -61,6 +61,8 @@ const KIND_TEXT: Record<string, 'company' | 'person'> = {
   'person': 'person',
   'gerçek kişi': 'person',
   'gerçek': 'person',
+  'legal entity': 'company',
+  'natural person': 'person',
 }
 const ROLE_TEXT: Record<string, PartnerRoleDto> = {
   'customer': 'customer',
@@ -71,18 +73,18 @@ const ROLE_TEXT: Record<string, PartnerRoleDto> = {
   'potansiyel': 'prospect',
   'potansiyel müşteri': 'prospect',
 }
-const ROLE_LABEL: Record<PartnerRoleDto, string> = {
+const ROLE_LABEL: Record<PartnerRoleDto, string> = translated({
   customer: 'Müşteri',
   supplier: 'Tedarikçi',
   prospect: 'Potansiyel',
-}
-const YES = new Set(['', 'evet', 'e', '1', 'true', 'yes', 'etkin'])
-const NO = new Set(['hayır', 'h', '0', 'false', 'no', 'pasif'])
+})
+const YES = new Set(['', 'evet', 'e', '1', 'true', 'yes', 'y', 'etkin', 'active'])
+const NO = new Set(['hayır', 'h', '0', 'false', 'no', 'n', 'pasif', 'inactive'])
 
 /** Başlıktaki adı sütun anahtarına çevirir (büyük/küçük harf ve baştaki/sondaki boşluk önemsiz). */
 export function columnKey(header: string): PartnerColumnKey | undefined {
   const h = header.trim().toLocaleLowerCase('tr')
-  return PARTNER_COLUMNS.find((c) => c.key === h || c.label.toLocaleLowerCase('tr') === h)?.key
+  return PARTNER_COLUMNS.find((c) => c.key === h || spellings(c.label).includes(h))?.key
 }
 
 export interface ExportLookups {
@@ -93,7 +95,7 @@ export interface ExportLookups {
 export function toExportRow(r: PartnerRow, l: ExportLookups): Record<PartnerColumnKey, string> {
   return {
     code: r.code,
-    kind: r.kind === 'person' ? 'Gerçek kişi' : 'Tüzel kişi',
+    kind: r.kind === 'person' ? __('Gerçek kişi') : __('Tüzel kişi'),
     name: r.name,
     short_name: r.short_name,
     roles: rolesOf(r)
@@ -110,7 +112,7 @@ export function toExportRow(r: PartnerRow, l: ExportLookups): Record<PartnerColu
     phone: r.phone,
     website: r.website,
     notes: r.notes,
-    active: r.is_active === 1 ? 'Evet' : 'Hayır',
+    active: r.is_active === 1 ? __('Evet') : __('Hayır'),
   }
 }
 
@@ -129,7 +131,7 @@ export function transferQueryHandlers(deps: ContactsDeps) {
     validate(input) {
       const r = new InputReader(input)
       const role = r.text('role')
-      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: __('geçersiz') })
       const includeInactive = r.bool('includeInactive')
       r.done()
       return { ...(role ? { role: role as PartnerRoleDto } : {}), ...(includeInactive ? { includeInactive } : {}) }
@@ -148,7 +150,7 @@ export function transferQueryHandlers(deps: ContactsDeps) {
         taxOfficeCode: (id) => (id ? (office.get(id) ?? '') : ''),
       }
       return {
-        columns: PARTNER_COLUMNS.map((c) => ({ key: c.key, label: c.label })),
+        columns: PARTNER_COLUMNS.map((c) => ({ key: c.key, label: __(c.label) })),
         rows: rows
           .filter(
             (p) =>
@@ -173,10 +175,10 @@ export function transferCommandHandlers(deps: ContactsDeps) {
     validate(input) {
       const v = (input ?? {}) as { rows?: unknown; dryRun?: unknown }
       if (!Array.isArray(v.rows) || v.rows.some((r) => typeof r !== 'object' || r === null))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'rows', message: 'satır listesi olmalı' }])
-      if (v.rows.length === 0) throw new ValidationError('Dosyada aktarılacak satır yok.')
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'rows', message: __('satır listesi olmalı') }])
+      if (v.rows.length === 0) throw new ValidationError(__('Dosyada aktarılacak satır yok.'))
       if (v.rows.length > MAX_IMPORT_ROWS)
-        throw new ValidationError(`Bir dosyada en çok ${MAX_IMPORT_ROWS} satır aktarılabilir (${v.rows.length}).`)
+        throw new ValidationError(__('Bir dosyada en çok {MAX_IMPORT_ROWS} satır aktarılabilir ({count}).', { MAX_IMPORT_ROWS, count: v.rows.length }))
       return { rows: v.rows as PartnerImportRow[], ...(v.dryRun === true ? { dryRun: true } : {}) }
     },
     async handle(input, ctx) {
@@ -201,9 +203,9 @@ export function transferCommandHandlers(deps: ContactsDeps) {
       const headers = new Set(input.rows.flatMap((r) => Object.keys(r)))
       const unknown = [...headers].filter((h) => h.trim() !== '' && !columnKey(h))
       if (unknown.length > 0)
-        errors.push({ row: 1, field: 'başlık', message: `tanınmayan sütun: ${unknown.join(', ')}` })
+        errors.push({ row: 1, field: __('başlık'), message: __('tanınmayan sütun: {unknown}', { unknown: unknown.join(', ') }) })
       if (![...headers].some((h) => columnKey(h) === 'name'))
-        errors.push({ row: 1, field: 'başlık', message: '"Unvan" sütunu yok' })
+        errors.push({ row: 1, field: __('başlık'), message: __('"Unvan" sütunu yok') })
       const rows = input.rows.map((raw) => {
         const out: Partial<Record<PartnerColumnKey, string>> = {}
         for (const [h, v] of Object.entries(raw)) {
@@ -227,23 +229,23 @@ export function transferCommandHandlers(deps: ContactsDeps) {
         const cell = (k: PartnerColumnKey) => String(raw[k] ?? '').trim()
         const issue = (field: string, message: string) => errors.push({ row: rowNo, field, message })
         const kind = KIND_TEXT[cell('kind').toLocaleLowerCase('tr')] ?? (cell('kind') ? undefined : 'company')
-        if (!kind) issue('kind', '"Tüzel kişi" ya da "Gerçek kişi" olmalı')
+        if (!kind) issue('kind', __('"Tüzel kişi" ya da "Gerçek kişi" olmalı'))
         const roles: PartnerRoleDto[] = []
         for (const part of cell('roles').split(/[,;]/)) {
           const t = part.trim().toLocaleLowerCase('tr')
           if (!t) continue
           const role = ROLE_TEXT[t]
           if (role) roles.push(role)
-          else issue('roles', `tanınmayan rol "${part.trim()}"`)
+          else issue('roles', __('tanınmayan rol "{part}"', { part: part.trim() }))
         }
         const activeText = cell('active').toLocaleLowerCase('tr')
-        if (!YES.has(activeText) && !NO.has(activeText)) issue('active', '"Evet" ya da "Hayır" olmalı')
+        if (!YES.has(activeText) && !NO.has(activeText)) issue('active', __('"Evet" ya da "Hayır" olmalı'))
         const officeCode = cell('tax_office')
         const officeId = officeCode ? officeByCode.get(officeCode) : undefined
-        if (officeCode && !officeId) issue('tax_office', `vergi dairesi kodu bulunamadı (${officeCode})`)
+        if (officeCode && !officeId) issue('tax_office', __('vergi dairesi kodu bulunamadı ({officeCode})', { officeCode }))
         const groupCode = cell('group').toUpperCase()
         const groupId = groupCode ? groupByCode.get(groupCode) : undefined
-        if (groupCode && !groupId) issue('group', `cari grubu bulunamadı (${groupCode})`)
+        if (groupCode && !groupId) issue('group', __('cari grubu bulunamadı ({groupCode})', { groupCode }))
 
         const reader = new InputReader({
           code: cell('code'),
@@ -278,15 +280,15 @@ export function transferCommandHandlers(deps: ContactsDeps) {
         }))
           issue(fieldKey(i.path), i.message)
         for (const i of requiredContactIssues(settings, value)) issue(fieldKey(i.path), i.message)
-        if (!countrySet.has(value.countryCode)) issue('country', `ülke kodu bulunamadı (${value.countryCode})`)
+        if (!countrySet.has(value.countryCode)) issue('country', __('ülke kodu bulunamadı ({countryCode})', { countryCode: value.countryCode }))
         if (value.currencyCode && !currencySet.has(value.currencyCode))
-          issue('currency', `para birimi bulunamadı (${value.currencyCode})`)
+          issue('currency', __('para birimi bulunamadı ({currencyCode})', { currencyCode: value.currencyCode }))
 
         const target = value.code ? byCode.get(value.code) : undefined
-        if (target && !visible(target)) issue('code', 'bu cari başka bir satış temsilcisine ait')
+        if (target && !visible(target)) issue('code', __('bu cari başka bir satış temsilcisine ait'))
         if (value.code) {
           const prev = fileCodes.get(value.code)
-          if (prev) issue('code', `kod dosyada tekrar ediyor (satır ${prev})`)
+          if (prev) issue('code', __('kod dosyada tekrar ediyor (satır {prev})', { prev }))
           else fileCodes.set(value.code, rowNo)
         }
         if (value.isActive !== false) {
@@ -296,7 +298,7 @@ export function transferCommandHandlers(deps: ContactsDeps) {
           ] as const) {
             if (!key) continue
             const prev = fileIds.get(key)
-            if (prev) issue(field, `${label} dosyada tekrar ediyor (satır ${prev})`)
+            if (prev) issue(field, __('{label} dosyada tekrar ediyor (satır {prev})', { label, prev }))
             else fileIds.set(key, rowNo)
             const same = activeIdentity.get(key)
             if (same && same.id !== target?.id)
@@ -319,7 +321,7 @@ export function transferCommandHandlers(deps: ContactsDeps) {
       const created = planned.filter((p) => !p.target).length
       const updated = [...changes.values()].filter((names) => names.length > 0).length
       const unchanged = changes.size - updated
-      const label = (f: string) => PARTNER_COLUMNS.find((c) => c.key === f)?.label ?? f
+      const label = (f: string) => __(PARTNER_COLUMNS.find((c) => c.key === f)?.label ?? f)
       if (errors.length > 0)
         return { created: 0, updated: 0, unchanged: 0, errors: errors.map((e) => ({ ...e, field: label(e.field) })) }
       if (input.dryRun) return { created, updated, unchanged, errors }

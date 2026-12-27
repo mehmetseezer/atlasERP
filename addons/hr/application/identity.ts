@@ -2,7 +2,7 @@
  * TCKN, IBAN ve sağlık bilgisi (kural 7): kolonda şifreli durur, herkese maskeli görünür, açık hâli ayrı izin
  * ister ve her görüntüleme denetim kaydına yazılır.
  */
-import { AuthorizationError, ConflictError, isValidIban, isValidTckn, normalizeIban, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, isValidIban, isValidTckn, normalizeIban, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import {
   GetEmployeeIdentity,
@@ -32,7 +32,7 @@ export function identityHandlers(t: PeopleTables & { readonly employeeIdentities
   const context = (column: Secret, employeeId: string) => `employee_identities.${column}:${employeeId}`
   async function assertVisible(ctx: Context, id: string) {
     const row = await t.employees.findOne({ id })
-    if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError('Personel bulunamadı.')
+    if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError(__('Personel bulunamadı.'))
   }
   function open(ctx: Context, row: EmployeeIdentityRow | undefined): Record<Secret, string> {
     const plain = (column: Secret) => (row?.[column] ? ctx.crypto.decrypt(row[column], context(column, row.employee_id)) : '')
@@ -72,7 +72,7 @@ export function identityHandlers(t: PeopleTables & { readonly employeeIdentities
     validate: onlyEmployee,
     async handle({ employeeId }, ctx) {
       await assertVisible(ctx, employeeId)
-      if (!ctx.cache.get(grant(ctx, employeeId))) throw new AuthorizationError('Kimlik bilgisi, görüntüleme denetim kaydına yazıldıktan sonra okunur.')
+      if (!ctx.cache.get(grant(ctx, employeeId))) throw new AuthorizationError(__('Kimlik bilgisi, görüntüleme denetim kaydına yazıldıktan sonra okunur.'))
       const row = await table.findOne({ employee_id: employeeId })
       const v = open(ctx, row)
       return { nationalId: v.national_id, iban: v.iban, disabilityDegree: v.disability_degree, version: row?.version ?? 0 }
@@ -88,19 +88,19 @@ export function identityHandlers(t: PeopleTables & { readonly employeeIdentities
       const version = r.int('version', { required: true, min: 0 }) ?? 0
       const nationalId = r.text('nationalId', { max: 11 }) ?? ''
       const iban = normalizeIban(r.text('iban', { max: 42 }) ?? '')
-      const disabilityDegree = r.text('disabilityDegree', { pattern: /^[123]?$/, patternMessage: 'listeden bir değer seçin' }) ?? ''
-      if (nationalId && !isValidTckn(nationalId)) r.issues.push({ path: 'nationalId', message: 'geçerli bir TCKN ya da yabancı kimlik numarası değil' })
-      if (iban && !isValidIban(iban)) r.issues.push({ path: 'iban', message: 'geçerli bir IBAN değil' })
+      const disabilityDegree = r.text('disabilityDegree', { pattern: /^[123]?$/, patternMessage: __('listeden bir değer seçin') }) ?? ''
+      if (nationalId && !isValidTckn(nationalId)) r.issues.push({ path: 'nationalId', message: __('geçerli bir TCKN ya da yabancı kimlik numarası değil') })
+      if (iban && !isValidIban(iban)) r.issues.push({ path: 'iban', message: __('geçerli bir IBAN değil') })
       r.done()
       return { employeeId, version, nationalId, iban, disabilityDegree }
     },
     async handle(input, ctx) {
       await assertVisible(ctx, input.employeeId)
       const before = await table.lockForUpdate({ employee_id: input.employeeId })
-      if ((before?.version ?? 0) !== input.version) throw new ConflictError('Kimlik bilgileri siz düzenlerken değişti; sayfayı yenileyin.')
+      if ((before?.version ?? 0) !== input.version) throw new ConflictError(__('Kimlik bilgileri siz düzenlerken değişti; sayfayı yenileyin.'))
       const index = input.nationalId ? ctx.crypto.blindIndex(input.nationalId, 'employee_identities.national_id') : null
       const clash = index ? await table.findOne({ national_id_index: index }) : undefined
-      if (clash && clash.employee_id !== input.employeeId) throw new ValidationError('Geçersiz girdi', [{ path: 'nationalId', message: 'bu TCKN başka bir personelde kayıtlı' }])
+      if (clash && clash.employee_id !== input.employeeId) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'nationalId', message: __('bu TCKN başka bir personelde kayıtlı') }])
       const given: Record<Secret, string> = { national_id: input.nationalId ?? '', iban: input.iban ?? '', disability_degree: input.disabilityDegree ?? '' }
       const old = open(ctx, before)
       const seal = (column: Secret) => (given[column] ? ctx.crypto.encrypt(given[column], context(column, input.employeeId)) : '')

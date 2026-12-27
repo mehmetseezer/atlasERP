@@ -1,4 +1,5 @@
 /** Üretim · Planlama önerileri: liste, toplu kabul ve tek önerinin ayrıntısı. */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AcceptMrpSuggestion,
@@ -16,7 +17,7 @@ import {
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { KIND_TONES, demandView, dmy, docHref, mrpNames, num, profileHref } from '../mrp-view.ts'
 
-const TABS: ReadonlyArray<{ id: string; label: string; filter: MrpSuggestionFilter }> = [
+const TABS: ReadonlyArray<{ id: string; label: string; filter: MrpSuggestionFilter }> = translated([
   { id: 'all', label: 'Bekleyen', filter: { status: 'new' } },
   { id: 'produce', label: 'Üretim', filter: { status: 'new', group: 'produce' } },
   { id: 'buy', label: 'Satın alma', filter: { status: 'new', group: 'buy' } },
@@ -24,7 +25,7 @@ const TABS: ReadonlyArray<{ id: string; label: string; filter: MrpSuggestionFilt
   { id: 'late', label: 'Yetişmeyenler', filter: { status: 'new', group: 'late' } },
   { id: 'accepted', label: 'Kabul edilen', filter: { status: 'accepted' } },
   { id: 'ignored', label: 'Yok sayılan', filter: { status: 'ignored' } },
-]
+])
 const tabOf = (value: unknown) => TABS.find((t) => t.id === value) ?? TABS[0]!
 const picked = (ctx: HttpRequestContext) => Object.keys(ctx.body).flatMap((key) => (key.startsWith('pick_') ? [key.slice(5)] : []))
 
@@ -35,18 +36,18 @@ const isPlanned = (s: MrpSuggestionDto) => s.kind === 'produce' || s.kind === 'b
 
 function changeText(s: MrpSuggestionDto): string {
   if (!s.order) return ''
-  if (s.kind === 'cancel') return `${num(s.order.qty)} miktarlı belgeye ihtiyaç kalmadı`
-  if (s.kind === 'decrease') return `Miktar ${num(s.order.qty)} yerine ${num(s.qty)}`
-  return `Tarih ${dmy(s.order.date)} yerine ${dmy(s.dueDate)}`
+  if (s.kind === 'cancel') return __('{qty} miktarlı belgeye ihtiyaç kalmadı', { qty: num(s.order.qty) })
+  if (s.kind === 'decrease') return __('Miktar {qty} yerine {qty2}', { qty: num(s.order.qty), qty2: num(s.qty) })
+  return __('Tarih {date} yerine {dueDate}', { date: dmy(s.order.date), dueDate: dmy(s.dueDate) })
 }
 
 async function list(ctx: HttpRequestContext, tabId: unknown, failure: FormFailure | null, status?: number): Promise<HttpResponse> {
   const tab = tabOf(tabId)
   const [names, counts, canAccept] = await Promise.all([mrpNames(ctx), ctx.queries.ask(CountMrpSuggestions, {}), ctx.can('manufacturing.mrp.accept')])
   const fields = [
-    { value: 'variantId', label: 'Ürün', options: names.products },
-    { value: 'warehouseId', label: 'Depo', options: names.warehouses },
-    { value: 'orderNo', label: 'Açık belge' },
+    { value: 'variantId', label: __('Ürün'), options: names.products },
+    { value: 'warehouseId', label: __('Depo'), options: names.warehouses },
+    { value: 'orderNo', label: __('Açık belge') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageMrpSuggestions, { ...tab.filter, grid })
@@ -61,7 +62,7 @@ async function list(ctx: HttpRequestContext, tabId: unknown, failure: FormFailur
       tabs: TABS.map((t) => ({ id: t.id, label: t.label, href: `${url}?tab=${t.id}`, active: t.id === tab.id, ...(t.id in count ? { count: count[t.id] } : {}) })),
       selectable: canAccept && tab.filter.status === 'new',
       failure,
-      saved: done ? `${done} öneri ${ctx.query.saved === 'ignore' ? 'yok sayıldı' : 'kabul edildi'}.` : null,
+      saved: done ? __('{done} öneri {saved}.', { done, saved: ctx.query.saved === 'ignore' ? __('yok sayıldı') : __('kabul edildi') }) : null,
       ...pageGrid(grid, page, fields, (s) => ({
         id: s.id,
         href: ctx.url('mrp-suggestions.show', { id: s.id }),
@@ -73,11 +74,11 @@ async function list(ctx: HttpRequestContext, tabId: unknown, failure: FormFailur
         qty: num(s.qty),
         start: dmy(s.startDate),
         due: dmy(s.dueDate),
-        delay: s.delayDays ? `${s.delayDays} gün` : '',
+        delay: s.delayDays ? __('{delayDays} gün', { delayDays: s.delayDays }) : '',
         // Açık belge önerisinde ne değişeceği, yeni öneride hangi talepten doğduğu yazılır.
         doc: s.order ? { no: s.order.no, href: docHref(s.order.type, s.order.id) } : null,
         reason: s.order ? changeText(s) : reasonText(ctx, s),
-        result: s.result ? { no: s.result.no || 'Satın almaya iletildi', href: docHref(s.result.type, s.result.id) } : null,
+        result: s.result ? { no: s.result.no || __('Satın almaya iletildi'), href: docHref(s.result.type, s.result.id) } : null,
       })),
       links: { accept: ctx.url('mrp-suggestions.accept-selected'), ignore: ctx.url('mrp-suggestions.ignore-selected'), runs: ctx.url('mrp-runs.index') },
     },
@@ -87,7 +88,7 @@ async function list(ctx: HttpRequestContext, tabId: unknown, failure: FormFailur
 
 function reasonText(ctx: HttpRequestContext, s: MrpSuggestionDto): string {
   const names = [...new Set(s.roots.map((r) => (r.kind === 'sales' || r.kind === 'work_order' ? r.no : demandView(ctx, r).label)))]
-  return names.length > 3 ? `${names.slice(0, 3).join(', ')} ve ${names.length - 3} diğer` : names.join(', ')
+  return names.length > 3 ? __('{names} ve {count} diğer', { names: names.slice(0, 3).join(', '), count: names.length - 3 }) : names.join(', ')
 }
 
 export const index = (ctx: HttpRequestContext) => list(ctx, ctx.query.tab, null)
@@ -101,7 +102,7 @@ export function decide(id: 'accept' | 'ignore') {
       return respond.redirect(`${ctx.url('mrp-suggestions.index')}?tab=${tab}&saved=${id}&count=${count}`)
     } catch (error) {
       const failure = formFailure(error)
-      return list(ctx, tab, failure.fields.ids ? { ...failure, message: 'En az bir öneri seçin.' } : failure, 422)
+      return list(ctx, tab, failure.fields.ids ? { ...failure, message: __('En az bir öneri seçin.') } : failure, 422)
     }
   }
 }
@@ -117,8 +118,8 @@ async function detail(ctx: HttpRequestContext, s: MrpSuggestionDto, values: Valu
   const refs = (list: MrpSuggestionDto['demands']) => list.map((d) => ({ ...demandView(ctx, d), qty: num(d.qty) }))
   const url = (name: string) => ctx.url(`mrp-suggestions.${name}`, { id: s.id })
   const result = s.result && {
-    text: s.kind === 'buy' ? 'İkmal önerisi satın almaya iletildi.' : isOutside(s) ? 'Belge değişikliği yapıldı olarak işaretlendi:' : s.kind === 'produce' ? 'Açılan iş emri:' : 'Değiştirilen iş emri:',
-    label: s.kind === 'buy' ? (canBuy ? 'İkmal önerilerini aç' : '') : s.result.no,
+    text: s.kind === 'buy' ? __('İkmal önerisi satın almaya iletildi.') : isOutside(s) ? __('Belge değişikliği yapıldı olarak işaretlendi:') : s.kind === 'produce' ? __('Açılan iş emri:') : __('Değiştirilen iş emri:'),
+    label: s.kind === 'buy' ? (canBuy ? __('İkmal önerilerini aç') : '') : s.result.no,
     href: s.kind === 'buy' ? (canBuy ? '/purchase/reorder-suggestions' : '') : docHref(s.result.type, s.result.id),
   }
   return respond.view(
@@ -131,19 +132,19 @@ async function detail(ctx: HttpRequestContext, s: MrpSuggestionDto, values: Valu
       editable: pending && isPlanned(s),
       canDecide: pending,
       canReopen: s.status === 'ignored' && canAccept,
-      acceptText: s.kind === 'produce' ? 'İş emri aç' : s.kind === 'buy' ? 'Satın almaya ilet' : isOutside(s) ? 'Yapıldı işaretle' : 'İş emrine uygula',
+      acceptText: s.kind === 'produce' ? __('İş emri aç') : s.kind === 'buy' ? __('Satın almaya ilet') : isOutside(s) ? __('Yapıldı işaretle') : __('İş emrine uygula'),
       outside: isOutside(s),
       values,
       failure,
-      saved: ctx.query.saved === '1' ? 'Öneri işlendi.' : null,
+      saved: ctx.query.saved === '1' ? __('Öneri işlendi.') : null,
       result,
       order: s.order && { no: s.order.no, href: docHref(s.order.type, s.order.id), change: changeText(s) },
       info: [
-        { label: 'Depo', value: names.warehouse(s.warehouseId) },
-        { label: 'İhtiyaç tarihi', value: dmy(s.neededDate) },
-        { label: 'Gecikme', value: s.delayDays ? `${s.delayDays} gün` : 'Yok', ...(s.delayDays ? { tone: 'danger' } : {}) },
-        { label: 'Reçete seviyesi', value: s.level ? String(s.level) : 'Mamul' },
-        { label: 'Planlama', value: s.runNo },
+        { label: __('Depo'), value: names.warehouse(s.warehouseId) },
+        { label: __('İhtiyaç tarihi'), value: dmy(s.neededDate) },
+        { label: __('Gecikme'), value: s.delayDays ? __('{delayDays} gün', { delayDays: s.delayDays }) : __('Yok'), ...(s.delayDays ? { tone: 'danger' } : {}) },
+        { label: __('Reçete seviyesi'), value: s.level ? String(s.level) : 'Mamul' },
+        { label: __('Planlama'), value: s.runNo },
       ],
       demands: refs(s.demands),
       roots: refs(s.roots),

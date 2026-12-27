@@ -1,4 +1,5 @@
 /** İnsan kaynakları · Vardiyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateShift,
@@ -31,13 +32,13 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.code, d.name, d.startTime, d.endTime, d.breakMinutes === null ? '' : String(d.breakMinutes), d.monday ? 'Evet' : 'Hayır'],
+        cells: [d.code, d.name, d.startTime, d.endTime, d.breakMinutes === null ? '' : String(d.breakMinutes), d.monday ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Vardiya adı', text: (r) => r.cells[1]! },
-        { value: 'startTime', label: 'Başlangıç saati', text: (r) => r.cells[2]! },
-        { value: 'endTime', label: 'Bitiş saati', text: (r) => r.cells[3]! },
+        { value: 'code', label: __('Kod'), text: (r) => r.cells[0]! },
+        { value: 'name', label: __('Vardiya adı'), text: (r) => r.cells[1]! },
+        { value: 'startTime', label: __('Başlangıç saati'), text: (r) => r.cells[2]! },
+        { value: 'endTime', label: __('Bitiş saati'), text: (r) => r.cells[3]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -72,7 +73,7 @@ async function form(
     'hr::shifts/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni vardiya',
+      title: record ? record.name : __('Yeni vardiya'),
       number: record ? record.code : '',
       values,
       editable: record ? canUpdate : canCreate,
@@ -171,7 +172,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetShift, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

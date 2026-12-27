@@ -3,6 +3,7 @@
  * sayaç planı okuma girilince denetlenir; "Planları çalıştır" düğmesi ikisini de hemen yapar. Aynı planın açık iş emri
  * varken yenisi açılmaz. Hedef, iş emri bitince ya da iptal edilince ilerler.
  */
+import { __, sourceText } from '@atlas/kernel'
 import { defineJob, localDate, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { RunPlans, type PlanRunDto, type WorkOrderPriority } from '../contracts/index.ts'
 import { addDays, isDue, nextDueDate, nextDueTotal, reached, type IntervalUnit } from '../domain/schedule.ts'
@@ -25,7 +26,7 @@ async function runPlan(deps: MaintenanceDeps, ctx: HandlerContext, plan: PlanRow
     const meter = plan.meter_id ? await deps.t.meters.findOne({ id: plan.meter_id }) : undefined
     if (!meter?.total_value || !plan.next_due_meter || !reached(meter.total_value, plan.next_due_meter)) return undefined
     dueOn = today
-    reason = `${meter.name}: toplam ${meter.total_value}, eşik ${plan.next_due_meter}.`
+    reason = __('{name}: toplam {total_value}, eşik {next_due_meter}.', { name: meter.name, total_value: meter.total_value, next_due_meter: plan.next_due_meter })
   } else if (!dueOn || !isDue(dueOn, today, leadDays)) return undefined
   if ((await deps.t.workOrders.find({ plan_id: plan.id })).some((w) => OPEN.includes(w.status))) return undefined
   const equipment = await deps.t.equipmentList.findOne({ id: plan.equipment_id })
@@ -48,7 +49,7 @@ async function runPlan(deps: MaintenanceDeps, ctx: HandlerContext, plan: PlanRow
     dueOn: dueOn!,
     parts: parts.map((p) => ({ variantId: p.variant_id, partName: p.part_name, qty: p.qty })),
   })
-  await noteOrigin(ctx, order, `"${plan.name}" planından açıldı. ${reason}`.trim())
+  await noteOrigin(ctx, order, sourceText('"{name}" planından açıldı. {reason}', { name: plan.name, reason }).trim())
   return order
 }
 
@@ -87,7 +88,7 @@ async function warnOverdue(deps: MaintenanceDeps, ctx: HandlerContext, today: st
     if (manager)
       await ctx.notifications.notify([manager], {
         kind: 'maintenance.work-order-overdue',
-        title: 'Planlı bakım gecikti',
+        title: sourceText('Planlı bakım gecikti'),
         body: `${order.number} · ${order.subject}`,
         link: `/maintenance/work-orders/${order.id}`,
         resource: { type: 'maintenance.work-order', id: order.id },

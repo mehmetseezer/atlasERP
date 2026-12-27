@@ -1,4 +1,5 @@
 /** Ürün bilgileri · Markalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateBrand,
@@ -17,10 +18,10 @@ const can = (ctx: HttpRequestContext) =>
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'name', label: 'Ad' },
   { value: 'website', label: 'Web sitesi' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate]] = await Promise.all([
@@ -32,7 +33,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
-      cells: [d.name, d.website, d.isActive ? 'Evet' : 'Hayır'],
+      cells: [d.name, d.website, d.isActive ? __('Evet') : __('Hayır')],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -56,7 +57,7 @@ async function form(
     'product::brands/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni marka',
+      title: record ? record.name : __('Yeni marka'),
       number: record ? record.name : '',
       values,
       editable: record ? canUpdate : canCreate,
@@ -114,7 +115,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetBrand, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

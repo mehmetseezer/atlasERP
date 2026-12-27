@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Adaylar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLead,
@@ -47,11 +47,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const baseTaxOfficeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListLeadLinkChoices, { source: 'baseTaxOffice' }))
@@ -99,7 +99,7 @@ async function process(ctx: HttpRequestContext, record: LeadDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -109,9 +109,9 @@ async function process(ctx: HttpRequestContext, record: LeadDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('crm.lead.report'), ctx.can('crm.lead.export')])
   return [
-    ...(canReport ? [{ text: 'Kaynak raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-sources`) }] : []),
+    ...(canReport ? [{ text: __('Kaynak raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-sources`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -141,14 +141,14 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Aday no' },
   { value: 'title', label: 'Konu' },
   { value: 'companyName', label: 'Şirket' },
   { value: 'contactName', label: 'Kişi' },
   { value: 'email', label: 'E-posta' },
   { value: 'phone', label: 'Telefon' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate], reports] = await Promise.all([
@@ -208,7 +208,7 @@ async function form(
     'crm::leads/form',
     {
       record: record ?? null,
-      title: record ? record.title : 'Yeni aday',
+      title: record ? record.title : __('Yeni aday'),
       number: record ? record.number : '',
       values,
       options: {
@@ -331,7 +331,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

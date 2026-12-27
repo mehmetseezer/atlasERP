@@ -5,7 +5,7 @@
  *
  * Veri yalnızca sorgu yolundan gelir (`readPage`): kullanıcının göremediği kaynak `null` olur ve blokları gösterilmez.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, currentLocale, dateText, numberLocale } from '@atlas/kernel'
 import { fillPeriods, periodKey, periodLabel, type ChartPeriod } from './charts.ts'
 import { localDate, monthGrid, shiftMonth } from './dates.ts'
 import { joinRows, MAX_JOINED, ownRows, valueAt, type PageData, type PageJoin, type PageRow } from './page-join.ts'
@@ -84,7 +84,7 @@ export interface TableBlock extends Bound {
   readonly limit?: number
 }
 /** Grafik türü; `needs` builder denetiminde ve panelinde kullanılır. */
-export const CHART_LOOKS = {
+export const CHART_LOOKS = translated({
   'bar': { label: 'Yatay çubuk' },
   'column': { label: 'Dikey çubuk' },
   'stacked': { label: 'Yığılmış çubuk', needs: ['split'] },
@@ -111,7 +111,7 @@ export const CHART_LOOKS = {
   'boxplot': { label: 'Kutu grafiği', needs: ['measure', 'single'] },
   'scatter': { label: 'Dağılım', needs: ['measure', 'against', 'single'] },
   'gauge': { label: 'Gösterge', needs: ['target', 'single'] },
-} as const satisfies Record<string, { readonly label: string; readonly needs?: ReadonlyArray<'split' | 'single' | 'date' | 'measure' | 'against' | 'target'> }>
+} as const satisfies Record<string, { readonly label: string; readonly needs?: ReadonlyArray<'split' | 'single' | 'date' | 'measure' | 'against' | 'target'> }>)
 export type ChartLook = keyof typeof CHART_LOOKS
 export interface ChartBlock extends Bound {
   readonly type: 'chart'
@@ -263,13 +263,13 @@ export interface PageView {
 }
 
 const NO_VALUE = '—'
-const CALCS = { avg: 'ortalama', min: 'en düşük', max: 'en yüksek' } as const
+const CALCS = translated({ avg: 'ortalama', min: 'en düşük', max: 'en yüksek' } as const)
 const DAY = 86_400_000
 const raw = (v: unknown): string => (v === null || v === undefined ? '' : String(v))
 /** Zaman damgası yerel güne iner. */
 const day = (v: string): string => (v.length > 10 ? localDate(new Date(v)) : v)
 const number = (v: string, digits: number): string =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 
 const filterName = (b: FilterBlock) => `f_${b.source.replaceAll('.', '-')}_${b.field.replaceAll('.', '-')}`
 
@@ -291,7 +291,7 @@ function binsOf(values: readonly number[], digits: number) {
   const first = Math.floor(low / width)
   const counts = Array.from({ length: Math.floor(high / width) - first + 1 }, () => 0)
   for (const v of values) counts[Math.floor(v / width) - first]!++
-  const edge = (i: number) => ((first + i) * width).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+  const edge = (i: number) => ((first + i) * width).toLocaleString(numberLocale(), { maximumFractionDigits: 2 })
   return counts.map((value, i) => ({ label: `${edge(i)} – ${edge(i + 1)}`, value }))
 }
 
@@ -319,10 +319,10 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
   }
   const show = (f: PageField, value: string): string => {
     if (!value) return ''
-    if (f.kind === 'bool') return value === 'true' ? 'Evet' : 'Hayır'
+    if (f.kind === 'bool') return value === 'true' ? __('Evet') : __('Hayır')
     if (f.kind === 'enum') return f.options?.[value] ?? value
-    if (f.kind === 'ref') return labelsOf(f.source ?? '').get(value) || 'Listede olmayan kayıt'
-    if (f.kind === 'date') return day(value).split('-').reverse().join('.')
+    if (f.kind === 'ref') return labelsOf(f.source ?? '').get(value) || __('Listede olmayan kayıt')
+    if (f.kind === 'date') return dateText(day(value))
     return f.kind === 'number' ? number(value, f.digits ?? 0) : value
   }
 
@@ -369,7 +369,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       if (!b.calc) return number(total, f.digits ?? 0)
       if (!known.length) return NO_VALUE
       // Ortalama yalnızca gösterilir, kaydedilmez.
-      if (b.calc === 'avg') return (Number(total) / known.length).toLocaleString('tr-TR', { maximumFractionDigits: Math.max(2, f.digits ?? 0) })
+      if (b.calc === 'avg') return (Number(total) / known.length).toLocaleString(numberLocale(), { maximumFractionDigits: Math.max(2, f.digits ?? 0) })
       const ordered = known.map(raw).sort((x, y) => Number(x) - Number(y))
       return number((b.calc === 'min' ? ordered[0] : ordered.at(-1))!, f.digits ?? 0)
     } catch (error) {
@@ -405,7 +405,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       const value = raw(valueAt(row, f.name))
       return f.kind === 'date' && value ? periodKey(day(value), f === g ? period : 'month') : value
     }
-    const labelOf = (f: PageField, key: string) => (f.kind === 'date' && key ? periodLabel(key, f === g ? period : 'month') : show(f, key) || 'Belirtilmemiş')
+    const labelOf = (f: PageField, key: string) => (f.kind === 'date' && key ? periodLabel(key, f === g ? period : 'month') : show(f, key) || __('Belirtilmemiş'))
     /** Çizilecek sayı; ortalama ve uç değerler yalnızca gösterilir. */
     const valueOf = (list: readonly PageRow[]): number => {
       if (!m) return list.length
@@ -421,7 +421,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
         const [x, y] = [m!, field(b.source, b.against ?? '')]
         const points = rows.flatMap((row) => {
           const [px, py] = [amount(row, x.name), amount(row, y.name)]
-          const label = labelsOf(b.source).get(raw(row.id)) || 'Kayıt'
+          const label = labelsOf(b.source).get(raw(row.id)) || __('Kayıt')
           return px === undefined || py === undefined ? [] : [{ x: px, y: py, label, group: labelOf(g, keyOf(g, row)), href: linkOf(b.source, row) }]
         })
         return { ...base, points: points.slice(0, MAX_POINTS), axes: { x: x.label, y: y.label } }
@@ -462,7 +462,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       else if (!dated) items.sort((x, y) => y.value - x.value || x.label.localeCompare(y.label, 'tr'))
       return { ...base, items }
     } catch (error) {
-      if (error instanceof RangeError) return { title, type, items: [], empty: 'Bu alan toplanamıyor.' }
+      if (error instanceof RangeError) return { title, type, items: [], empty: __('Bu alan toplanamıyor.') }
       throw error
     }
   }
@@ -511,7 +511,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       look: b.look ?? 'list',
       items: all.slice(0, limit).map((row) => ({
         href: linkOf(b.source, row),
-        main: text(b.source, b.main, row) || 'Adsız kayıt',
+        main: text(b.source, b.main, row) || __('Adsız kayıt'),
         detail: text(b.source, b.detail, row),
         badge: text(b.source, b.badge, row),
         date: text(b.source, b.date, row),
@@ -533,7 +533,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
           label,
           count: rows.length,
           total: m ? measured({ source: b.source, measure: m.name }, rows) : '',
-          cards: rows.slice(0, limit).map((row) => ({ href: linkOf(b.source, row), main: text(b.source, b.main, row) || 'Adsız kayıt', detail: text(b.source, b.detail, row) })),
+          cards: rows.slice(0, limit).map((row) => ({ href: linkOf(b.source, row), main: text(b.source, b.main, row) || __('Adsız kayıt'), detail: text(b.source, b.detail, row) })),
           hidden: Math.max(0, rows.length - limit),
         }
       }),
@@ -546,11 +546,11 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       const value = raw(valueAt(row, f.name))
       return f.kind === 'date' && value ? periodKey(day(value), period) : value
     }
-    const labelOf = (f: PageField, key: string) => (f.kind === 'date' && key ? periodLabel(key, period) : show(f, key) || 'Belirtilmemiş')
+    const labelOf = (f: PageField, key: string) => (f.kind === 'date' && key ? periodLabel(key, period) : show(f, key) || __('Belirtilmemiş'))
     const values = b.values.map((v) => {
       const f = v.field ? field(b.source, v.field) : undefined
       const text = (rows: readonly PageRow[]) => measured({ source: b.source, ...(f ? { measure: f.name } : {}), ...(v.calc ? { calc: v.calc } : {}) }, rows)
-      return { label: f ? `${f.label}${v.calc ? ` (${CALCS[v.calc]})` : ''}` : 'Kayıt sayısı', text }
+      return { label: f ? `${f.label}${v.calc ? ` (${CALCS[v.calc]})` : ''}` : __('Kayıt sayısı'), text }
     })
     const all = rowsOf(b)
     const groups = [...Map.groupBy(all, (row) => JSON.stringify(by.map((f) => keyOf(f, row))))].map(([key, rows]) => ({ keys: JSON.parse(key) as string[], rows }))
@@ -577,8 +577,8 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       rows: groups.slice(0, limit).map((g) => ({ href: '', cells: [...by.map((f, i) => labelOf(f, g.keys[i]!)), ...values.map((v) => v.text(g.rows))] })),
       total: groups.length,
       more: '',
-      note: groups.length > limit ? `${groups.length} gruptan ilk ${limit} tanesi gösteriliyor; toplam bütün kayıtlarındır.` : '',
-      foot: all.length ? [...by.map((_f, i) => (i ? '' : 'Toplam')), ...values.map((v) => v.text(all))] : [],
+      note: groups.length > limit ? __('{count} gruptan ilk {limit} tanesi gösteriliyor; toplam bütün kayıtlarındır.', { count: groups.length, limit }) : '',
+      foot: all.length ? [...by.map((_f, i) => (i ? '' : __('Toplam'))), ...values.map((v) => v.text(all))] : [],
     }
   }
   /** Sıralamada kullanılan sayı; hesaplanamayan grup sonda kalır. */
@@ -601,7 +601,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
     const items = rowsOf(b).flatMap((row) => {
       const value = raw(valueAt(row, b.date))
       const date = value && day(value)
-      return date && date >= days[0]! && date <= days.at(-1)! ? [{ date, title: text(b.source, b.main, row) || 'Adsız kayıt', href: linkOf(b.source, row) }] : []
+      return date && date >= days[0]! && date <= days.at(-1)! ? [{ date, title: text(b.source, b.main, row) || __('Adsız kayıt'), href: linkOf(b.source, row) }] : []
     })
     return { month, days, today, items, previous: link(shiftMonth(month, -1)), next: link(shiftMonth(month, 1)), todayHref: link(today.slice(0, 7)) }
   }
@@ -613,7 +613,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       const [part, all] = [Number(of(rowsOf(b))), Number(of(rowsOf(whole)))]
       return { label: title, value: all > 0 ? Math.min(100, Math.max(0, Math.round((part / all) * 100))) : 0, max: 100, showValue: true, thickness: 'large', ...color }
     } catch (error) {
-      if (error instanceof RangeError) return { label: `${title}: bu alan toplanamıyor`, value: 0, max: 100, ...color }
+      if (error instanceof RangeError) return { label: __('{title}: bu alan toplanamıyor', { title }), value: 0, max: 100, ...color }
       throw error
     }
   }
@@ -631,14 +631,14 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
     if (f.kind !== 'enum') options.sort((x, y) => x.label.localeCompare(y.label, 'tr'))
     return {
       partial: 'ui::components/select',
-      props: { name, label, value: param(name), options: [{ value: '', label: 'Tümü' }, ...options], searchable: options.length > 10 },
+      props: { name, label, value: param(name), options: [{ value: '', label: __('Tümü') }, ...options], searchable: options.length > 10 },
     }
   }
 
   const defaultTitle = (b: DataBlock): string => {
     const source = page.sources[b.source]?.label ?? b.source
     const measure = 'measure' in b && b.measure ? field(b.source, b.measure).label : source
-    return b.type === 'chart' ? `${measure}, ${field(b.source, b.group).label.toLocaleLowerCase('tr-TR')} bazında` : measure
+    return b.type === 'chart' ? __('{measure}, {label} bazında', { measure, label: field(b.source, b.group).label.toLocaleLowerCase(currentLocale()) }) : measure
   }
   const content = (b: Exclude<PageBlock, SectionBlock>, title: string): { partial: string; props: Readonly<Record<string, unknown>> } => {
     if (b.type === 'static') return { partial: b.partial, props: b.props }
@@ -666,7 +666,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       const title = b.type === 'static' ? '' : b.type === 'form-field' ? b.label || field(b.source, b.field).label : b.title || defaultTitle(b)
       if (b.type !== 'static' && data[b.source] === null) return { ...base, title, denied: true, partial: '', props: {} }
       if (b.type !== 'static' && oversized.has(b.source))
-        return { ...base, title, problem: `Birleştirme ${MAX_JOINED.toLocaleString('tr-TR')} satırı aşıyor. Bağlantı alanlarını denetleyin ya da bağlı tabloyu çıkarın.`, partial: '', props: {} }
+        return { ...base, title, problem: __('Birleştirme {MAX_JOINED} satırı aşıyor. Bağlantı alanlarını denetleyin ya da bağlı tabloyu çıkarın.', { MAX_JOINED: MAX_JOINED.toLocaleString(numberLocale()) }), partial: '', props: {} }
       return { ...base, title, ...content(b, title) }
     })
   return { title: page.title, module: page.module, filtered: filters.length > 0, code: page.code ?? null, nodes: nodes(page.blocks, '') }

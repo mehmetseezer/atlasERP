@@ -2,7 +2,7 @@
  * Adaylar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -76,12 +76,12 @@ const UPDATE = { permission: 'crm.lead.update' } as const
 const DELETE = { permission: 'crm.lead.delete' } as const
 const RESOURCE = 'crm.lead'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const LeadSequence = {
+export const LeadSequence = translated({
   code: RESOURCE,
   pattern: 'AD-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Aday',
-} as const
+} as const)
 
 
 export function toLead(r: LeadRow): LeadDto {
@@ -121,20 +121,20 @@ export function readLeadInput(r: InputReader): LeadInput {
   const contactName = r.text('contactName', { max: 200 }) ?? ''
   const email = r.text('email', { max: 200 }) ?? ''
   const phone = r.text('phone', { max: 200 }) ?? ''
-  const industry = r.text('industry', { pattern: /^(manufacturing|trade|food|construction|logistics|technology|health|tourism|public|services|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const companySize = r.text('companySize', { pattern: /^(micro|small|medium|large)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const industry = r.text('industry', { pattern: /^(manufacturing|trade|food|construction|logistics|technology|health|tourism|public|services|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const companySize = r.text('companySize', { pattern: /^(micro|small|medium|large)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const message = r.text('message', { max: 2000 }) ?? ''
   const taxNumber = r.text('taxNumber', { max: 200 }) ?? ''
-  const taxOfficeId = r.text('taxOfficeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const sourceId = r.text('sourceId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const campaignId = r.text('campaignId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const taxOfficeId = r.text('taxOfficeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const sourceId = r.text('sourceId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const campaignId = r.text('campaignId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const score = r.int('score', { min: 0 })
   const consentMarketing = r.bool('consentMarketing') ?? false
   const disqualifyReason = r.text('disqualifyReason', { max: 2000 }) ?? ''
-  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const opportunityId = r.text('opportunityId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const stageId = r.text('stageId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const opportunityId = r.text('opportunityId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const stageId = r.text('stageId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     title,
     companyName,
@@ -185,7 +185,7 @@ function withCustom<T extends LeadInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -218,9 +218,9 @@ async function assertRefs(refs: LeadRefs, input: LeadInput, before?: LeadRow, me
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'crm.lead.read-all'
@@ -246,7 +246,7 @@ async function assignOwner<T extends Pick<LeadInput, 'ownerId'>>(ctx: HandlerCon
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
   if ((await teams.ledBy(me)).includes(input.ownerId)) return input
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'ownerId', message: __('kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -257,26 +257,26 @@ const statusLabel = (id: string) => LeadMachine.states.find((st) => st.id === id
 
 function assertEditable(row: LeadRow) {
   if (!(LeadMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: LeadRow) {
   if (row.status !== LeadMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(LeadMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(LeadMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
-const REQUIRED: Partial<Record<(typeof LeadMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof LeadRow, string]>>> = {
+const REQUIRED: Partial<Record<(typeof LeadMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof LeadRow, string]>>> = translated({
   'convert': [['partner_id', 'Cari'], ['stage_id', 'Fırsat aşaması']],
   'disqualify': [['disqualify_reason', 'Eleme nedeni']],
-}
+})
 /** Düğme için doldurulması gereken alanların adları */
 export const missingLeadFields = (row: LeadRow, id: keyof typeof REQUIRED): string[] =>
   (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
 function assertFilled(row: LeadRow, id: keyof typeof REQUIRED) {
   const missing = missingLeadFields(row, id)
-  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+  if (missing.length) throw new ValidationError(__('Önce şu alanları doldurup kaydedin: {missing}.', { missing: missing.join(', ') }), [])
 }
 
 export type LeadTransitionId = (typeof LeadMachine.transitions)[number]['id']
@@ -342,9 +342,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleLead(ctx, teams))(before)) throw new NotFoundError('Aday bulunamadı.')
+      if (!before || !(await visibleLead(ctx, teams))(before)) throw new NotFoundError(__('Aday bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const after = await applyLeadStep({ table, actions }, ctx, before, id, { version: input.version })
       ctx.audit.resource(RESOURCE, before.id, leadChanges(before, after))
       return toLead(after)
@@ -385,7 +385,7 @@ export function leadQueryHandlers(teams: TeamDirectory, table: ScopedTable<LeadR
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError('Aday bulunamadı.')
+      if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError(__('Aday bulunamadı.'))
       return toLead(row)
     },
   }
@@ -438,7 +438,7 @@ export function leadCommandHandlers(teams: TeamDirectory, table: ScopedTable<Lea
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleLead(ctx, teams))(before)) throw new NotFoundError('Aday bulunamadı.')
+      if (!before || !(await visibleLead(ctx, teams))(before)) throw new NotFoundError(__('Aday bulunamadı.'))
       assertEditable(before)
       const input = await assignOwner(ctx, teams, given, before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
@@ -463,14 +463,14 @@ export function leadCommandHandlers(teams: TeamDirectory, table: ScopedTable<Lea
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError('Aday bulunamadı.')
+      if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError(__('Aday bulunamadı.'))
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

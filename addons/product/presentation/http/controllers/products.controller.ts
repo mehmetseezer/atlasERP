@@ -2,6 +2,7 @@
  * Ürün listeleri ve ürün kartı (Modül Kitapçığı product, "Ekranlar ve menü"): Genel, Birimler,
  * Stok, Teknik özellikler, Vergi, Ek bilgiler; kart altında Varyantlar ile Birimler ve barkodlar.
  */
+import { __, translated, dateText, decimalText } from '@atlas/kernel'
 import {
   pageGrid,
   pageRequest,
@@ -48,49 +49,49 @@ import {
 } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
-export const TYPE_LABELS: Record<ProductTypeDto, string> = {
+export const TYPE_LABELS: Record<ProductTypeDto, string> = translated({
   stockable: 'Stoklu ürün',
   consumable: 'Sarf malzemesi',
   service: 'Hizmet',
-}
-export const TRACKING_LABELS = { none: 'Takip yok', lot: 'Lot / parti', serial: 'Seri numarası' } as const
-export const LIFECYCLE_LABELS = {
+})
+export const TRACKING_LABELS = translated({ none: 'Takip yok', lot: 'Lot / parti', serial: 'Seri numarası' } as const)
+export const LIFECYCLE_LABELS = translated({
   draft: 'Taslak',
   active: 'Etkin',
   phase_out: 'Satıştan kalkıyor',
   obsolete: 'Kullanım dışı',
-} as const
+} as const)
 export const LIFECYCLE_BADGES = {
   draft: 'neutral',
   active: 'success',
   phase_out: 'warning',
   obsolete: 'danger',
 } as const
-export const BARCODE_LABELS = {
+export const BARCODE_LABELS = translated({
   ean13: 'EAN-13',
   ean8: 'EAN-8',
   upc: 'UPC-A',
   code128: 'Code 128',
   internal: 'İç barkod',
-} as const
+} as const)
 
 /** "0.25" → "0,25" (ekranda Türkçe ondalık). */
-export const trDecimal = (value: string | null | undefined) => (value ? value.replace('.', ',') : '')
+export const trDecimal = (value: string | null | undefined) => (value ? decimalText(value) : '')
 /** Fiyat: en az 2, gerekirse 4 ondalık ("12.5000" → "12,50", "0.3333" → "0,3333"). */
 export const trPrice = (value: string) => {
   const [int, frac = ''] = value.split('.')
-  return `${int},${frac.replace(/0+$/, '').padEnd(2, '0')}`
+  return decimalText(`${int}.${frac.replace(/0+$/, '').padEnd(2, '0')}`)
 }
 /** "2026-12-18" → "18.12.2026" */
-export const dmy = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+export const dmy = (iso: string) => (iso ? dateText(iso) : '')
 
 // --- Listeler --------------------------------------------------------------------------------
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'code', label: 'Kod' },
   { value: 'name', label: 'Ad' },
-]
+])
 
 async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
@@ -112,7 +113,7 @@ async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Prom
   const brand = new Map(brands.map((b) => [b.id, b.name]))
   const category = new Map(categories.map((c) => [c.id, c.path]))
   const base = type === 'service' ? ctx.url('products.services') : ctx.url('products.index')
-  const title = type === 'service' ? 'Hizmetler' : 'Ürünler'
+  const title = type === 'service' ? __('Hizmetler') : __('Ürünler')
   return respond.view('product::products/index', {
     title,
     ...pageGrid(grid, page, FIELDS, (p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '', brandName: p.brandId ? (brand.get(p.brandId) ?? '') : '' })),
@@ -124,8 +125,8 @@ async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Prom
     typeLabels: TYPE_LABELS,
     lifecycleLabels: LIFECYCLE_LABELS,
     lifecycleBadges: LIFECYCLE_BADGES,
-    empty: type === 'service' ? 'Henüz hizmet yok' : 'Henüz ürün yok',
-    saved: ctx.query.saved === 'deleted' ? 'Ürün silindi.' : '',
+    empty: type === 'service' ? __('Henüz hizmet yok') : __('Henüz ürün yok'),
+    saved: ctx.query.saved === 'deleted' ? __('Ürün silindi.') : '',
     links: {
       create: `${ctx.url('products.new')}${type === 'service' ? '?type=service' : ''}`,
       show: (id: string) => ctx.url('products.show', { id }),
@@ -199,11 +200,11 @@ function toInput(v: Values): ProductInput {
 
 function customText(d: CustomFieldDefinition, v: CustomFieldValue | undefined): string {
   if (v === undefined || v === '') return '–'
-  if (typeof v === 'boolean') return v ? 'Evet' : 'Hayır'
+  if (typeof v === 'boolean') return v ? __('Evet') : __('Hayır')
   const label = (x: string) => d.options.find((o) => o.value === x)?.label ?? x
   if (Array.isArray(v)) return v.map(label).join(', ') || '–'
   if (d.type === 'decimal') return trDecimal(String(v))
-  if (d.type === 'date') return String(v).split('-').reverse().join('.')
+  if (d.type === 'date') return dateText(String(v))
   return label(String(v))
 }
 
@@ -228,7 +229,7 @@ interface SectionFailure {
   readonly values?: Values
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   '1': 'Ürün kaydedildi.',
   'attributes': 'Ürünün özellikleri kaydedildi.',
   'barcodes': 'Barkodlar güncellendi.',
@@ -236,10 +237,10 @@ const SAVED: Record<string, string> = {
   'images': 'Ürün görselleri güncellendi.',
   'prices': 'Satış fiyatları güncellendi.',
   'lifecycle': 'Ürünün durumu değiştirildi.',
-}
+})
 
 /** Yaşam döngüsü geçişleri ve işlem bölmesindeki adları (Modül Kitapçığı product, "Durum makinesi"). */
-const LIFECYCLE_ACTIONS: Record<LifecycleDto, Array<{ to: LifecycleDto; text: string; icon: string }>> = {
+const LIFECYCLE_ACTIONS: Record<LifecycleDto, Array<{ to: LifecycleDto; text: string; icon: string }>> = translated({
   draft: [{ to: 'active', text: 'Etkinleştir', icon: 'ti ti-circle-check' }],
   active: [{ to: 'phase_out', text: 'Satıştan kaldır', icon: 'ti ti-arrow-down' }],
   phase_out: [
@@ -247,7 +248,7 @@ const LIFECYCLE_ACTIONS: Record<LifecycleDto, Array<{ to: LifecycleDto; text: st
     { to: 'obsolete', text: 'Kullanım dışı bırak', icon: 'ti ti-archive' },
   ],
   obsolete: [],
-}
+})
 
 async function productForm(
   ctx: HttpRequestContext,
@@ -327,8 +328,8 @@ async function productForm(
       prices: prices.map((x) => ({
         ...x,
         priceText: x.formula || `${trPrice(x.price)} ${x.currencyCode}${x.includesTax ? ' (KDV dahil)' : ''}`,
-        qtyText: Number(x.minQty) > 0 ? `${trDecimal(x.minQty)} ve üstü` : 'Her miktar',
-        dateText: x.validFrom || x.validTo ? `${dmy(x.validFrom) || '…'} – ${dmy(x.validTo) || '…'}` : 'Süresiz',
+        qtyText: Number(x.minQty) > 0 ? __('{minQty} ve üstü', { minQty: trDecimal(x.minQty) }) : __('Her miktar'),
+        dateText: x.validFrom || x.validTo ? `${dmy(x.validFrom) || '…'} – ${dmy(x.validTo) || '…'}` : __('Süresiz'),
       })),
       pricelistOptions: pricelists.map((l) => ({
         value: l.id,
@@ -381,7 +382,7 @@ async function productForm(
                 ? `${trDecimal(b.qty)} ${unitLabel(b.uomCode)}`
                 : `${trDecimal(b.qty)} ${unitLabel(product.uomCode)}`,
             })),
-            variants: product.variants.map((v) => ({ ...v, weightText: v.weight ? `${trDecimal(v.weight)} kg` : '' })),
+            variants: product.variants.map((v) => ({ ...v, weightText: v.weight ? __('{weight} kg', { weight: trDecimal(v.weight) }) : '' })),
             lines: lines.map((l) => ({ ...l, text: l.valueIds.map((v) => valueName.get(v) ?? '?').join(', ') })),
           }
         : null,
@@ -462,7 +463,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const product = await load(ctx)
   if (!product) return respond.redirect(ctx.url('products.index'))
   const key = typeof ctx.query.saved === 'string' ? ctx.query.saved : ''
-  const generated = typeof ctx.query.created === 'string' ? `${ctx.query.created} varyant üretildi.` : ''
+  const generated = typeof ctx.query.created === 'string' ? __('{created} varyant üretildi.', { created: ctx.query.created }) : ''
   return productForm(
     ctx,
     { product, values: detailValues(product) },

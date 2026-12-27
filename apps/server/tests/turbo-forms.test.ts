@@ -11,7 +11,9 @@ const FULL_LOAD: Record<string, string> = {
   'apps/server/resources/views/pages/password_forgot.edge': 'oturum dışı sayfa',
   'apps/server/resources/views/pages/password_reset.edge': 'oturum dışı sayfa',
   'apps/server/resources/views/pages/account/password.edge': 'oturum kapanır',
+  'apps/server/resources/views/pages/account/settings.edge': 'tarayıcı metinleri yeni dilde yüklenir',
   'apps/server/resources/views/pages/builder/module.edge': 'geliştirme sunucusu yeniden başlar',
+  'apps/server/resources/views/partials/guest_locale.edge': 'tarayıcı metinleri yeni dilde yüklenir',
 }
 
 describe('Turbo formları', () => {

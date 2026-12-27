@@ -1,5 +1,5 @@
 /** Cari mutabakat mektupları (Modül Kitapçığı finance, "Cari › Mutabakat"). */
-import { ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, __ } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AnswerBalanceLetter,
@@ -69,7 +69,7 @@ export function balanceLetterQueryHandlers(deps: FinanceDeps) {
     access: LEDGER_READ,
     validate: validator((r) => {
       const date = readDate(r, 'date')
-      if (!date) r.issues.push({ path: 'date', message: 'zorunlu' })
+      if (!date) r.issues.push({ path: 'date', message: __('zorunlu') })
       return { date: date ?? '' }
     }),
     async handle({ date }) {
@@ -92,7 +92,7 @@ export function balanceLetterQueryHandlers(deps: FinanceDeps) {
     access: LEDGER_READ,
     validate: validator((r) => {
       const status = r.text('status') as BalanceLetterStatus | undefined
-      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
+      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: __('geçersiz') })
       return status ? { status } : {}
     }),
     async handle(where) {
@@ -107,7 +107,7 @@ export function balanceLetterQueryHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ id: r.text('id', { required: true, pattern: ID }) ?? '' })),
     async handle({ id }) {
       const r = await deps.t.balanceLetters.findOne({ id })
-      if (!r) throw new NotFoundError('Mutabakat mektubu bulunamadı.')
+      if (!r) throw new NotFoundError(__('Mutabakat mektubu bulunamadı.'))
       const [partner, company, entries] = await Promise.all([deps.partners.get(r.partner_id), deps.refs.company(), deps.t.ledger.find({ partner_id: r.partner_id })])
       const now = balancesOf(entries.filter((e) => e.date <= r.date)).balance
       const { taxNumber, nationalId, foreignTaxId } = (partner?.taxProfile ?? {}) as Record<string, string | undefined>
@@ -129,19 +129,19 @@ export function balanceLetterCommandHandlers(deps: FinanceDeps) {
     access: MANAGE,
     validate: validator((r) => {
       const date = readDate(r, 'date')
-      if (!date) r.issues.push({ path: 'date', message: 'zorunlu' })
+      if (!date) r.issues.push({ path: 'date', message: __('zorunlu') })
       const partnerIds = [...new Set(r.list('partnerIds', { pattern: ID, max: MAX_PARTNERS }))]
-      if (!partnerIds.length) r.issues.push({ path: 'partnerIds', message: 'en az bir cari seçin' })
+      if (!partnerIds.length) r.issues.push({ path: 'partnerIds', message: __('en az bir cari seçin') })
       return { date: date ?? '', partnerIds }
     }),
     async handle({ date, partnerIds }, ctx) {
-      if (date > today(ctx)) throw new DomainError('İleri tarihli bakiye için mektup hazırlanamaz.')
+      if (date > today(ctx)) throw new DomainError(__('İleri tarihli bakiye için mektup hazırlanamaz.'))
       const letters = await lettersAt(deps, date)
       const names = await partnerNames(deps, partnerIds)
       let created = 0
       for (const partnerId of partnerIds) {
         if (letters.has(partnerId)) continue
-        if (!names.has(partnerId)) throw new NotFoundError('Cari bulunamadı.')
+        if (!names.has(partnerId)) throw new NotFoundError(__('Cari bulunamadı.'))
         const { balance, currencies } = balancesOf((await deps.t.ledger.find({ partner_id: partnerId })).filter((e) => e.date <= date))
         const now = ctx.now().toISOString()
         const row: BalanceLetterRow = {
@@ -174,15 +174,15 @@ export function balanceLetterCommandHandlers(deps: FinanceDeps) {
     access: MANAGE,
     validate: validator((r) => {
       const status = (r.text('status', { required: true }) ?? '') as BalanceLetterStatus
-      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
-      const balance = r.text('answerBalance', { pattern: /^-?\d{1,12}(?:[.,]\d{1,2})?$/, patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar' })
+      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: __('geçersiz') })
+      const balance = r.text('answerBalance', { pattern: /^-?\d{1,12}(?:[.,]\d{1,2})?$/, patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar') })
       const note = r.text('note', { max: 1000 })
       return { ...readRef(r), status, ...(balance ? { answerBalance: balance.replace(',', '.') } : {}), ...(note ? { note } : {}) }
     }),
     async handle(input, ctx) {
       const r = await deps.t.balanceLetters.lockForUpdate({ id: input.id })
-      if (!r) throw new NotFoundError('Mutabakat mektubu bulunamadı.')
-      if (r.status === 'cancelled') throw new ConflictError('Mektup iptal edilmiş.')
+      if (!r) throw new NotFoundError(__('Mutabakat mektubu bulunamadı.'))
+      if (r.status === 'cancelled') throw new ConflictError(__('Mektup iptal edilmiş.'))
       const disputed = input.status === 'disputed'
       const patch = {
         status: input.status,

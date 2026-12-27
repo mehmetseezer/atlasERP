@@ -3,8 +3,10 @@
  * işaretçi bulunmalı), sonra hepsi birlikte yazılır. Yarım kalan üretim olmaz.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { PlanError } from './errors.ts'
+import { plannedCatalogs, type Overlay } from './i18n/module_catalog.ts'
+import { markOnce } from './i18n/mark.ts'
 import { merge3, type Merged } from './merge.ts'
 
 export { PlanError }
@@ -57,7 +59,10 @@ export class Plan {
     return this
   }
 
-  /** Bütün adımları denetler ve değişecek dosyaları içeriğiyle döner; yazmaz. */
+  /**
+   * Bütün adımları denetler ve değişecek dosyaları içeriğiyle döner; yazmaz. Üretilen kodun metinleri çeviriye bağlanır
+   * ve modülün katalogları koda göre güncellenir (ADR-0064); şablonlar düz metin yazar.
+   */
   preview(): PlannedFile[] {
     const files = new Map<string, { action: PlanAction; before: string; after: string }>()
     const conflicts = new Map<string, Merged['conflicts']>()
@@ -66,7 +71,7 @@ export class Plan {
       if (step.kind === 'create') {
         if (known || existsSync(step.path))
           throw new PlanError(`${this.#rel(step.path)} zaten var; üzerine yazılmaz.`)
-        files.set(step.path, { action: 'create', before: '', after: step.content })
+        files.set(step.path, { action: 'create', before: '', after: marked(step.path, step.content) })
         continue
       }
       if (step.kind === 'remove' && !existsSync(step.path)) continue
@@ -74,16 +79,21 @@ export class Plan {
       const before = known?.before ?? readFileSync(step.path, 'utf8')
       const current = known?.after ?? before
       if (step.kind === 'remove') {
-        if (before.replace(/\r\n/g, '\n') !== step.base)
+        const text = before.replace(/\r\n/g, '\n')
+        if (text !== step.base && text !== marked(step.path, step.base))
           throw new PlanError(`${this.#rel(step.path)} elle değiştirilmiş; silinmedi. Önce elle eklenen kısmı taşıyın ve dosyayı silin.`)
         files.set(step.path, { action: 'delete', before, after: '' })
         continue
       }
       let after: string
       try {
-        if (step.kind === 'edit') after = step.apply(current)
+        if (step.kind === 'edit') {
+          after = step.apply(current)
+          // Elle yazılmış ve işaretlenmemiş dosyaya yalnızca istenen satır eklenir.
+          if (marked(step.path, current) === current) after = marked(step.path, after)
+        }
         else {
-          const merged = merge3(step.base, current, step.next)
+          const merged = merge3(marked(step.path, step.base), marked(step.path, current), marked(step.path, step.next))
           after = merged.text
           if (merged.conflicts.length) conflicts.set(step.path, merged.conflicts)
         }
@@ -93,6 +103,7 @@ export class Plan {
       }
       files.set(step.path, { action: known?.action ?? 'edit', before, after })
     }
+    this.#catalogs(files)
     return [...files]
       .filter(([, f]) => f.action === 'create' || f.before !== f.after)
       .map(([path, f]) => ({ ...f, path: this.#rel(path), conflicts: conflicts.get(path) ?? [] }))
@@ -111,9 +122,33 @@ export class Plan {
     return files.map(({ action, path }) => ({ action, path }))
   }
 
+  /** Değişen her modülün katalog dosyalarını plana ekler. */
+  #catalogs(files: Map<string, { action: PlanAction; before: string; after: string }>): void {
+    const overlay: Overlay = new Map([...files].map(([path, f]) => [path, f.action === 'delete' ? undefined : f.after]))
+    const modules = new Set([...files.keys()].flatMap((path) => moduleOf(path, this.root, overlay) ?? []))
+    for (const dir of modules)
+      for (const [path, after] of plannedCatalogs(dir, overlay)) {
+        const planned = files.get(path)
+        const before = planned?.before ?? (existsSync(path) ? readFileSync(path, 'utf8') : '')
+        files.set(path, { action: planned?.action ?? (existsSync(path) ? 'edit' : 'create'), before, after })
+      }
+  }
+
   #rel(path: string) {
     return relative(this.root, path).replace(/\\/g, '/')
   }
+}
+
+/** Test ve migration metni ekranda görünmez. */
+const marked = (path: string, content: string): string => (path.endsWith('.ts') && !/[\\/](tests|migrations)[\\/]/.test(path) ? markOnce(path, content).text : content)
+
+/** Dosyanın modül klasörü; module.json diskte ya da planda durur. */
+function moduleOf(path: string, root: string, overlay: Overlay): string | undefined {
+  for (let dir = dirname(path); dir.length > root.length && dir.startsWith(root + sep); dir = dirname(dir)) {
+    const manifest = join(dir, 'module.json')
+    if (overlay.get(manifest) !== undefined || existsSync(manifest)) return dir
+  }
+  return undefined
 }
 
 /** Elle değiştirilmiş satırla çakışan dosya varsa yazdırmaz. */

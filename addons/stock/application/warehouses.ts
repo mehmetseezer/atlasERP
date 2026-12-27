@@ -3,7 +3,7 @@
  * kodu) ve şirketin sanal lokasyonları açılır. Kabul ve sevk bir, iki ya da üç adımda
  * yürür (ADR-0043). İskelet `atlas make:entity stock warehouse` ile üretildi.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateWarehouse,
@@ -42,11 +42,11 @@ export function toWarehouse(r: WarehouseRow, locationCount = 0): WarehouseDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readWarehouseInput(r: InputReader): WarehouseInput {
   const code = (r.text('code', { required: true, max: 10 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
-  if (code === VIRTUAL_ROOT) r.issues.push({ path: 'code', message: `${VIRTUAL_ROOT} sanal lokasyonlara ayrılmıştır` })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
+  if (code === VIRTUAL_ROOT) r.issues.push({ path: 'code', message: __('{VIRTUAL_ROOT} sanal lokasyonlara ayrılmıştır', { VIRTUAL_ROOT }) })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const type = (r.text('type') ?? 'main') as WarehouseType
-  if (!TYPES.includes(type)) r.issues.push({ path: 'type', message: 'ana, mağaza, transit ya da konsinye olmalı' })
+  if (!TYPES.includes(type)) r.issues.push({ path: 'type', message: __('ana, mağaza, transit ya da konsinye olmalı') })
   const address = r.text('address', { max: 2000 }) ?? ''
   const deliverySteps = r.int('deliverySteps', { min: 1, max: 3 })
   const receiptSteps = r.int('receiptSteps', { min: 1, max: 3 })
@@ -93,7 +93,7 @@ export function warehouseQueryHandlers(deps: StockDeps) {
     validate: validateId,
     async handle(input) {
       const row = await deps.t.warehouses.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Depo bulunamadı.')
+      if (!row) throw new NotFoundError(__('Depo bulunamadı.'))
       return toWarehouse(row, await count(row.id))
     },
   }
@@ -112,9 +112,9 @@ export function warehouseCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       if (await deps.t.warehouses.findOne({ code: input.code }))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
       if (await deps.t.locations.findOne({ path: input.code }))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kodla bir lokasyon var' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kodla bir lokasyon var') }])
       await ensureVirtualLocations(deps, ctx)
       const now = ctx.now().toISOString()
       const id = ctx.newId()
@@ -167,10 +167,10 @@ export function warehouseCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.warehouses.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Depo bulunamadı.')
+      if (!before) throw new NotFoundError(__('Depo bulunamadı.'))
       if (input.code !== before.code)
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'code', message: 'depo kodu değiştirilemez (lokasyon yolları bu koda bağlı)' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'code', message: __('depo kodu değiştirilemez (lokasyon yolları bu koda bağlı)') },
         ])
       const patch = { ...columnsOf(input, before), updated_at: ctx.now().toISOString() }
       const version = await deps.t.warehouses.updateVersioned({ id: before.id }, input.version, patch)
@@ -187,9 +187,9 @@ export function warehouseCommandHandlers(deps: StockDeps) {
     validate: validateId,
     async handle(input, ctx) {
       const row = await deps.t.warehouses.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Depo bulunamadı.')
+      if (!row) throw new NotFoundError(__('Depo bulunamadı.'))
       if ((await deps.t.locations.count({ warehouse_id: row.id })) > 1)
-        throw new ConflictError('Lokasyonu olan depo silinemez; lokasyonları silin ya da depoyu pasife alın.')
+        throw new ConflictError(__('Lokasyonu olan depo silinemez; lokasyonları silin ya da depoyu pasife alın.'))
       await deps.t.locations.delete({ warehouse_id: row.id })
       await deps.t.warehouses.delete({ id: row.id })
       ctx.audit.resource(WAREHOUSE_RESOURCE, row.id)

@@ -3,7 +3,7 @@
  * taslak açılır. Faturalanan miktar fatura kesinleşince finance olayıyla yazılır; bu yüzden siparişin
  * kesinleşmemiş faturası varken ikinci taslak açılmaz, kullanıcı ona götürülür.
  */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -99,7 +99,7 @@ export async function uninvoicedDispatches(t: Pick<SalesTables, 'orders' | 'orde
 export async function assertNoOpenInvoice(deps: SalesDeps, ctx: Pick<HandlerContext, 'can'>, o: OrderRow) {
   if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read'))) return
   if ((await deps.finance.invoicesOf(o.id)).some(isOpen))
-    throw new DomainError('Siparişin kesinleşmemiş satış faturası var; önce o taslağı silin.')
+    throw new DomainError(__('Siparişin kesinleşmemiş satış faturası var; önce o taslağı silin.'))
 }
 
 export function invoicingQueryHandlers(deps: SalesDeps) {
@@ -109,8 +109,8 @@ export function invoicingQueryHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const none = { canInvoice: false, openInvoiceId: null }
       const row = await deps.t.orders.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Sipariş bulunamadı.')
-      const o = await assertVisible(ctx, deps.t, row, 'sipariş')
+      if (!row) throw new NotFoundError(__('Sipariş bulunamadı.'))
+      const o = await assertVisible(ctx, deps.t, row, __('sipariş'))
       if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read')))
         return none
       const open = (await deps.finance.invoicesOf(o.id)).find(isOpen)
@@ -137,29 +137,29 @@ export function invoicingCommandHandlers(deps: SalesDeps) {
       },
       async handle(input, ctx) {
         const row = await deps.t.orders.lockForUpdate({ id: input.id })
-        if (!row) throw new NotFoundError('Sipariş bulunamadı.')
-        const o = await assertVisible(ctx, deps.t, row, 'sipariş')
-        if (!deps.modules.has('finance')) throw new DomainError('Finans modülü kurulu değil; sipariş faturalanamaz.')
-        assertStatus(INVOICEABLE, o.status, 'Yalnızca onaylı sipariş faturalanabilir.')
+        if (!row) throw new NotFoundError(__('Sipariş bulunamadı.'))
+        const o = await assertVisible(ctx, deps.t, row, __('sipariş'))
+        if (!deps.modules.has('finance')) throw new DomainError(__('Finans modülü kurulu değil; sipariş faturalanamaz.'))
+        assertStatus(INVOICEABLE, o.status, __('Yalnızca onaylı sipariş faturalanabilir.'))
         const invoices = await deps.finance.invoicesOf(o.id)
         const open = invoices.find(isOpen)
         if (open) return { invoiceId: open.id, created: false }
         // Çift tıklamada ikinci istek yukarıda taslağı bulur; sürüm yalnızca yeni taslakta denetlenir.
         if (o.version !== input.version)
-          throw new ConflictError('Sipariş siz ekrandayken değişti; sayfayı yenileyip yeniden deneyin.')
+          throw new ConflictError(__('Sipariş siz ekrandayken değişti; sayfayı yenileyip yeniden deneyin.'))
         const moves = await deps.t.moves.find({ order_id: o.id }, { orderBy: [['created_at', 'asc']] })
         // Kesinleşen faturanın olayı henüz işlenmediyse faturalanan miktar eskidir.
         const recorded = new Set(moves.filter((m) => m.kind === 'invoice').map((m) => m.source_id))
         for (const i of invoices)
           if (i.status === 'posted' && !recorded.has(i.id) && (await deps.finance.invoiceQtys(i.id, o.id)).length)
-            throw new ConflictError(`${i.number} faturası siparişe henüz işlenmedi; birazdan yeniden deneyin.`)
+            throw new ConflictError(__('{number} faturası siparişe henüz işlenmedi; birazdan yeniden deneyin.', { number: i.number }))
         const lines = await orderLines(deps, o.id)
         const billable = invoiceableLines(o, lines)
         if (!billable.length)
           throw new DomainError(
             o.invoice_policy === 'delivered'
-              ? 'Faturalanacak miktar yok: sevk edilen miktarın tamamı faturalanmış ya da iade edilmiş, ya da henüz sevk yapılmamış.'
-              : 'Faturalanacak miktar yok: sipariş miktarının tamamı faturalanmış ya da iade edilmiş.'
+              ? __('Faturalanacak miktar yok: sevk edilen miktarın tamamı faturalanmış ya da iade edilmiş, ya da henüz sevk yapılmamış.')
+              : __('Faturalanacak miktar yok: sipariş miktarının tamamı faturalanmış ya da iade edilmiş.')
           )
         const billed = new Set(billable.map((b) => b.line.id))
         const deliveries = deliveriesOf(moves.filter((m) => billed.has(m.order_line_id)))
@@ -168,7 +168,7 @@ export function invoicingCommandHandlers(deps: SalesDeps) {
           partnerId: o.customer_id,
           currencyCode: o.currency_code,
           paymentTermId: o.payment_term_id,
-          notes: `Sipariş: ${o.number}${o.customer_po_no ? `, müşteri sipariş no: ${o.customer_po_no}` : ''}`,
+          notes: sourceText('Sipariş: {number}{customer_po_no}', { number: o.number, customer_po_no: o.customer_po_no ? sourceText(', müşteri sipariş no: {customer_po_no}', { customer_po_no: o.customer_po_no }) : '' }),
           dispatchRefs: uninvoicedDeliveries(deliveries, new Map(lines.map((l) => [l.id, l.qty_invoiced]))).map(
             ({ no, date }) => ({ no, date })
           ),
@@ -192,7 +192,7 @@ export function invoicingCommandHandlers(deps: SalesDeps) {
             exemptionCode: l.exemption_code,
           })),
         })
-        await ctx.activity.note(ORDER_RESOURCE, o.id, 'Siparişten satış faturası taslağı açıldı.')
+        await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Siparişten satış faturası taslağı açıldı.'))
         return { invoiceId, created: true }
       },
     }

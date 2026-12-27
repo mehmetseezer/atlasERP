@@ -2,7 +2,7 @@
  * finance opsiyonel bağımlılığı (Modül Kitapçığı project, kural 3): zaman faturasının taslağını finance açar. Fatura
  * iptal edilir ya da taslağı silinirse zaman kayıtları yeniden faturalanabilir olur.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { withInputLabels, type CommandBus, type QueryBus, type SubscriberRegistry } from '@atlas/sdk'
 import { ListUsers } from '@atlas/addon-base/contracts'
 import { CreateInvoiceDraft, InvoiceCancelledV1, InvoiceDraftDeletedV1, parseInvoiceCancelledV1, parseInvoiceDraftDeletedV1 } from '@atlas/addon-finance/contracts'
@@ -25,7 +25,7 @@ export const projectInvoicing = (bus: () => QueryBus, commands: () => CommandBus
   async openDraft({ project, lines, ...head }) {
     const source = { module: MODULE, type: 'project.project', id: project.id }
     try {
-      const invoice = await withInputLabels({ 'partnerId': 'Müşteri', 'invoiceDate': 'Fatura tarihi', 'lines[].unitPrice': 'Saat ücreti ya da tutar', 'lines[].taxIds': 'Fatura vergisi' }, () =>
+      const invoice = await withInputLabels({ 'partnerId': __('Müşteri'), 'invoiceDate': __('Fatura tarihi'), 'lines[].unitPrice': __('Saat ücreti ya da tutar'), 'lines[].taxIds': __('Fatura vergisi') }, () =>
         commands().dispatch(CreateInvoiceDraft, {
           ...head,
           source,
@@ -44,7 +44,7 @@ export const projectInvoicing = (bus: () => QueryBus, commands: () => CommandBus
       return invoice.id
     } catch (error) {
       if (error instanceof AuthorizationError)
-        throw new AuthorizationError('Fatura taslağı açmak için rolünüzde "Satış faturası taslağı aç" (finance.invoice.create) izni de olmalı.', { cause: error })
+        throw new AuthorizationError(__('Fatura taslağı açmak için rolünüzde "Satış faturası taslağı aç" (finance.invoice.create) izni de olmalı.'), { cause: error })
       throw error
     }
   },

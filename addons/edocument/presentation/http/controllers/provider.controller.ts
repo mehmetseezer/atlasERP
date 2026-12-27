@@ -1,4 +1,5 @@
 /** e-Belge · Kurulum · Entegratör: kurulu entegratörler, seçilenin bağlantı bilgileri ve bağlantı sınaması. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetProviderSettings,
@@ -9,20 +10,20 @@ import {
 } from '../../../contracts/index.ts'
 import { dateTime, flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 
-const ENVIRONMENT: Record<ProviderEnvironment, string> = { test: 'Test', live: 'Canlı' }
-const TEST = {
+const ENVIRONMENT: Record<ProviderEnvironment, string> = translated({ test: 'Test', live: 'Canlı' })
+const TEST = translated({
   '': { text: 'Sınanmadı', variant: 'neutral' },
   running: { text: 'Sınanıyor', variant: 'info' },
   ok: { text: 'Bağlandı', variant: 'success' },
   failed: { text: 'Bağlanamadı', variant: 'danger' },
-} as const
+} as const)
 type Key = { providerCode: string; environment: ProviderEnvironment }
 type Values = { senderAlias: string; settings: Record<string, string> }
 
 const linkTo = (ctx: HttpRequestContext, k: Key, extra = '') =>
   `${ctx.url('provider.show')}?provider=${encodeURIComponent(k.providerCode)}&environment=${k.environment}${extra}`
 const badgeOf = (c: ProviderConnectionDto) =>
-  c.version === 0 && c.fields.length ? { text: 'Ayarlanmadı', variant: 'neutral' } : TEST[c.test.status]
+  c.version === 0 && c.fields.length ? { text: __('Ayarlanmadı'), variant: 'neutral' } : TEST[c.test.status]
 
 async function page(
   ctx: HttpRequestContext,
@@ -62,7 +63,7 @@ async function page(
           name: `settings.${f.key}`,
           // Reddedilen formda da şifre geri yazılmaz.
           value: f.type === 'password' ? '' : (values?.settings[f.key] ?? f.value),
-          hint: f.type === 'password' && f.isSet ? 'Kayıtlı. Değiştirmek için yenisini yazın.' : f.hint,
+          hint: f.type === 'password' && f.isSet ? __('Kayıtlı. Değiştirmek için yenisini yazın.') : f.hint,
           options: [...f.options],
         })),
         canTest: selected.version > 0 && selected.test.status !== 'running',
@@ -80,7 +81,7 @@ export const show = (ctx: HttpRequestContext) =>
   page(
     ctx,
     { providerCode: str(ctx.query.provider), environment: str(ctx.query.environment) },
-    ctx.query.saved === '1' ? { saved: 'Entegratör ayarı kaydedildi.' } : {}
+    ctx.query.saved === '1' ? { saved: __('Entegratör ayarı kaydedildi.') } : {}
   )
 
 const keyOf = (ctx: HttpRequestContext): Key => ({

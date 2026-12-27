@@ -1,5 +1,5 @@
 /** e-İrsaliyenin güncel içeriği ve iletileceği adres; belge yaşam döngüsü ve gönderim işi kullanır. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, sourceText } from '@atlas/kernel'
 import type { TaxpayerInfo } from '../contracts/index.ts'
 import { VIRTUAL_RECEIVER_VKN, despatchIssues, type UblDespatch } from '../domain/despatch.ts'
 import type { EDocumentDeps } from './deps.ts'
@@ -18,7 +18,7 @@ export function despatchRoute(receiverVkn: string, despatch: TaxpayerInfo['despa
 export async function despatchContent(deps: EDocumentDeps, doc: DocumentRow, t: DespatchSource): Promise<{ data: UblDespatch; issues: string[] }> {
   const supplier = await senderParty(deps, await loadSettings(deps))
   const receiver = await deps.receivers.get(doc.partner_id)
-  if (!receiver) throw new NotFoundError('Alıcı carisi bulunamadı.')
+  if (!receiver) throw new NotFoundError(sourceText('Alıcı carisi bulunamadı.'))
   const data: UblDespatch = {
     number: doc.document_no,
     uuid: doc.uuid,
@@ -27,8 +27,8 @@ export async function despatchContent(deps: EDocumentDeps, doc: DocumentRow, t: 
     despatchDate: doc.issue_date,
     despatchTime: doc.issue_time,
     notes: [
-      `Sevk no: ${t.number}`,
-      ...(t.sourceNo ? [`Sipariş no: ${t.sourceNo}`] : []),
+      sourceText('Sevk no: {number}', { number: t.number }),
+      ...(t.sourceNo ? [sourceText('Sipariş no: {sourceNo}', { sourceNo: t.sourceNo })] : []),
       ...t.notes.split(/\r?\n/).filter((n) => n.trim()),
     ],
     supplier,

@@ -1,5 +1,5 @@
 /** Satış ve pazarlama · Satış ekipleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportTeams,
@@ -13,8 +13,8 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -47,14 +47,14 @@ interface Column {
   readonly text: (d: TeamDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Kod', listed: true, text: (d) => d.code },
-  { label: 'Ekip adı', listed: true, text: (d) => d.name },
-  { label: 'Ekip lideri', listed: true, text: (d) => labelOf(o.leaderId, d.leaderId) },
-  { label: 'Etkin', listed: true, text: (d) => labelOf(o.active, String(d.active)) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Kod'), listed: true, text: (d) => d.code },
+  { label: __('Ekip adı'), listed: true, text: (d) => d.name },
+  { label: __('Ekip lideri'), listed: true, text: (d) => labelOf(o.leaderId, d.leaderId) },
+  { label: __('Etkin'), listed: true, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

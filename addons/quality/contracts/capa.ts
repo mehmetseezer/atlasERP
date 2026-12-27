@@ -1,26 +1,27 @@
 /** DÖF kayıtları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const CapaTypeOptions = [
+export const CapaTypeOptions = translated([
   { value: 'corrective', label: 'Düzeltici' },
   { value: 'preventive', label: 'Önleyici' },
-] as const
+] as const)
 export type CapaType = (typeof CapaTypeOptions)[number]['value']
 
 /** Analiz yöntemi seçenekleri */
-export const CapaAnalysisMethodOptions = [
+export const CapaAnalysisMethodOptions = translated([
   { value: 'five_why', label: '5 Neden' },
   { value: 'fishbone', label: 'Balık kılçığı' },
   { value: 'other', label: 'Diğer' },
-] as const
+] as const)
 export type CapaAnalysisMethod = (typeof CapaAnalysisMethodOptions)[number]['value']
 
 /** Etkinlik seçenekleri */
-export const CapaEffectiveOptions = [
+export const CapaEffectiveOptions = translated([
   { value: 'yes', label: 'Etkili' },
   { value: 'no', label: 'Etkisiz' },
-] as const
+] as const)
 export type CapaEffective = (typeof CapaEffectiveOptions)[number]['value']
 
 export interface CapaDto {
@@ -99,7 +100,7 @@ export type CapaStatus = 'open' | 'analysis' | 'action' | 'verification' | 'clos
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const CapaMachine = {
+export const CapaMachine = translated({
   initial: 'open',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['open', 'analysis', 'action'],
@@ -122,7 +123,7 @@ export const CapaMachine = {
   editable: readonly CapaStatus[]
   states: ReadonlyArray<{ id: CapaStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly CapaStatus[]; to: CapaStatus; group: string }>
-}
+})
 
 /** İzin: quality.capa.analyze. Analize başla: open → analysis */
 export const AnalyzeCapa = defineCommand<{ readonly id: string; readonly version: number }, CapaDto>(

@@ -1,5 +1,5 @@
 /** Filo · Yasal takip: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportCompliances,
@@ -14,9 +14,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -53,21 +53,21 @@ interface Column {
   readonly text: (d: ComplianceDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Kayıt no', listed: true, text: (d) => d.number },
-  { label: 'Araç', listed: true, text: (d) => labelOf(o.vehicleId, d.vehicleId) },
-  { label: 'Sürücünün kullanıcısı', listed: true, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
-  { label: 'Tür', listed: true, text: (d) => labelOf(o.type, d.type) },
-  { label: 'Başlangıç', listed: true, text: (d) => dmy(d.validFrom) },
-  { label: 'Bitiş (MTV: son ödeme)', listed: true, text: (d) => dmy(d.validTo) },
-  { label: 'Poliçe no', listed: false, text: (d) => d.policyNo },
-  { label: 'Sigorta şirketi', listed: false, text: (d) => d.insurer },
-  { label: 'Tutar (TL)', listed: false, digits: 2, text: (d) => d.amount ?? '' },
-  { label: 'Ödeme tarihi', listed: false, text: (d) => dmy(d.paidOn) },
-  { label: 'Son hatırlatma (gün kala)', listed: false, digits: 0, text: (d) => String(d.remindedDays ?? '') },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Kayıt no'), listed: true, text: (d) => d.number },
+  { label: __('Araç'), listed: true, text: (d) => labelOf(o.vehicleId, d.vehicleId) },
+  { label: __('Sürücünün kullanıcısı'), listed: true, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
+  { label: __('Tür'), listed: true, text: (d) => labelOf(o.type, d.type) },
+  { label: __('Başlangıç'), listed: true, text: (d) => dmy(d.validFrom) },
+  { label: __('Bitiş (MTV: son ödeme)'), listed: true, text: (d) => dmy(d.validTo) },
+  { label: __('Poliçe no'), listed: false, text: (d) => d.policyNo },
+  { label: __('Sigorta şirketi'), listed: false, text: (d) => d.insurer },
+  { label: __('Tutar (TL)'), listed: false, digits: 2, text: (d) => d.amount ?? '' },
+  { label: __('Ödeme tarihi'), listed: false, text: (d) => dmy(d.paidOn) },
+  { label: __('Son hatırlatma (gün kala)'), listed: false, digits: 0, text: (d) => String(d.remindedDays ?? '') },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

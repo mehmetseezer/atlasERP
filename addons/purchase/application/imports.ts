@@ -2,7 +2,7 @@
  * İthalat dosyası (ADR-0051, D365 "Landed cost"): stoka kabul edilmiş mala navlun, gümrük ve sigorta gibi masraflar
  * bedele, miktara ya da ağırlığa göre dağıtılır ve stok maliyetine eklenir. Açık → dağıtıldı; dağıtım geri alınabilir.
  */
-import { DomainError, Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
+import { DomainError, Money, NotFoundError, ValidationError, convertMoney, __, sourceText, translated } from '@atlas/kernel'
 import { ID, InputReader, readPageRequest, tablePage, type CommandHandlerRegistration, type HandlerContext, type PageRequest, type PageResult, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AddImportCost,
@@ -35,7 +35,7 @@ import type { ImportCostRow, ImportFileRow, ImportLineRow, OrderLineRow, OrderRo
 import { supplierNames, variantNames } from './supplier-prices.ts'
 
 export const IMPORT_RESOURCE = 'purchase.import-file'
-export const IMPORT_SEQUENCE = { code: 'purchase.import-file', pattern: 'ITH-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'İthalat dosyası' } as const
+export const IMPORT_SEQUENCE = translated({ code: 'purchase.import-file', pattern: 'ITH-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'İthalat dosyası' } as const)
 const READ = { permission: 'purchase.import.read' } as const
 const MANAGE = { permission: 'purchase.import.manage' } as const
 const ALLOCATE = { permission: 'purchase.import.allocate' } as const
@@ -45,7 +45,7 @@ const AMOUNT = /^\d{1,13}(?:[.,]\d{1,2})?$/
 const RATE = /^\d{1,9}(?:[.,]\d{1,6})?$/
 
 type Ctx = Omit<HandlerContext, 'publish'>
-const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 const local = (text: string) => Money.parse(text, LOCAL_CURRENCY)
 
 const toDto = (f: ImportFileRow): ImportFileDto => ({
@@ -102,11 +102,11 @@ async function load(deps: PurchaseDeps, f: ImportFileRow) {
   })
   const targets = lines.map((l) => ({ value: l.value, qty: l.row.qty, weight: l.row.weight }))
   const problem = !lines.length
-    ? 'Dosyaya sipariş ekleyin.'
+    ? __('Dosyaya sipariş ekleyin.')
     : !costs.length
-      ? 'Masraf ekleyin.'
-      : (lines.map((l) => (qty(l.row.qty).compare(qty(l.free.left)) > 0 ? `${l.order.number} · ${l.line.description}: en çok ${l.free.left} alınabilir.` : '')).find(Boolean) ??
-        costs.flatMap((c) => basisProblem(c.basis as ImportCostBasisDto, targets) ?? []).map((p) => `Dağıtım yapılamıyor: ${p}.`)[0] ??
+      ? __('Masraf ekleyin.')
+      : (lines.map((l) => (qty(l.row.qty).compare(qty(l.free.left)) > 0 ? __('{number} · {description}: en çok {left} alınabilir.', { number: l.order.number, description: l.line.description, left: l.free.left }) : '')).find(Boolean) ??
+        costs.flatMap((c) => basisProblem(c.basis as ImportCostBasisDto, targets) ?? []).map((p) => __('Dağıtım yapılamıyor: {value}.', { value: p }))[0] ??
         '')
   const shares =
     f.status === 'allocated'
@@ -119,7 +119,7 @@ async function load(deps: PurchaseDeps, f: ImportFileRow) {
 
 async function detail(deps: PurchaseDeps, id: string): Promise<ImportFileDetailDto> {
   const f = await deps.t.importFiles.findOne({ id })
-  if (!f) throw new NotFoundError('İthalat dosyası bulunamadı.')
+  if (!f) throw new NotFoundError(__('İthalat dosyası bulunamadı.'))
   const { lines, costs, shares, problem } = await load(deps, f)
   const supplierIds = [...new Set([...lines.map((l) => l.order.supplier_id), ...costs.flatMap((c) => c.supplier_id ?? [])])]
   const [names, variants] = await Promise.all([supplierNames(deps, supplierIds), variantNames(deps)])
@@ -163,7 +163,7 @@ async function detail(deps: PurchaseDeps, id: string): Promise<ImportFileDetailD
 
 function readHeader(r: InputReader): ImportFileInput {
   const title = r.text('title', { required: true, max: 200 }) ?? ''
-  const date = (name: string) => r.text(name, { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const date = (name: string) => r.text(name, { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const optional = { transportNo: r.text('transportNo', { max: 60 }), declarationNo: r.text('declarationNo', { max: 60 }), declarationDate: date('declarationDate'), arrivalDate: date('arrivalDate'), notes: r.text('notes', { max: 1000 }) }
   return { title, ...Object.fromEntries(Object.entries(optional).filter(([, v]) => v)) }
 }
@@ -228,8 +228,8 @@ export function importCommandHandlers(deps: PurchaseDeps) {
 
   async function lock(id: string, status: ImportFileRow['status'] = 'open'): Promise<ImportFileRow> {
     const f = await t.importFiles.lockForUpdate({ id })
-    if (!f) throw new NotFoundError('İthalat dosyası bulunamadı.')
-    if (f.status !== status) throw new DomainError(status === 'open' ? 'Dosyanın masrafı dağıtılmış; değiştirmek için önce dağıtımı geri alın.' : 'Dosyanın masrafı dağıtılmamış.')
+    if (!f) throw new NotFoundError(__('İthalat dosyası bulunamadı.'))
+    if (f.status !== status) throw new DomainError(status === 'open' ? __('Dosyanın masrafı dağıtılmış; değiştirmek için önce dağıtımı geri alın.') : __('Dosyanın masrafı dağıtılmamış.'))
     return f
   }
   /** Satır ya da masraf değişince dosyanın sürümü de artar. */
@@ -271,9 +271,9 @@ export function importCommandHandlers(deps: PurchaseDeps) {
       const lines = (Array.isArray(raw) ? raw : []).map((item) => {
         const l = new InputReader(item)
         const lineId = l.text('id', { required: true, pattern: ID }) ?? ''
-        const number = (name: string, required: boolean) => l.text(name, { required, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' })?.replace(',', '.')
+        const number = (name: string, required: boolean) => l.text(name, { required, pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') })?.replace(',', '.')
         const [amount, weight] = [number('qty', true) ?? '', number('weight', false)]
-        if (!l.issues.length && qty(amount).isZero()) l.issues.push({ path: 'qty', message: 'sıfırdan büyük olmalı' })
+        if (!l.issues.length && qty(amount).isZero()) l.issues.push({ path: 'qty', message: __('sıfırdan büyük olmalı') })
         r.absorb(`lines.${lineId}`, l)
         return { id: lineId, qty: amount, ...(weight ? { weight } : {}) }
       })
@@ -287,11 +287,11 @@ export function importCommandHandlers(deps: PurchaseDeps) {
         const free = await availability(deps, [...rows.values()].map((l) => l.order_line_id), f.id)
         const issues = input.lines.flatMap((l) => {
           const row = rows.get(l.id)
-          if (!row) return [{ path: `lines.${l.id}.qty`, message: 'dosyada olmayan satır' }]
+          if (!row) return [{ path: `lines.${l.id}.qty`, message: __('dosyada olmayan satır') }]
           const { left } = free.get(row.order_line_id)!
-          return qty(l.qty).compare(qty(left)) > 0 ? [{ path: `lines.${l.id}.qty`, message: `en çok ${left} (kabul edilen ve başka dosyada olmayan)` }] : []
+          return qty(l.qty).compare(qty(left)) > 0 ? [{ path: `lines.${l.id}.qty`, message: __('en çok {left} (kabul edilen ve başka dosyada olmayan)', { left }) }] : []
         })
-        if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+        if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
         for (const l of input.lines) await t.importLines.update({ id: l.id }, { qty: normalizeQty(l.qty), weight: l.weight ? normalizeQty(l.weight) : null })
       }
       return touch(ctx, f, input.version, headerColumns(input))
@@ -325,7 +325,7 @@ export function importCommandHandlers(deps: PurchaseDeps) {
       const lines: OrderLineRow[] = (await t.orderLines.find({ order_id: o.id }, { orderBy: [['sequence', 'asc']] })).filter((l) => !rows.some((r) => r.order_line_id === l.id))
       const free = await availability(deps, lines.map((l) => l.id), f.id)
       const open = lines.filter((l) => !qty(free.get(l.id)!.left).isZero())
-      if (!open.length) throw invalid('orderId', 'Siparişte stoka kabul edilmiş ve başka dosyaya alınmamış mal yok.')
+      if (!open.length) throw invalid('orderId', __('Siparişte stoka kabul edilmiş ve başka dosyaya alınmamış mal yok.'))
       let sequence = nextSequence(rows)
       for (const l of open) {
         const row: ImportLineRow = { id: ctx.newId(), company_id: f.company_id, file_id: f.id, sequence, order_id: o.id, order_line_id: l.id, variant_id: l.variant_id, qty: free.get(l.id)!.left, weight: null, skip_qty: '0', allocated: '0.00' }
@@ -356,23 +356,23 @@ export function importCommandHandlers(deps: PurchaseDeps) {
     validate(input) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      const pick = <T extends string>(name: string, options: readonly T[]) => (r.text(name, { required: true, pattern: new RegExp(`^(${options.join('|')})$`), patternMessage: 'listeden seçin' }) ?? options[0]!) as T
+      const pick = <T extends string>(name: string, options: readonly T[]) => (r.text(name, { required: true, pattern: new RegExp(`^(${options.join('|')})$`), patternMessage: __('listeden seçin') }) ?? options[0]!) as T
       const [kind, basis] = [pick('kind', IMPORT_COST_KINDS), pick('basis', IMPORT_COST_BASES)]
-      const currencyCode = r.text('currencyCode', { required: true, pattern: /^[A-Z]{3}$/, patternMessage: 'para birimi kodu' }) ?? ''
-      const amount = r.text('amount', { required: true, pattern: AMOUNT, patternMessage: 'en çok 2 ondalıklı pozitif sayı' })?.replace(',', '.') ?? ''
-      if (/^[0.]+$/.test(amount)) r.issues.push({ path: 'amount', message: 'sıfırdan büyük olmalı' })
-      const rate = r.text('rate', { pattern: RATE, patternMessage: 'en çok 6 ondalıklı pozitif sayı' })?.replace(',', '.')
-      if (rate && /^[0.]+$/.test(rate)) r.issues.push({ path: 'rate', message: 'sıfırdan büyük olmalı' })
+      const currencyCode = r.text('currencyCode', { required: true, pattern: /^[A-Z]{3}$/, patternMessage: __('para birimi kodu') }) ?? ''
+      const amount = r.text('amount', { required: true, pattern: AMOUNT, patternMessage: __('en çok 2 ondalıklı pozitif sayı') })?.replace(',', '.') ?? ''
+      if (/^[0.]+$/.test(amount)) r.issues.push({ path: 'amount', message: __('sıfırdan büyük olmalı') })
+      const rate = r.text('rate', { pattern: RATE, patternMessage: __('en çok 6 ondalıklı pozitif sayı') })?.replace(',', '.')
+      if (rate && /^[0.]+$/.test(rate)) r.issues.push({ path: 'rate', message: __('sıfırdan büyük olmalı') })
       const optional = { description: r.text('description', { max: 200 }), supplierId: r.text('supplierId', { pattern: ID }), documentNo: r.text('documentNo', { max: 60 }), rate }
       r.done()
       return { id, kind, basis, currencyCode, amount, ...Object.fromEntries(Object.entries(optional).filter(([, v]) => v)) }
     },
     async handle(input, ctx) {
       const f = await lock(input.id)
-      if (!(await deps.refs.currencies()).includes(input.currencyCode)) throw invalid('currencyCode', 'tanımlı bir para birimi seçin')
+      if (!(await deps.refs.currencies()).includes(input.currencyCode)) throw invalid('currencyCode', __('tanımlı bir para birimi seçin'))
       const rate = input.currencyCode === LOCAL_CURRENCY ? '1' : (input.rate ?? (await deps.refs.rate(input.currencyCode, today(ctx))))
-      if (!rate) throw invalid('rate', `${input.currencyCode} için bugünün kuru yok; kuru girin`)
-      if (input.supplierId && !(await supplierNames(deps, [input.supplierId])).has(input.supplierId)) throw invalid('supplierId', 'cari bulunamadı')
+      if (!rate) throw invalid('rate', __('{currencyCode} için bugünün kuru yok; kuru girin', { currencyCode: input.currencyCode }))
+      if (input.supplierId && !(await supplierNames(deps, [input.supplierId])).has(input.supplierId)) throw invalid('supplierId', __('cari bulunamadı'))
       const amount = Money.parse(input.amount, input.currencyCode)
       const rows = await t.importCosts.find({ file_id: f.id })
       const row: ImportCostRow = {
@@ -417,7 +417,7 @@ export function importCommandHandlers(deps: PurchaseDeps) {
     validate: versioned,
     async handle(input, ctx) {
       const f = await lock(input.id)
-      if (!deps.modules.has('stock')) throw new DomainError('Masraf stok maliyetine eklenir; stok modülü kurulu değil.')
+      if (!deps.modules.has('stock')) throw new DomainError(__('Masraf stok maliyetine eklenir; stok modülü kurulu değil.'))
       // Aynı siparişi paylaşan iki dosya aynı anda dağıtılırsa aralıkları çakışmasın.
       for (const id of [...new Set((await t.importLines.find({ file_id: f.id })).map((l) => l.order_id))].sort()) await t.orders.lockForUpdate({ id })
       const { lines, shares, problem } = await load(deps, f)
@@ -426,12 +426,12 @@ export function importCommandHandlers(deps: PurchaseDeps) {
       const allocated = new Set(taken.map((x) => x.id))
       const requests = lines.map(({ row, order, line, free }, i) => {
         const skip = freeStart(free.received, row.qty, free.others.filter((o) => allocated.has(o.file_id)).map((o) => ({ start: o.skip_qty, size: o.qty })))
-        if (skip === undefined) throw new DomainError(`${order.number} · ${line.description}: kalan miktar başka dosyaların payları arasında bölünmüş; o dosyaların dağıtımını geri alıp yeniden dağıtın.`)
+        if (skip === undefined) throw new DomainError(__('{number} · {description}: kalan miktar başka dosyaların payları arasında bölünmüş; o dosyaların dağıtımını geri alıp yeniden dağıtın.', { number: order.number, description: line.description }))
         return stockLine(row, order.number, skip, shares[i]!)
       })
       const result = await deps.warehouses.addCost({ documentNo: f.number, lines: requests })
       for (const [i, { row }] of lines.entries()) await t.importLines.update({ id: row.id }, { skip_qty: requests[i]!.skipQty, allocated: requests[i]!.amount })
-      await ctx.activity.note(IMPORT_RESOURCE, f.id, `Masraf dağıtıldı: ${result.inventoryValue} stok değerine, ${result.varianceValue} çıkmış malın maliyetine.`)
+      await ctx.activity.note(IMPORT_RESOURCE, f.id, sourceText('Masraf dağıtıldı: {inventoryValue} stok değerine, {varianceValue} çıkmış malın maliyetine.', { inventoryValue: result.inventoryValue, varianceValue: result.varianceValue }))
       return touch(ctx, f, input.version, { status: 'allocated', allocated_at: ctx.now().toISOString(), inventory_value: result.inventoryValue, variance_value: result.varianceValue })
     },
   }
@@ -445,7 +445,7 @@ export function importCommandHandlers(deps: PurchaseDeps) {
       const { lines } = await load(deps, f)
       await deps.warehouses.addCost({ documentNo: f.number, lines: lines.map(({ row, order }) => stockLine(row, order.number, row.skip_qty, local(row.allocated).negate())) })
       await t.importLines.update({ file_id: f.id }, { skip_qty: '0', allocated: '0.00' })
-      await ctx.activity.note(IMPORT_RESOURCE, f.id, 'Masraf dağıtımı geri alındı.')
+      await ctx.activity.note(IMPORT_RESOURCE, f.id, sourceText('Masraf dağıtımı geri alındı.'))
       return touch(ctx, f, input.version, { status: 'open', allocated_at: null, inventory_value: '0.00', variance_value: '0.00' })
     },
   }

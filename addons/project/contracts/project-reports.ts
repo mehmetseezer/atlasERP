@@ -1,4 +1,5 @@
 /** Projeler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { ProjectDto } from './project.ts'
 
@@ -18,7 +19,7 @@ export const ProjectReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Proje raporu',
@@ -27,7 +28,7 @@ export const ProjectReports: ReadonlyArray<{
     groups: [{ name: 'partnerId', label: 'Müşteri' }, { name: 'managerUserId', label: 'Proje yöneticisi' }, { name: 'billingType', label: 'Sözleşme türü' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'budgetHours', label: 'Bütçe (saat)' }],
   },
-]
+])
 
 export interface ProjectReportInput {
   readonly report: ProjectReportId

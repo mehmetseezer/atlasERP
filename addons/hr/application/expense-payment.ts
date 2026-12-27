@@ -1,5 +1,5 @@
 /** Masrafın ödenmesi finansta olur; bu iç komutlar yalnızca finans olaylarıyla çalışır. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { expenseChanges } from './expense.ts'
 import { announceExpense } from './expense-rules.ts'
@@ -20,7 +20,7 @@ export function expensePaymentHandlers(t: StaffTables) {
     return after
   }
   const assertSystem = (ctx: HandlerContext) => {
-    if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca finans olaylarına açıktır.')
+    if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca finans olaylarına açıktır.'))
   }
   const paid: CommandHandlerRegistration<{ ids: readonly string[]; paymentNo: string }, void> = {
     command: MarkExpensesPaid,

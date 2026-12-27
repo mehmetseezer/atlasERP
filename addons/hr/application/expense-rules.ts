@@ -1,5 +1,5 @@
 /** Masraf talebinin iş kuralları: satır denetimi, kimin onayladığı, uyarılar ve onaydan sonra yayımlanan olaylar. */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __, sourceText, dateText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ExpenseApprovedV1, ExpenseCancelledV1, GetExpenseCheck, type ExpenseCheckDto, type ExpenseLineInput } from '../contracts/index.ts'
 import { expenseLineIssues, overLimit } from '../domain/expense.ts'
@@ -10,30 +10,30 @@ import type { ExpenseRow, StaffTables } from './rows.ts'
 
 export type ExpenseStepId = 'submit' | 'approve' | 'reject' | 'pay' | 'cancel'
 const READ_ALL = 'hr.expense.read-all'
-const DECIDERS = 'Bunu personelin yöneticisi ya da insan kaynakları yapar; kişi kendi masrafı için yapamaz.'
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const DECIDERS = sourceText('Bunu personelin yöneticisi ya da insan kaynakları yapar; kişi kendi masrafı için yapamaz.')
+const dmy = (iso: string) => dateText(iso)
 
 export async function assertExpenseLines(t: StaffTables, ctx: Pick<HandlerContext, 'now'>, lines: readonly ExpenseLineInput[]): Promise<void> {
   const categories = new Map((await t.expenseCategories.find({})).map((c) => [c.id, c]))
   const issues = [
     ...lines.flatMap((l, i) => [
-      ...(isDate(l.spentOn) ? [] : [{ path: `lines.${i}.spentOn`, message: 'geçerli bir tarih değil' }]),
-      ...(!l.id && categories.get(l.categoryId)?.active === 0 ? [{ path: `lines.${i}.categoryId`, message: 'masraf türü pasif' }] : []),
-      ...(categories.get(l.categoryId)?.receipt_required === 1 && !l.receiptNo ? [{ path: `lines.${i}.receiptNo`, message: 'bu masraf türünde zorunlu' }] : []),
+      ...(isDate(l.spentOn) ? [] : [{ path: `lines.${i}.spentOn`, message: __('geçerli bir tarih değil') }]),
+      ...(!l.id && categories.get(l.categoryId)?.active === 0 ? [{ path: `lines.${i}.categoryId`, message: __('masraf türü pasif') }] : []),
+      ...(categories.get(l.categoryId)?.receipt_required === 1 && !l.receiptNo ? [{ path: `lines.${i}.receiptNo`, message: __('bu masraf türünde zorunlu') }] : []),
     ]),
     ...expenseLineIssues(lines, localDate(ctx.now())),
   ]
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Düğmenin kuralı ve durumla birlikte yazdığı alanlar. */
 export async function expenseStepValues(t: StaffTables, ctx: HandlerContext, row: ExpenseRow, id: ExpenseStepId, financePays: boolean): Promise<Partial<ExpenseRow>> {
   const employee = await t.employees.findOne({ id: row.employee_id })
   if (id === 'submit') return { approver_user_id: (employee && (await managerOf(t, employee))?.user_id) ?? null, reject_reason: '' }
-  if (id === 'pay' && financePays) throw new ValidationError('Ödemeyi finans yapar: Finans › Ödeme talepleri ekranından ödenince masraf kendiliğinden "Ödendi" olur.', [])
+  if (id === 'pay' && financePays) throw new ValidationError(__('Ödemeyi finans yapar: Finans › Ödeme talepleri ekranından ödenince masraf kendiliğinden "Ödendi" olur.'), [])
   // Kişi onaylanmamış talebini kendisi geri çekebilir.
   if (id === 'cancel' && row.status !== 'approved') return {}
-  if (!(await canDecide(ctx, row, employee, READ_ALL))) throw new ValidationError(DECIDERS, [])
+  if (!(await canDecide(ctx, row, employee, READ_ALL))) throw new ValidationError(__(DECIDERS), [])
   return {}
 }
 
@@ -68,7 +68,7 @@ export async function announceExpense(t: StaffTables, ctx: HandlerContext, on: E
     )
   if (on === 'cancel' && before.status === 'approved')
     ctx.publish(ExpenseCancelledV1, { expenseId: after.id, number: after.number, employeeId: after.employee_id, date }, { aggregateId: after.id })
-  const title = { approve: 'Masraf talebiniz onaylandı', reject: 'Masraf talebiniz reddedildi', cancel: 'Masraf talebiniz iptal edildi', pay: 'Masrafınız ödendi' }[on as string]
+  const title = { approve: __('Masraf talebiniz onaylandı'), reject: __('Masraf talebiniz reddedildi'), cancel: __('Masraf talebiniz iptal edildi'), pay: __('Masrafınız ödendi') }[on as string]
   if (title && employee?.user_id)
     await ctx.notifications.notify([employee.user_id], {
       kind: `hr.expense-${on}`,
@@ -83,16 +83,16 @@ async function warningsOf(t: StaffTables, row: ExpenseRow): Promise<string[]> {
   const lines = await findExpenseLines(t.expenseLines, row.id)
   const categories = new Map((await t.expenseCategories.find({})).map((c) => [c.id, c]))
   const warnings = overLimit(lines, (id) => categories.get(id)?.daily_limit ?? null).map(
-    (o) => `${categories.get(o.categoryId)?.name ?? ''}, ${dmy(o.spentOn)}: ${o.total} TL günlük üst sınırı (${o.limit} TL) aşıyor.`
+    (o) => __('{name}, {spentOn}: {total} TL günlük üst sınırı ({limit} TL) aşıyor.', { name: categories.get(o.categoryId)?.name ?? '', spentOn: dmy(o.spentOn), total: o.total, limit: o.limit })
   )
   // Aynı fişin ikinci kez istenmesi: numara, tarih ve tutar aynıysa.
   const closed = new Set((await t.expenses.select({ where: { status: { in: ['rejected', 'cancelled'] } } })).map((x) => x.id))
   for (const l of lines) {
     if (!l.receiptNo) continue
     const twin = (await t.expenseLines.find({ receipt_no: l.receiptNo, spent_on: l.spentOn })).find((x) => x.id !== l.id && Number(x.amount) === Number(l.amount) && !closed.has(x.expense_id))
-    if (twin) warnings.push(`${l.receiptNo} numaralı fiş ${twin.expense_id === row.id ? 'bu talepte iki kez girilmiş' : `${(await t.expenses.findOne({ id: twin.expense_id }))?.number ?? 'başka'} talebinde de var`}.`)
+    if (twin) warnings.push(__('{receiptNo} numaralı fiş {id}.', { receiptNo: l.receiptNo, id: twin.expense_id === row.id ? __('bu talepte iki kez girilmiş') : `${(await t.expenses.findOne({ id: twin.expense_id }))?.number ?? __('başka')} talebinde de var` }))
   }
-  if (row.status === 'submitted' && !row.approver_user_id) warnings.push('Personelin sistem kullanıcısı olan bir yöneticisi yok; talebi insan kaynakları onaylar.')
+  if (row.status === 'submitted' && !row.approver_user_id) warnings.push(__('Personelin sistem kullanıcısı olan bir yöneticisi yok; talebi insan kaynakları onaylar.'))
   return [...new Set(warnings)]
 }
 
@@ -109,7 +109,7 @@ export function expenseCheckHandler(t: StaffTables, financePays: () => boolean):
     async handle({ id }, ctx) {
       const row = await t.expenses.findOne({ id })
       const team = await staffScope(ctx, t, READ_ALL)
-      if (!row || (team && !team.includes(row.employee_id) && row.approver_user_id !== ctx.principal?.userId)) throw new NotFoundError('Masraf talebi bulunamadı.')
+      if (!row || (team && !team.includes(row.employee_id) && row.approver_user_id !== ctx.principal?.userId)) throw new NotFoundError(__('Masraf talebi bulunamadı.'))
       const open = ['draft', 'submitted', 'pending_approval'].includes(row.status)
       return {
         canDecide: await canDecide(ctx, row, await t.employees.findOne({ id: row.employee_id }), READ_ALL),

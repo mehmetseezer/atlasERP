@@ -2,7 +2,7 @@
  * Bakım planları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -90,20 +90,20 @@ export function toPlan(r: PlanRow): PlanDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readPlanInput(r: InputReader): PlanInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const equipmentId = r.text('equipmentId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const basis = r.text('basis', { required: true, pattern: /^(calendar|meter)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const equipmentId = r.text('equipmentId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const basis = r.text('basis', { required: true, pattern: /^(calendar|meter)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const intervalCount = r.int('intervalCount', { min: 1, max: 1000 })
-  const intervalUnit = r.text('intervalUnit', { pattern: /^(day|week|month|year)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const nextDueOn = r.text('nextDueOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const meterId = r.text('meterId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const meterInterval = r.text('meterInterval', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const intervalUnit = r.text('intervalUnit', { pattern: /^(day|week|month|year)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const nextDueOn = r.text('nextDueOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const meterId = r.text('meterId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const meterInterval = r.text('meterInterval', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('meterInterval', meterInterval, { min: '0.001' })
-  const nextDueMeter = r.text('nextDueMeter', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const nextDueMeter = r.text('nextDueMeter', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('nextDueMeter', nextDueMeter, { min: '0' })
-  const checklistId = r.text('checklistId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const teamId = r.text('teamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const technicianId = r.text('technicianId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const priority = r.text('priority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const checklistId = r.text('checklistId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const teamId = r.text('teamId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const technicianId = r.text('technicianId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const priority = r.text('priority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const estimatedMinutes = r.int('estimatedMinutes', { min: 0, max: 100000 })
   const stopsEquipment = r.bool('stopsEquipment') ?? true
   const notes = r.text('notes', { max: 2000 }) ?? ''
@@ -116,10 +116,10 @@ export function readPlanInput(r: InputReader): PlanInput {
     meterInterval: ['meter'].includes(basis ?? ''),
     nextDueMeter: ['meter'].includes(basis ?? ''),
   }
-  if (shown.intervalCount && intervalCount === undefined) r.issues.push({ path: 'intervalCount', message: 'zorunlu' })
-  if (shown.intervalUnit && !intervalUnit) r.issues.push({ path: 'intervalUnit', message: 'zorunlu' })
-  if (shown.meterId && !meterId) r.issues.push({ path: 'meterId', message: 'zorunlu' })
-  if (shown.meterInterval && !meterInterval) r.issues.push({ path: 'meterInterval', message: 'zorunlu' })
+  if (shown.intervalCount && intervalCount === undefined) r.issues.push({ path: 'intervalCount', message: __('zorunlu') })
+  if (shown.intervalUnit && !intervalUnit) r.issues.push({ path: 'intervalUnit', message: __('zorunlu') })
+  if (shown.meterId && !meterId) r.issues.push({ path: 'meterId', message: __('zorunlu') })
+  if (shown.meterInterval && !meterInterval) r.issues.push({ path: 'meterInterval', message: __('zorunlu') })
   return {
     name,
     equipmentId: equipmentId as string,
@@ -184,9 +184,9 @@ async function assertRefs(refs: PlanRefs, input: PlanInput, before?: PlanRow) {
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -207,13 +207,13 @@ async function complete(deps: MaintenanceDeps, ctx: HandlerContext, input: PlanD
   const names = input.lines.some((l) => l.variantId) ? new Map((await deps.s.stock()?.products())?.map((p) => [p.value, p.label])) : new Map<string, string>()
   const issues: Array<{ path: string; message: string }> = []
   const lines = input.lines.map((line, i) => {
-    if (!line.variantId && !line.partName) issues.push({ path: `lines.${i}.partName`, message: 'stok ürünü seçin ya da parçanın adını yazın' })
-    return line.variantId && !line.partName ? { ...line, partName: (names.get(line.variantId) ?? 'Stok ürünü').slice(0, 200) } : line
+    if (!line.variantId && !line.partName) issues.push({ path: `lines.${i}.partName`, message: __('stok ürünü seçin ya da parçanın adını yazın') })
+    return line.variantId && !line.partName ? { ...line, partName: (names.get(line.variantId) ?? sourceText('Stok ürünü')).slice(0, 200) } : line
   })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   if (input.basis === 'calendar') return { ...input, lines, nextDueOn: input.nextDueOn ?? addInterval(localDate(ctx.now()), input.intervalCount!, input.intervalUnit!) }
   const meter = await deps.t.meters.findOne({ id: input.meterId! })
-  if (meter?.equipment_id !== input.equipmentId) throw new ValidationError('Geçersiz girdi', [{ path: 'meterId', message: 'sayaç bu ekipmana ait değil' }])
+  if (meter?.equipment_id !== input.equipmentId) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'meterId', message: __('sayaç bu ekipmana ait değil') }])
   return { ...input, lines, nextDueMeter: input.nextDueMeter ?? format(parse(meter.total_value ?? '0', QTY) + parse(input.meterInterval!, QTY), QTY) }
 }
 
@@ -221,13 +221,13 @@ const statusLabel = (id: string) => PlanMachine.states.find((st) => st.id === id
 
 function assertEditable(row: PlanRow) {
   if (!(PlanMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: PlanRow) {
   if (row.status !== PlanMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(PlanMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(PlanMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -250,9 +250,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Bakım planı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Bakım planı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: PlanRow = { ...before, ...patch, version }
@@ -295,7 +295,7 @@ export function planQueryHandlers(table: ScopedTable<PlanRow>, lines: ScopedTabl
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Bakım planı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Bakım planı bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -348,7 +348,7 @@ export function planCommandHandlers(deps: MaintenanceDeps, refs: PlanRefs) {
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before) throw new NotFoundError('Bakım planı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Bakım planı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, given, before)
       const input = await complete(deps, ctx, given, before)
@@ -372,7 +372,7 @@ export function planCommandHandlers(deps: MaintenanceDeps, refs: PlanRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Bakım planı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Bakım planı bulunamadı.'))
       assertDeletable(row)
       try {
         await lines.delete({ plan_id: row.id })
@@ -380,7 +380,7 @@ export function planCommandHandlers(deps: MaintenanceDeps, refs: PlanRefs) {
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

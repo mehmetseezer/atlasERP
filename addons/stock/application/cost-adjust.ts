@@ -5,7 +5,7 @@
  * kısım maliyet farkına yazılır. Hareketin birim maliyeti ve değeri güncellenir; fark değerleme
  * kaydı olarak kalır.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration } from '@atlas/sdk'
 import { AdjustReceiptCost, ValuationPostedV1, type AdjustReceiptCostInput, type AdjustReceiptCostResult, type ValuationPostedV1Payload } from '../contracts/index.ts'
 import { revalue } from '../domain/costing.ts'
@@ -29,11 +29,11 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
       for (const i of sr.issues) r.issues.push({ path: `source.${i.path}`, message: i.message })
       const sourceLineId = r.text('sourceLineId', { required: true, pattern: ID }) ?? ''
       const unitCost = r.text('unitCost', { required: true }) ?? ''
-      if (unitCost && !isDecimal(unitCost, COST)) r.issues.push({ path: 'unitCost', message: 'en çok 4 ondalıklı sayı' })
+      if (unitCost && !isDecimal(unitCost, COST)) r.issues.push({ path: 'unitCost', message: __('en çok 4 ondalıklı sayı') })
       const qty = r.text('qty')
       const skipQty = r.text('skipQty')
       for (const [path, value] of [['qty', qty], ['skipQty', skipQty]] as const)
-        if (value && !isDecimal(value, QTY)) r.issues.push({ path, message: 'en çok 3 ondalıklı sayı' })
+        if (value && !isDecimal(value, QTY)) r.issues.push({ path, message: __('en çok 3 ondalıklı sayı') })
       const reason = r.text('reason', { max: 200 })
       r.done()
       return { source: { type, id, no: '' }, sourceLineId, unitCost, ...(qty ? { qty } : {}), ...(skipQty ? { skipQty } : {}), ...(reason ? { reason } : {}) }
@@ -43,7 +43,7 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
       const transfers = (await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })).filter(
         (t) => (t.type === 'receipt' || t.type === 'production_in') && t.status === 'done'
       )
-      if (!transfers.length) throw new ValidationError('Kaynağın tamamlanmış mal kabulü ya da üretim girişi yok; maliyet düzeltilemez.', [])
+      if (!transfers.length) throw new ValidationError(__('Kaynağın tamamlanmış mal kabulü ya da üretim girişi yok; maliyet düzeltilemez.'), [])
       const locations = await locationMap(deps)
       const target = parse(input.unitCost, COST)
       const entries: Array<ValuationPostedV1Payload['entries'][number]> = []
@@ -124,7 +124,7 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
         })
       if (adjusted)
         for (const t of transfers)
-          await ctx.activity.note(TRANSFER_RESOURCE, t.id, `Maliyet düzeltmesi: ${input.reason ?? 'kaynak belge fiyat farkı'} (birim maliyet ${input.unitCost}).`)
+          await ctx.activity.note(TRANSFER_RESOURCE, t.id, sourceText('Maliyet düzeltmesi: {reason} (birim maliyet {unitCost}).', { reason: input.reason ?? sourceText('kaynak belge fiyat farkı'), unitCost: input.unitCost }))
       return { adjusted, inventoryValue: format(inventory, VALUE), varianceValue: format(variance, VALUE) }
     },
   }

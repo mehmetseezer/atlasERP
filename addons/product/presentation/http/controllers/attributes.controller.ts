@@ -2,12 +2,13 @@
  * Kurulum · Özellikler (renk, beden …). Değerler tek bir metin alanında satır satır girilir:
  * "KOD=Ad" ya da renk için "KOD=Ad=#RRGGBB".
  */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CreateAttribute, ListAttributes, UpdateAttribute, type AttributeDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const SETTINGS = 'product.settings.manage'
-export const DISPLAY_LABELS = { select: 'Açılır liste', radio: 'Seçenek düğmeleri', color: 'Renk kutuları' } as const
+export const DISPLAY_LABELS = translated({ select: 'Açılır liste', radio: 'Seçenek düğmeleri', color: 'Renk kutuları' } as const)
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [attributes, canManage] = await Promise.all([ctx.queries.ask(ListAttributes, {}), ctx.can(SETTINGS)])
@@ -15,7 +16,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     attributes,
     canManage,
     displayLabels: DISPLAY_LABELS,
-    saved: ctx.query.saved === '1' ? 'Özellik kaydedildi.' : '',
+    saved: ctx.query.saved === '1' ? __('Özellik kaydedildi.') : '',
     links: { create: ctx.url('attributes.new'), show: (id: string) => ctx.url('attributes.show', { id }) },
   })
 }
@@ -33,7 +34,7 @@ function parseValues(text: string): {
   for (const [i, line] of lines.entries()) {
     if (!line) continue
     const [code = '', name = '', colorHex = ''] = line.split('=').map((p) => p.trim())
-    if (!code || !name) return { values, error: `${i + 1}. satır "KOD=Ad" biçiminde olmalı` }
+    if (!code || !name) return { values, error: __('{value}. satır "KOD=Ad" biçiminde olmalı', { value: i + 1 }) }
     values.push({ code: code.toUpperCase(), name, ...(colorHex ? { colorHex } : {}) })
   }
   return { values }
@@ -89,7 +90,7 @@ function withValueErrors(failure: FormFailure): FormFailure {
   const entry = Object.entries(failure.fields).find(([k]) => k === 'values' || k.startsWith('values['))
   if (!entry) return failure
   const row = /^values\[(\d+)\]/.exec(entry[0])
-  const message = row ? `${Number(row[1]) + 1}. değer: ${entry[1]}` : entry[1]
+  const message = row ? __('{row}. değer: {entry}', { row: Number(row[1]) + 1, entry: entry[1] }) : entry[1]
   return { ...failure, fields: { ...failure.fields, valuesText: message } }
 }
 
@@ -102,7 +103,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
     return form(
       ctx,
       { values: v },
-      { failure: { message: 'Lütfen işaretli alanları düzeltin.', fields: { valuesText: parsed.error } } },
+      { failure: { message: __('Lütfen işaretli alanları düzeltin.'), fields: { valuesText: parsed.error } } },
       422
     )
   try {
@@ -122,7 +123,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   return form(
     ctx,
     { attribute, values: { ...attribute, sequence: String(attribute.sequence), valuesText: valuesText(attribute) } },
-    ctx.query.saved === '1' ? { saved: 'Özellik kaydedildi.' } : {}
+    ctx.query.saved === '1' ? { saved: __('Özellik kaydedildi.') } : {}
   )
 }
 
@@ -135,7 +136,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     return form(
       ctx,
       { attribute, values: v },
-      { failure: { message: 'Lütfen işaretli alanları düzeltin.', fields: { valuesText: parsed.error } } },
+      { failure: { message: __('Lütfen işaretli alanları düzeltin.'), fields: { valuesText: parsed.error } } },
       422
     )
   try {

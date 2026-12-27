@@ -1,4 +1,5 @@
 /** Belgeyi GİB'in UBL-TR şemasıyla doğrular (iş kuralı 6). libxml2'nin WebAssembly derlemesi, ayrı iş parçacığında çalışır. */
+import { __ } from '@atlas/kernel'
 import { readFile, readdir } from 'node:fs/promises'
 import { validateXML } from 'xmllint-wasm'
 import type { ValidateXml } from '../../application/ports/validator.ts'
@@ -26,7 +27,7 @@ const withExtension = (xml: string) =>
 export const validateUbl: ValidateXml = async (xml) => {
   const files = await (schemas ??= load())
   const root = ROOTS.find(([element]) => xml.includes(element))?.[1]
-  if (!root) return ['Belgenin kök öğesi tanınmıyor.']
+  if (!root) return [__('Belgenin kök öğesi tanınmıyor.')]
   const result = await validateXML({
     xml: [{ fileName: 'belge.xml', contents: withExtension(xml) }],
     schema: files.filter((f) => f.fileName === root),

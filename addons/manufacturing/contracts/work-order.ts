@@ -1,13 +1,14 @@
 /** İş emirleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
-export const WorkOrderSourceOptions = [
+export const WorkOrderSourceOptions = translated([
   { value: 'manual', label: 'Elle' },
   { value: 'sales', label: 'Satış siparişi' },
   { value: 'mrp', label: 'İhtiyaç planlaması' },
   { value: 'reorder', label: 'Yeniden sipariş kuralı' },
-] as const
+] as const)
 export type WorkOrderSource = (typeof WorkOrderSourceOptions)[number]['value']
 
 export interface WorkOrderDto {
@@ -75,7 +76,7 @@ export type WorkOrderStatus = 'planned' | 'released' | 'in_progress' | 'on_hold'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const WorkOrderMachine = {
+export const WorkOrderMachine = translated({
   initial: 'planned',
   states: [
     { id: 'planned', label: 'Planlandı' },
@@ -97,7 +98,7 @@ export const WorkOrderMachine = {
   initial: WorkOrderStatus
   states: ReadonlyArray<{ id: WorkOrderStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly WorkOrderStatus[]; to: WorkOrderStatus; group: string }>
-}
+})
 
 /** İzin: manufacturing.work-order.release. Serbest bırak: planned → released */
 export const ReleaseWorkOrder = defineCommand<{ readonly id: string; readonly version: number }, WorkOrderDto>(

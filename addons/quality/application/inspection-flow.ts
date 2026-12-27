@@ -1,5 +1,5 @@
 /** Muayene düğmelerinin kuralları (iş kuralları 3, 5, 6): karar, karantinadan serbest bırakma ve ret için uygunsuzluk. */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { HoldInspection, type InspectionDto, type NcrSourceType } from '../contracts/index.ts'
 import { decide, serialsOf, type Decision } from '../domain/decision.ts'
@@ -21,8 +21,8 @@ const NCR_SOURCE: Record<string, NcrSourceType> = { receipt: 'supplier', operati
 export async function applyInspectionStep(deps: QualityDeps, ctx: HandlerContext, step: InspectionStep, row: InspectionRow): Promise<Partial<InspectionRow>> {
   if (step === 'start') return row.inspector_id ? {} : { inspector_id: ctx.principal?.userId ?? null }
   if (step === 'cancel') {
-    if (row.held === 1) throw new ConflictError('Mal karantinada; muayene iptal edilmez, kabul ya da ret kararı verin.')
-    if (row.trigger === 'delivery' && row.blocks_shipment === 1) throw new ConflictError('Bu muayene sevkiyatı bekletiyor; iptal edilmez, kabul ya da ret kararı verin. Sevkiyat iptal edilirse kendiliğinden kapanır.')
+    if (row.held === 1) throw new ConflictError(__('Mal karantinada; muayene iptal edilmez, kabul ya da ret kararı verin.'))
+    if (row.trigger === 'delivery' && row.blocks_shipment === 1) throw new ConflictError(__('Bu muayene sevkiyatı bekletiyor; iptal edilmez, kabul ya da ret kararı verin. Sevkiyat iptal edilirse kendiliğinden kapanır.'))
     return {}
   }
   const totals = await sheetTotals(deps, row)
@@ -86,10 +86,10 @@ export function holdInspectionHandler(deps: QualityDeps, toDto: (row: Inspection
     },
     async handle({ id }, ctx) {
       const row = await deps.t.inspections.lockForUpdate({ id })
-      if (!row) throw new NotFoundError('Muayene bulunamadı.')
-      if (row.held === 1) throw new ConflictError('Mal zaten karantinada.')
-      if (row.status !== 'pending' && row.status !== 'in_progress') throw new ConflictError('Yalnızca sonuçlanmamış muayenenin malı karantinaya alınır.')
-      if (row.trigger === 'delivery') throw new ConflictError('Çıkış kontrolündeki mal sevkiyata ayrılmıştır; karantinaya alınmaz.')
+      if (!row) throw new NotFoundError(__('Muayene bulunamadı.'))
+      if (row.held === 1) throw new ConflictError(__('Mal zaten karantinada.'))
+      if (row.status !== 'pending' && row.status !== 'in_progress') throw new ConflictError(__('Yalnızca sonuçlanmamış muayenenin malı karantinaya alınır.'))
+      if (row.trigger === 'delivery') throw new ConflictError(__('Çıkış kontrolündeki mal sevkiyata ayrılmıştır; karantinaya alınmaz.'))
       await moveGoods(deps, ctx, 'hold', sourceOf(row), goodsOf(row, row.qty_received))
       const patch = { held: 1, updated_at: ctx.now().toISOString() }
       const version = await deps.t.inspections.updateVersioned({ id }, row.version, patch)

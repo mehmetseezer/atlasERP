@@ -4,7 +4,7 @@
  * yerel paraya çevirir, teslim süresi ve ödeme koşulunu yan yana gösterir; en düşük vurgulanır ama
  * seçim kullanıcıdadır ve en düşük seçilmediyse gerekçe ister.
  */
-import { DomainError, Money, NotFoundError, Quantity, ValidationError, convertMoney } from '@atlas/kernel'
+import { DomainError, Money, NotFoundError, Quantity, ValidationError, convertMoney, __, sourceText, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -46,12 +46,12 @@ import { supplierNames, variantNames, orderSearch } from './supplier-prices.ts'
 type Ctx = HandlerContext
 type Names = ReadonlyMap<string, { code: string; name: string }>
 
-export const RFQ_SEQUENCE = {
+export const RFQ_SEQUENCE = translated({
   code: 'purchase.rfq',
   pattern: 'TI-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Teklif isteği',
-} as const
+} as const)
 export const RFQ_RESOURCE = 'purchase.rfq'
 const RFQ_READ = { permission: 'purchase.rfq.read' } as const
 const RFQ_CREATE = { permission: 'purchase.rfq.create' } as const
@@ -67,7 +67,7 @@ const ids = (json: string): string[] => {
 
 async function loadRfq(deps: PurchaseDeps, id: string, lock = false): Promise<RfqRow> {
   const row = lock ? await deps.t.rfqs.lockForUpdate({ id }) : await deps.t.rfqs.findOne({ id })
-  if (!row) throw new NotFoundError('Teklif isteği bulunamadı.')
+  if (!row) throw new NotFoundError(__('Teklif isteği bulunamadı.'))
   return row
 }
 
@@ -250,9 +250,9 @@ function readRfq(input: unknown, withRef: boolean): RfqInput & { id?: string; ve
   }
   const suppliers = (input as { supplierIds?: unknown } | null)?.supplierIds
   if (!Array.isArray(suppliers) || suppliers.some((s) => typeof s !== 'string' || !ID.test(s)))
-    r.issues.push({ path: 'supplierIds', message: 'tedarikçi kimlikleri dizisi olmalı' })
+    r.issues.push({ path: 'supplierIds', message: __('tedarikçi kimlikleri dizisi olmalı') })
   else out.supplierIds = [...new Set(suppliers as string[])]
-  const deadline = r.text('deadline', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const deadline = r.text('deadline', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   if (deadline) out.deadline = deadline
   const currency = r.text('currencyCode', { pattern: /^[A-Z]{3}$/ })
   if (currency) out.currencyCode = currency
@@ -260,19 +260,19 @@ function readRfq(input: unknown, withRef: boolean): RfqInput & { id?: string; ve
   if (terms) out.termsText = terms
   const raw = (input as { lines?: unknown } | null)?.lines
   const lines: Array<Record<string, unknown>> = []
-  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'dizi olmalı' })
+  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
   else
     for (const [i, item] of raw.entries()) {
       const l = new InputReader(item)
       const line: Record<string, unknown> = {
         variantId: l.text('variantId', { required: true, pattern: ID }) ?? '',
-        qty: l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? '',
+        qty: l.text('qty', { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') }) ?? '',
       }
       const uom = l.text('uomCode', { max: 10 })
       if (uom) line.uomCode = uom
       const desc = l.text('description', { max: 300 })
       if (desc) line.description = desc
-      const est = l.text('estimatedPrice', { pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' })
+      const est = l.text('estimatedPrice', { pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') })
       if (est) line.estimatedPrice = est
       const req = (item as { requisitionLineIds?: unknown } | null)?.requisitionLineIds
       if (Array.isArray(req))
@@ -297,24 +297,24 @@ async function buildRfq(deps: PurchaseDeps, input: RfqInput) {
   const issues: InputIssue[] = []
   const suppliers = new Map((await deps.partners.suppliers()).map((s) => [s.id, s]))
   for (const [i, s] of input.supplierIds.entries())
-    if (!suppliers.has(s)) issues.push({ path: `supplierIds.${i}`, message: 'tedarikçi bulunamadı' })
-  if (!input.supplierIds.length) issues.push({ path: 'supplierIds', message: 'en az bir tedarikçi seçin' })
+    if (!suppliers.has(s)) issues.push({ path: `supplierIds.${i}`, message: __('tedarikçi bulunamadı') })
+  if (!input.supplierIds.length) issues.push({ path: 'supplierIds', message: __('en az bir tedarikçi seçin') })
   const variants = new Map((await deps.products.variants()).map((v) => [v.id, v]))
   const currency = input.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
   let total = Money.zero(LOCAL_CURRENCY)
   const lines: Array<Omit<RfqLineRow, 'id' | 'company_id' | 'rfq_id'>> = []
   for (const [i, l] of input.lines.entries()) {
     const v = variants.get(l.variantId)
     if (!v) {
-      issues.push({ path: `lines.${i}.variantId`, message: 'ürün bulunamadı' })
+      issues.push({ path: `lines.${i}.variantId`, message: __('ürün bulunamadı') })
       continue
     }
     const q = dot(l.qty)
-    if (qty(q).isZero()) issues.push({ path: `lines.${i}.qty`, message: 'sıfırdan büyük olmalı' })
+    if (qty(q).isZero()) issues.push({ path: `lines.${i}.qty`, message: __('sıfırdan büyük olmalı') })
     const p = await deps.products.purchasable(v.id)
-    if (!p.purchasable) issues.push({ path: `lines.${i}.variantId`, message: p.reason || 'ürün satın almaya kapalı' })
+    if (!p.purchasable) issues.push({ path: `lines.${i}.variantId`, message: p.reason || __('ürün satın almaya kapalı') })
     const est = l.estimatedPrice ? dot(l.estimatedPrice) : ''
     if (est && !qty(q).isZero())
       total = total.add(
@@ -337,8 +337,8 @@ async function buildRfq(deps: PurchaseDeps, input: RfqInput) {
       requisition_line_ids: JSON.stringify(l.requisitionLineIds ?? []),
     })
   }
-  if (!input.lines.length) issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (!input.lines.length) issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return { lines, total: total.toDecimalString(), currency }
 }
 
@@ -359,7 +359,7 @@ function readBid(input: unknown): BidInput {
     supplierId: r.text('supplierId', { required: true, pattern: ID }) ?? '',
   }
   for (const k of ['receivedAt', 'validUntil'] as const) {
-    const v = r.text(k, { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+    const v = r.text(k, { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
     if (v) out[k] = v
   }
   const currency = r.text('currencyCode', { pattern: /^[A-Z]{3}$/ })
@@ -372,18 +372,18 @@ function readBid(input: unknown): BidInput {
   if (notes) out.notes = notes
   const raw = (input as { lines?: unknown } | null)?.lines
   const lines: Array<Record<string, unknown>> = []
-  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'dizi olmalı' })
+  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
   else
     for (const [i, item] of raw.entries()) {
       const l = new InputReader(item)
       const line: Record<string, unknown> = {
         rfqLineId: l.text('rfqLineId', { required: true, pattern: ID }) ?? '',
         unitPrice:
-          l.text('unitPrice', { required: true, pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' }) ?? '',
+          l.text('unitPrice', { required: true, pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') }) ?? '',
       }
       const discount = l.text('discount', { max: 6 })
       if (discount) line.discount = discount
-      const offered = l.text('qtyOffered', { pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' })
+      const offered = l.text('qtyOffered', { pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') })
       if (offered) line.qtyOffered = offered
       const ld = l.int('leadDays', { min: 0, max: 3650 })
       if (ld !== undefined) line.leadDays = ld
@@ -504,7 +504,7 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
     validate: (input) => readRfq(input, true) as RfqInput & { id: string; version: number },
     async handle(input, ctx) {
       const r = await loadRfq(deps, input.id, true)
-      if (r.status !== 'draft') throw new DomainError('Yalnızca taslak teklif isteği düzenlenebilir.')
+      if (r.status !== 'draft') throw new DomainError(__('Yalnızca taslak teklif isteği düzenlenebilir.'))
       const built = await buildRfq(deps, input)
       await deps.t.rfqs.updateVersioned({ id: r.id }, input.version, {
         supplier_ids: JSON.stringify(input.supplierIds),
@@ -526,19 +526,19 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
     validate: ref,
     async handle(input, ctx) {
       const r = await loadRfq(deps, input.id, true)
-      if (r.status !== 'draft') throw new DomainError('Yalnızca taslak teklif isteği gönderilebilir.')
+      if (r.status !== 'draft') throw new DomainError(__('Yalnızca taslak teklif isteği gönderilebilir.'))
       const settings = await loadSettings(deps)
       const threshold = Money.parse(settings.rfq_threshold || '0', LOCAL_CURRENCY)
       const applies = threshold.isZero() || Money.parse(r.estimated_total, LOCAL_CURRENCY).compare(threshold) >= 0
       const count = ids(r.supplier_ids).length
       if (applies && count < settings.rfq_min_suppliers)
         throw new ValidationError(
-          `Bu teklif isteği en az ${settings.rfq_min_suppliers} tedarikçiye gönderilmeli (şu an ${count}).`,
-          [{ path: 'supplierIds', message: `en az ${settings.rfq_min_suppliers} tedarikçi` }]
+          __('Bu teklif isteği en az {rfq_min_suppliers} tedarikçiye gönderilmeli (şu an {count}).', { rfq_min_suppliers: settings.rfq_min_suppliers, count }),
+          [{ path: 'supplierIds', message: __('en az {rfq_min_suppliers} tedarikçi', { rfq_min_suppliers: settings.rfq_min_suppliers }) }]
         )
       const now = ctx.now().toISOString()
       await deps.t.rfqs.updateVersioned({ id: r.id }, input.version, { status: 'sent', sent_at: now, updated_at: now })
-      await ctx.activity.note(RFQ_RESOURCE, r.id, `Teklif isteği ${count} tedarikçiye gönderildi.`)
+      await ctx.activity.note(RFQ_RESOURCE, r.id, sourceText('Teklif isteği {count} tedarikçiye gönderildi.', { count }))
       ctx.audit.resource(RFQ_RESOURCE, r.id, { status: { before: 'draft', after: 'sent' } })
       return detail(deps, r.id)
     },
@@ -551,26 +551,26 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await loadRfq(deps, input.rfqId, true)
       if (r.status !== 'sent' && r.status !== 'bids_received')
-        throw new DomainError('Teklif yalnızca gönderilmiş teklif isteğine girilir.')
+        throw new DomainError(__('Teklif yalnızca gönderilmiş teklif isteğine girilir.'))
       if (!ids(r.supplier_ids).includes(input.supplierId))
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'supplierId', message: 'bu tedarikçiden teklif istenmedi' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'supplierId', message: __('bu tedarikçiden teklif istenmedi') },
         ])
       const lines = new Map((await rfqLines(deps, r.id)).map((l) => [l.id, l]))
       const issues: InputIssue[] = []
       const currency = input.currencyCode ?? r.currency_code
       if (!(await deps.refs.currencies()).includes(currency))
-        issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+        issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
       if (input.paymentTermId && !(await deps.refs.paymentTerms()).some((t) => t.id === input.paymentTermId))
-        issues.push({ path: 'paymentTermId', message: 'ödeme koşulu bulunamadı' })
+        issues.push({ path: 'paymentTermId', message: __('ödeme koşulu bulunamadı') })
       for (const [i, l] of input.lines.entries()) {
         if (!lines.has(l.rfqLineId))
-          issues.push({ path: `lines.${i}.rfqLineId`, message: 'teklif isteğinde olmayan satır' })
+          issues.push({ path: `lines.${i}.rfqLineId`, message: __('teklif isteğinde olmayan satır') })
         if (!parsePercent(l.discount ?? ''))
-          issues.push({ path: `lines.${i}.discount`, message: '0 ile 100 arasında, en çok 2 ondalık' })
+          issues.push({ path: `lines.${i}.discount`, message: __('0 ile 100 arasında, en çok 2 ondalık') })
       }
-      if (!input.lines.length) issues.push({ path: 'lines', message: 'en az bir satıra fiyat girin' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (!input.lines.length) issues.push({ path: 'lines', message: __('en az bir satıra fiyat girin') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const now = ctx.now().toISOString()
       const existing = await deps.t.bids.findOne({ rfq_id: r.id, supplier_id: input.supplierId })
       const header = {
@@ -614,7 +614,7 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
         })
       await deps.t.rfqs.update({ id: r.id }, { status: 'bids_received', updated_at: now })
       const supplier = (await supplierNames(deps)).get(input.supplierId)?.name ?? ''
-      await ctx.activity.note(RFQ_RESOURCE, r.id, `${supplier} teklifi ${existing ? 'güncellendi' : 'girildi'}.`)
+      await ctx.activity.note(RFQ_RESOURCE, r.id, `${supplier} teklifi ${existing ? sourceText('güncellendi') : sourceText('girildi')}.`)
       return detail(deps, r.id)
     },
   }
@@ -637,15 +637,15 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await loadRfq(deps, input.id, true)
       if (r.status !== 'bids_received')
-        throw new DomainError('Kazanan yalnızca teklifleri alınmış teklif isteğinde seçilir.')
+        throw new DomainError(__('Kazanan yalnızca teklifleri alınmış teklif isteğinde seçilir.'))
       const bid = await deps.t.bids.findOne({ id: input.bidId, rfq_id: r.id })
-      if (!bid) throw new ValidationError('Geçersiz girdi', [{ path: 'bidId', message: 'teklif bulunamadı' }])
+      if (!bid) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'bidId', message: __('teklif bulunamadı') }])
       const comparison = await compare(deps, ctx, r.id)
       const settings = await loadSettings(deps)
       // İş kuralı 3: en düşük teklif seçilmediyse gerekçe istenir.
       if (comparison.lowestBidId && comparison.lowestBidId !== bid.id && settings.require_award_reason && !input.reason)
-        throw new ValidationError('En düşük teklif seçilmedi; seçim gerekçesini yazın.', [
-          { path: 'reason', message: 'en düşük teklif seçilmediğinde gerekçe zorunlu' },
+        throw new ValidationError(__('En düşük teklif seçilmedi; seçim gerekçesini yazın.'), [
+          { path: 'reason', message: __('en düşük teklif seçilmediğinde gerekçe zorunlu') },
         ])
       await deps.t.rfqs.updateVersioned({ id: r.id }, input.version, { updated_at: ctx.now().toISOString() })
       const lines = await rfqLines(deps, r.id)
@@ -669,7 +669,7 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
           ...(bid.payment_term_id ? { paymentTermId: bid.payment_term_id } : {}),
           ...(expected ? { expectedDate: expected } : {}),
           ...(r.buyer_user_id ? { buyerUserId: r.buyer_user_id } : {}),
-          notesInternal: `Teklif isteği ${r.number}`,
+          notesInternal: sourceText('Teklif isteği {number}', { number: r.number }),
           lines: orderLines.map(({ l, o }) => {
             const req = ids(l.requisition_line_ids)
             return {
@@ -717,14 +717,14 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
         await ctx.activity.note(
           REQUISITION_RESOURCE,
           rid,
-          `${r.number} teklif isteğinden ${order.number} siparişi açıldı.`
+          sourceText('{number} teklif isteğinden {number2} siparişi açıldı.', { number: r.number, number2: order.number })
         )
       }
       const supplier = (await supplierNames(deps)).get(bid.supplier_id)?.name ?? ''
       await ctx.activity.note(
         RFQ_RESOURCE,
         r.id,
-        `Kazanan: ${supplier}; ${order.number} taslak siparişi açıldı.${input.reason ? ` Gerekçe: ${input.reason}` : ''}`
+        sourceText('Kazanan: {supplier}; {number} taslak siparişi açıldı.{reason}', { supplier, number: order.number, reason: input.reason ? sourceText(' Gerekçe: {reason}', { reason: input.reason }) : '' })
       )
       ctx.audit.resource(RFQ_RESOURCE, r.id, { status: { before: r.status, after: 'awarded' } })
       return detail(deps, r.id)
@@ -738,7 +738,7 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await loadRfq(deps, input.id, true)
       if (r.status === 'awarded' || r.status === 'cancelled')
-        throw new DomainError('Sonuçlanmış teklif isteği iptal edilemez.')
+        throw new DomainError(__('Sonuçlanmış teklif isteği iptal edilemez.'))
       await deps.t.rfqs.updateVersioned({ id: r.id }, input.version, {
         status: 'cancelled',
         updated_at: ctx.now().toISOString(),

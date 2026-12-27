@@ -2,7 +2,7 @@
  * Yakıt kartı ekstresi: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -87,11 +87,11 @@ export function toCardLine(r: CardLineRow): CardLineDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readCardLineInput(r: InputReader): CardLineInput {
   const plate = r.text('plate', { required: true, max: 200 }) ?? ''
-  const vehicleId = r.text('vehicleId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const fueledOn = r.text('fueledOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const liters = r.text('liters', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const vehicleId = r.text('vehicleId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const fueledOn = r.text('fueledOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const liters = r.text('liters', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('liters', liters, { min: '0.001' })
-  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0' })
   const odometer = r.int('odometer', { min: 0 })
   const station = r.text('station', { max: 200 }) ?? ''
@@ -139,9 +139,9 @@ async function assertRefs(refs: CardLineRefs, input: Partial<Record<'vehicleId',
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const statusLabel = (id: string) => CardLineMachine.states.find((st) => st.id === id)?.label ?? id
@@ -150,7 +150,7 @@ const statusLabel = (id: string) => CardLineMachine.states.find((st) => st.id ==
 function assertEditable(row: CardLineRow) {
   if (row.status !== CardLineMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(CardLineMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(CardLineMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -158,7 +158,7 @@ function assertEditable(row: CardLineRow) {
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
 const ASKED: Partial<Record<(typeof CardLineMachine.transitions)[number]['id'], (r: InputReader) => Partial<CardLineRow>>> = {
   'post': (r) => {
-    const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+    const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
     return {
       vehicle_id: vehicleId as string,
     }
@@ -195,9 +195,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yakıt kartı satırı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yakıt kartı satırı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       await assertRefs(refs, { vehicleId: input.asked?.vehicle_id ?? null }, before)
       const posted = post ? { fuel_log_id: await post(ctx, before, input.asked!.vehicle_id!), problem: '' } : {}
       const patch = { ...input.asked, ...posted, status: step.to, updated_at: ctx.now().toISOString() }
@@ -241,7 +241,7 @@ export function cardLineQueryHandlers(table: ScopedTable<CardLineRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Yakıt kartı satırı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yakıt kartı satırı bulunamadı.'))
       return toCardLine(row)
     },
   }
@@ -294,7 +294,7 @@ export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: C
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yakıt kartı satırı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yakıt kartı satırı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
@@ -315,14 +315,14 @@ export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: C
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Yakıt kartı satırı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yakıt kartı satırı bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

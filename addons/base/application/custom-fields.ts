@@ -2,7 +2,7 @@
  * Özel alan tanımları (ADR-0010). Tanımlar Core'dadır; base yönetim portuyla listeler ve kaydeder.
  * Doğrulamanın asıl kuralları Core servisindedir; burada yalnızca girdi biçimi denetlenir.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import {
   CUSTOM_FIELD_TYPES,
   type AdministrationAccess,
@@ -30,18 +30,18 @@ const MANAGE = { permission: 'base.custom-field.manage' } as const
 const optionalInt = (v: unknown, path: string): number | null => {
   if (v === undefined || v === null || v === '') return null
   if (typeof v === 'number' && Number.isSafeInteger(v)) return v
-  throw new ValidationError('Özel alan tanımı geçersiz.', [{ path, message: 'tam sayı olmalı' }])
+  throw new ValidationError(__('Özel alan tanımı geçersiz.'), [{ path, message: __('tam sayı olmalı') }])
 }
 
 const optionalText = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 
 /** Komut girdisini biçim olarak denetler (tür, sayı, seçenek listesi). */
 export function readCustomFieldInput(input: unknown): CustomFieldDefinitionInput {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ValidationError('Özel alan tanımı eksik.')
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new ValidationError(__('Özel alan tanımı eksik.'))
   const i = input as Record<string, unknown>
   const type = String(i.type ?? '') as CustomFieldType
   if (!CUSTOM_FIELD_TYPES.includes(type)) {
-    throw new ValidationError('Özel alan tanımı geçersiz.', [{ path: 'type', message: 'geçerli bir alan türü seçin' }])
+    throw new ValidationError(__('Özel alan tanımı geçersiz.'), [{ path: 'type', message: __('geçerli bir alan türü seçin') }])
   }
   const options: CustomFieldOption[] = Array.isArray(i.options)
     ? (i.options as unknown[]).map((o) => {
@@ -109,7 +109,7 @@ export function customFieldQueryHandlers(deps: CustomFieldDeps) {
     validate(input) {
       const id = input && typeof input === 'object' ? (input as { id?: unknown }).id : undefined
       if (typeof id !== 'string' || !id)
-        throw new ValidationError('Özel alan kimliği eksik.', [{ path: 'id', message: 'zorunlu' }])
+        throw new ValidationError(__('Özel alan kimliği eksik.'), [{ path: 'id', message: __('zorunlu') }])
       return { id }
     },
     async handle(input, ctx) {

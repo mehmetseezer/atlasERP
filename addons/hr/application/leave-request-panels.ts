@@ -2,6 +2,7 @@
  * İzin talepleri: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/leave-request-panels.ts, görünüm resources/views/leave-requests/_panel.edge içindedir.
  */
+import { __, dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { LeaveRequestMachine } from '../contracts/index.ts'
 import { toLeaveRequest, type LeaveRequestRow } from './leave-request.ts'
@@ -20,7 +21,7 @@ export const FindLeaveRequestsForPanel = defineQuery<{ readonly field: PanelFiel
   'hr.find-leave-requests-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 
@@ -40,7 +41,7 @@ export function leaveRequestPanelQueryHandlers(t: PeopleTables & { readonly leav
       const found = ((await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']] })).filter(await visibleLeaveRequest(ctx, t))).slice(0, LIMIT)
       return (found).map(toLeaveRequest).map((d) => ({
         id: d.id,
-        cells: [d.number, dmy(d.startDate), dmy(d.endDate), d.halfDay ? 'Evet' : 'Hayır', LeaveRequestMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
+        cells: [d.number, dmy(d.startDate), dmy(d.endDate), d.halfDay ? __('Evet') : __('Hayır'), LeaveRequestMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
       }))
     },
   }

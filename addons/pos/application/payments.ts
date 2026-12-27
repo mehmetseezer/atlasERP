@@ -1,5 +1,5 @@
 /** Fiş ödemelerinin denetimi. */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __ } from '@atlas/kernel'
 import type { PaymentInput } from '../contracts/index.ts'
 import { money, sum, text } from '../domain/money.ts'
 import type { PaymentDraft } from './receipt-store.ts'
@@ -9,11 +9,11 @@ export const tl = (value: string) => `${Number(value).toLocaleString('tr-TR', { 
 /** Ödemeler fiş toplamını tam karşılar; para üstü yalnızca nakitten verilir. */
 export function checkPayments(payments: readonly PaymentInput[], total: string, cardAccountId: string): void {
   const paid = sum(payments.map((p) => p.amount))
-  if (!paid.equals(money(total))) throw new ValidationError(`Ödeme ${tl(text(paid))}, fiş toplamı ${tl(total)}. Ödemeyi fiş toplamına eşitleyin.`)
+  if (!paid.equals(money(total))) throw new ValidationError(__('Ödeme {paid}, fiş toplamı {total}. Ödemeyi fiş toplamına eşitleyin.', { paid: tl(text(paid)), total: tl(total) }))
   for (const [i, p] of payments.entries()) {
     if (p.tendered && (p.method !== 'cash' || money(p.tendered).compare(money(p.amount)) < 0))
-      throw new ValidationError('Geçersiz girdi', [{ path: `payments.${i}.tendered`, message: 'alınan nakit tutardan az olamaz' }])
-    if (p.method === 'card' && !cardAccountId) throw new ConflictError('Kasaya POS banka hesabı tanımlanmamış; kartla ödeme alınamaz.')
+      throw new ValidationError(__('Geçersiz girdi'), [{ path: `payments.${i}.tendered`, message: __('alınan nakit tutardan az olamaz') }])
+    if (p.method === 'card' && !cardAccountId) throw new ConflictError(__('Kasaya POS banka hesabı tanımlanmamış; kartla ödeme alınamaz.'))
   }
 }
 

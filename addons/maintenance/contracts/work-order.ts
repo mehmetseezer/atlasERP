@@ -1,21 +1,22 @@
 /** Bakım iş emirleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const WorkOrderTypeOptions = [
+export const WorkOrderTypeOptions = translated([
   { value: 'preventive', label: 'Önleyici' },
   { value: 'corrective', label: 'Düzeltici' },
   { value: 'predictive', label: 'Kestirimci' },
-] as const
+] as const)
 export type WorkOrderType = (typeof WorkOrderTypeOptions)[number]['value']
 
 /** Öncelik seçenekleri */
-export const WorkOrderPriorityOptions = [
+export const WorkOrderPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type WorkOrderPriority = (typeof WorkOrderPriorityOptions)[number]['value']
 
 export interface WorkOrderDto {
@@ -91,7 +92,7 @@ export type WorkOrderStatus = 'draft' | 'scheduled' | 'in_progress' | 'waiting_p
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const WorkOrderMachine = {
+export const WorkOrderMachine = translated({
   initial: 'draft',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['draft', 'scheduled', 'in_progress', 'waiting_parts'],
@@ -118,7 +119,7 @@ export const WorkOrderMachine = {
   editable: readonly WorkOrderStatus[]
   states: ReadonlyArray<{ id: WorkOrderStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly WorkOrderStatus[]; to: WorkOrderStatus; group: string }>
-}
+})
 
 /** İzin: maintenance.work-order.schedule. Planla: draft → scheduled */
 export const ScheduleWorkOrder = defineCommand<{ readonly id: string; readonly version: number }, WorkOrderDto>(

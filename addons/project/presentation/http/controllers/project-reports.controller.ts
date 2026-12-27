@@ -1,5 +1,5 @@
 /** Proje · Projeler: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportProjects,
@@ -22,9 +22,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -64,26 +64,26 @@ interface Column {
   readonly text: (d: ProjectDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Proje kodu', listed: true, text: (d) => d.code },
-  { label: 'Proje adı', listed: true, text: (d) => d.name },
-  { label: 'Müşteri', listed: true, text: (d) => labelOf(o.partnerId, d.partnerId) },
-  { label: 'Sözleşme türü', listed: true, text: (d) => labelOf(o.billingType, d.billingType) },
-  { label: 'Proje yöneticisi', listed: true, text: (d) => labelOf(o.managerUserId, d.managerUserId) },
-  { label: 'Kimler görür', listed: true, text: (d) => labelOf(o.privacy, d.privacy) },
-  { label: 'Başlangıç', listed: false, text: (d) => dmy(d.startDate) },
-  { label: 'Bitiş', listed: false, text: (d) => dmy(d.endDate) },
-  { label: 'Bütçe (saat)', listed: false, digits: 0, text: (d) => d.budgetHours ?? '' },
-  { label: 'Bütçe (tutar)', listed: false, digits: 2, text: (d) => d.budgetAmount ?? '' },
-  { label: 'Sözleşme bedeli', listed: false, digits: 2, text: (d) => d.contractAmount ?? '' },
-  { label: 'Para birimi', listed: false, text: (d) => labelOf(o.currencyCode, d.currencyCode) },
-  { label: 'Saat ücreti', listed: false, digits: 2, text: (d) => d.hourlyRate ?? '' },
-  { label: 'Fatura vergisi', listed: false, text: (d) => labelOf(o.taxId, d.taxId) },
-  { label: 'Açıklama', listed: false, text: (d) => d.description },
-  { label: 'Satış siparişi', listed: false, text: (d) => d.salesOrderRef },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Proje kodu'), listed: true, text: (d) => d.code },
+  { label: __('Proje adı'), listed: true, text: (d) => d.name },
+  { label: __('Müşteri'), listed: true, text: (d) => labelOf(o.partnerId, d.partnerId) },
+  { label: __('Sözleşme türü'), listed: true, text: (d) => labelOf(o.billingType, d.billingType) },
+  { label: __('Proje yöneticisi'), listed: true, text: (d) => labelOf(o.managerUserId, d.managerUserId) },
+  { label: __('Kimler görür'), listed: true, text: (d) => labelOf(o.privacy, d.privacy) },
+  { label: __('Başlangıç'), listed: false, text: (d) => dmy(d.startDate) },
+  { label: __('Bitiş'), listed: false, text: (d) => dmy(d.endDate) },
+  { label: __('Bütçe (saat)'), listed: false, digits: 0, text: (d) => d.budgetHours ?? '' },
+  { label: __('Bütçe (tutar)'), listed: false, digits: 2, text: (d) => d.budgetAmount ?? '' },
+  { label: __('Sözleşme bedeli'), listed: false, digits: 2, text: (d) => d.contractAmount ?? '' },
+  { label: __('Para birimi'), listed: false, text: (d) => labelOf(o.currencyCode, d.currencyCode) },
+  { label: __('Saat ücreti'), listed: false, digits: 2, text: (d) => d.hourlyRate ?? '' },
+  { label: __('Fatura vergisi'), listed: false, text: (d) => labelOf(o.taxId, d.taxId) },
+  { label: __('Açıklama'), listed: false, text: (d) => d.description },
+  { label: __('Satış siparişi'), listed: false, text: (d) => d.salesOrderRef },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',
@@ -103,7 +103,7 @@ export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> 
 }
 
 const num = (v: string, digits: number) =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 const TOTAL_DIGITS: Readonly<Record<string, number>> = { budgetHours: 0 }
 const reportOf = (id: ProjectReportId) => ProjectReports.find((r) => r.id === id)!
 
@@ -120,8 +120,8 @@ function criteria(ctx: HttpRequestContext, id: ProjectReportId): ProjectReportIn
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
-  if (group === 'month') return key.split('-').reverse().join('.')
+  if (!key) return __('Belirtilmemiş')
+  if (group === 'month') return dateText(key)
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
 }
@@ -149,7 +149,7 @@ export const report = (id: ProjectReportId) => async (ctx: HttpRequestContext): 
   return respond.view('project::projects/report', {
     title: meta.label,
     tabs: [
-      { label: 'Projeler', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Projeler'), href: ctx.url(`${PREFIX}.index`) },
       ...ProjectReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -160,7 +160,7 @@ export const report = (id: ProjectReportId) => async (ctx: HttpRequestContext): 
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -180,7 +180,7 @@ export const exportReport = (id: ProjectReportId) => async (ctx: HttpRequestCont
     const { groups, totals } = reportOf(id)
     return download(
       `projects-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

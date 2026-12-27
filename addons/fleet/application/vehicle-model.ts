@@ -2,7 +2,7 @@
  * Araç markaları ve modelleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -62,7 +62,7 @@ export function toVehicleModel(r: VehicleModelRow): VehicleModelDto {
 export function readVehicleModelInput(r: InputReader): VehicleModelInput {
   const brand = r.text('brand', { required: true, max: 200 }) ?? ''
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const body = r.text('body', { required: true, pattern: /^(car|van|minibus|bus|truck|motorcycle|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const body = r.text('body', { required: true, pattern: /^(car|van|minibus|bus|truck|motorcycle|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const active = r.bool('active') ?? true
   return {
     brand,
@@ -112,7 +112,7 @@ export function vehicleModelQueryHandlers(table: ScopedTable<VehicleModelRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Araç modeli bulunamadı.')
+      if (!row) throw new NotFoundError(__('Araç modeli bulunamadı.'))
       return toVehicleModel(row)
     },
   }
@@ -158,7 +158,7 @@ export function vehicleModelCommandHandlers(table: ScopedTable<VehicleModelRow>)
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Araç modeli bulunamadı.')
+      if (!before) throw new NotFoundError(__('Araç modeli bulunamadı.'))
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
@@ -177,13 +177,13 @@ export function vehicleModelCommandHandlers(table: ScopedTable<VehicleModelRow>)
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Araç modeli bulunamadı.')
+      if (!row) throw new NotFoundError(__('Araç modeli bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

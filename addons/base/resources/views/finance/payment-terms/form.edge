@@ -70,7 +70,7 @@
       @component('ui::components/factbox_pane', { boxes: [{ id: 'plan', title: 'Örnek vade planı', count: schedule.length }] })
         @slot('plan')
           <div class="ax-factbox__text">{{ today }} tarihli 100.000,00 TL</div>
-          @!component('ui::components/kv_list', { items: schedule.map((r) => ({ label: r.dueDate + ' · %' + r.percent.replace(/\.00$/, '').replace('.', ','), value: r.amount })) })
+          @!component('ui::components/kv_list', { items: schedule.map((r) => ({ label: r.dueDate + ' · %' + decimalText(r.percent.replace(/\.00$/, '')), value: r.amount })) })
           <div class="ax-factbox__text">Kuruş farkı son taksite eklenir. Plan kaydedilen satırlara göre hesaplanır.</div>
         @end
       @end

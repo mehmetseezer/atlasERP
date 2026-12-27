@@ -3,7 +3,7 @@
  * kayıt). Kayıt ekranı: taslakta başlık ve satırlar düzenlenir; hazırda yapılan miktar ve
  * lot/seri girilip doğrulanır.
  */
-import { Quantity } from '@atlas/kernel'
+import { Quantity, __, translated } from '@atlas/kernel'
 import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelTransfer,
@@ -32,13 +32,13 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
-export const KINDS = {
+export const KINDS = translated({
   receipts: { title: 'Mal kabuller', one: 'Mal kabul', fresh: 'Yeni mal kabul', types: ['receipt'], icon: 'ti ti-inbox' },
   deliveries: { title: 'Sevkiyatlar', one: 'Sevkiyat', fresh: 'Yeni sevkiyat', types: ['delivery'], icon: 'ti ti-truck-delivery' },
   internal: { title: 'Depo transferleri', one: 'Depo transferi', fresh: 'Yeni depo transferi', types: ['internal'], icon: 'ti ti-arrows-exchange' },
   returns: { title: 'İadeler', one: 'İade', fresh: 'Yeni iade', types: ['return_in', 'return_out'], icon: 'ti ti-arrow-back-up' },
   production: { title: 'Üretim hareketleri', one: 'Üretim hareketi', fresh: '', types: ['production_in', 'production_out'], icon: 'ti ti-building-factory' },
-} as const satisfies Record<string, { title: string; one: string; fresh: string; types: readonly TransferType[]; icon: string }>
+} as const satisfies Record<string, { title: string; one: string; fresh: string; types: readonly TransferType[]; icon: string }>)
 export type Kind = keyof typeof KINDS
 /** Elle açılabilen türler; üretim hareketi iş emrinden doğar */
 export const MANUAL_KINDS: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filter((kind) => kind !== 'production')
@@ -46,7 +46,7 @@ export const MANUAL_KINDS: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filt
 export const kindOf = (type: TransferType): Kind =>
   type === 'receipt' ? 'receipts' : type === 'delivery' ? 'deliveries' : type === 'internal' ? 'internal' : type === 'production_in' || type === 'production_out' ? 'production' : 'returns'
 
-export const TYPE_LABEL: Record<TransferType, string> = {
+export const TYPE_LABEL: Record<TransferType, string> = translated({
   receipt: 'Mal kabul',
   delivery: 'Sevkiyat',
   internal: 'Depo transferi',
@@ -54,23 +54,23 @@ export const TYPE_LABEL: Record<TransferType, string> = {
   return_out: 'Tedarikçiye iade',
   production_in: 'Üretim girişi',
   production_out: 'Üretime çıkış',
-}
-export const STATUS_BADGE: Record<TransferStatus, { text: string; variant: string }> = {
+})
+export const STATUS_BADGE: Record<TransferStatus, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   waiting: { text: 'Stok bekliyor', variant: 'warning' },
   ready: { text: 'Hazır', variant: 'primary' },
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'danger' },
-}
+})
 const STATUSES: readonly TransferStatus[] = ['draft', 'waiting', 'ready', 'done', 'cancelled']
 const trDate = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '')
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'sourceNo', label: 'Kaynak belge' },
-]
+])
 export function index(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const k = KINDS[kind]
@@ -91,7 +91,7 @@ export function index(kind: Kind) {
         scheduled: trDate(t.scheduledDate),
         done: trDate(t.doneDate),
       })),
-      filters: [{ value: '', label: 'Tümü' }, ...STATUSES.map((s) => ({ value: s, label: STATUS_BADGE[s].text }))].map((f) => ({
+      filters: [{ value: '', label: __('Tümü') }, ...STATUSES.map((s) => ({ value: s, label: STATUS_BADGE[s].text }))].map((f) => ({
         ...f,
         href: `${ctx.url(`${kind}.index`)}${f.value ? `?status=${f.value}` : ''}`,
         active: f.value === (status ?? ''),
@@ -180,8 +180,8 @@ function progress(doc: TransferDto): Array<{ label: string; state: 'done' | 'cur
   const work = workOf(doc)
   const stepped = doc.type === 'delivery' && doc.steps > 1
   const labels = stepped
-    ? ['Taslak', doc.status === 'waiting' ? 'Stok bekliyor' : 'Toplama', ...(doc.steps === 3 ? ['Paketleme'] : []), 'Sevk', 'Tamamlandı']
-    : ['Taslak', doc.status === 'waiting' ? 'Stok bekliyor' : doc.stage === 'inspect' ? 'Kontrol' : doc.stage === 'putaway' ? 'Yerleştirme' : 'Hazır', 'Tamamlandı']
+    ? [__('Taslak'), doc.status === 'waiting' ? __('Stok bekliyor') : __('Toplama'), ...(doc.steps === 3 ? [__('Paketleme')] : []), __('Sevk'), __('Tamamlandı')]
+    : [__('Taslak'), doc.status === 'waiting' ? __('Stok bekliyor') : doc.stage === 'inspect' ? __('Kontrol') : doc.stage === 'putaway' ? __('Yerleştirme') : __('Hazır'), __('Tamamlandı')]
   const at = doc.status === 'draft' ? 0 : doc.status === 'done' ? labels.length - 1 : work === 'pack' ? 2 : work === 'ship' ? labels.length - 2 : 1
   return labels.map((label, i) => ({ label, state: doc.status === 'cancelled' ? 'todo' : i < at ? 'done' : i === at ? 'current' : 'todo' }))
 }
@@ -215,12 +215,12 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
   const transportOnly = !!doc && s !== 'draft' && s !== 'cancelled' && canUpdate
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc) {
-    if (s === 'draft' && canConfirm) actions.push({ text: 'Onayla', icon: 'ti ti-check', form: 'act-confirm' })
-    if (s === 'waiting' && canConfirm) actions.push({ text: 'Stoku denetle', icon: 'ti ti-refresh', form: 'act-check' })
-    if (work === 'ship' && canValidate) actions.push({ text: 'Sevk et', icon: 'ti ti-truck-delivery', form: 'act-validate' })
-    if ((work === 'pack' || work === 'ship') && canValidate) actions.push({ text: 'Toplamayı geri al', icon: 'ti ti-arrow-back-up', form: 'act-undo-pick' })
-    if ((s === 'draft' || s === 'waiting' || s === 'ready') && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
-    if (s === 'done' && canCreate && kind !== 'production') actions.push({ text: 'İade belgesi aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
+    if (s === 'draft' && canConfirm) actions.push({ text: __('Onayla'), icon: 'ti ti-check', form: 'act-confirm' })
+    if (s === 'waiting' && canConfirm) actions.push({ text: __('Stoku denetle'), icon: 'ti ti-refresh', form: 'act-check' })
+    if (work === 'ship' && canValidate) actions.push({ text: __('Sevk et'), icon: 'ti ti-truck-delivery', form: 'act-validate' })
+    if ((work === 'pack' || work === 'ship') && canValidate) actions.push({ text: __('Toplamayı geri al'), icon: 'ti ti-arrow-back-up', form: 'act-undo-pick' })
+    if ((s === 'draft' || s === 'waiting' || s === 'ready') && canCancel) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
+    if (s === 'done' && canCreate && kind !== 'production') actions.push({ text: __('İade belgesi aç'), icon: 'ti ti-arrow-back-up', form: 'act-return' })
   }
   const byId = new Map(locations.map((l) => [l.id, l]))
   const stockOptions = locations.filter((l) => l.warehouseId).map((l) => ({ value: l.id, label: l.path, sublabel: l.name }))
@@ -246,7 +246,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
       packages: packages.map((p) => ({ ...p, content: p.lines.map((l) => `${l.variantCode}: ${l.qty} ${l.uomCode}`).join(', ') })),
       canUnpack: !!canValidate && (s === 'ready' || s === 'waiting'),
       barcodeRequired: settings.barcodeRequired,
-      submitText: work === 'pick' ? 'Topla' : work === 'putaway' ? (doc!.stage === 'inspect' ? 'Kontrolü tamamla' : 'Yerleştir') : 'Doğrula',
+      submitText: work === 'pick' ? __('Topla') : work === 'putaway' ? (doc!.stage === 'inspect' ? __('Kontrolü tamamla') : __('Yerleştir')) : __('Doğrula'),
       incoming: type === 'receipt' || type === 'return_in' || type === 'production_in',
       badge: doc ? STATUS_BADGE[doc.status] : null,
       actions,
@@ -343,7 +343,7 @@ export function store(kind: Kind) {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
-  return page(ctx, kindOf(doc.type), doc, headerOf(doc), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return page(ctx, kindOf(doc.type), doc, headerOf(doc), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -488,29 +488,29 @@ export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('stock::transfers/print', {
     doc,
     company,
-    title: shipping ? 'Sevk irsaliyesi' : TYPE_LABEL[doc.type],
+    title: shipping ? __('Sevk irsaliyesi') : TYPE_LABEL[doc.type],
     companyFacts: [
-      ...fact('Vergi dairesi / no', `${company.taxOffice} ${company.taxNumber}`.trim()),
-      ...fact('MERSİS no', company.mersisNo),
-      ...fact('Telefon', company.phone),
-      ...fact('E-posta', company.email),
+      ...fact(__('Vergi dairesi / no'), `${company.taxOffice} ${company.taxNumber}`.trim()),
+      ...fact(__('MERSİS no'), company.mersisNo),
+      ...fact(__('Telefon'), company.phone),
+      ...fact(__('E-posta'), company.email),
     ],
     docFacts: [
-      { label: 'Belge no', value: doc.number },
-      { label: 'Planlanan tarih', value: trDate(doc.scheduledDate) },
-      ...fact('Sevk tarihi', trDate(doc.doneDate)),
-      ...fact('Kaynak belge', doc.source?.no ?? ''),
-      { label: 'Çıkış', value: doc.fromLocationPath },
-      { label: 'Varış', value: doc.toLocationPath },
+      { label: __('Belge no'), value: doc.number },
+      { label: __('Planlanan tarih'), value: trDate(doc.scheduledDate) },
+      ...fact(__('Sevk tarihi'), trDate(doc.doneDate)),
+      ...fact(__('Kaynak belge'), doc.source?.no ?? ''),
+      { label: __('Çıkış'), value: doc.fromLocationPath },
+      { label: __('Varış'), value: doc.toLocationPath },
     ],
     transport: [
-      ...fact('Teslimat adresi', doc.deliveryAddress),
-      ...fact('Taşıyıcı', doc.carrier),
-      ...fact('Taşıyıcı VKN/TCKN', doc.carrierTaxId),
-      ...fact('Araç plakası', doc.vehiclePlate),
-      ...fact('Dorse plakası', doc.trailerPlate),
-      ...fact('Sürücü', doc.driverName),
-      ...fact('Sürücü TCKN', doc.driverNationalId),
+      ...fact(__('Teslimat adresi'), doc.deliveryAddress),
+      ...fact(__('Taşıyıcı'), doc.carrier),
+      ...fact(__('Taşıyıcı VKN/TCKN'), doc.carrierTaxId),
+      ...fact(__('Araç plakası'), doc.vehiclePlate),
+      ...fact(__('Dorse plakası'), doc.trailerPlate),
+      ...fact(__('Sürücü'), doc.driverName),
+      ...fact(__('Sürücü TCKN'), doc.driverNationalId),
     ],
     lines: doc.lines.map((l) => ({
       ...l,

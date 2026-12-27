@@ -2,7 +2,7 @@
  * Fason hizmet siparişi (ADR-0020): üretimin istediği hizmet için taslak sipariş açılır. Hizmet satırı onayda değil,
  * iş fasondan teslim alındıkça kabul edilir; faturalanabilir miktar buradan doğar. Olay toplam durumu taşır, tekrarı zararsızdır.
  */
-import { UnitPrice, divideRounded } from '@atlas/kernel'
+import { UnitPrice, divideRounded, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { qty as parseQty } from '../domain/purchase.ts'
 import { LOCAL_CURRENCY, ORDER_RESOURCE, O_RECORD, today, type PurchaseDeps } from './deps.ts'
@@ -40,10 +40,10 @@ async function openOrder(deps: PurchaseDeps, ctx: Ctx, e: InboundSubcontract): P
     currencyCode: currency,
     warehouseId: e.warehouseId,
     ...(e.neededBy >= date ? { expectedDate: e.neededBy } : {}),
-    notesInternal: `Fason üretim${e.sourceNo ? ` (${e.sourceNo})` : ''}`,
+    notesInternal: sourceText('Fason üretim{sourceNo}', { sourceNo: e.sourceNo ? ` (${e.sourceNo})` : '' }),
     lines: [{ variantId: e.serviceVariantId, qty: e.qty, ...(price.found ? {} : { unitPrice: '0' }) }],
   })
-  await ctx.activity.note(ORDER_RESOURCE, id, `Fason üretim için açıldı (${e.sourceNo}).${price.found ? '' : ' Fasoncunun bu hizmet için fiyatı yok; onaylamadan önce fiyatı girin.'}`)
+  await ctx.activity.note(ORDER_RESOURCE, id, sourceText('Fason üretim için açıldı ({sourceNo}).{found}', { sourceNo: e.sourceNo, found: price.found ? '' : (' ' + sourceText('Fasoncunun bu hizmet için fiyatı yok; onaylamadan önce fiyatı girin.')) }))
   return id
 }
 
@@ -67,9 +67,9 @@ async function recordReceipt(deps: PurchaseDeps, ctx: Ctx, s: SubcontractRow): P
 /** İş emri iptal: taslak sipariş iptal edilir, tedarikçiye gitmiş siparişe alıcı karar verir. */
 async function cancelOrder(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, sourceNo: string): Promise<void> {
   if (o.status === 'cancelled' || o.status === 'done') return
-  if (o.status === 'draft') return cancelDraft(deps, ctx, o, `İş emri iptal edildi (${sourceNo}).`)
-  await ctx.activity.note(ORDER_RESOURCE, o.id, `${sourceNo} iş emri iptal edildi; fason siparişini iptal edin ya da kapatın.`)
-  await notifyBuyer(deps, ctx, o, 'fason iş emri iptal edildi', `${sourceNo} iptal edildi; siparişi gözden geçirin.`)
+  if (o.status === 'draft') return cancelDraft(deps, ctx, o, sourceText('İş emri iptal edildi ({sourceNo}).', { sourceNo }))
+  await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('{sourceNo} iş emri iptal edildi; fason siparişini iptal edin ya da kapatın.', { sourceNo }))
+  await notifyBuyer(deps, ctx, o, sourceText('fason iş emri iptal edildi'), sourceText('{sourceNo} iptal edildi; siparişi gözden geçirin.', { sourceNo }))
 }
 
 export function subcontractCommandHandlers(deps: PurchaseDeps) {

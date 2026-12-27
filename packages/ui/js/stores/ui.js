@@ -4,7 +4,13 @@
  * Extracted verbatim from the legacy resources/js/app.js.
  */
 import { getAtlasUserScope, readScopedJson, writeScopedJson } from '../lib/storage_scope.js'
+import { getCsrfToken } from '../lib/csrf.js'
 import { resolveMenuMeta } from '../lib/menu_meta.js'
+
+/** Seçim hesaba da yazılır (ADR-0065); yazılamazsa bu tarayıcıda geçerli kalır. */
+function savePreference(values) {
+  fetch('/account/preferences', { method: 'POST', headers: { 'X-CSRF-TOKEN': getCsrfToken(), Accept: 'application/json' }, body: new URLSearchParams(values), keepalive: true }).catch(() => undefined)
+}
 
 export function registerUiStore(Alpine) {
   Alpine.store('ui', {
@@ -81,20 +87,6 @@ export function registerUiStore(Alpine) {
       this.recents = []
       writeScopedJson('atlas_recents', [])
     },
-    toggleNoMotion() {
-      this.noMotion = !this.noMotion
-      if (this.noMotion) {
-        document.documentElement.classList.add('no-motion')
-        try {
-          localStorage.setItem('atlas_no_motion', 'true')
-        } catch (_) {}
-      } else {
-        document.documentElement.classList.remove('no-motion')
-        try {
-          localStorage.setItem('atlas_no_motion', 'false')
-        } catch (_) {}
-      }
-    },
     toggleTheme() {
       this.isDark = !this.isDark
       if (this.isDark) {
@@ -108,6 +100,7 @@ export function registerUiStore(Alpine) {
           localStorage.setItem('atlas_theme', 'light')
         } catch (_) {}
       }
+      savePreference({ theme: this.isDark ? 'dark' : 'light' })
     },
     toggleSidebar() {
       this.isCollapsed = !this.isCollapsed

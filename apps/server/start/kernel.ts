@@ -5,8 +5,9 @@
  * (Discovery, Validation, Resolution, Registration, Boot) → 9 READY.
  * Kapanış ters sırayla: modüller (ters topolojik) → veritabanı en son.
  */
+import { __, installPreferences, installTranslator } from '@atlas/kernel'
 import { mkdirSync } from 'node:fs'
-import { basename, dirname, isAbsolute, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Clock } from '@atlas/kernel'
 import {
@@ -80,6 +81,9 @@ import {
   ParameterStore,
   SavedViewService,
   TourService,
+  LocaleService,
+  PreferenceService,
+  TranslationCatalog,
   CustomFieldService,
   Scheduler,
   SequenceService,
@@ -177,7 +181,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
   // 2) Foundation
   const clock = options.clock ?? new SystemClock()
   const ids = new UlidGenerator(clock)
-  const context = new ExecutionContext({ clock, ids })
+  const translations = new TranslationCatalog()
+  for (const dir of ['packages/ui', 'apps/server']) translations.load('platform', join(REPO_ROOT, dir, 'i18n'))
+  const context = new ExecutionContext({ clock, ids, defaultLocale: config.defaultLocale })
   const logger = new Logger({
     level: config.logLevel,
     context,
@@ -229,27 +235,27 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       // PDF 7.7: yazma kuyruğu derinliği ve bekleme süresi metrik olarak izlenir
       metrics.gauge(
         'atlas_db_write_queue_depth',
-        'Yazma kilidini bekleyen işlem sayısı',
+        __('Yazma kilidini bekleyen işlem sayısı'),
         () => db.writeLock.metrics.queueDepth
       )
       metrics.gauge(
         'atlas_db_write_wait_avg_ms',
-        'Yazma kilidi ortalama bekleme (ms)',
+        __('Yazma kilidi ortalama bekleme (ms)'),
         () => db.writeLock.metrics.avgWaitMs
       )
       metrics.gauge(
         'atlas_db_write_wait_max_ms',
-        'Yazma kilidi en uzun bekleme (ms)',
+        __('Yazma kilidi en uzun bekleme (ms)'),
         () => db.writeLock.metrics.maxWaitMs
       )
       metrics.gauge(
         'atlas_db_write_lock_timeouts_total',
-        'Zaman aşımına uğrayan yazma kilidi beklemeleri',
+        __('Zaman aşımına uğrayan yazma kilidi beklemeleri'),
         () => db.writeLock.metrics.timeouts
       )
       metrics.gauge(
         'atlas_db_write_lock_held_ms',
-        'Yazma kilidinin şu anki tutulma süresi (ms)',
+        __('Yazma kilidinin şu anki tutulma süresi (ms)'),
         () => db.writeLock.metrics.heldForMs
       )
       const tx = new TransactionManager({
@@ -407,6 +413,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           logger,
           appUrl: config.appUrl,
           recipient: (userId) => identity.user(userId),
+          inLocaleOf: (userId, run) => locales.runFor(userId, run),
         })
         notifications.attachEmail(mailer)
         container.register(ServicesTokens.Mailer, { useValue: mailer })
@@ -441,6 +448,13 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(ServicesTokens.Cache, { useValue: cache })
       container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
       container.register(ServicesTokens.Tours, { useValue: new TourService({ tx, context }) })
+      const preferences = new PreferenceService({ tx, context, locales: () => translations.locales() })
+      const locales = new LocaleService({ preferences, context, catalog: translations, defaultLocale: config.defaultLocale })
+      container.register(ServicesTokens.Preferences, { useValue: preferences })
+      container.register(ServicesTokens.Translations, { useValue: translations })
+      container.register(ServicesTokens.Locales, { useValue: locales })
+      installTranslator(locales.translator())
+      installPreferences(() => context.current()?.display)
       const customFields = new CustomFieldService({ tx, context, ids })
       container.register(ServicesTokens.CustomFields, { useValue: customFields })
       container.register(ServicesTokens.Files, { useValue: files })
@@ -490,7 +504,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(MessagingTokens.CommandBus, { useValue: bus })
       container.register(MessagingTokens.QueryBus, { useValue: bus })
       container.register(MessagingTokens.Outbox, { useValue: new SqliteOutboxStore({ tx }) })
-      const presentation = new PresentationRegistry()
+      const presentation = new PresentationRegistry(translations)
       container.register(RuntimeTokens.Presentation, { useValue: presentation })
       runtime = new ModuleRuntime({
         root: container,

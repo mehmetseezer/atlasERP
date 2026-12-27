@@ -3,14 +3,16 @@
  * benzersiz alanlar, kopyalama; ayrıca toplu alan ekleme, sürükleyerek sıralama ve canlı önizleme.
  * Alanlara anahtarla bağlanır: ad değişince bağ kopmaz, silinen alan tanıma yazılmaz.
  */
+import { __ } from '../lib/i18n.js'
+import { dateText, numberLocale } from '../lib/format.js'
 let counter = 0
 const key = () => `d${++counter}`
-const NOTES = 'Notlar'
+const NOTES = __('Notlar')
 const LIST_SIZE = 6
 const NUMERIC = ['int', 'decimal', 'money']
 const SYSTEM_SORT = [
-  { value: 'createdAt', label: 'Açılış zamanı' },
-  { value: 'updatedAt', label: 'Son değişiklik' },
+  { value: 'createdAt', label: __('Açılış zamanı') },
+  { value: 'updatedAt', label: __('Son değişiklik') },
 ]
 
 export const designField = (input = {}) => ({
@@ -172,7 +174,7 @@ export const designMethods = {
   addBulk() {
     const taken = new Set(this.fields.map((f) => f.name))
     for (const found of this.bulkFields()) {
-      const base = this.nameFrom(found.label) + (found.type === 'relation' ? 'Id' : '')
+      const base = this.nameFrom(found.label) + (found.type === 'relation' ? __('Id') : '')
       let name = base
       for (let n = 2; name && taken.has(name); n++) name = `${base}${n}`
       taken.add(name)
@@ -205,7 +207,7 @@ export const designMethods = {
   },
   /** Formun bölümleri; aynı sıra packages/cli/templates/entity `formSections` içindedir. */
   sections() {
-    const own = this.head.label.trim() || (this.kind === 'settings' ? 'Ayarlar' : 'Kayıt')
+    const own = this.head.label.trim() || (this.kind === 'settings' ? __('Ayarlar') : __('Kayıt'))
     const notes = this.kind === 'settings' ? own : NOTES
     const groups = new Map()
     for (const f of this.fields.filter((x) => this.named(x))) {
@@ -217,26 +219,26 @@ export const designMethods = {
   },
   /** Koşullu alan önizlemede, koşulu ilk değerle sağlanıyorsa görünür. */
   hintOf(f) {
-    const limits = NUMERIC.includes(f.type) ? [f.min ? `En az ${f.min}` : '', f.max ? `En çok ${f.max}` : ''].filter(Boolean).join(', ') : ''
+    const limits = NUMERIC.includes(f.type) ? [f.min ? __('En az {min}', { min: f.min }) : '', f.max ? __('En çok {max}', { max: f.max }) : ''].filter(Boolean).join(', ') : ''
     const by = f.show.on && this.fields.find((x) => x.key === f.show.by)
     const values = by ? this.conditionValues(f).filter((v) => f.show.values.includes(v.value)).map((v) => v.label).join(', ') : ''
-    return [f.help, limits, by ? `Yalnızca ${by.label || by.name}: ${values || '…'} iken görünür` : '', f.guard.on ? 'İzne bağlı' : ''].filter(Boolean).join('. ')
+    return [f.help, limits, by ? __('Yalnızca {name}: {values} iken görünür', { name: by.label || by.name, values: values || '…' }) : '', f.guard.on ? __('İzne bağlı') : ''].filter(Boolean).join('. ')
   },
   /** Önizlemedeki örnek değer; n satır sırasıdır. */
   sampleOf(f, n = 0) {
-    const day = new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10).split('-').reverse().join('.')
+    const day = new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
     const text = { email: 'ad@ornek.com', phone: '+90 212 555 00 00', url: 'https://ornek.com', time: `0${8 + (n % 2)}:30` }
     const samples = {
       text: text[f.textFormat] || `${f.label || f.name} ${n + 1}`,
       code: `${(f.label || 'K').slice(0, 1).toLocaleUpperCase('en-US')}-00${n + 1}`,
-      textarea: 'Uzun metin',
+      textarea: __('Uzun metin'),
       int: String((n + 1) * 5),
-      decimal: String((n + 1) * 12.5).replace('.', ','),
-      money: ((n + 1) * 1250).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      date: day,
-      bool: n % 2 ? 'Hayır' : 'Evet',
-      select: f.options.filter((o) => o.label)[n % Math.max(1, f.options.filter((o) => o.label).length)]?.label || 'Seçenek',
-      relation: `Bağlı kayıt ${n + 1}`,
+      decimal: ((n + 1) * 12.5).toLocaleString(numberLocale()),
+      money: ((n + 1) * 1250).toLocaleString(numberLocale(), { minimumFractionDigits: 2 }),
+      date: dateText(day),
+      bool: n % 2 ? __('Hayır') : __('Evet'),
+      select: f.options.filter((o) => o.label)[n % Math.max(1, f.options.filter((o) => o.label).length)]?.label || __('Seçenek'),
+      relation: __('Bağlı kayıt {value}', { value: n + 1 }),
       number: this.sample(f.pattern || '').replace(/1$/, String(n + 1)),
       secret: '*******42',
     }
@@ -263,7 +265,7 @@ export const designMethods = {
     // Olay adı modülde tektir; kopya aynı olayı yayımlayamaz.
     this.publishes = []
     for (const f of this.fields) if (f.type === 'relation' && f.target === own) f.target = ''
-    Object.assign(this.head, { name: '', plural: '', label: this.head.label ? `${this.head.label} kopyası` : '', pluralLabel: '' })
+    Object.assign(this.head, { name: '', plural: '', label: this.head.label ? __('{label} kopyası', { label: this.head.label }) : '', pluralLabel: '' })
     this.autoName = this.autoPlural = true
     this.headLabelChanged()
   },

@@ -1,5 +1,5 @@
 /** Hediye çeki: satışı tahsilattır, harcanınca fişin ödemesine sayılır. Bakiye yalnızca buradan değişir. */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, dateText, decimalText } from '@atlas/kernel'
 import { InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CheckGiftCard, SellGiftCard, type GiftCardSaleInput, type ReceiptDto } from '../contracts/index.ts'
 import { money, text } from '../domain/money.ts'
@@ -15,23 +15,23 @@ import type { PosTables } from './tables.ts'
 
 async function usable(t: PosTables, date: string, code: string): Promise<GiftCardRow> {
   const card = await t.giftCards.findOne({ code: code.toUpperCase() })
-  if (!card) throw new NotFoundError(`${code} kodlu hediye çeki bulunamadı.`)
-  if (card.active !== 1) throw new ConflictError('Hediye çeki kapatılmış.')
-  if (card.valid_to && card.valid_to < date) throw new ConflictError(`Hediye çekinin süresi ${card.valid_to.split('-').reverse().join('.')} tarihinde dolmuş.`)
+  if (!card) throw new NotFoundError(__('{code} kodlu hediye çeki bulunamadı.', { code }))
+  if (card.active !== 1) throw new ConflictError(__('Hediye çeki kapatılmış.'))
+  if (card.valid_to && card.valid_to < date) throw new ConflictError(__('Hediye çekinin süresi {reverse} tarihinde dolmuş.', { reverse: dateText(card.valid_to) }))
   return card
 }
 async function move(t: PosTables, ctx: HandlerContext, id: string, amountText: string, sign: 1 | -1): Promise<void> {
   const card = (await t.giftCards.lockForUpdate({ id }))!
   const change = money(amountText)
   const balance = sign === 1 ? money(card.balance).add(change) : money(card.balance).subtract(change)
-  if (balance.isNegative()) throw new ConflictError(`Hediye çekinde ${text(money(card.balance)).replace('.', ',')} TL kaldı.`)
+  if (balance.isNegative()) throw new ConflictError(__('Hediye çekinde {replace} TL kaldı.', { replace: decimalText(text(money(card.balance))) }))
   await t.giftCards.update({ id }, { balance: text(balance), version: card.version + 1, updated_at: ctx.now().toISOString() })
 }
 
 export const redeem = {
   async check(t: PosTables, date: string, code: string, amountText: string): Promise<GiftCardRow> {
     const card = await usable(t, date, code)
-    if (money(card.balance).compare(money(amountText)) < 0) throw new ConflictError(`Hediye çekinde ${text(money(card.balance)).replace('.', ',')} TL var.`)
+    if (money(card.balance).compare(money(amountText)) < 0) throw new ConflictError(__('Hediye çekinde {replace} TL var.', { replace: decimalText(text(money(card.balance))) }))
     return card
   },
   async apply(t: PosTables, ctx: HandlerContext, payments: readonly PaymentRow[]): Promise<void> {
@@ -60,8 +60,8 @@ export function giftCardSaleHandlers({ t }: PosDeps) {
         payment,
         ...(validTo ? { validTo } : {}),
       }
-      if (value.code && !GIFT_CODE.test(value.code)) r.issues.push({ path: 'code', message: '4-30 karakter: harf, rakam, -' })
-      if (payment.method === 'gift') r.issues.push({ path: 'payment.method', message: 'hediye çeki başka çekle ödenemez' })
+      if (value.code && !GIFT_CODE.test(value.code)) r.issues.push({ path: 'code', message: __('4-30 karakter: harf, rakam, -') })
+      if (payment.method === 'gift') r.issues.push({ path: 'payment.method', message: __('hediye çeki başka çekle ödenemez') })
       r.done()
       return value
     },
@@ -70,8 +70,8 @@ export function giftCardSaleHandlers({ t }: PosDeps) {
       if (existing) return toReceipt(existing)
       const station = await stationOf(t, ctx, input.registerId)
       const shift = await openShiftOf(t, ctx, station)
-      if (await t.giftCards.findOne({ code: input.code })) throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kodla hediye çeki var' }])
-      if (input.validTo && input.validTo < localDate(ctx.now())) throw new ValidationError('Geçersiz girdi', [{ path: 'validTo', message: 'geçmiş tarih olamaz' }])
+      if (await t.giftCards.findOne({ code: input.code })) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kodla hediye çeki var') }])
+      if (input.validTo && input.validTo < localDate(ctx.now())) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'validTo', message: __('geçmiş tarih olamaz') }])
       const total = text(money(input.amount))
       checkPayments([input.payment], total, station.register.card_account_id)
       const at = ctx.now()

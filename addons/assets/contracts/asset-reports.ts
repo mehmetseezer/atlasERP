@@ -1,4 +1,5 @@
 /** Sabit kıymetler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { AssetDto } from './asset.ts'
 
@@ -18,7 +19,7 @@ export const AssetReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'list',
     label: 'Sabit kıymet listesi',
@@ -27,7 +28,7 @@ export const AssetReports: ReadonlyArray<{
     groups: [{ name: 'classId', label: 'Sınıf' }, { name: 'locationId', label: 'Yer' }, { name: 'custodianUserId', label: 'Sorumlu' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'acquisitionCost', label: 'Edinim bedeli (TL)' }],
   },
-]
+])
 
 export interface AssetReportInput {
   readonly report: AssetReportId

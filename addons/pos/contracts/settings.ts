@@ -1,11 +1,12 @@
 /** Perakende ayarları (üreten: atlas make:settings). İzin: pos.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Stok düşümü seçenekleri */
-export const PosSettingsStockTimingOptions = [
+export const PosSettingsStockTimingOptions = translated([
   { value: 'immediate', label: 'Her fişte anında' },
   { value: 'shift_close', label: 'Vardiya kapanışında toplu' },
-] as const
+] as const)
 export type PosSettingsStockTiming = (typeof PosSettingsStockTimingOptions)[number]['value']
 
 export interface PosSettingsDto {

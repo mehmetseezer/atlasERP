@@ -1,32 +1,33 @@
 /** Üretim · İhtiyaç planlaması: çalıştırma, sonucu ve ürünün ihtiyaç profili. */
+import { __, translated, currentLocale, dateTimeText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetMrpProfile, GetMrpRun, ListMrpItems, PageMrpRuns, RunMrp, type MrpRunDto, type MrpWarningKind } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { demandView, dmy, mrpNames, num, profileHref, supplyView } from '../mrp-view.ts'
 
-const TRIGGERS = { manual: 'Elle', nightly: 'Gece' } as const
-const WARNINGS: Readonly<Record<MrpWarningKind, { text: string; variant: string; advice: string }>> = {
+const TRIGGERS = translated({ manual: 'Elle', nightly: 'Gece' } as const)
+const WARNINGS: Readonly<Record<MrpWarningKind, { text: string; variant: string; advice: string }>> = translated({
   late: { text: 'Sipariş gecikiyor', variant: 'danger', advice: 'Malzeme ya da üretim istenen tarihe yetişmiyor' },
   overdue: { text: 'Tarihi geçmiş belge', variant: 'warning', advice: 'Belge kapanmadı; tarihini güncelleyin ya da kapatın' },
   manual: { text: 'Elle planlanır', variant: 'info', advice: 'Planlama kuralı öneri üretmiyor; ihtiyacı siz karşılayın' },
   no_bom: { text: 'Reçetesi yok', variant: 'danger', advice: 'Üretilecek ürünün kullanımda reçetesi yok' },
   not_purchasable: { text: 'Satın alınamaz', variant: 'danger', advice: 'Ürün satın alınabilir değil ve reçetesi yok' },
-}
+})
 const CHART_DAYS = 14
 
-const runAt = (r: MrpRunDto) => new Date(r.runAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })
+const runAt = (r: MrpRunDto) => dateTimeText(r.runAt)
 const totals = (ctx: HttpRequestContext, r: MrpRunDto) => {
   const tab = (id: string) => (r.status === 'current' ? { href: `${ctx.url('mrp-suggestions.index')}?tab=${id}` } : {})
   return [
-    { title: 'Üretim önerisi', value: String(r.produceCount), icon: 'ti ti-clipboard-check', ...tab('produce') },
-    { title: 'Satın alma önerisi', value: String(r.buyCount), icon: 'ti ti-shopping-cart', ...tab('buy') },
-    { title: 'Açık belge değişikliği', value: String(r.actionCount), icon: 'ti ti-arrows-exchange', ...tab('actions') },
-    { title: 'Geciken sipariş', value: String(r.lateCount), icon: 'ti ti-clock', ...(r.lateCount ? { color: 'danger' } : {}) },
+    { title: __('Üretim önerisi'), value: String(r.produceCount), icon: 'ti ti-clipboard-check', ...tab('produce') },
+    { title: __('Satın alma önerisi'), value: String(r.buyCount), icon: 'ti ti-shopping-cart', ...tab('buy') },
+    { title: __('Açık belge değişikliği'), value: String(r.actionCount), icon: 'ti ti-arrows-exchange', ...tab('actions') },
+    { title: __('Geciken sipariş'), value: String(r.lateCount), icon: 'ti ti-clock', ...(r.lateCount ? { color: 'danger' } : {}) },
   ]
 }
 
 async function list(ctx: HttpRequestContext, failure: FormFailure | null, status?: number): Promise<HttpResponse> {
-  const fields = [{ value: 'number', label: 'Numara' }]
+  const fields = [{ value: 'number', label: __('Numara') }]
   const grid = pageRequest(ctx.query, fields)
   const [page, last, canRun] = await Promise.all([ctx.queries.ask(PageMrpRuns, { grid }), ctx.queries.ask(GetMrpRun, {}), ctx.can('manufacturing.mrp.run')])
   return respond.view(
@@ -62,13 +63,13 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('manufacturing::mrp/run', {
     title: r.number,
     current: r.status === 'current',
-    saved: ctx.query.saved === '1' ? 'Planlama tamamlandı.' : null,
+    saved: ctx.query.saved === '1' ? __('Planlama tamamlandı.') : null,
     tiles: totals(ctx, r),
     info: [
-      { label: 'Çalıştırma', value: `${runAt(r)}, ${TRIGGERS[r.trigger].toLocaleLowerCase('tr')}` },
-      { label: 'Planlama ufku', value: `${r.horizonDays} gün` },
-      { label: 'Dondurulan günler', value: r.freezeDays ? `${r.freezeDays} gün` : 'Yok' },
-      { label: 'Planlanan ürün ve depo', value: num(r.itemCount) },
+      { label: __('Çalıştırma'), value: `${runAt(r)}, ${TRIGGERS[r.trigger].toLocaleLowerCase(currentLocale())}` },
+      { label: __('Planlama ufku'), value: __('{horizonDays} gün', { horizonDays: r.horizonDays }) },
+      { label: __('Dondurulan günler'), value: r.freezeDays ? __('{freezeDays} gün', { freezeDays: r.freezeDays }) : __('Yok') },
+      { label: __('Planlanan ürün ve depo'), value: num(r.itemCount) },
     ],
     warningCount: r.warningCount,
     warnings: r.warnings.map((w) => ({
@@ -101,12 +102,12 @@ export async function profile(ctx: HttpRequestContext): Promise<HttpResponse> {
     profile: found && {
       run: found.run?.number ?? '',
       tiles: [
-        { title: 'Eldeki stok', value: num(found.onHand), icon: 'ti ti-package' },
-        { title: 'Emniyet stoğu', value: num(found.safetyStock), icon: 'ti ti-shield' },
-        { title: 'Öngörülen en düşük stok', value: num(lowest), icon: 'ti ti-trending-down', ...(lowest < Number(found.safetyStock) ? { color: lowest < 0 ? 'danger' : 'warning' } : {}) },
+        { title: __('Eldeki stok'), value: num(found.onHand), icon: 'ti ti-package' },
+        { title: __('Emniyet stoğu'), value: num(found.safetyStock), icon: 'ti ti-shield' },
+        { title: __('Öngörülen en düşük stok'), value: num(lowest), icon: 'ti ti-trending-down', ...(lowest < Number(found.safetyStock) ? { color: lowest < 0 ? 'danger' : 'warning' } : {}) },
       ],
       chart: {
-        title: found.days.length > CHART_DAYS ? `Gün sonu öngörülen stok (ilk ${CHART_DAYS} hareketli gün)` : 'Gün sonu öngörülen stok',
+        title: found.days.length > CHART_DAYS ? __('Gün sonu öngörülen stok (ilk {CHART_DAYS} hareketli gün)', { CHART_DAYS }) : __('Gün sonu öngörülen stok'),
         type: 'column',
         limit: CHART_DAYS,
         items: found.days.slice(0, CHART_DAYS).map((d) => ({ label: dmy(d.date).slice(0, 5), value: Number(d.balance), text: num(d.balance) })),
@@ -116,7 +117,7 @@ export async function profile(ctx: HttpRequestContext): Promise<HttpResponse> {
         demand: r.demand && demandView(ctx, r.demand),
         supply: r.supply && supplyView(ctx, r.supply),
         qty: num(r.qty),
-        delay: r.delayDays ? `${r.delayDays} gün` : '',
+        delay: r.delayDays ? __('{delayDays} gün', { delayDays: r.delayDays }) : '',
       })),
     },
     links: { action: ctx.url('mrp-profile.show'), runs: ctx.url('mrp-runs.index') },

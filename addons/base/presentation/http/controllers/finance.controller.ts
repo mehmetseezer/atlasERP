@@ -1,3 +1,4 @@
+import { __, translated, decimalText, amountText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ChangeTaxRate,
@@ -40,14 +41,14 @@ const saved = (ctx: HttpRequestContext, message: string) => (ctx.query.saved ===
 const active = (ctx: HttpRequestContext) => ctx.body.isActive === 'true'
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })
 
-export const RATE_TYPE_LABELS: Record<RateType, string> = {
+export const RATE_TYPE_LABELS: Record<RateType, string> = translated({
   buying: 'Döviz alış',
   selling: 'Döviz satış',
   effective_buying: 'Efektif alış',
   effective_selling: 'Efektif satış',
-}
+})
 
-export const TAX_TYPE_LABELS: Record<TaxType, string> = {
+export const TAX_TYPE_LABELS: Record<TaxType, string> = translated({
   vat: 'KDV',
   withholding_vat: 'KDV tevkifatı',
   special_consumption: 'ÖTV',
@@ -55,16 +56,13 @@ export const TAX_TYPE_LABELS: Record<TaxType, string> = {
   income_withholding: 'Stopaj',
   communication: 'ÖİV',
   accommodation: 'Konaklama vergisi',
-}
+})
 
-const SCOPE_LABELS: Record<TaxScope, string> = { sale: 'Satış', purchase: 'Alış', both: 'Satış ve alış' }
+const SCOPE_LABELS: Record<TaxScope, string> = translated({ sale: 'Satış', purchase: 'Alış', both: 'Satış ve alış' })
 
 /** Kur ekranında 6 ondalık yerine 4 ondalık gösterilir (TCMB biçimi); JPY gibi küçük kurlar 6. */
 /** 100000.00 → 100.000,00 */
-const formatTl = (amount: string) => {
-  const [int = '0', frac = '00'] = amount.split('.')
-  return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${frac.padEnd(2, '0')}`
-}
+const formatTl = (amount: string) => amountText(amount)
 
 const shortRate = (rate: string) => (rate.startsWith('0.') ? rate : rate.replace(/(\.\d{4})\d+$/, '$1'))
 
@@ -131,9 +129,7 @@ async function currencyForm(
       selling: sellingByDate.has(r.date) ? shortRate(sellingByDate.get(r.date)!.rate) : '–',
       manual: r.source === 'manual',
       change: prev
-        ? `${change >= 0 ? '+' : '−'}%${Math.abs(change * 100)
-            .toFixed(2)
-            .replace('.', ',')}`
+        ? `${change >= 0 ? '+' : '−'}%${decimalText(Math.abs(change * 100).toFixed(2))}`
         : '',
       tone: !prev || change === 0 ? '' : change > 0 ? 'up' : 'down',
     }
@@ -162,7 +158,7 @@ async function currencyForm(
 export async function currencyShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   const currency = await findCurrency(ctx, ctx.params.code!)
   if (!currency) return respond.redirect(ctx.url('currencies.index'))
-  return currencyForm(ctx, currency, { ...currency }, saved(ctx, 'Para birimi kaydedildi.'))
+  return currencyForm(ctx, currency, { ...currency }, saved(ctx, __('Para birimi kaydedildi.')))
 }
 
 export async function currencyUpdate(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -237,9 +233,9 @@ async function ratesView(
 
 export async function rates(ctx: HttpRequestContext): Promise<HttpResponse> {
   const messages: Record<string, string> = {
-    queued: 'TCMB kurlarını alma işi başlatıldı. Kurlar birkaç saniye içinde görünür; sayfayı yenileyin.',
-    manual: 'Elle girilen kur kaydedildi.',
-    removed: 'Elle girilen kur silindi; TCMB kuru geçerli.',
+    queued: __('TCMB kurlarını alma işi başlatıldı. Kurlar birkaç saniye içinde görünür; sayfayı yenileyin.'),
+    manual: __('Elle girilen kur kaydedildi.'),
+    removed: __('Elle girilen kur silindi; TCMB kuru geçerli.'),
   }
   const message = messages[String(ctx.query.done ?? '')]
   return ratesView(ctx, message ? { message } : {})
@@ -347,19 +343,19 @@ async function taxesPage(
       // Sınır her yıl değişir: bu yıl için kayıt girilmemişse uyarı çıkar.
       limitMissing: tab === 'withholding' && !limits.some((l) => l.validFrom.slice(0, 4) === today().slice(0, 4)),
       limitValues: extra.limitValues ?? { validFrom: '', amount: '' },
-      saved: tab === 'withholding' && ctx.query.saved === '1' ? 'Tevkifat sınırı kaydedildi.' : '',
+      saved: tab === 'withholding' && ctx.query.saved === '1' ? __('Tevkifat sınırı kaydedildi.') : '',
       failure: extra.failure,
       today: today(),
       typeLabels: TAX_TYPE_LABELS,
       scopeLabels: SCOPE_LABELS,
       exemptionTypeLabels: {
-        vat_partial: 'KDV kısmi istisna',
-        vat_full: 'KDV tam istisna',
-        vat_other: 'Diğer işlem türü',
-        excise: 'ÖTV istisna',
-        accommodation: 'Konaklama vergisi istisna',
-        special_base: 'Özel matrah',
-        export_registered: 'İhraç kayıtlı satış',
+        vat_partial: __('KDV kısmi istisna'),
+        vat_full: __('KDV tam istisna'),
+        vat_other: __('Diğer işlem türü'),
+        excise: __('ÖTV istisna'),
+        accommodation: __('Konaklama vergisi istisna'),
+        special_base: __('Özel matrah'),
+        export_registered: __('İhraç kayıtlı satış'),
       },
       canManage: await ctx.can(TAX_MANAGE),
       links: {
@@ -493,8 +489,8 @@ export async function taxShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (!tax) return respond.redirect(ctx.url('taxes.index'))
   const message =
     ctx.query.saved === 'rate'
-      ? { saved: 'Yeni oran kaydedildi; önceki kaydın geçerliliği bir gün önce bitti.' }
-      : saved(ctx, 'Vergi kaydedildi.')
+      ? { saved: __('Yeni oran kaydedildi; önceki kaydın geçerliliği bir gün önce bitti.') }
+      : saved(ctx, __('Vergi kaydedildi.'))
   return taxForm(
     ctx,
     { tax, values: { ...tax, rate: tax.rateText } },
@@ -641,14 +637,14 @@ export async function paymentTermShow(ctx: HttpRequestContext): Promise<HttpResp
   const term = await ctx.queries.ask(GetPaymentTerm, { id: ctx.params.id! }).catch(() => undefined)
   if (!term) return respond.redirect(ctx.url('payment-terms.index'))
   const lines = term.lines.map((l) => ({
-    percent: l.percent.replace(/\.00$/, '').replace('.', ','),
+    percent: decimalText(l.percent.replace(/\.00$/, '')),
     days: String(l.days),
     dayOfMonth: l.dayOfMonth ? String(l.dayOfMonth) : '',
   }))
   return termForm(
     ctx,
     { term, name: term.name, isActive: term.isActive, lines },
-    { canManage: await ctx.can(MASTER_MANAGE), ...saved(ctx, 'Ödeme koşulu kaydedildi.') }
+    { canManage: await ctx.can(MASTER_MANAGE), ...saved(ctx, __('Ödeme koşulu kaydedildi.')) }
   )
 }
 

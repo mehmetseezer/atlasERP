@@ -3,12 +3,13 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 
 export function installCsvExport() {
   window.atlasExportGanttCsv = function (containerId, filename) {
     const root = document.getElementById(containerId)
     if (!root) return
-    const rows = [['Grup / Başlık', 'Alt Bilgi', 'İlerleme']]
+    const rows = [[__('Grup / Başlık'), __('Alt Bilgi'), __('İlerleme')]]
     root.querySelectorAll('.crm-gantt-row').forEach((row) => {
       if (row.classList.contains('bg-[#f8fafc]')) return
       const left = row.querySelector('.crm-gantt-left')
@@ -35,7 +36,7 @@ export function installCsvExport() {
   window.atlasExportKanbanCsv = function (containerId, filename) {
     const root = document.getElementById(containerId)
     if (!root) return
-    const rows = [['Aşama', 'Kayıt / Başlık', 'Detay']]
+    const rows = [[__('Aşama'), __('Kayıt / Başlık'), __('Detay')]]
     root.querySelectorAll('.atlas-kanban-col, [data-stage-col]').forEach((col) => {
       const headerEl = col.querySelector('.font-semibold')
       const stageName = headerEl ? headerEl.textContent.trim().replace(/\s+/g, ' ') : ''

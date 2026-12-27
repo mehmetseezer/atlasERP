@@ -1,5 +1,5 @@
 /** Destek · Biletler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTicket,
@@ -60,11 +60,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTicketLinkChoices, { source: 'contactsPartner' }))
@@ -109,7 +109,7 @@ async function process(ctx: HttpRequestContext, record: TicketDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -119,9 +119,9 @@ async function process(ctx: HttpRequestContext, record: TicketDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('helpdesk.ticket.report'), ctx.can('helpdesk.ticket.export')])
   return [
-    ...(canReport ? [{ text: 'Bilet raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Bilet raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -131,12 +131,12 @@ export function ticketViews(ctx: HttpRequestContext, current: 'index' | 'board' 
   const mine = ctx.query.mine === '1'
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-    { name: 'board', text: 'Bilet panosu', icon: 'ti ti-layout-kanban' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'board', text: __('Bilet panosu'), icon: 'ti ti-layout-kanban' },
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
+    ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Yalnızca benimkiler'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -168,7 +168,7 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
 
 
 type Scope = TicketListName
-const SCOPES: Readonly<Record<Scope, string>> = { all: 'Tüm biletler', mine: 'Biletlerim', team: 'Ekibimin biletleri', unassigned: 'Atanmamış biletler' }
+const SCOPES: Readonly<Record<Scope, string>> = translated({ all: 'Tüm biletler', mine: 'Biletlerim', team: 'Ekibimin biletleri', unassigned: 'Atanmamış biletler' })
 
 export const index = (ctx: HttpRequestContext) => list(ctx, 'all')
 export const scope = (name: Scope) => (ctx: HttpRequestContext) => list(ctx, name)
@@ -182,11 +182,11 @@ async function list(ctx: HttpRequestContext, name: Scope): Promise<HttpResponse>
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Bilet no' },
-    { value: 'subject', label: 'Konu' },
-    { value: 'partnerId', label: 'Müşteri', options: contactsPartnerChoices },
-    { value: 'teamId', label: 'Ekip', options: teamChoices },
-    { value: 'assigneeId', label: 'Atanan', options: baseUserChoices },
+    { value: 'number', label: __('Bilet no') },
+    { value: 'subject', label: __('Konu') },
+    { value: 'partnerId', label: __('Müşteri'), options: contactsPartnerChoices },
+    { value: 'teamId', label: __('Ekip'), options: teamChoices },
+    { value: 'assigneeId', label: __('Atanan'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTickets, { list: name, grid })
@@ -195,7 +195,7 @@ async function list(ctx: HttpRequestContext, name: Scope): Promise<HttpResponse>
   return respond.view('helpdesk::tickets/index', {
     title: SCOPES[name],
     canCreate,
-    views: name === 'all' ? ticketViews(ctx, 'index') : [{ text: 'Tüm biletler', icon: 'ti ti-list', href: ctx.url(`${PREFIX}.index`) }, { text: 'Bilet panosu', icon: 'ti ti-layout-kanban', href: ctx.url(`${PREFIX}.board`) }],
+    views: name === 'all' ? ticketViews(ctx, 'index') : [{ text: __('Tüm biletler'), icon: 'ti ti-list', href: ctx.url(`${PREFIX}.index`) }, { text: __('Bilet panosu'), icon: 'ti ti-layout-kanban', href: ctx.url(`${PREFIX}.board`) }],
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
@@ -249,7 +249,7 @@ async function replyForm(ctx: HttpRequestContext, record: TicketDto, draft: Extr
     articleId: draft?.articleId ?? article?.id ?? '',
     statuses: canAnswer ? statuses : [],
     canAnswer,
-    hint: !canAnswer ? 'Kapalı bilete yalnızca iç not eklenir' : record.requesterEmail ? `Yanıt ${record.requesterEmail} adresine e-postayla gider; iç not gitmez` : 'Talep edenin e-postası yok: yanıt yalnızca bilette kalır',
+    hint: !canAnswer ? __('Kapalı bilete yalnızca iç not eklenir') : record.requesterEmail ? __('Yanıt {requesterEmail} adresine e-postayla gider; iç not gitmez', { requesterEmail: record.requesterEmail }) : __('Talep edenin e-postası yok: yanıt yalnızca bilette kalır'),
   }
 }
 
@@ -287,7 +287,7 @@ async function form(
     'helpdesk::tickets/form',
     {
       record: record ?? null,
-      title: record ? record.subject : 'Yeni bilet',
+      title: record ? record.subject : __('Yeni bilet'),
       number: record ? record.number : '',
       values,
       options: {
@@ -396,7 +396,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTicket, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 /** Yanıt ve yeniden gönderme hatası kayıt sayfasında gösterilir. */

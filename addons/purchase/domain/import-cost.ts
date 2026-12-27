@@ -1,5 +1,5 @@
 /** İthalat masrafının dosya satırlarına dağıtılması. Saf fonksiyonlar. */
-import { Money, allocateProportional, convertMoney, ratio } from '@atlas/kernel'
+import { Money, allocateProportional, convertMoney, ratio, __ } from '@atlas/kernel'
 import { qty, qtyText } from './purchase.ts'
 
 export type CostBasis = 'value' | 'qty' | 'weight'
@@ -18,9 +18,9 @@ export interface CostShare {
 
 /** Dağıtım yapılamıyorsa nedeni */
 export function basisProblem(basis: CostBasis, targets: readonly CostTarget[]): string | undefined {
-  if (!targets.length) return 'dosyada mal satırı yok'
-  if (basis === 'weight' && targets.some((t) => !t.weight || qty(t.weight).isZero())) return 'ağırlığa göre dağıtım için bütün satırların ağırlığını girin'
-  if (basis === 'value' && targets.every((t) => t.value.amount <= 0)) return 'satırların bedeli sıfır; miktara ya da ağırlığa göre dağıtın'
+  if (!targets.length) return __('dosyada mal satırı yok')
+  if (basis === 'weight' && targets.some((t) => !t.weight || qty(t.weight).isZero())) return __('ağırlığa göre dağıtım için bütün satırların ağırlığını girin')
+  if (basis === 'value' && targets.every((t) => t.value.amount <= 0)) return __('satırların bedeli sıfır; miktara ya da ağırlığa göre dağıtın')
   return undefined
 }
 

@@ -1,5 +1,5 @@
 /** Hesap planı (Modül Kitapçığı accounting, "Varlıklar" ve iş kuralı 2). */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration, InputReader, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateAccount,
@@ -66,10 +66,10 @@ export async function loadChart(deps: AccountingDeps, ctx: Ctx): Promise<void> {
 
 /** Hesabın kayıt almasına engel olan sorun. */
 export function accountIssue(a: AccountRow | undefined, costSet: CostSet): string | undefined {
-  if (!a) return 'hesap bulunamadı'
-  if (!a.is_active) return 'pasif hesaba kayıt yapılamaz'
+  if (!a) return __('hesap bulunamadı')
+  if (!a.is_active) return __('pasif hesaba kayıt yapılamaz')
   if (!a.is_postable)
-    return a.level < 3 ? 'grup hesabına kayıt yapılamaz' : 'alt hesabı olan hesaba kayıt yapılamaz; alt hesabı seçin'
+    return a.level < 3 ? __('grup hesabına kayıt yapılamaz') : __('alt hesabı olan hesaba kayıt yapılamaz; alt hesabı seçin')
   return costSetIssue(a.code, costSet)
 }
 
@@ -90,12 +90,12 @@ function readFields(r: InputReader): Fields {
 
 async function checkCurrency(deps: AccountingDeps, code: string | undefined) {
   if (code && !(await deps.refs.currencies()).includes(code))
-    failOn([{ path: 'currencyCode', message: 'tanımlı bir para birimi değil' }])
+    failOn([{ path: 'currencyCode', message: __('tanımlı bir para birimi değil') }])
 }
 
 async function load(deps: AccountingDeps, id: string): Promise<AccountRow> {
   const row = await deps.t.accounts.findOne({ id })
-  if (!row) throw new NotFoundError('Hesap bulunamadı.')
+  if (!row) throw new NotFoundError(__('Hesap bulunamadı.'))
   return row
 }
 
@@ -131,22 +131,22 @@ export function accountHandlers(deps: AccountingDeps) {
         r.text('code', {
           required: true,
           pattern: ACCOUNT_CODE,
-          patternMessage: '102, 102.01 veya 102.01.0001 biçiminde olmalı',
+          patternMessage: __('102, 102.01 veya 102.01.0001 biçiminde olmalı'),
         }) ?? '',
       ...readFields(r),
     })),
     async handle(input, ctx) {
       await checkCurrency(deps, input.currencyCode)
       if (await deps.t.accounts.findOne({ code: input.code }))
-        failOn([{ path: 'code', message: 'bu kodda bir hesap zaten var' }])
+        failOn([{ path: 'code', message: __('bu kodda bir hesap zaten var') }])
       const parentCode = parentCodeOf(input.code)!
       const parent = await deps.t.accounts.lockForUpdate({ code: parentCode })
-      if (!parent) failOn([{ path: 'code', message: `üst hesap ${parentCode} yok; önce onu açın` }])
+      if (!parent) failOn([{ path: 'code', message: __('üst hesap {parentCode} yok; önce onu açın', { parentCode }) }])
       const p = parent!
-      if (!p.is_active) failOn([{ path: 'code', message: `üst hesap ${parentCode} pasif` }])
+      if (!p.is_active) failOn([{ path: 'code', message: __('üst hesap {parentCode} pasif', { parentCode }) }])
       if (await deps.t.lines.count({ account_id: p.id }))
         throw new DomainError(
-          `${p.code} hesabında fiş satırı var; alt hesap açılırsa bu kayıtlar üst hesapta kalır. Önce kayıtları başka hesaba aktarın.`
+          __('{code} hesabında fiş satırı var; alt hesap açılırsa bu kayıtlar üst hesapta kalır. Önce kayıtları başka hesaba aktarın.', { code: p.code })
         )
       const now = ctx.now().toISOString()
       const row: AccountRow = {
@@ -183,12 +183,12 @@ export function accountHandlers(deps: AccountingDeps) {
       await checkCurrency(deps, input.currencyCode)
       const currency = input.currencyCode === undefined ? row.currency_code : input.currencyCode || null
       if (currency !== row.currency_code && (await deps.t.lines.count({ account_id: row.id })))
-        failOn([{ path: 'currencyCode', message: 'fişlerde kullanılan hesabın para birimi değiştirilemez' }])
+        failOn([{ path: 'currencyCode', message: __('fişlerde kullanılan hesabın para birimi değiştirilemez') }])
       const active = input.isActive ?? row.is_active === 1
       if (!active && row.is_active && (await deps.t.accounts.count({ parent_id: row.id, is_active: 1 })))
-        throw new DomainError('Etkin alt hesabı olan hesap pasife alınamaz; önce alt hesapları pasife alın.')
+        throw new DomainError(__('Etkin alt hesabı olan hesap pasife alınamaz; önce alt hesapları pasife alın.'))
       if (active && !row.is_active && row.parent_id && !(await load(deps, row.parent_id)).is_active)
-        throw new DomainError('Üst hesap pasif; önce onu etkinleştirin.')
+        throw new DomainError(__('Üst hesap pasif; önce onu etkinleştirin.'))
       const patch = {
         name: input.name,
         requires_partner: (input.requiresPartner ?? row.requires_partner === 1) ? 1 : 0,
@@ -215,18 +215,18 @@ export function accountHandlers(deps: AccountingDeps) {
     async handle({ id }, ctx) {
       const row = await load(deps, id)
       if (row.is_system)
-        throw new ConflictError('Tek Düzen Hesap Planı hesabı silinemez; kullanılmayacaksa pasife alın.')
+        throw new ConflictError(__('Tek Düzen Hesap Planı hesabı silinemez; kullanılmayacaksa pasife alın.'))
       if (await deps.t.accounts.count({ parent_id: id }))
-        throw new ConflictError('Alt hesabı olan hesap silinemez; önce alt hesapları silin.')
+        throw new ConflictError(__('Alt hesabı olan hesap silinemez; önce alt hesapları silin.'))
       if (await deps.t.lines.count({ account_id: id }))
-        throw new ConflictError('Fişlerde kullanılan hesap silinemez; pasife alın.')
+        throw new ConflictError(__('Fişlerde kullanılan hesap silinemez; pasife alın.'))
       if (await deps.t.rules.count({ account_id: id }))
-        throw new ConflictError('Hesap belirleme kuralında kullanılan hesap silinemez; önce kuralı değiştirin.')
+        throw new ConflictError(__('Hesap belirleme kuralında kullanılan hesap silinemez; önce kuralı değiştirin.'))
       if (
         (await deps.t.settings.count({ vat_payable_account_id: id })) ||
         (await deps.t.settings.count({ vat_carried_account_id: id }))
       )
-        throw new ConflictError('Muhasebe parametrelerinde seçili hesap silinemez; önce parametreyi değiştirin.')
+        throw new ConflictError(__('Muhasebe parametrelerinde seçili hesap silinemez; önce parametreyi değiştirin.'))
       await deps.t.accounts.delete({ id })
       const parent = await load(deps, row.parent_id!)
       if (parent.level >= 3 && !(await deps.t.accounts.count({ parent_id: parent.id })))

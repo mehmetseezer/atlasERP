@@ -2,7 +2,7 @@
  * Gelen belgenin kayda dönüştürülmesi (iş kuralı 12): e-Faturadan taslak alış faturası, e-İrsaliyeden mal kabul emri;
  * ya da belgenin var olan taslağa / bekleyen kabule bağlanması. Kayıt açma yetkisi finansta ve stokta denetlenir.
  */
-import { ConflictError, DomainError } from '@atlas/kernel'
+import { ConflictError, DomainError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ConvertInbox,
@@ -24,13 +24,13 @@ const VAT = '0015'
 const dmy = (date: string) => date.split('-').reverse().join('.')
 
 function blockerOf(deps: EDocumentDeps, r: InboxRow, converted: boolean): string {
-  if (converted) return 'Bu belge zaten kayda dönüştürüldü.'
-  if (r.response === 'rejected') return 'Reddedilen belge kayda dönüştürülmez.'
-  if (r.status === 'ignored') return 'Belge yok sayıldı; önce geri alın.'
-  if (r.kind === 'eirsaliye') return deps.stock.installed() ? '' : 'Mal kabul için Stok modülü açık olmalı.'
+  if (converted) return __('Bu belge zaten kayda dönüştürüldü.')
+  if (r.response === 'rejected') return __('Reddedilen belge kayda dönüştürülmez.')
+  if (r.status === 'ignored') return __('Belge yok sayıldı; önce geri alın.')
+  if (r.kind === 'eirsaliye') return deps.stock.installed() ? '' : __('Mal kabul için Stok modülü açık olmalı.')
   // Müşterinin düzenlediği iade alış değil satış iadesidir; hangi satışın iadesi olduğunu kullanıcı bilir.
   if (r.document_type === 'IADE' || r.document_type === 'TEVKIFATIADE')
-    return 'Bu belge müşterinin iade faturasıdır. Finansta asıl satış faturasından iade faturası açıp bu belgenin numarasını girin, sonra belgeyi yok sayın.'
+    return __('Bu belge müşterinin iade faturasıdır. Finansta asıl satış faturasından iade faturası açıp bu belgenin numarasını girin, sonra belgeyi yok sayın.')
   return ''
 }
 
@@ -88,17 +88,17 @@ async function billLines(
       const free = !/[1-9]/.test(t.amount) && t.exemptionCode !== ''
       const match = taxes.find((x) => x.gibCode === (t.code || VAT) && samePercent(free ? '0' : t.percent, x.rate))
       if (match) taxIds.push(match.id)
-      else if (/[1-9]/.test(t.amount)) warnings.add(`${t.name || t.code} %${t.percent} vergi tanımlarında yok; faturada elle seçin.`)
+      else if (/[1-9]/.test(t.amount)) warnings.add(__('{code} %{percent} vergi tanımlarında yok; faturada elle seçin.', { code: t.name || t.code, percent: t.percent }))
       if (free && exemptions.has(t.exemptionCode)) exemptionCode = t.exemptionCode
     }
     const withheld = l.withholdings[0]?.code ?? ''
-    if (withheld && !withholdings.has(withheld)) warnings.add(`${withheld} tevkifat kodu tanımlı değil; faturada elle seçin.`)
+    if (withheld && !withholdings.has(withheld)) warnings.add(__('{withheld} tevkifat kodu tanımlı değil; faturada elle seçin.', { withheld }))
     const uomCode = unitOf(l.uomCode, units)
-    if (!uomCode && l.uomCode) warnings.add(`${l.uomCode} birimi tanımlı değil; satırın birimini denetleyin.`)
+    if (!uomCode && l.uomCode) warnings.add(__('{uomCode} birimi tanımlı değil; satırın birimini denetleyin.', { uomCode: l.uomCode }))
     const { discount, ...price } = priceLine(l)
     return {
       ...(variantId ? { variantId } : {}),
-      description: (l.name || l.description || `Satır ${l.no}`).slice(0, 500),
+      description: (l.name || l.description || sourceText('Satır {no}', { no: l.no })).slice(0, 500),
       ...price,
       ...(uomCode ? { uomCode } : {}),
       ...(discount ? { discount } : {}),
@@ -161,13 +161,13 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
       invoiceDate: d.issueDate,
       currencyCode: d.currency,
       // Sipariş ve irsaliye referansı taslağa taşınır (kabul 6).
-      notes: [...refs('Sipariş no', d.orders), ...refs('İrsaliye no', d.dispatches), ...d.notes].join('\n').slice(0, 2000),
+      notes: [...refs(__('Sipariş no'), d.orders), ...refs(__('İrsaliye no'), d.dispatches), ...d.notes].join('\n').slice(0, 2000),
       lines,
       // Silinen taslağın yerine yenisi açılabilsin diye belge sürümü de anahtardadır.
       idempotencyKey: `edocument.inbox:${r.id}:${r.version}`,
     })
     if (scaled(bill.payable) !== scaled(rounded(scaled(d.totals.payable), 2)))
-      warnings.push(`Taslağın ödenecek tutarı ${bill.payable}, belgede ${rounded(scaled(d.totals.payable), 2)} ${d.currency}; satır ve vergileri karşılaştırın.`)
+      warnings.push(__('Taslağın ödenecek tutarı {payable}, belgede {payable2} {currency}; satır ve vergileri karşılaştırın.', { payable: bill.payable, payable2: rounded(scaled(d.totals.payable), 2), currency: d.currency }))
     return { type: 'bill' as const, record: bill, warnings }
   }
 
@@ -177,7 +177,7 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
     const accepted = d.lines
       .map((l, i) => ({ l, i, qty: rounded(scaled(answered.get(l.no) ?? l.qty), 3) }))
       .filter((x) => /[1-9]/.test(x.qty))
-    failOn(accepted.flatMap(({ l, i }) => (variants.has(l.no) ? [] : [{ path: `lines.${i}.variantId`, message: 'mal kabulde her satır ürün ister' }])))
+    failOn(accepted.flatMap(({ l, i }) => (variants.has(l.no) ? [] : [{ path: `lines.${i}.variantId`, message: __('mal kabulde her satır ürün ister') }])))
     const receipt = await deps.stock.createReceipt({
       inboxId: r.id,
       documentNo: r.document_no,
@@ -188,7 +188,7 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
         return { lineNo: l.no, variantId: variants.get(l.no)!, qty, ...(uomCode ? { uomCode } : {}) }
       }),
     })
-    if (!receipt) throw new DomainError('Seçilen ürünlerin hiçbiri stokta izlenmiyor; mal kabul açılmadı.')
+    if (!receipt) throw new DomainError(__('Seçilen ürünlerin hiçbiri stokta izlenmiyor; mal kabul açılmadı.'))
     return { type: 'receipt' as const, record: receipt, warnings: [] as string[] }
   }
 
@@ -199,7 +199,7 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
     validate: validator((r, input) => {
       const targetId = r.text('targetId', { pattern: ID })
       const raw = (input as { lines?: unknown } | null)?.lines
-      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'liste olmalı' })
+      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('liste olmalı') })
       const lines = Array.isArray(raw)
         ? raw.slice(0, 1000).map((item, i) => {
             const l = new InputReader(item)
@@ -213,7 +213,7 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
     }),
     async handle(input, ctx) {
       const r = await loadInbox(deps, input.id)
-      if (r.version !== input.version) throw new ConflictError('Belge siz bakarken değişti; sayfayı yenileyin.')
+      if (r.version !== input.version) throw new ConflictError(__('Belge siz bakarken değişti; sayfayı yenileyin.'))
       const blocker = blockerOf(deps, r, !!(await liveTarget(deps, r)))
       if (blocker) throw new DomainError(blocker)
       const d = readUbl(await inboxContent(deps, r.id))
@@ -222,9 +222,9 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
       let made
       if (input.targetId) {
         const link = (await candidates(r, known?.id)).find((c) => c.id === input.targetId)
-        if (!link) failOn([{ path: 'targetId', message: 'kayıt artık bağlanamıyor; listeden yeniden seçin' }])
+        if (!link) failOn([{ path: 'targetId', message: __('kayıt artık bağlanamıyor; listeden yeniden seçin') }])
         const record = r.kind === 'efatura' ? await deps.bills.find(input.targetId) : await deps.stock.receipt(input.targetId)
-        if (!record) throw new DomainError('Seçilen kayıt bulunamadı.')
+        if (!record) throw new DomainError(__('Seçilen kayıt bulunamadı.'))
         made = { type: r.kind === 'efatura' ? ('bill' as const) : ('receipt' as const), record, warnings: [] as string[] }
       } else {
         const partner = known ?? (await deps.inboxPartners.create(d.supplier))
@@ -242,8 +242,8 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
         updated_at: ctx.now().toISOString(),
       })
       ctx.audit.resource(INBOX_RESOURCE, r.id, { status: { before: r.status, after: 'converted' }, target: { after: `${made.type}:${made.record.id}` } })
-      const what = made.type === 'bill' ? 'alış faturasına' : 'mal kabule'
-      await ctx.activity.note(INBOX_RESOURCE, r.id, `${input.targetId ? 'Var olan' : 'Yeni'} ${what} ${input.targetId ? 'bağlandı' : 'dönüştürüldü'} (${dmy(today(ctx))}).`)
+      const what = made.type === 'bill' ? __('alış faturasına') : __('mal kabule')
+      await ctx.activity.note(INBOX_RESOURCE, r.id, `${input.targetId ? sourceText('Var olan') : sourceText('Yeni')} ${what} ${input.targetId ? sourceText('bağlandı') : sourceText('dönüştürüldü')} (${dmy(today(ctx))}).`)
       return { document: await inboxDetail(deps, ctx, r.id), warnings: made.warnings }
     },
   }

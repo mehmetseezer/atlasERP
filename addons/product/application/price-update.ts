@@ -3,7 +3,7 @@
  * göre süzülür, yüzde ya da tutarla değişir. Tarih verilirse eski fiyat bir gün önce biter, yenisi o gün başlar.
  * Önizleme ile uygulama aynı planı kurar; arada liste değiştiyse uygulama durur.
  */
-import { ConflictError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ApplyPriceUpdate,
@@ -38,15 +38,15 @@ function readUpdate(input: unknown): PriceUpdateInput {
   const r = new InputReader(input)
   const pricelistId = r.text('pricelistId', { required: true, pattern: ID }) ?? ''
   const mode = r.text('mode', { required: true }) ?? ''
-  if (mode && mode !== 'percent' && mode !== 'amount') r.issues.push({ path: 'mode', message: 'geçersiz değer' })
+  if (mode && mode !== 'percent' && mode !== 'amount') r.issues.push({ path: 'mode', message: __('geçersiz değer') })
   const raw = r.text('value', { required: true, max: 20 }) ?? ''
   const amount = raw ? parseDecimal(raw, 4) : undefined
   const value = mode === 'percent' ? (raw ? normalizePercent(raw) : undefined) : amount && formatRatio(amount, 4)
-  if (raw && !value) r.issues.push({ path: 'value', message: mode === 'percent' ? '−100 ile 1000 arasında, en çok 4 ondalık' : 'sayı (en çok 4 ondalık)' })
-  else if (amount && amount.n === 0n) r.issues.push({ path: 'value', message: 'sıfırdan farklı olmalı' })
+  if (raw && !value) r.issues.push({ path: 'value', message: mode === 'percent' ? __('−100 ile 1000 arasında, en çok 4 ondalık') : __('sayı (en çok 4 ondalık)') })
+  else if (amount && amount.n === 0n) r.issues.push({ path: 'value', message: __('sıfırdan farklı olmalı') })
   const roundTo = r.text('roundTo') ?? ''
-  if (!(ROUND_STEPS as readonly string[]).includes(roundTo)) r.issues.push({ path: 'roundTo', message: 'geçersiz değer' })
-  const validFrom = r.text('validFrom', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  if (!(ROUND_STEPS as readonly string[]).includes(roundTo)) r.issues.push({ path: 'roundTo', message: __('geçersiz değer') })
+  const validFrom = r.text('validFrom', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const out = {
     pricelistId,
     mode: mode as PriceUpdateInput['mode'],
@@ -111,7 +111,7 @@ export function priceUpdateQueryHandlers(deps: ProductDeps) {
     validate: readUpdate,
     async handle(input) {
       const list = await deps.t.pricelists.findOne({ id: input.pricelistId })
-      if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
+      if (!list) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
       const [plan, label] = [await planOf(deps, list, input), await targetLabels(deps)]
       return {
         currencyCode: list.currency_code,
@@ -143,12 +143,12 @@ export function priceUpdateCommandHandlers(deps: ProductDeps) {
     validate: readUpdate,
     async handle(input, ctx) {
       const list = await deps.t.pricelists.lockForUpdate({ id: input.pricelistId })
-      if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
+      if (!list) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
       const plan = await planOf(deps, list, input)
       if (input.stamp && input.stamp !== plan.stamp)
-        throw new ConflictError('Fiyat listesi önizlemeden sonra değişti; yeniden önizleyin.')
-      if (plan.negative.length) throw new ConflictError(`${plan.negative.length} satırda fiyat sıfırın altına düşüyor.`)
-      if (!plan.changes.length) throw new ConflictError('Bu seçimle değişecek fiyat yok.')
+        throw new ConflictError(__('Fiyat listesi önizlemeden sonra değişti; yeniden önizleyin.'))
+      if (plan.negative.length) throw new ConflictError(__('{count} satırda fiyat sıfırın altına düşüyor.', { count: plan.negative.length }))
+      if (!plan.changes.length) throw new ConflictError(__('Bu seçimle değişecek fiyat yok.'))
       const now = ctx.now().toISOString()
       const diff: Record<string, { before: unknown; after: unknown }> = {}
       for (const { row, price, split } of plan.changes) {
@@ -176,7 +176,7 @@ export function priceUpdateCommandHandlers(deps: ProductDeps) {
         )
       }
       ctx.audit.resource('product.pricelist', list.id, diff)
-      await notifyPrice(deps, ctx, list, `Toplu güncelleme: ${plan.changes.length} fiyat değişti.`)
+      await notifyPrice(deps, ctx, list, sourceText('Toplu güncelleme: {count} fiyat değişti.', { count: plan.changes.length }))
       return { updated: plan.changes.length }
     },
   }

@@ -2,7 +2,7 @@
  * Toplama ve paketleme (ADR-0043): adımlı sevkte mal önce raftan sevk alanına taşınır, üç adımda kolilenir, sonra yola
  * çıkar. Toplanan mal emre ayrılmış kalır; sevk doğrulaması yalnızca toplanan miktarı çıkarır.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AddPackage,
@@ -31,17 +31,17 @@ import { locationMap } from './stock-queries.ts'
 import { load, lotPlan, readValidate, reserveLines, setStatus, toDto, toStock } from './transfers.ts'
 
 type Ctx = HandlerContext
-const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 const linesOf = (deps: StockDeps, id: string) => deps.t.transferLines.find({ transfer_id: id }, { orderBy: [['sequence', 'asc']] })
 
 async function pick(deps: StockDeps, ctx: Ctx, t: TransferRow, given: readonly ValidateLineInput[] | undefined): Promise<TransferRow> {
-  if (t.type !== 'delivery' || t.steps === 1) throw new ConflictError(`${t.number} tek adımda sevk edilir; toplama gerekmez.`)
-  if (t.status !== 'ready' && t.status !== 'waiting') throw new ConflictError(`${t.number} açık bir sevk emri değil; toplanamaz.`)
-  if (isPicked(t)) throw new ConflictError(`${t.number} zaten toplandı.`)
+  if (t.type !== 'delivery' || t.steps === 1) throw new ConflictError(__('{number} tek adımda sevk edilir; toplama gerekmez.', { number: t.number }))
+  if (t.status !== 'ready' && t.status !== 'waiting') throw new ConflictError(__('{number} açık bir sevk emri değil; toplanamaz.', { number: t.number }))
+  if (isPicked(t)) throw new ConflictError(__('{number} zaten toplandı.', { number: t.number }))
   const s = await loadSettings(deps)
   const lines = await linesOf(deps, t.id)
   const byId = new Map(given?.map((v) => [v.lineId, v]))
-  for (const id of byId.keys()) if (!lines.some((l) => l.id === id)) throw invalid('lines', 'emirde olmayan satır')
+  for (const id of byId.keys()) if (!lines.some((l) => l.id === id)) throw invalid('lines', __('emirde olmayan satır'))
   if (s.barcode_required === 1) await requireScans(deps, lines, given)
   const out = await stagingOf(deps, ctx, (await deps.t.warehouses.findOne({ id: t.warehouse_id }))!, 'output')
   const all = await locationMap(deps)
@@ -52,7 +52,7 @@ async function pick(deps: StockDeps, ctx: Ctx, t: TransferRow, given: readonly V
     const v = byId.get(line.id)
     const done = given ? parse(v?.qtyDone ?? '0', QTY) : parse(line.qty_demand, QTY)
     if (done === 0n) continue
-    if (done > parse(line.qty_demand, QTY)) throw invalid(`lines.${line.sequence - 1}.qtyDone`, `en çok ${line.qty_demand}`)
+    if (done > parse(line.qty_demand, QTY)) throw invalid(`lines.${line.sequence - 1}.qtyDone`, __('en çok {qty_demand}', { qty_demand: line.qty_demand }))
     const product = (await deps.catalog.product(line.variant_id))!
     const { choices, left } = await chooseQuants(deps, ctx, s, all, {
       product,
@@ -61,7 +61,7 @@ async function pick(deps: StockDeps, ctx: Ctx, t: TransferRow, given: readonly V
       plan: lotPlan(product, line, v, done, false),
       preferred: own.get(line.id)!,
     })
-    if (left > 0n) throw new ConflictError(`${product.code}: ${format(left, QTY)} ${product.uomCode} rafta yok. Bulduğunuz miktarı girin; kalan için yeni emir açılır.`)
+    if (left > 0n) throw new ConflictError(__('{code}: {QTY} {uomCode} rafta yok. Bulduğunuz miktarı girin; kalan için yeni emir açılır.', { code: product.code, QTY: format(left, QTY), uomCode: product.uomCode }))
     for (const c of choices) {
       await postMove(deps, ctx, s, {
         variantId: line.variant_id,
@@ -87,8 +87,8 @@ async function pick(deps: StockDeps, ctx: Ctx, t: TransferRow, given: readonly V
     await deps.t.transferLines.update({ id: line.id }, { qty_picked: format(done, QTY) })
     any = true
   }
-  if (!any) throw invalid('lines', 'en az bir satırda toplanan miktar girin')
-  await ctx.activity.note(TRANSFER_RESOURCE, t.id, 'Mal sevk alanına toplandı.')
+  if (!any) throw invalid('lines', __('en az bir satırda toplanan miktar girin'))
+  await ctx.activity.note(TRANSFER_RESOURCE, t.id, sourceText('Mal sevk alanına toplandı.'))
   return setStatus(deps, ctx, t, 'ready', { stage: 'picked' })
 }
 
@@ -113,7 +113,7 @@ async function packagesOf(deps: StockDeps, transferId: string): Promise<PackageD
       .map((c) => {
         const line = lines.get(c.transfer_line_id)!
         const product = products.get(line.variant_id)
-        return { transferLineId: line.id, variantCode: product?.code ?? '?', variantName: product?.name ?? 'Bilinmeyen ürün', qty: c.qty, uomCode: line.uom_code }
+        return { transferLineId: line.id, variantCode: product?.code ?? '?', variantName: product?.name ?? __('Bilinmeyen ürün'), qty: c.qty, uomCode: line.uom_code }
       }),
   }))
 }
@@ -157,7 +157,7 @@ export function pickPackQueryHandlers(deps: StockDeps) {
               scheduledDate: t.scheduled_date,
               sourceNo: t.source_no,
               variantCode: p?.code ?? '?',
-              variantName: p?.name ?? 'Bilinmeyen ürün',
+              variantName: p?.name ?? __('Bilinmeyen ürün'),
               locationPath: all.get(r.location_id)?.path ?? '',
               lotCode: r.lot_id ? ((await deps.t.lots.findOne({ id: r.lot_id }))?.code ?? null) : null,
               qty: r.qty,
@@ -210,7 +210,7 @@ export function pickPackCommandHandlers(deps: StockDeps) {
     validate: idOnly,
     async handle(input, ctx) {
       const t = await load(deps, input.id, true)
-      if (t.status !== 'ready' || !isPicked(t)) throw new ConflictError(`${t.number} için geri alınacak toplama yok.`)
+      if (t.status !== 'ready' || !isPicked(t)) throw new ConflictError(__('{number} için geri alınacak toplama yok.', { number: t.number }))
       const s = await loadSettings(deps)
       await putBackPicked(deps, ctx, s, t)
       return toDto(deps, await setStatus(deps, ctx, t, await reserveLines(deps, ctx, s, { ...t, stage: '' }), { stage: '' }))
@@ -223,14 +223,14 @@ export function pickPackCommandHandlers(deps: StockDeps) {
       const r = new InputReader(input)
       const transferId = r.text('transferId', { required: true, pattern: ID }) ?? ''
       const weight = r.text('weight', { max: 20 })?.replace(',', '.')
-      if (weight && (!isDecimal(weight, QTY) || parse(weight, QTY) <= 0n)) r.issues.push({ path: 'weight', message: 'sıfırdan büyük, en çok 3 ondalık' })
+      if (weight && (!isDecimal(weight, QTY) || parse(weight, QTY) <= 0n)) r.issues.push({ path: 'weight', message: __('sıfırdan büyük, en çok 3 ondalık') })
       const raw = (input as { lines?: unknown }).lines
       const lines = Array.isArray(raw)
         ? raw.map((x, i) => {
             const lr = new InputReader(x ?? {})
             const lineId = lr.text('lineId', { required: true, pattern: ID }) ?? ''
             const qty = lr.text('qty', { required: true }) ?? ''
-            if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) < 0n)) lr.issues.push({ path: 'qty', message: 'eksi olamaz, en çok 3 ondalık' })
+            if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) < 0n)) lr.issues.push({ path: 'qty', message: __('eksi olamaz, en çok 3 ondalık') })
             for (const issue of lr.issues) r.issues.push({ path: `lines.${i}.${issue.path}`, message: issue.message })
             return { lineId, qty }
           })
@@ -240,15 +240,15 @@ export function pickPackCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       const t = await load(deps, input.transferId, true)
-      if (t.status !== 'ready' || t.stage !== 'picked' || t.steps !== 3) throw new ConflictError(`${t.number} paketleme adımında değil.`)
+      if (t.status !== 'ready' || t.stage !== 'picked' || t.steps !== 3) throw new ConflictError(__('{number} paketleme adımında değil.', { number: t.number }))
       const lines = await linesOf(deps, t.id)
       const left = await unpacked(deps, lines, t.id)
       const content = (input.lines ? input.lines.map((l) => ({ id: l.lineId, qty: parse(l.qty, QTY) })) : [...left].map(([id, qty]) => ({ id, qty }))).filter((c) => c.qty > 0n)
-      if (!content.length) throw invalid('lines', 'koliye en az bir ürün koyun')
+      if (!content.length) throw invalid('lines', __('koliye en az bir ürün koyun'))
       for (const c of content) {
         const line = lines.find((l) => l.id === c.id)
-        if (!line) throw invalid('lines', 'emirde olmayan satır')
-        if (c.qty > left.get(c.id)!) throw invalid(`lines.${line.sequence - 1}.qty`, `en çok ${format(left.get(c.id)!, QTY)}`)
+        if (!line) throw invalid('lines', __('emirde olmayan satır'))
+        if (c.qty > left.get(c.id)!) throw invalid(`lines.${line.sequence - 1}.qty`, __('en çok {QTY}', { QTY: format(left.get(c.id)!, QTY) }))
         left.set(c.id, left.get(c.id)! - c.qty)
       }
       const row: PackageRow = {
@@ -272,9 +272,9 @@ export function pickPackCommandHandlers(deps: StockDeps) {
     validate: idOnly,
     async handle(input, ctx) {
       const p = await deps.t.packages.findOne({ id: input.id })
-      if (!p) throw new NotFoundError('Koli bulunamadı.')
+      if (!p) throw new NotFoundError(__('Koli bulunamadı.'))
       const t = await load(deps, p.transfer_id, true)
-      if (t.status !== 'ready') throw new ConflictError(`${t.number} sevk edildi; koli bozulamaz.`)
+      if (t.status !== 'ready') throw new ConflictError(__('{number} sevk edildi; koli bozulamaz.', { number: t.number }))
       await deps.t.packageLines.delete({ package_id: p.id })
       await deps.t.packages.delete({ id: p.id })
       await setStatus(deps, ctx, t, 'ready', { stage: 'picked' })

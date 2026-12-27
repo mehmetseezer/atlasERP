@@ -1,4 +1,5 @@
 /** İş emirleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { WorkOrderDto } from './work-order.ts'
 
@@ -18,7 +19,7 @@ export const WorkOrderReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'İş emri raporu',
@@ -27,7 +28,7 @@ export const WorkOrderReports: ReadonlyArray<{
     groups: [{ name: 'variantId', label: 'Mamul' }, { name: 'status', label: 'Durum' }, { name: 'warehouseId', label: 'Depo' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'qtyPlanned', label: 'Planlanan miktar' }, { name: 'qtyProduced', label: 'Üretilen' }, { name: 'qtyScrapped', label: 'Fire' }],
   },
-]
+])
 
 export interface WorkOrderReportInput {
   readonly report: WorkOrderReportId

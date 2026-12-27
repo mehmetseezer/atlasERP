@@ -1,5 +1,5 @@
 /** Bordro · Avanslar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAdvance,
@@ -16,9 +16,9 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'advances'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.advance.create'), ctx.can('payroll.advance.update'), ctx.can('payroll.advance.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const hrEmployeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListAdvanceLinkChoices, { source: 'hrEmployee' }))
@@ -46,7 +46,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('payroll.advance.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -59,8 +59,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     hrEmployeeOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Avans no' },
-    { value: 'employeeId', label: 'Personel', options: hrEmployeeChoices },
+    { value: 'number', label: __('Avans no') },
+    { value: 'employeeId', label: __('Personel'), options: hrEmployeeChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageAdvances, { grid })
@@ -96,7 +96,7 @@ async function form(
     'payroll::advances/form',
     {
       record: record ?? null,
-      title: record ? record.notes : 'Yeni avans',
+      title: record ? record.notes : __('Yeni avans'),
       number: record ? record.number : '',
       values,
       options: {
@@ -165,7 +165,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetAdvance, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

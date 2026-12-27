@@ -1,4 +1,5 @@
 /** Kurulum · Ürün ayarları (Modül Kitapçığı product, "Ayarlar"). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetProductSettings,
@@ -41,7 +42,7 @@ async function page(ctx: HttpRequestContext, values?: Values, extra: { failure?:
 }
 
 export const show = (ctx: HttpRequestContext): Promise<HttpResponse> =>
-  page(ctx, undefined, ctx.query.saved === '1' ? { saved: 'Ürün ayarları kaydedildi.' } : {})
+  page(ctx, undefined, ctx.query.saved === '1' ? { saved: __('Ürün ayarları kaydedildi.') } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const b = ctx.body

@@ -1,4 +1,4 @@
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 
@@ -31,7 +31,7 @@ export class TourService {
 
   #user(): string {
     const userId = this.#o.context.current()?.principal?.userId
-    if (!userId) throw new AuthorizationError('Tanıtım turları yalnızca kullanıcılar içindir.')
+    if (!userId) throw new AuthorizationError(__('Tanıtım turları yalnızca kullanıcılar içindir.'))
     return userId
   }
 }

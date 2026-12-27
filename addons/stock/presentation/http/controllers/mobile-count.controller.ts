@@ -2,7 +2,7 @@
  * Stok yönetimi · Mobil sayım: raf okutulur, sonra raftaki ürünler. El terminalinin okuyucusu kodu alana yazıp
  * Enter'a basar; bu yüzden akış düz form gönderimleridir. Beklenen miktar sayana gösterilmez.
  */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetCount, ListLocations, ListStockProducts, ResolveScan, SaveCountEntries, type CountDto, type LocationDto } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -120,15 +120,15 @@ export async function scan(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     const found = await ctx.queries.ask(ResolveScan, { code: str(ctx.body.code).trim() })
     if (found.kind === 'location') {
-      if (!locations.some((l) => l.id === found.locationId)) throw new ConflictError(`${found.path} bu sayımın kapsamında değil.`)
+      if (!locations.some((l) => l.id === found.locationId)) throw new ConflictError(__('{path} bu sayımın kapsamında değil.', { path: found.path }))
       return respond.redirect(at(ctx, doc, { locationId: found.locationId, each: mode }))
     }
-    if (!location) throw new ConflictError('Önce saydığınız rafın barkodunu okutun ya da rafı listeden seçin.')
+    if (!location) throw new ConflictError(__('Önce saydığınız rafın barkodunu okutun ya da rafı listeden seçin.'))
     const lotCode = found.lotCode ?? ''
     if (!each || (found.tracking !== 'none' && !lotCode))
       return respond.redirect(at(ctx, doc, { locationId: location.id, variantId: found.variantId, lotCode, each: mode }))
     const line = lineOf(doc, location.id, found.variantId, lotCode)
-    if (found.tracking === 'serial' && line?.qtyCounted && Number(line.qtyCounted) > 0) throw new ConflictError(`${lotCode} seri numarası zaten sayıldı.`)
+    if (found.tracking === 'serial' && line?.qtyCounted && Number(line.qtyCounted) > 0) throw new ConflictError(__('{lotCode} seri numarası zaten sayıldı.', { lotCode }))
     // Miktarlar üç ondalıklıdır; toplam bin katı tamsayıyla alınır.
     const total = (Math.round(Number(line?.qtyCounted ?? 0) * 1000) + Math.round(Number(found.qty) * 1000)) / 1000
     await ctx.commands.dispatch(SaveCountEntries, { id: doc.id, entries: [entry(doc, location.id, found.variantId, lotCode, total.toFixed(3))] })

@@ -1,4 +1,5 @@
 /** Bordro · SGK teşvikleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __, translated, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateIncentive,
@@ -16,7 +17,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'incentives'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.incentive.create'), ctx.can('payroll.incentive.update'), ctx.can('payroll.incentive.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -25,12 +26,12 @@ const optionLabel = (options: readonly Option[], value: string | null) =>
   options.find((o) => o.value === value)?.label ?? ''
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'code', label: 'Kod' },
   { value: 'name', label: 'Ad' },
   { value: 'lawNo', label: 'Kanun numarası (bildirge)' },
   { value: 'documentType', label: 'Belge türü (bildirge)' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate]] = await Promise.all([
@@ -73,7 +74,7 @@ async function form(
     'payroll::incentives/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni sGK teşviki',
+      title: record ? record.name : __('Yeni sGK teşviki'),
       number: record ? record.code : '',
       values,
       options: {
@@ -158,7 +159,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetIncentive, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

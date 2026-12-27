@@ -1,14 +1,15 @@
 /** Yasal takip sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const ComplianceTypeOptions = [
+export const ComplianceTypeOptions = translated([
   { value: 'inspection', label: 'Muayene (TÜVTÜRK)' },
   { value: 'traffic_insurance', label: 'Trafik sigortası' },
   { value: 'casco', label: 'Kasko' },
   { value: 'mtv', label: 'MTV taksiti' },
   { value: 'emission', label: 'Egzoz emisyon' },
-] as const
+] as const)
 export type ComplianceType = (typeof ComplianceTypeOptions)[number]['value']
 
 export interface ComplianceDto {

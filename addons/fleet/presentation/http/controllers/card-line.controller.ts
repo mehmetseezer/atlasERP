@@ -1,5 +1,5 @@
 /** Filo · Yakıt kartı ekstresi: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCardLine,
@@ -21,10 +21,10 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'card-lines'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.card-line.create'), ctx.can('fleet.card-line.update'), ctx.can('fleet.card-line.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -43,7 +43,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -85,7 +85,7 @@ async function process(ctx: HttpRequestContext, record: CardLineDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -98,8 +98,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     vehicleOptions(ctx),
   ])
   const fields = [
-    { value: 'plate', label: 'Plaka' },
-    { value: 'vehicleId', label: 'Araç', options: vehicleChoices },
+    { value: 'plate', label: __('Plaka') },
+    { value: 'vehicleId', label: __('Araç'), options: vehicleChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageCardLines, { grid })
@@ -142,7 +142,7 @@ async function form(
     'fleet::card-lines/form',
     {
       record: record ?? null,
-      title: record ? `${record.plate} ${dmy(record.fueledOn)}` : 'Yeni yakıt kartı satırı',
+      title: record ? `${record.plate} ${dmy(record.fueledOn)}` : __('Yeni yakıt kartı satırı'),
       number: record ? record.plate : '',
       values,
       options: {
@@ -221,7 +221,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCardLine, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

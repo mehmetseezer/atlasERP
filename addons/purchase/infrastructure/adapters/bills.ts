@@ -2,7 +2,7 @@
  * finance alış faturası komutları (Modül Kitapçığı 15.3 `CreateVendorBillDraft`; Bölüm 4.4: yalnızca
  * adapters/ içinden). finance opsiyoneldir; komut çağıranın transaction'ına katılır.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   CreateVendorBillDraft,
@@ -18,7 +18,7 @@ const SOURCE = { module: 'purchase', type: 'purchase.order' } as const
 const explain = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
-      'Siparişten alış faturası açmak için rolünüzde "Alış faturalarını görüntüle ve dışa aktar" (finance.vendor-bill.read) ve "Alış faturası taslağı aç, düzenle ve sil" (finance.vendor-bill.create) izinleri de olmalı.',
+      __('Siparişten alış faturası açmak için rolünüzde "Alış faturalarını görüntüle ve dışa aktar" (finance.vendor-bill.read) ve "Alış faturası taslağı aç, düzenle ve sil" (finance.vendor-bill.create) izinleri de olmalı.'),
       { cause: error }
     )
   return error
@@ -33,7 +33,7 @@ const returnInput = (r: ReturnInvoiceRequest) => ({
 const explainReturn = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
-      'İade faturası açmak için rolünüzde "Alış faturalarını görüntüle ve dışa aktar" (finance.vendor-bill.read) ve "Alış faturası taslağı aç, düzenle ve sil" (finance.vendor-bill.create) izinleri de olmalı.',
+      __('İade faturası açmak için rolünüzde "Alış faturalarını görüntüle ve dışa aktar" (finance.vendor-bill.read) ve "Alış faturası taslağı aç, düzenle ve sil" (finance.vendor-bill.create) izinleri de olmalı.'),
       { cause: error }
     )
   return error

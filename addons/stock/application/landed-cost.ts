@@ -2,7 +2,7 @@
  * Alış masrafının (navlun, gümrük, sigorta) mal kabulün maliyetine eklenmesi (ADR-0051). Tutar, payı alan kabul
  * hareketlerine miktarla bölünür. Eldeki kısım stok değerini, tüketilmiş kısım maliyet farkını artırır.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration } from '@atlas/sdk'
 import { AddReceiptCost, ValuationPostedV1, type AddReceiptCostInput, type AdjustReceiptCostResult, type ValuationPostedV1Payload } from '../contracts/index.ts'
 import { COST, QTY, VALUE, format, isDecimal, parse } from '../domain/decimal.ts'
@@ -36,7 +36,7 @@ export function landedCostCommandHandlers(deps: StockDeps) {
         const moved = moves.map((m) => parse(m.qty, QTY))
         for (const [i, share] of split(take, moved).entries()) out.push({ move: moves[i]!, transferNo: transfer.number, share })
       }
-    if (left > 0n || !out.length) throw new ValidationError(`${line.source.no || 'Kaynak belge'}: masraf payı alacak miktar stokta kabul edilmemiş.`, [])
+    if (left > 0n || !out.length) throw new ValidationError(__('{no}: masraf payı alacak miktar stokta kabul edilmemiş.', { no: line.source.no || __('Kaynak belge') }), [])
     return out
   }
 
@@ -47,7 +47,7 @@ export function landedCostCommandHandlers(deps: StockDeps) {
       const r = new InputReader(input)
       const documentNo = r.text('documentNo', { required: true, max: 60 }) ?? ''
       const raw = (input as { lines?: unknown } | null)?.lines
-      if (!Array.isArray(raw) || !raw.length) r.issues.push({ path: 'lines', message: 'en az bir satır olmalı' })
+      if (!Array.isArray(raw) || !raw.length) r.issues.push({ path: 'lines', message: __('en az bir satır olmalı') })
       const lines = (Array.isArray(raw) ? raw : []).map((item, i) => {
         const l = new InputReader(item)
         const s = new InputReader((item as { source?: unknown } | null)?.source ?? {})
@@ -55,8 +55,8 @@ export function landedCostCommandHandlers(deps: StockDeps) {
         l.absorb('source', s)
         const sourceLineId = l.text('sourceLineId', { required: true, pattern: ID }) ?? ''
         const [qty, skipQty, amount] = (['qty', 'skipQty', 'amount'] as const).map((name) => l.text(name, { required: true }) ?? '')
-        for (const [path, value] of [['qty', qty!], ['skipQty', skipQty!]] as const) if (value && !isDecimal(value, QTY)) l.issues.push({ path, message: 'en çok 3 ondalıklı sayı' })
-        if (amount && !/^-?\d{1,15}(\.\d{1,2})?$/.test(amount)) l.issues.push({ path: 'amount', message: 'en çok 2 ondalıklı sayı' })
+        for (const [path, value] of [['qty', qty!], ['skipQty', skipQty!]] as const) if (value && !isDecimal(value, QTY)) l.issues.push({ path, message: __('en çok 3 ondalıklı sayı') })
+        if (amount && !/^-?\d{1,15}(\.\d{1,2})?$/.test(amount)) l.issues.push({ path: 'amount', message: __('en çok 2 ondalıklı sayı') })
         r.absorb(`lines.${i}`, l)
         return { source, sourceLineId, qty: qty!, skipQty: skipQty!, amount: amount! }
       })
@@ -107,7 +107,7 @@ export function landedCostCommandHandlers(deps: StockDeps) {
           currencyCode: await deps.catalog.currencyCode(),
           entries,
         })
-      for (const id of touched.keys()) await ctx.activity.note(TRANSFER_RESOURCE, id, `${input.documentNo} alış masrafı maliyete işlendi.`)
+      for (const id of touched.keys()) await ctx.activity.note(TRANSFER_RESOURCE, id, sourceText('{documentNo} alış masrafı maliyete işlendi.', { documentNo: input.documentNo }))
       return { adjusted, inventoryValue: format(inventory, VALUE), varianceValue: format(variance, VALUE) }
     },
   }

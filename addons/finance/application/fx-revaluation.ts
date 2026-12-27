@@ -3,7 +3,7 @@
  * bakiyeleri verilen günün kuruyla değerlenir. Cari farkı ertesi gün geri alınır; kapatmada gerçekleşen fark
  * böylece iki kez yazılmaz. Kasa ve banka farkı kalıcıdır ve sonraki değerlemenin defter değerine girer.
  */
-import { ConflictError, DomainError, Money, NotFoundError, convertMoney } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, convertMoney, __ } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CanPostOnDate,
@@ -106,10 +106,10 @@ async function evaluate(deps: FinanceDeps, date: string) {
             return [{ kind: p.kind, ref_id: p.refId, amount_currency: p.amount.toDecimalString(), carrying: p.carrying.toDecimalString(), valued: valued.toDecimalString(), difference: difference.toDecimalString() }]
           })
       const problem = later
-        ? `${later.date} tarihli ${later.number} değerlemesi var; önce onu iptal edin`
+        ? __('{date} tarihli {number} değerlemesi var; önce onu iptal edin', { date: later.date, number: later.number })
         : rate
           ? ''
-          : `${date} için ${currency} kuru yok; önce kuru girin`
+          : __('{date} için {currency} kuru yok; önce kuru girin', { date, currency })
       return { currency, rate: rate ?? '', lines, problem, ...totals(lines) }
     })
   )
@@ -139,7 +139,7 @@ const toDto = (r: FxRevaluationRow): FxRevaluationDto => ({
 
 const readDay = validator((r) => {
   const date = readDate(r, 'date')
-  if (!date) r.issues.push({ path: 'date', message: 'zorunlu' })
+  if (!date) r.issues.push({ path: 'date', message: __('zorunlu') })
   return { date: date ?? '' }
 })
 
@@ -171,7 +171,7 @@ export function fxRevaluationQueryHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ id: r.text('id', { required: true, pattern: ID }) ?? '' })),
     async handle({ id }) {
       const r = await deps.t.fxRevaluations.findOne({ id })
-      if (!r) throw new NotFoundError('Değerleme bulunamadı.')
+      if (!r) throw new NotFoundError(__('Değerleme bulunamadı.'))
       return { ...toDto(r), lines: await toLines(deps, await deps.t.fxRevaluationLines.find({ revaluation_id: id })) }
     },
   }
@@ -187,11 +187,11 @@ export function fxRevaluationCommandHandlers(deps: FinanceDeps) {
     access: MANAGE,
     validate: readDay,
     async handle({ date }, ctx) {
-      if (date > today(ctx)) throw new DomainError('İleri tarihli değerleme yapılamaz.')
+      if (date > today(ctx)) throw new DomainError(__('İleri tarihli değerleme yapılamaz.'))
       const found = (await evaluate(deps, date)).filter((c) => c.lines.length || c.problem)
       const problems = found.filter((c) => c.problem)
       if (problems.length) throw new DomainError(problems.map((c) => c.problem).join('; '))
-      if (!found.length) throw new DomainError('Bu tarihte kur farkı doğuran döviz bakiyesi yok.')
+      if (!found.length) throw new DomainError(__('Bu tarihte kur farkı doğuran döviz bakiyesi yok.'))
       const bankTypes = new Map((await deps.t.bankAccounts.find({})).map((b) => [b.id, b.type]))
       const out: FxRevaluationDto[] = []
       for (const c of found) {
@@ -246,10 +246,10 @@ export function fxRevaluationCommandHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ ...readRef(r), reason: r.text('reason', { required: true, max: 500 }) ?? '' })),
     async handle({ id, version, reason }, ctx: HandlerContext) {
       const r = await deps.t.fxRevaluations.lockForUpdate({ id })
-      if (!r) throw new NotFoundError('Değerleme bulunamadı.')
-      if (r.status !== 'posted') throw new ConflictError('Değerleme zaten iptal edilmiş.')
+      if (!r) throw new NotFoundError(__('Değerleme bulunamadı.'))
+      if (r.status !== 'posted') throw new ConflictError(__('Değerleme zaten iptal edilmiş.'))
       const later = (await deps.t.fxRevaluations.find({ currency_code: r.currency_code, status: 'posted' })).find((x) => x.date > r.date)
-      if (later) throw new ConflictError(`Sonraki değerleme bunun üzerine kurulu; önce ${later.number} iptal edilmeli.`)
+      if (later) throw new ConflictError(__('Sonraki değerleme bunun üzerine kurulu; önce {number} iptal edilmeli.', { number: later.number }))
       const partners = (await deps.t.fxRevaluationLines.find({ revaluation_id: id })).some(isPartner)
       const dates = partners ? [r.date, nextDay(r.date)] : [r.date]
       await ctx.extensions.require(CanPostOnDate, { date: r.date, documentType: 'fx_revaluation', documentId: id })

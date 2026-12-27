@@ -2,7 +2,7 @@
  * Resmî tatiller: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -58,9 +58,9 @@ export function toHoliday(r: HolidayRow): HolidayDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readHolidayInput(r: InputReader): HolidayInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const date = r.text('date', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const date = r.text('date', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const halfDay = r.bool('halfDay') ?? false
   return {
     code,
@@ -81,7 +81,7 @@ const columnsOf = (input: HolidayInput) => ({
 async function assertUnique(table: ScopedTable<HolidayRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 export function holidayQueryHandlers(table: ScopedTable<HolidayRow>) {
@@ -103,7 +103,7 @@ export function holidayQueryHandlers(table: ScopedTable<HolidayRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Resmî tatil bulunamadı.')
+      if (!row) throw new NotFoundError(__('Resmî tatil bulunamadı.'))
       return toHoliday(row)
     },
   }
@@ -150,7 +150,7 @@ export function holidayCommandHandlers(table: ScopedTable<HolidayRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Resmî tatil bulunamadı.')
+      if (!before) throw new NotFoundError(__('Resmî tatil bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -170,13 +170,13 @@ export function holidayCommandHandlers(table: ScopedTable<HolidayRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Resmî tatil bulunamadı.')
+      if (!row) throw new NotFoundError(__('Resmî tatil bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

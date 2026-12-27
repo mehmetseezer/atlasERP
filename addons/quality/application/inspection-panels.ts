@@ -2,6 +2,7 @@
  * Muayeneler: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/inspection-panels.ts, görünüm resources/views/inspections/_panel.edge içindedir.
  */
+import { numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { InspectionMachine } from '../contracts/index.ts'
 import { toInspection } from './inspection.ts'
@@ -20,7 +21,7 @@ export const FindInspectionsForPanel = defineQuery<{ readonly field: PanelField;
 )
 
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

@@ -1,5 +1,5 @@
 /** Bordro · Dönemin satırları ve pusula çıktıları; puantajı yenileme düğmesi. */
-import { Money } from '@atlas/kernel'
+import { Money, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CheckPeriod, ContractSgkStatusOptions, FillTimesheets, GetPayrollLetterhead, GetPeriod, GetSlip, ListSlips, type PeriodDto, type SlipDetailDto } from '../../../contracts/index.ts'
 import { dmy, formFailure, qty, trMoney } from '../form-errors.ts'
@@ -41,29 +41,29 @@ const slipView = (s: SlipDetailDto) => {
     title: `${s.employeeNo} · ${s.employeeName}`,
     draft: !s.isPosted,
     person: [
-      { label: 'Dönem', value: `${s.month} (${s.periodNumber})` },
-      { label: 'Departman', value: s.department },
-      { label: 'SGK sicil no', value: s.sgkNo },
-      { label: 'Sigortalılık', value: ContractSgkStatusOptions.find((o) => o.value === s.sgkStatus)?.label ?? '' },
-      { label: 'Prim günü', value: String(s.days) },
-      ...(s.missingDays ? [{ label: 'Eksik gün / neden', value: `${s.missingDays} / ${s.missingDayCode ?? ''}` }] : []),
-      ...(s.startedOn ? [{ label: 'İşe giriş', value: dmy(s.startedOn) }] : []),
-      ...(s.endedOn ? [{ label: 'İşten çıkış', value: dmy(s.endedOn) }] : []),
+      { label: __('Dönem'), value: `${s.month} (${s.periodNumber})` },
+      { label: __('Departman'), value: s.department },
+      { label: __('SGK sicil no'), value: s.sgkNo },
+      { label: __('Sigortalılık'), value: ContractSgkStatusOptions.find((o) => o.value === s.sgkStatus)?.label ?? '' },
+      { label: __('Prim günü'), value: String(s.days) },
+      ...(s.missingDays ? [{ label: __('Eksik gün / neden'), value: `${s.missingDays} / ${s.missingDayCode ?? ''}` }] : []),
+      ...(s.startedOn ? [{ label: __('İşe giriş'), value: dmy(s.startedOn) }] : []),
+      ...(s.endedOn ? [{ label: __('İşten çıkış'), value: dmy(s.endedOn) }] : []),
     ].filter((f) => f.value),
     earnings: lines('earning'),
     legal: [
-      { name: 'SGK primi, işçi payı', amount: trMoney(s.sgkEmployee) },
-      { name: 'İşsizlik sigortası, işçi payı', amount: trMoney(s.unemploymentEmployee) },
-      { name: 'Gelir vergisi (istisna düşülmüş)', amount: less(s.tax, s.taxExemption) },
-      { name: 'Damga vergisi (istisna düşülmüş)', amount: less(s.stamp, s.stampExemption) },
+      { name: __('SGK primi, işçi payı'), amount: trMoney(s.sgkEmployee) },
+      { name: __('İşsizlik sigortası, işçi payı'), amount: trMoney(s.unemploymentEmployee) },
+      { name: __('Gelir vergisi (istisna düşülmüş)'), amount: less(s.tax, s.taxExemption) },
+      { name: __('Damga vergisi (istisna düşülmüş)'), amount: less(s.stamp, s.stampExemption) },
     ],
     deductions: lines('deduction'),
     bases: [
-      { label: 'Prime esas kazanç', value: trMoney(s.sgkBase) },
-      { label: 'Gelir vergisi matrahı', value: trMoney(s.taxBase) },
-      { label: 'Kümülatif matrah', value: trMoney(tl(s.taxPrior).add(tl(s.taxBase)).toDecimalString()) },
-      { label: 'Asgari ücret GV istisnası', value: trMoney(s.taxExemption) },
-      { label: 'Asgari ücret DV istisnası', value: trMoney(s.stampExemption) },
+      { label: __('Prime esas kazanç'), value: trMoney(s.sgkBase) },
+      { label: __('Gelir vergisi matrahı'), value: trMoney(s.taxBase) },
+      { label: __('Kümülatif matrah'), value: trMoney(tl(s.taxPrior).add(tl(s.taxBase)).toDecimalString()) },
+      { label: __('Asgari ücret GV istisnası'), value: trMoney(s.taxExemption) },
+      { label: __('Asgari ücret DV istisnası'), value: trMoney(s.stampExemption) },
     ],
     gross: trMoney(s.gross),
     net: trMoney(s.net),

@@ -1,0 +1,42 @@
+{{-- Modül Oluşturucu · çeviriler: kaynak metin ve seçilen dildeki karşılığı (axTranslationEditor) --}}
+@component('ui::components/layout')
+  <div x-data="axTranslationEditor()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: 'Çeviriler', active: true }],
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', ':aria-busy': 'busy.toString()', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+    })
+    @!component('ui::components/page_header', { title: 'Çeviriler', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: manifest.name, url: links.back }, { label: 'Çeviriler' }] })
+    @include('pages/builder/partials/_error')
+    <p class="ax-muted" style="margin: 0 0 12px">Ekran metinleri {{ design.source }} yazılır, diğer dillerdeki karşılıkları burada durur. Kayıt ve alan adlarını çevirmeniz yeterlidir: "Yeni …" ya da "… bulunamadı." gibi cümleler kaydederken addan üretilir. Ortak metinler (Kaydet, Sil) zaten çevrilidir, burada listelenmez.</p>
+    <div class="ax-builder__row" style="margin-bottom: 12px; flex-wrap: wrap" data-tour="translation-tools">
+      <div class="ax-builder__row" role="group" aria-label="Dil">
+        <template x-for="(l, i) in locales" :key="l.code">
+          <button type="button" class="ax-btn ax-btn--sm" :class="i === active && 'ax-btn--primary'" :aria-pressed="(i === active).toString()" @click="active = i" x-text="summary(l)"></button>
+        </template>
+      </div>
+      @!component('ui::components/input', { id: 'tr-find', type: 'search', size: 'sm', placeholder: 'Metin ara', attributes: { 'x-model': 'find', 'aria-label': 'Metin ara' } })
+      <label class="ax-builder__row"><input type="checkbox" x-model="missing" data-testid="translation-missing" /> <span>Yalnızca eksikler</span></label>
+      <span style="flex: 1"></span>
+      @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-check', text: 'Önerileri uygula', attributes: { '@click': 'acceptAll()', 'x-show': 'suggestions', 'data-testid': 'translation-accept' } })
+    </div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col" style="width: 50%">Kaynak metin</th>
+        <th scope="col">Çeviri</th>
+      @end
+      <template x-for="t in shown" :key="t.key">
+        <tr data-testid="translation-row">
+          <td class="ax-builder__wrap"><label :for="t.key" x-text="t.source"></label></td>
+          <td class="ax-builder__wrap">
+            <div class="ax-input"><input type="text" class="ax-input__control" :id="t.key" :lang="language.code" x-model="t.target" :placeholder="t.suggested" /></div>
+          </td>
+        </tr>
+      </template>
+    @end
+    <div x-show="!shown.length" x-cloak>
+      @!component('ui::components/empty_state', { icon: 'ti ti-check', title: 'Listelenecek metin yok', description: 'Bütün metinler çevrilmiş ya da aradığınız metin bu modülde yok.' })
+    </div>
+    @include('pages/builder/partials/_preview')
+  </div>
+@end

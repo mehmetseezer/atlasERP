@@ -1,11 +1,12 @@
 /** Bakım ayarları (üreten: atlas make:settings). İzin: maintenance.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Sonraki bakım tarihi seçenekleri */
-export const MaintenanceSettingsDueBasisOptions = [
+export const MaintenanceSettingsDueBasisOptions = translated([
   { value: 'completion', label: 'Son bakımın bitişinden' },
   { value: 'plan', label: 'Plan tarihinden' },
-] as const
+] as const)
 export type MaintenanceSettingsDueBasis = (typeof MaintenanceSettingsDueBasisOptions)[number]['value']
 
 export interface MaintenanceSettingsDto {

@@ -1,4 +1,4 @@
-import { AuthorizationError, NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, type IdGenerator, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 
@@ -63,11 +63,11 @@ export class SavedViewService {
 
   async save(input: { listKey: string; name: string; state: unknown; shared?: boolean; isDefault?: boolean; id?: string }): Promise<SavedView> {
     const { companyId, userId } = this.#who()
-    if (!LIST_KEY.test(input.listKey)) throw new ValidationError(`Geçersiz liste anahtarı: ${input.listKey}`)
+    if (!LIST_KEY.test(input.listKey)) throw new ValidationError(__('Geçersiz liste anahtarı: {listKey}', { listKey: input.listKey }))
     const name = input.name?.trim()
-    if (!name || name.length > 80) throw new ValidationError('Görünüm adı 1-80 karakter olmalı.')
+    if (!name || name.length > 80) throw new ValidationError(__('Görünüm adı 1-80 karakter olmalı.'))
     const state = JSON.stringify(input.state ?? {})
-    if (state.length > 16_000) throw new ValidationError('Görünüm durumu çok büyük.')
+    if (state.length > 16_000) throw new ValidationError(__('Görünüm durumu çok büyük.'))
     const now = this.#o.context.now().toISOString()
     return this.#o.tx.transaction(async (uow) => {
       if (input.isDefault) {
@@ -80,8 +80,8 @@ export class SavedViewService {
       let id = input.id
       if (id) {
         const existing = await uow.connection.get<Row>('SELECT * FROM core_saved_views WHERE id = ? AND company_id = ?', [id, companyId])
-        if (!existing) throw new NotFoundError('Görünüm bulunamadı.')
-        if (existing.owner_id !== userId) throw new AuthorizationError('Yalnızca kendi görünümlerinizi değiştirebilirsiniz.')
+        if (!existing) throw new NotFoundError(__('Görünüm bulunamadı.'))
+        if (existing.owner_id !== userId) throw new AuthorizationError(__('Yalnızca kendi görünümlerinizi değiştirebilirsiniz.'))
         await uow.connection.run('UPDATE core_saved_views SET name = ?, state = ?, shared = ?, is_default = ?, updated_at = ? WHERE id = ?', [
           name,
           state,
@@ -106,7 +106,7 @@ export class SavedViewService {
     const { companyId, userId } = this.#who()
     await this.#o.tx.transaction(async (uow) => {
       const r = await uow.connection.run('DELETE FROM core_saved_views WHERE id = ? AND company_id = ? AND owner_id = ?', [id, companyId, userId])
-      if (r.changes === 0) throw new NotFoundError('Görünüm bulunamadı veya size ait değil.')
+      if (r.changes === 0) throw new NotFoundError(__('Görünüm bulunamadı veya size ait değil.'))
     })
   }
 
@@ -123,7 +123,7 @@ export class SavedViewService {
     const companyId = this.#o.context.requireCompanyId()
     const p = this.#o.context.current()?.principal
     const userId = p?.userId
-    if (!userId) throw new AuthorizationError('Kayıtlı görünümler yalnızca kullanıcılar içindir.')
+    if (!userId) throw new AuthorizationError(__('Kayıtlı görünümler yalnızca kullanıcılar içindir.'))
     return { companyId, userId }
   }
 }

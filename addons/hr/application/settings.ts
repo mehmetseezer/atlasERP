@@ -1,5 +1,5 @@
 /** İnsan kaynakları ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -62,7 +62,7 @@ export function readSettingsInput(r: InputReader) {
   const sundayWorkday = r.bool('sundayWorkday') ?? false
   const allowAdvance = r.bool('allowAdvance') ?? false
   const probationMonths = r.int('probationMonths', { required: true, min: 0 })
-  const accrualFrom = r.text('accrualFrom', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const accrualFrom = r.text('accrualFrom', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const expensePaymentDays = r.int('expensePaymentDays', { required: true, min: 0, max: 90 })
   return {
     saturdayWorkday,
@@ -97,7 +97,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         saturday_workday: input.saturdayWorkday ? 1 : 0,
         sunday_workday: input.sundayWorkday ? 1 : 0,

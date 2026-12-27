@@ -1,5 +1,5 @@
 /** Bordro · Avanslar: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportAdvances,
@@ -12,9 +12,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -46,16 +46,16 @@ interface Column {
   readonly text: (d: AdvanceDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Avans no', listed: true, text: (d) => d.number },
-  { label: 'Personel', listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
-  { label: 'Tarih', listed: true, text: (d) => dmy(d.paidOn) },
-  { label: 'Tutar (TL)', listed: true, digits: 2, text: (d) => d.amount },
-  { label: 'Taksit sayısı', listed: true, digits: 0, text: (d) => String(d.installments ?? '') },
-  { label: 'Kalan (TL)', listed: true, digits: 2, text: (d) => d.remaining ?? '' },
-  { label: 'Açıklama', listed: false, text: (d) => d.notes },
+  { label: __('Avans no'), listed: true, text: (d) => d.number },
+  { label: __('Personel'), listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
+  { label: __('Tarih'), listed: true, text: (d) => dmy(d.paidOn) },
+  { label: __('Tutar (TL)'), listed: true, digits: 2, text: (d) => d.amount },
+  { label: __('Taksit sayısı'), listed: true, digits: 0, text: (d) => String(d.installments ?? '') },
+  { label: __('Kalan (TL)'), listed: true, digits: 2, text: (d) => d.remaining ?? '' },
+  { label: __('Açıklama'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

@@ -1,12 +1,16 @@
 /**
  * Liste hücresindeki görünen metni sıralanabilir değere çevirir.
  *
+ * Örnekler Türkçe düzendedir; ondalık ayırıcı ve tarih sırası kullanıcının biçiminden gelir.
+ *
  *   '24.12.2026 09:30' → { kind: 'date', value: 202612240930 }
  *   '12.910,80 TRY'    → { kind: 'number', value: 12910.8 }
  *   '1.250'            → { kind: 'number', value: 1250 } (binlik ayracı)
  *   '–', ''            → null (boş hücre; sıralamada her zaman sonda durur)
  */
-const DATE = /^(\d{2})\.(\d{2})\.(\d{4})(?:[ ,]+(\d{2}):(\d{2}))?/
+import { decimalSign, leadingDate } from './format.js'
+
+const TIME = /^[ ,]+(\d{2}):(\d{2})/
 const UNITS = /(?<![\p{L}\d])(adet|kg|gr|g|lt|l|m|cm|mm|km|saat|sa|dk|gün|ay|yıl)(?!\p{L})/giu
 const CURRENCY = /[₺$€£]|(?<![\p{L}\d])[A-Z]{3}(?![\p{L}\d])/gu
 const EMPTY = /^[–—-]?$/
@@ -23,7 +27,8 @@ export function parseNumber(text) {
     .replace(/[%\s]/g, '')
   if (!cleaned) return null
   let normalized = cleaned
-  if (cleaned.includes(',')) normalized = cleaned.replace(/\./g, '').replace(',', '.')
+  if (decimalSign() === '.') normalized = cleaned.replace(/,/g, '')
+  else if (cleaned.includes(',')) normalized = cleaned.replace(/\./g, '').replace(',', '.')
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(cleaned)) normalized = cleaned.replace(/\./g, '')
   if (!/^-?\d+(\.\d+)?$/.test(normalized)) return null
   return Number.parseFloat(normalized)
@@ -32,10 +37,10 @@ export function parseNumber(text) {
 export function parseCell(text) {
   const raw = String(text ?? '').trim()
   if (isEmptyCell(raw)) return null
-  const date = DATE.exec(raw)
+  const date = leadingDate(raw)
   if (date) {
-    const [, day, month, year, hour = '00', minute = '00'] = date
-    return { kind: 'date', value: Number(year + month + day + hour + minute) }
+    const [, hour = '00', minute = '00'] = TIME.exec(raw.slice(date.length)) ?? []
+    return { kind: 'date', value: Number(date.replace(/-/g, '') + hour + minute) }
   }
   const number = parseNumber(raw)
   return number === null ? { kind: 'text', value: raw } : { kind: 'number', value: number }

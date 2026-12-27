@@ -1,4 +1,5 @@
 /** Filonun elle yazılan sorgu ve komutları: plakayla araç, satıcı faturası, günlük iş, çalışma alanı ve raporlar. */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { VehicleDto } from './vehicle.ts'
 
@@ -51,12 +52,12 @@ export interface FleetOverviewDto {
 /** İzin: fleet.workspace.read */
 export const GetFleetOverview = defineQuery<Record<string, never>, FleetOverviewDto>('fleet.get-overview.v1')
 
-export const FleetReportOptions = [
+export const FleetReportOptions = translated([
   { value: 'cost', label: 'Araç giderleri ve km başı maliyet' },
   { value: 'consumption', label: 'Yakıt tüketimi ve sapma' },
   { value: 'compliance', label: 'Yasal takip durumu' },
   { value: 'drivers', label: 'Sürücü bazında kullanım' },
-] as const
+] as const)
 export type FleetReportKind = (typeof FleetReportOptions)[number]['value']
 export interface FleetReportDto {
   readonly columns: ReadonlyArray<{ readonly label: string; readonly type: 'text' | 'date' | 'int' | 'decimal' | 'money' }>

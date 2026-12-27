@@ -1,4 +1,4 @@
-import { AuthenticationError, AuthorizationError, type Principal } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, type Principal, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 
 /**
@@ -25,11 +25,11 @@ export class CompanyContextResolver {
   }
 
   async resolve(principal: Principal | undefined, requestedCompanyId: string | undefined): Promise<string> {
-    if (!principal) throw new AuthenticationError('Şirket bağlamı için kimlik doğrulaması gerekli.')
+    if (!principal) throw new AuthenticationError(__('Şirket bağlamı için kimlik doğrulaması gerekli.'))
     const companyId = requestedCompanyId ?? (await this.#memberships.defaultCompanyOf(principal.id))
-    if (!companyId) throw new AuthorizationError('Kullanıcının erişebileceği bir şirket yok.')
+    if (!companyId) throw new AuthorizationError(__('Kullanıcının erişebileceği bir şirket yok.'))
     if (principal.kind !== 'system' && !(await this.#memberships.isMember(principal.id, companyId))) {
-      throw new AuthorizationError('Bu şirkete erişim yetkiniz yok.', { details: { companyId } })
+      throw new AuthorizationError(__('Bu şirkete erişim yetkiniz yok.'), { details: { companyId } })
     }
     return companyId
   }

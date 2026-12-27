@@ -1,13 +1,14 @@
 /** İzin hak edişleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
-export const LeaveEntitlementSourceOptions = [
+export const LeaveEntitlementSourceOptions = translated([
   { value: 'seniority', label: 'Kıdem' },
   { value: 'manual', label: 'Elle' },
   { value: 'carryover', label: 'Devir' },
   { value: 'payout', label: 'Çıkışta kapanan' },
-] as const
+] as const)
 export type LeaveEntitlementSource = (typeof LeaveEntitlementSourceOptions)[number]['value']
 
 export interface LeaveEntitlementDto {

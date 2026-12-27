@@ -1,4 +1,4 @@
-import { divideRounded, Quantity, ValidationError } from '@atlas/kernel'
+import { divideRounded, Quantity, ValidationError, __ } from '@atlas/kernel'
 
 /** 1 birim = numerator / denominator referans birim (tam sayı kesir; float yok). */
 export interface UomFactor {
@@ -24,16 +24,16 @@ export function convertQuantity(
   options: { convertible: boolean }
 ): Quantity {
   if (from.categoryCode !== to.categoryCode) {
-    throw new ValidationError(`Farklı kategorideki birimler arasında çevrim yapılamaz: ${from.code} → ${to.code}`)
+    throw new ValidationError(__('Farklı kategorideki birimler arasında çevrim yapılamaz: {code} → {code2}', { code: from.code, code2: to.code }))
   }
   if (from.code !== to.code && !options.convertible) {
-    throw new ValidationError(`Bu kategorideki birimler arasında genel çevrim yoktur: ${from.code} → ${to.code}`)
+    throw new ValidationError(__('Bu kategorideki birimler arasında genel çevrim yoktur: {code} → {code2}', { code: from.code, code2: to.code }))
   }
   const scale = Math.min(amount.trim().split('.')[1]?.length ?? 0, 9)
   const source = Quantity.parse(amount.trim(), from.code, scale)
   const numerator = BigInt(source.value) * BigInt(from.numerator) * BigInt(to.denominator) * 10n ** BigInt(to.rounding)
   const denominator = BigInt(from.denominator) * BigInt(to.numerator) * 10n ** BigInt(scale)
   const value = divideRounded(numerator, denominator, 'half-up')
-  if (value > MAX_SAFE || value < -MAX_SAFE) throw new ValidationError('Çevrilen miktar çok büyük.')
+  if (value > MAX_SAFE || value < -MAX_SAFE) throw new ValidationError(__('Çevrilen miktar çok büyük.'))
   return Quantity.of(Number(value), to.code, to.rounding)
 }

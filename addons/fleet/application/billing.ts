@@ -1,5 +1,5 @@
 /** Yakıt ve servis kaydından satıcı faturası taslağı (iş kuralı 5); faturayı finance açar, kayıt kimliğini saklar. */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, sourceText } from '@atlas/kernel'
 import { compareDecimals, ID, InputReader, type CommandHandlerRegistration } from '@atlas/sdk'
 import { CreateFleetBill, type BillableSource } from '../contracts/index.ts'
 import type { FleetDeps } from './deps.ts'
@@ -22,16 +22,16 @@ export function billingCommandHandlers({ t, s }: FleetDeps) {
       const fuel = source === 'fuel-log' ? await t.fuelLogs.lockForUpdate({ id }) : undefined
       const service = source === 'service' ? await t.services.lockForUpdate({ id }) : undefined
       const row = fuel ?? service
-      if (!row || (fuel && !(await visibleFuelLog(ctx))(fuel)) || (service && !(await visibleService(ctx))(service))) throw new NotFoundError('Kayıt bulunamadı.')
+      if (!row || (fuel && !(await visibleFuelLog(ctx))(fuel)) || (service && !(await visibleService(ctx))(service))) throw new NotFoundError(sourceText('Kayıt bulunamadı.'))
       const bills = s.bills()
-      if (!bills) throw new ConflictError('Finans modülü kurulu değil; satıcı faturası açılamaz.')
-      if (row.bill_id && (await bills.exists(row.bill_id))) throw new ConflictError('Bu kaydın satıcı faturası zaten var.')
+      if (!bills) throw new ConflictError(sourceText('Finans modülü kurulu değil; satıcı faturası açılamaz.'))
+      if (row.bill_id && (await bills.exists(row.bill_id))) throw new ConflictError(sourceText('Bu kaydın satıcı faturası zaten var.'))
       const gross = fuel ? fuel.amount : (service!.cost ?? '0')
-      if (!row.vendor_id || compareDecimals(gross, '0') <= 0) throw new ValidationError('Fatura için önce kayıtta tedarikçi ve tutar girin.')
+      if (!row.vendor_id || compareDecimals(gross, '0') <= 0) throw new ValidationError(sourceText('Fatura için önce kayıtta tedarikçi ve tutar girin.'))
       const { vatRate, costCenter } = await loadSettings(t.settings)
       const vehicle = (await t.vehicles.findOne({ id: row.vehicle_id }))!
       const center = costCenter === 'department' && vehicle.department_id ? await s.costCenter(vehicle.department_id) : ''
-      const work = fuel ? `yakıt, ${fuel.liters.replace('.', ',')} lt${fuel.receipt_no ? `, fiş ${fuel.receipt_no}` : ''}` : ((await t.serviceTypes.findOne({ id: service!.type_id }))?.name ?? 'servis')
+      const work = fuel ? sourceText('yakıt, {replace} lt{receipt_no}', { replace: fuel.liters.replace('.', ','), receipt_no: fuel.receipt_no ? sourceText(', fiş {receipt_no}', { receipt_no: fuel.receipt_no }) : '' }) : ((await t.serviceTypes.findOne({ id: service!.type_id }))?.name ?? 'servis')
       const billId = await bills.draft({
         source: { type: fuel ? 'fleet.fuel-log' : 'fleet.service', id },
         // Silinen ya da iptal edilen faturanın yerine yenisi açılabilsin diye sürüm de anahtardadır.
@@ -41,7 +41,7 @@ export function billingCommandHandlers({ t, s }: FleetDeps) {
         description: `${vehicle.plate} ${work}`.slice(0, 200),
         gross,
         vatRate,
-        notes: [`Filo kaydı: ${row.number}`, center ? `Masraf merkezi: ${center}` : ''].filter(Boolean).join('. '),
+        notes: [sourceText('Filo kaydı: {number}', { number: row.number }), center ? sourceText('Masraf merkezi: {center}', { center }) : ''].filter(Boolean).join('. '),
       })
       const patch = { bill_id: billId, updated_at: ctx.now().toISOString() }
       if (fuel) await t.fuelLogs.updateVersioned({ id }, row.version, patch)

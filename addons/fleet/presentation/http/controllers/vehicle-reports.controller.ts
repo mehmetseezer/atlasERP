@@ -1,5 +1,5 @@
 /** Filo · Araçlar: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportVehicles,
@@ -19,9 +19,9 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -69,33 +69,33 @@ interface Column {
   readonly text: (d: VehicleDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Plaka', listed: true, text: (d) => d.plate },
-  { label: 'Marka ve model', listed: true, text: (d) => labelOf(o.modelId, d.modelId) },
-  { label: 'Model yılı', listed: true, digits: 0, text: (d) => String(d.year ?? '') },
-  { label: 'Yakıt türü', listed: true, text: (d) => labelOf(o.fuelType, d.fuelType) },
-  { label: 'Kullanım amacı', listed: true, text: (d) => labelOf(o.usage, d.usage) },
-  { label: 'Şasi no', listed: true, text: (d) => d.vin },
-  { label: 'Motor no', listed: false, text: (d) => d.engineNo },
-  { label: 'Ruhsat seri no', listed: false, text: (d) => d.registrationNo },
-  { label: 'Tescil tarihi', listed: false, text: (d) => dmy(d.registeredOn) },
-  { label: 'Mülkiyet', listed: false, text: (d) => labelOf(o.ownership, d.ownership) },
-  { label: 'Kiralayan cari', listed: false, text: (d) => labelOf(o.lessorId, d.lessorId) },
-  { label: 'Sözleşme başlangıcı', listed: false, text: (d) => dmy(d.contractStart) },
-  { label: 'Sözleşme bitişi', listed: false, text: (d) => dmy(d.contractEnd) },
-  { label: 'Aylık kira (TL)', listed: false, digits: 2, text: (d) => d.monthlyRent ?? '' },
-  { label: 'Sabit kıymet', listed: false, text: (d) => labelOf(o.assetId, d.assetId) },
-  { label: 'Departman', listed: false, text: (d) => labelOf(o.departmentId, d.departmentId) },
-  { label: 'Filo sorumlusu', listed: false, text: (d) => labelOf(o.managerId, d.managerId) },
-  { label: 'Sürücü', listed: false, text: (d) => labelOf(o.driverId, d.driverId) },
-  { label: 'Sürücünün kullanıcısı', listed: false, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
-  { label: 'Km göstergesi', listed: false, digits: 0, text: (d) => String(d.odometer ?? '') },
-  { label: 'Toplam km', listed: false, digits: 0, text: (d) => String(d.totalKm ?? '') },
-  { label: 'Satış tarihi', listed: false, text: (d) => dmy(d.soldOn) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Plaka'), listed: true, text: (d) => d.plate },
+  { label: __('Marka ve model'), listed: true, text: (d) => labelOf(o.modelId, d.modelId) },
+  { label: __('Model yılı'), listed: true, digits: 0, text: (d) => String(d.year ?? '') },
+  { label: __('Yakıt türü'), listed: true, text: (d) => labelOf(o.fuelType, d.fuelType) },
+  { label: __('Kullanım amacı'), listed: true, text: (d) => labelOf(o.usage, d.usage) },
+  { label: __('Şasi no'), listed: true, text: (d) => d.vin },
+  { label: __('Motor no'), listed: false, text: (d) => d.engineNo },
+  { label: __('Ruhsat seri no'), listed: false, text: (d) => d.registrationNo },
+  { label: __('Tescil tarihi'), listed: false, text: (d) => dmy(d.registeredOn) },
+  { label: __('Mülkiyet'), listed: false, text: (d) => labelOf(o.ownership, d.ownership) },
+  { label: __('Kiralayan cari'), listed: false, text: (d) => labelOf(o.lessorId, d.lessorId) },
+  { label: __('Sözleşme başlangıcı'), listed: false, text: (d) => dmy(d.contractStart) },
+  { label: __('Sözleşme bitişi'), listed: false, text: (d) => dmy(d.contractEnd) },
+  { label: __('Aylık kira (TL)'), listed: false, digits: 2, text: (d) => d.monthlyRent ?? '' },
+  { label: __('Sabit kıymet'), listed: false, text: (d) => labelOf(o.assetId, d.assetId) },
+  { label: __('Departman'), listed: false, text: (d) => labelOf(o.departmentId, d.departmentId) },
+  { label: __('Filo sorumlusu'), listed: false, text: (d) => labelOf(o.managerId, d.managerId) },
+  { label: __('Sürücü'), listed: false, text: (d) => labelOf(o.driverId, d.driverId) },
+  { label: __('Sürücünün kullanıcısı'), listed: false, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
+  { label: __('Km göstergesi'), listed: false, digits: 0, text: (d) => String(d.odometer ?? '') },
+  { label: __('Toplam km'), listed: false, digits: 0, text: (d) => String(d.totalKm ?? '') },
+  { label: __('Satış tarihi'), listed: false, text: (d) => dmy(d.soldOn) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

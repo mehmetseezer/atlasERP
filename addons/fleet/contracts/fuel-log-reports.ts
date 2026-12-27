@@ -1,4 +1,5 @@
 /** Yakıt kayıtları: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { FuelLogDto } from './fuel-log.ts'
 
@@ -18,7 +19,7 @@ export const FuelLogReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Yakıt gideri',
@@ -27,7 +28,7 @@ export const FuelLogReports: ReadonlyArray<{
     groups: [{ name: 'vehicleId', label: 'Araç' }, { name: 'driverId', label: 'Sürücü' }, { name: 'station', label: 'İstasyon' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'liters', label: 'Miktar (litre, elektrikte kWh)' }, { name: 'amount', label: 'Tutar, KDV dahil (TL)' }],
   },
-]
+])
 
 export interface FuelLogReportInput {
   readonly report: FuelLogReportId

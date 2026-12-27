@@ -1,4 +1,5 @@
 /** Muayeneler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { InspectionDto } from './inspection.ts'
 
@@ -18,7 +19,7 @@ export const InspectionReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Muayene sonuçları',
@@ -27,7 +28,7 @@ export const InspectionReports: ReadonlyArray<{
     groups: [{ name: 'supplierId', label: 'Tedarikçi' }, { name: 'variantId', label: 'Ürün' }, { name: 'planId', label: 'Kontrol planı' }, { name: 'trigger', label: 'Kontrol noktası' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'qtyReceived', label: 'Parti miktarı' }, { name: 'qtyAccepted', label: 'Kabul edilen' }, { name: 'qtyRejected', label: 'Reddedilen' }],
   },
-]
+])
 
 export interface InspectionReportInput {
   readonly report: InspectionReportId

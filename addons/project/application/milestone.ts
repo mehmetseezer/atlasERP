@@ -2,7 +2,7 @@
  * Kilometre taşları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -49,12 +49,12 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readMilestoneInput(r: InputReader): MilestoneInput {
-  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const dueDate = r.text('dueDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const amount = r.text('amount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const dueDate = r.text('dueDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const amount = r.text('amount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0' })
-  const taskId = r.text('taskId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const taskId = r.text('taskId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     projectId: projectId as string,
@@ -94,18 +94,18 @@ async function assertRefs(refs: MilestoneRefs, input: MilestoneInput, before?: M
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Açık proje, geçerli tarih ve aynı projeden görev */
 async function assertRules(t: ProjectAppTables, ctx: HandlerContext, input: MilestoneInput): Promise<void> {
   const issues: Array<{ path: string; message: string }> = []
   await openProject(t, ctx, input.projectId, issues)
-  if (input.dueDate && !isDate(input.dueDate)) issues.push({ path: 'dueDate', message: 'geçerli bir tarih değil' })
-  if (input.taskId && (await t.tasks.findOne({ id: input.taskId }))?.project_id !== input.projectId) issues.push({ path: 'taskId', message: 'görev bu projede değil' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (input.dueDate && !isDate(input.dueDate)) issues.push({ path: 'dueDate', message: __('geçerli bir tarih değil') })
+  if (input.taskId && (await t.tasks.findOne({ id: input.taskId }))?.project_id !== input.projectId) issues.push({ path: 'taskId', message: __('görev bu projede değil') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const statusLabel = (id: string) => MilestoneMachine.states.find((st) => st.id === id)?.label ?? id
@@ -114,7 +114,7 @@ const statusLabel = (id: string) => MilestoneMachine.states.find((st) => st.id =
 function assertEditable(row: MilestoneRow) {
   if (row.status !== MilestoneMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(MilestoneMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(MilestoneMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -140,9 +140,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Kilometre taşı bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Kilometre taşı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       if (id === 'reach') return toMilestone(await reachMilestone(t, ctx, before, input.version))
       const values =
         id === 'invoice'
@@ -187,7 +187,7 @@ export function milestoneQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Kilometre taşı bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Kilometre taşı bulunamadı.'))
       return toMilestone(row)
     },
   }
@@ -239,7 +239,7 @@ export function milestoneCommandHandlers(t: ProjectAppTables, refs: MilestoneRef
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Kilometre taşı bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Kilometre taşı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       await assertRules(t, ctx, input)
@@ -262,14 +262,14 @@ export function milestoneCommandHandlers(t: ProjectAppTables, refs: MilestoneRef
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Kilometre taşı bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Kilometre taşı bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

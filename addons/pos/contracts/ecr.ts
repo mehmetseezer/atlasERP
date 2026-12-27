@@ -2,6 +2,7 @@
  * Yeni Nesil ÖKC (yazar kasa POS) bağlantısı (Modül Kitapçığı pos, "Sözleşmeler"; ADR-0033). Cihaz markası bir
  * sağlayıcıdır: kendi modülünden `EcrProviders` noktasına eklenir, pos'ta değişiklik gerekmez.
  */
+import { __ } from '@atlas/kernel'
 import { defineProviderPoint } from '@atlas/sdk'
 
 export interface EcrDevice {
@@ -51,6 +52,6 @@ export const EcrProviders = defineProviderPoint<Record<string, never>, readonly 
 export class EcrError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options)
-    this.name = 'EcrError'
+    this.name = __('EcrError')
   }
 }

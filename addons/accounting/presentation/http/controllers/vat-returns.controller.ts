@@ -1,4 +1,5 @@
 /** Genel muhasebe · Vergi · KDV hazırlık: dönem listesi, beyanname tablosu, elle satır, kesinleştirme ve CSV. */
+import { __, translated } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   FinalizeVatReturn,
@@ -28,7 +29,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links: { previous: `${self}?year=${shown - 1}`, next: `${self}?year=${shown + 1}` },
     rows: periods.map((p) => ({
       name: p.periodName,
-      badge: p.endDate >= today && p.status === 'none' ? { text: 'Dönem sürüyor', variant: 'neutral' } : VAT_RETURN_STATUS[p.status],
+      badge: p.endDate >= today && p.status === 'none' ? { text: __('Dönem sürüyor'), variant: 'neutral' } : VAT_RETURN_STATUS[p.status],
       payable: amount(p.payable),
       carriedOut: amount(p.carriedOut),
       href: ctx.url('vat-returns.show', { id: p.periodId }),
@@ -36,34 +37,34 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
 }
 
-const SECTIONS: ReadonlyArray<readonly [VatReturnRowDto['section'], string]> = [
+const SECTIONS: ReadonlyArray<readonly [VatReturnRowDto['section'], string]> = translated([
   ['taxable', 'Tevkifat uygulanmayan işlemler'],
   ['withheld', 'Kısmi tevkifat uygulanan işlemler'],
   ['other', 'Diğer işlemler'],
   ['exempt', 'KDV hesaplanmayan ve istisna işlemler'],
   ['deduction', 'Bu döneme ait indirimler'],
   ['reverse_charge', '2 No.lu beyanname: sorumlu sıfatıyla KDV'],
-]
+])
 function labelOf(r: VatReturnRowDto): string {
   if (r.kind === 'manual') return r.description
-  if (r.kind === 'reverse_charge') return 'Sorumlu sıfatıyla beyan edilerek ödenen KDV'
+  if (r.kind === 'reverse_charge') return __('Sorumlu sıfatıyla beyan edilerek ödenen KDV')
   const rate = r.rate ? ` ${rateLabel(r.rate)}` : ''
-  if (r.section === 'withheld' || r.section === 'reverse_charge') return `Tevkifat ${r.code || 'kodsuz'}${rate}`
-  if (r.section === 'exempt') return r.code ? `İstisna ${r.code}` : 'KDV oranı sıfır'
-  const names: Record<string, string> = { sale: 'Satışlar', purchase: 'Alışlar', sale_return: 'Satıştan iadeler', purchase_return: 'Alıştan iadeler' }
+  if (r.section === 'withheld' || r.section === 'reverse_charge') return __('Tevkifat {code}{rate}', { code: r.code || 'kodsuz', rate })
+  if (r.section === 'exempt') return r.code ? __('İstisna {code}', { code: r.code }) : __('KDV oranı sıfır')
+  const names: Record<string, string> = { sale: __('Satışlar'), purchase: __('Alışlar'), sale_return: __('Satıştan iadeler'), purchase_return: __('Alıştan iadeler') }
   return `${names[r.kind]}${rate}`
 }
-const SOURCE: Record<VatReturnDto['carriedInSource'], string> = {
+const SOURCE: Record<VatReturnDto['carriedInSource'], string> = translated({
   manual: 'Elle girildi',
   previous: 'Önceki dönemin hazırlığından',
   ledger: '190 hesabının dönem başı bakiyesinden',
-}
-const SAVED: Record<string, string> = {
+})
+const SAVED: Record<string, string> = translated({
   carried: 'Önceki dönem devri kaydedildi.',
   rows: 'Satırlar güncellendi.',
   finalize: 'Hazırlık kesinleşti; sonradan değişen belgeler bu tabloyu etkilemez.',
   reopen: 'Hazırlık yeniden açıldı; tablo güncel belgelerden hesaplanıyor.',
-}
+})
 
 async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<HttpResponse> {
   const v = await ctx.queries.ask(GetVatReturn, { id: ctx.params.id! })
@@ -94,12 +95,12 @@ async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<Htt
       badge: VAT_RETURN_STATUS[v.status],
       problem: v.problem,
       tiles: [
-        { title: 'Hesaplanan KDV', value: trMoney(v.output), icon: 'ti ti-arrow-up' },
-        { title: 'İndirimler toplamı', value: trMoney(v.deduction), icon: 'ti ti-arrow-down' },
+        { title: __('Hesaplanan KDV'), value: trMoney(v.output), icon: 'ti ti-arrow-up' },
+        { title: __('İndirimler toplamı'), value: trMoney(v.deduction), icon: 'ti ti-arrow-down' },
         /[1-9]/.test(v.carriedOut)
-          ? { title: 'Sonraki döneme devreden', value: trMoney(v.carriedOut), icon: 'ti ti-arrow-forward' }
-          : { title: 'Ödenecek KDV', value: trMoney(v.payable), icon: 'ti ti-receipt-2' },
-        { title: '2 No.lu beyanname KDV’si', value: trMoney(v.reverseCharge), icon: 'ti ti-file-invoice' },
+          ? { title: __('Sonraki döneme devreden'), value: trMoney(v.carriedOut), icon: 'ti ti-arrow-forward' }
+          : { title: __('Ödenecek KDV'), value: trMoney(v.payable), icon: 'ti ti-receipt-2' },
+        { title: __('2 No.lu beyanname KDV’si'), value: trMoney(v.reverseCharge), icon: 'ti ti-file-invoice' },
       ],
       sections: SECTIONS.map(([key, title]) => ({ title, rows: rows.filter((r) => r.section === key) })).filter((s) => s.rows.length),
       carried: { value: v.carriedInSource === 'manual' ? v.carriedIn : '', text: trMoney(v.carriedIn), source: SOURCE[v.carriedInSource] },
@@ -167,17 +168,17 @@ export const reopen = (ctx: HttpRequestContext) => run(ctx, 'reopen', () => ctx.
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = await ctx.queries.ask(GetVatReturn, { id: ctx.params.id! })
   const titles = new Map(SECTIONS)
-  const total = (label: string, value: string) => ['Toplam', label, '', '', '', '', value]
+  const total = (label: string, value: string) => [__('Toplam'), label, '', '', '', '', value]
   return csv(
     `kdv-hazirlik-${v.endDate.slice(0, 7)}`,
-    ['Bölüm', 'Satır', 'Belge sayısı', 'Matrah (TRY)', 'KDV (TRY)', 'Tevkif edilen (TRY)', 'Beyan edilen (TRY)'],
+    [__('Bölüm'), __('Satır'), __('Belge sayısı'), __('Matrah (TRY)'), 'KDV (TRY)', __('Tevkif edilen (TRY)'), __('Beyan edilen (TRY)')],
     [
       ...v.rows.map((r) => [titles.get(r.section)!, labelOf(r), r.count ? String(r.count) : '', r.base, r.vat, r.withheld, r.declared]),
-      total('Hesaplanan KDV', v.output),
-      total('Önceki dönemden devreden KDV', v.carriedIn),
-      total('İndirimler toplamı', v.deduction),
-      total('Ödenecek KDV', v.payable),
-      total('Sonraki döneme devreden KDV', v.carriedOut),
+      total(__('Hesaplanan KDV'), v.output),
+      total(__('Önceki dönemden devreden KDV'), v.carriedIn),
+      total(__('İndirimler toplamı'), v.deduction),
+      total(__('Ödenecek KDV'), v.payable),
+      total(__('Sonraki döneme devreden KDV'), v.carriedOut),
       total('2 No.lu beyanname KDV’si', v.reverseCharge),
     ]
   )

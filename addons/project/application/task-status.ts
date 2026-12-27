@@ -2,7 +2,7 @@
  * Görev durumları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -51,11 +51,11 @@ export function toTaskStatus(r: TaskStatusRow): TaskStatusDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTaskStatusInput(r: InputReader): TaskStatusInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const sequence = r.int('sequence', { required: true, min: 0 })
   const isDone = r.bool('isDone') ?? false
-  const projectId = r.text('projectId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const projectId = r.text('projectId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     code,
     name,
@@ -77,7 +77,7 @@ const columnsOf = (input: TaskStatusInput) => ({
 async function assertUnique(table: ScopedTable<TaskStatusRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/task-status-refs.ts). */
@@ -97,9 +97,9 @@ async function assertRefs(refs: TaskStatusRefs, input: TaskStatusInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function taskStatusQueryHandlers(table: ScopedTable<TaskStatusRow>) {
@@ -121,7 +121,7 @@ export function taskStatusQueryHandlers(table: ScopedTable<TaskStatusRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Görev durumu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Görev durumu bulunamadı.'))
       return toTaskStatus(row)
     },
   }
@@ -131,10 +131,10 @@ export function taskStatusQueryHandlers(table: ScopedTable<TaskStatusRow>) {
 /** Durum bir projeye ancak o proje görülüyorsa ve başka projenin görevi bu durumda değilse ayrılır. */
 async function assertProject(t: ProjectAppTables, ctx: HandlerContext, input: TaskStatusInput, before?: TaskStatusRow) {
   if (!input.projectId || input.projectId === before?.project_id) return
-  const fail = (message: string) => new ValidationError('Geçersiz girdi', [{ path: 'projectId', message }])
+  const fail = (message: string) => new ValidationError(__('Geçersiz girdi'), [{ path: 'projectId', message }])
   const project = await t.projects.findOne({ id: input.projectId })
-  if (!project || !(await visibleProject(ctx, t))(project)) throw fail('kayıt bulunamadı')
-  if (before && (await t.tasks.find({ status_id: before.id })).some((x) => x.project_id !== input.projectId)) throw fail('başka projelerin görevleri bu durumda')
+  if (!project || !(await visibleProject(ctx, t))(project)) throw fail(__('kayıt bulunamadı'))
+  if (before && (await t.tasks.find({ status_id: before.id })).some((x) => x.project_id !== input.projectId)) throw fail(__('başka projelerin görevleri bu durumda'))
 }
 
 export function taskStatusCommandHandlers(t: ProjectAppTables, refs: TaskStatusRefs) {
@@ -180,7 +180,7 @@ export function taskStatusCommandHandlers(t: ProjectAppTables, refs: TaskStatusR
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Görev durumu bulunamadı.')
+      if (!before) throw new NotFoundError(__('Görev durumu bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       await assertProject(t, ctx, input, before)
@@ -202,13 +202,13 @@ export function taskStatusCommandHandlers(t: ProjectAppTables, refs: TaskStatusR
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Görev durumu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Görev durumu bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

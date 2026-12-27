@@ -5,7 +5,7 @@
  * tarihli rapor sonradan yapılan tahsilatları saymaz. Vadesi geçen tutar da aynı kalemlerden
  * hesaplanır: bakiye listesi ile yaşlandırma aynı kuralı kullanır.
  */
-import { Money, ratio } from '@atlas/kernel'
+import { Money, ratio, __ } from '@atlas/kernel'
 import { ID, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetAgingReport, type AgingAmountsDto, type AgingReportDto, type AgingRowDto } from '../contracts/index.ts'
 import { AGING_BUCKETS, bucketOf, daysBetween } from '../domain/aging.ts'
@@ -157,7 +157,7 @@ export function agingQueryHandlers(deps: FinanceDeps) {
     validate: validator((r) => {
       const side = r.text('side', { required: true })
       if (side && side !== 'receivable' && side !== 'payable')
-        r.issues.push({ path: 'side', message: 'receivable veya payable' })
+        r.issues.push({ path: 'side', message: __('receivable veya payable') })
       const asOf = readDate(r, 'asOf')
       const partnerId = r.text('partnerId', { pattern: ID })
       return { side: side as Side, ...(asOf ? { asOf } : {}), ...(partnerId ? { partnerId } : {}) }

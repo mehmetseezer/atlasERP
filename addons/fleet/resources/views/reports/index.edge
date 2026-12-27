@@ -52,7 +52,7 @@
       @elseif(!failure)
         @!component('ui::components/empty_state', { icon: 'ti ti-report-analytics', title: 'Kayıt yok', description: 'Bu dönemde listelenecek satır bulunmuyor.' })
       @end
-      @each(n in notes)
+      @each(n in notes.map(storedText))
         <p class="ax-muted" style="margin: 12px 0 0">{{ n }}</p>
       @end
     </div>

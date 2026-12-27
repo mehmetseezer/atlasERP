@@ -1,4 +1,5 @@
 /** Yasal takip süreleri ve hatırlatma eşikleri (iş kuralı 3; Türkiye'ye özgü). */
+import { __ } from '@atlas/kernel'
 import { addMonths, daysBetween } from './dates.ts'
 
 export type ComplianceKind = 'inspection' | 'traffic_insurance' | 'casco' | 'mtv' | 'emission'
@@ -23,8 +24,8 @@ export function defaultValidTo(kind: ComplianceKind, validFrom: string, v: Vehic
 /** MTV iki taksittir: ocak ve temmuz sonu. Bugün taksit ayında değilse undefined. */
 export function mtvInstallment(today: string): { readonly from: string; readonly due: string; readonly label: string } | undefined {
   const [year, month] = today.split('-')
-  if (month === '01') return { from: `${year}-01-01`, due: `${year}-01-31`, label: `${year} yılı 1. taksit` }
-  if (month === '07') return { from: `${year}-07-01`, due: `${year}-07-31`, label: `${year} yılı 2. taksit` }
+  if (month === '01') return { from: `${year}-01-01`, due: `${year}-01-31`, label: __('{year} yılı 1. taksit', { year }) }
+  if (month === '07') return { from: `${year}-07-01`, due: `${year}-07-31`, label: __('{year} yılı 2. taksit', { year }) }
   return undefined
 }
 

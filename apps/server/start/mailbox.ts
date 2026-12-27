@@ -2,6 +2,7 @@
  * IMAP posta kutusu okuyucusu (L5 composition root). Core yalnızca MailboxReader portunu bilir; imapflow ve
  * postal-mime bağımlılığı burada kalır. Kutu salt okunur açılır: iletiler okundu işaretlenmez, silinmez.
  */
+import { __, sourceText } from '@atlas/kernel'
 import { ImapFlow } from 'imapflow'
 import PostalMime, { type Email } from 'postal-mime'
 import type { IncomingMail, MailboxAccount, MailboxBatch, MailboxCursor } from '@atlas/sdk'
@@ -25,10 +26,10 @@ async function textOf(mail: Email): Promise<string> {
   if (mail.text?.trim() || !mail.html) return mail.text ?? ''
   const part = (type: string, body: string) => `--b\r\nContent-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${body}\r\n`
   const html = Buffer.from(mail.html).toString('base64').replace(/.{76}/g, '$&\r\n')
-  return (await PostalMime.parse(`Content-Type: multipart/mixed; boundary=b\r\n\r\n${part('text/plain', '')}${part('text/html', html)}--b--\r\n`)).text ?? ''
+  return (await PostalMime.parse(__('Content-Type: multipart/mixed; boundary=b\r\n\r\n{part}{html}--b--\r\n', { part: part('text/plain', ''), html: part('text/html', html) }))).text ?? ''
 }
 
-const UNREADABLE = '(ileti okunamadı; posta kutusunda açın)'
+const UNREADABLE = sourceText('(ileti okunamadı; posta kutusunda açın)')
 
 /** Ayrıştırıcının sınırlarını aşan (aşırı iç içe) ileti kutuyu tıkamaz: yalnızca başlıkları okunur. */
 async function parse(source: Buffer): Promise<{ readonly mail: Email; readonly text: string }> {
@@ -59,7 +60,7 @@ export async function parseIncoming(uid: number, source: Buffer): Promise<Incomi
     fromName: (from?.name ?? '').trim(),
     subject: (mail.subject ?? '').replace(/\s+/g, ' ').trim(),
     text: text.replace(/\r\n/g, '\n').trim(),
-    attachments: mail.attachments.map((a) => a.filename ?? 'adsız dosya'),
+    attachments: mail.attachments.map((a) => a.filename ?? __('adsız dosya')),
     automatic:
       !fromAddress ||
       /^(mailer-daemon|postmaster)@/.test(fromAddress) ||
@@ -120,6 +121,6 @@ export class ImapMailboxReader implements MailboxReader {
 /** Ekranda gösterilecek neden: sunucunun yanıtı varsa o, yoksa ağ hatası. */
 function reasonOf(error: unknown): string {
   const e = error as { authenticationFailed?: boolean; responseText?: string; code?: string; message?: string }
-  if (e.authenticationFailed) return 'IMAP sunucusu kullanıcı adını ya da parolayı kabul etmedi.'
-  return `IMAP sunucusuna ulaşılamadı: ${e.responseText ?? e.message ?? e.code ?? 'bilinmeyen hata'}`
+  if (e.authenticationFailed) return __('IMAP sunucusu kullanıcı adını ya da parolayı kabul etmedi.')
+  return __('IMAP sunucusuna ulaşılamadı: {code}', { code: e.responseText ?? e.message ?? e.code ?? 'bilinmeyen hata' })
 }

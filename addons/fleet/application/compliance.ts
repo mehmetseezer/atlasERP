@@ -2,7 +2,7 @@
  * Yasal takip: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -57,12 +57,12 @@ const UPDATE = { permission: 'fleet.compliance.update' } as const
 const DELETE = { permission: 'fleet.compliance.delete' } as const
 const RESOURCE = 'fleet.compliance'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ComplianceSequence = {
+export const ComplianceSequence = translated({
   code: RESOURCE,
   pattern: 'YT-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Yasal takip',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -89,15 +89,15 @@ export function toCompliance(r: ComplianceRow): ComplianceDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readComplianceInput(r: InputReader): ComplianceInput {
-  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const type = r.text('type', { required: true, pattern: /^(inspection|traffic_insurance|casco|mtv|emission)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const validFrom = r.text('validFrom', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const type = r.text('type', { required: true, pattern: /^(inspection|traffic_insurance|casco|mtv|emission)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const validFrom = r.text('validFrom', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const policyNo = r.text('policyNo', { max: 200 }) ?? ''
   const insurer = r.text('insurer', { max: 200 }) ?? ''
-  const amount = r.text('amount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const amount = r.text('amount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0' })
-  const paidOn = r.text('paidOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const paidOn = r.text('paidOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   // Koşulu sağlanmayan alan formda görünmez ve boş kaydedilir.
   const shown = {
@@ -147,9 +147,9 @@ async function assertRefs(refs: ComplianceRefs, input: ComplianceInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'fleet.compliance.read-all'
@@ -206,7 +206,7 @@ export function complianceQueryHandlers(table: ScopedTable<ComplianceRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleCompliance(ctx))(row)) throw new NotFoundError('Yasal takip bulunamadı.')
+      if (!row || !(await visibleCompliance(ctx))(row)) throw new NotFoundError(__('Yasal takip bulunamadı.'))
       return toCompliance(row)
     },
   }
@@ -259,7 +259,7 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleCompliance(ctx))(before)) throw new NotFoundError('Yasal takip bulunamadı.')
+      if (!before || !(await visibleCompliance(ctx))(before)) throw new NotFoundError(__('Yasal takip bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -281,14 +281,14 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleCompliance(ctx))(row)) throw new NotFoundError('Yasal takip bulunamadı.')
+      if (!row || !(await visibleCompliance(ctx))(row)) throw new NotFoundError(__('Yasal takip bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await rules.removed?.(row, ctx)

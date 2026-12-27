@@ -2,6 +2,7 @@
  * AQL tabloları: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/aql-table.ts içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type AqlTableLineDto, type AqlTableLineInput } from '../contracts/index.ts'
 import type { AqlTableLineRow } from './rows.ts'
@@ -27,11 +28,11 @@ export const findAqlTableLines = async (table: ScopedTable<AqlTableLineRow>, aql
 export function readAqlTableLines(input: unknown, r: InputReader): AqlTableLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {

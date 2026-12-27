@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 import { composeTitle, pageHeading } from '../lib/page_heading.js'
 import { initFluentRecordForms } from '../modules/record_form.js'
 
@@ -20,7 +21,7 @@ export function installTurboHooks(Alpine) {
 
   document.addEventListener('turbo:visit', () => {
     Alpine.store('ui').isMobileOpen = false
-    Alpine.store('loading').start('Sayfa yükleniyor…')
+    Alpine.store('loading').start(__('Sayfa yükleniyor…'))
   })
 
   // Kaydedip aynı sayfaya dönmek geçmişe yeni adım eklemez; "geri" listeye götürür.
@@ -35,8 +36,8 @@ export function installTurboHooks(Alpine) {
     if (target instanceof HTMLFormElement)
       Alpine.store('toasts').add({
         type: 'error',
-        title: 'Sunucuya ulaşılamadı',
-        message: 'Sonuç alınamadı. Bağlantınızı kontrol edin; yeniden göndermeden önce kaydın oluşup oluşmadığına bakın.',
+        title: __('Sunucuya ulaşılamadı'),
+        message: __('Sonuç alınamadı. Bağlantınızı kontrol edin; yeniden göndermeden önce kaydın oluşup oluşmadığına bakın.'),
       })
   })
 

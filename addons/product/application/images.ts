@@ -1,5 +1,5 @@
 /** Ürün görselleri (Modül Kitapçığı product, `product_images`): ilk sıradaki görsel kapaktır. */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AddProductImage,
@@ -41,7 +41,7 @@ export function imageQueryHandlers(deps: ProductDeps) {
     validate: readId,
     async handle(input, ctx) {
       const row = await deps.t.images.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Görsel bulunamadı.')
+      if (!row) throw new NotFoundError(__('Görsel bulunamadı.'))
       const { file, data } = await ctx.files.read(row.file_id)
       return { name: file.name, mime: file.mime, data }
     },
@@ -57,7 +57,7 @@ export function imageCommandHandlers(deps: ProductDeps) {
   }
   const own = async (id: string) => {
     const found = await deps.t.images.findOne({ id })
-    if (!found) throw new NotFoundError('Görsel bulunamadı.')
+    if (!found) throw new NotFoundError(__('Görsel bulunamadı.'))
     const t = await loadTemplate(deps, found.template_id, true)
     const rows = await deps.t.images.find({ template_id: t.id }, { orderBy: [['sequence', 'asc']] })
     return { t, rows, row: rows.find((r) => r.id === id)! }
@@ -71,8 +71,8 @@ export function imageCommandHandlers(deps: ProductDeps) {
       const r = new InputReader({ templateId: v.templateId, name: v.name })
       const templateId = r.text('templateId', { required: true, pattern: ID }) ?? ''
       const name = r.text('name', { required: true, max: 255 }) ?? ''
-      if (name && !IMAGE.test(name)) r.issues.push({ path: 'image', message: 'PNG, JPG, WEBP ya da GIF olmalı' })
-      if (!(v.data instanceof Uint8Array) || v.data.byteLength === 0) r.issues.push({ path: 'image', message: 'zorunlu' })
+      if (name && !IMAGE.test(name)) r.issues.push({ path: 'image', message: __('PNG, JPG, WEBP ya da GIF olmalı') })
+      if (!(v.data instanceof Uint8Array) || v.data.byteLength === 0) r.issues.push({ path: 'image', message: __('zorunlu') })
       r.done()
       return { templateId, name, data: v.data as Uint8Array }
     },
@@ -80,7 +80,7 @@ export function imageCommandHandlers(deps: ProductDeps) {
       const t = await loadTemplate(deps, input.templateId, true)
       const rows = await deps.t.images.find({ template_id: t.id })
       if (rows.length >= MAX_IMAGES)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'image', message: `bir üründe en çok ${MAX_IMAGES} görsel olur` }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'image', message: __('bir üründe en çok {MAX_IMAGES} görsel olur', { MAX_IMAGES }) }])
       const file = await ctx.files.store({ name: input.name, data: input.data })
       const row: ImageRow = {
         id: ctx.newId(),

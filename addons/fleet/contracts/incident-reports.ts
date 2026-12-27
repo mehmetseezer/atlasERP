@@ -1,4 +1,5 @@
 /** Hasar ve cezalar: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { IncidentDto } from './incident.ts'
 
@@ -18,7 +19,7 @@ export const IncidentReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Hasar ve ceza raporu',
@@ -27,7 +28,7 @@ export const IncidentReports: ReadonlyArray<{
     groups: [{ name: 'type', label: 'Tür' }, { name: 'vehicleId', label: 'Araç' }, { name: 'driverId', label: 'Sürücü' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'amount', label: 'Tutar (TL)' }],
   },
-]
+])
 
 export interface IncidentReportInput {
   readonly report: IncidentReportId

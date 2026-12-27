@@ -1,5 +1,5 @@
 /** e-Belge · Giden: e-Fatura ve e-Arşiv listeleri, belge kaydı ve işlemleri. */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ConfirmPortalCancellation,
@@ -21,30 +21,30 @@ import { contentView } from '../../../application/content-view.ts'
 import { dateTime, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { DELIVERY, DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
 
-const TITLES: Record<DocumentKindDto, string> = { efatura: 'e-Faturalar', earsiv: 'e-Arşiv faturalar', eirsaliye: 'e-İrsaliyeler' }
-const EMPTY: Record<DocumentKindDto, string> = {
+const TITLES: Record<DocumentKindDto, string> = translated({ efatura: 'e-Faturalar', earsiv: 'e-Arşiv faturalar', eirsaliye: 'e-İrsaliyeler' })
+const EMPTY: Record<DocumentKindDto, string> = translated({
   efatura: 'Alıcısı e-Fatura kullanıcısı olan satış faturaları kesinleşince burada görünür.',
   earsiv: 'Alıcısı e-Fatura kullanıcısı olmayan satış faturaları kesinleşince burada görünür.',
   eirsaliye: 'e-İrsaliye kullanımı açıkken doğrulanan sevkler ve tedarikçiye iadeler burada görünür.',
-}
+})
 const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
 
-const VIEWS: ReadonlyArray<{ key: string; label: string; statuses: readonly DocumentStatusDto[] }> = [
+const VIEWS: ReadonlyArray<{ key: string; label: string; statuses: readonly DocumentStatusDto[] }> = translated([
   { key: '', label: 'Tümü', statuses: [] },
   { key: 'queued', label: 'Kuyrukta', statuses: ['queued', 'sending'] },
   { key: 'problem', label: 'Hatalı', statuses: ['error', 'failed'] },
   { key: 'sent', label: 'Gönderilen', statuses: ['sent', 'delivered', 'accepted'] },
   { key: 'rejected', label: 'Reddedilen', statuses: ['rejected'] },
   { key: 'cancelled', label: 'İptal', statuses: ['cancel_requested', 'cancelled'] },
-]
+])
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'no', label: 'Belge no' },
   { value: 'receiver', label: 'Alıcı' },
   { value: 'vkn', label: 'VKN / TCKN' },
-]
+])
 
 async function listPage(
   ctx: HttpRequestContext,
@@ -89,7 +89,7 @@ async function listPage(
 }
 const requeued = (ctx: HttpRequestContext) => {
   const n = Number(ctx.query.queued)
-  return ctx.query.queued !== undefined && Number.isInteger(n) ? { saved: `${n} belge yeniden kuyruğa alındı.` } : {}
+  return ctx.query.queued !== undefined && Number.isInteger(n) ? { saved: __('{value} belge yeniden kuyruğa alındı.', { value: n }) } : {}
 }
 export const efatura = (ctx: HttpRequestContext) => listPage(ctx, 'efatura', requeued(ctx))
 export const earsiv = (ctx: HttpRequestContext) => listPage(ctx, 'earsiv', requeued(ctx))
@@ -105,11 +105,11 @@ export async function resendPending(ctx: HttpRequestContext): Promise<HttpRespon
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   send: 'Belge gönderim kuyruğuna alındı.',
   resend: 'İşlem yeniden kuyruğa alındı.',
   portal: 'Portal iptali kaydedildi. Artık faturayı finansta iptal edebilirsiniz.',
-}
+})
 
 async function page(
   ctx: HttpRequestContext,
@@ -139,26 +139,26 @@ async function page(
       kindLabel: KIND[doc.kind],
       problem: ['error', 'failed', 'queued', 'cancel_requested'].includes(doc.status) ? doc.statusDetail : '',
       info: [
-        { label: 'Belge türü', value: KIND[doc.kind] },
-        { label: 'Senaryo', value: PROFILE[doc.profile] },
-        { label: despatch ? 'İrsaliye tipi' : 'Fatura tipi', value: INVOICE_TYPE[doc.invoiceType] },
-        { label: 'ETTN', value: doc.uuid },
-        ...(despatch ? [{ label: 'Sevk', value: doc.sourceNo }] : []),
-        ...(doc.kind === 'earsiv' ? [{ label: 'Teslim şekli', value: DELIVERY[doc.deliveryMethod] }] : []),
+        { label: __('Belge türü'), value: KIND[doc.kind] },
+        { label: __('Senaryo'), value: PROFILE[doc.profile] },
+        { label: despatch ? __('İrsaliye tipi') : __('Fatura tipi'), value: INVOICE_TYPE[doc.invoiceType] },
+        { label: __('ETTN'), value: doc.uuid },
+        ...(despatch ? [{ label: __('Sevk'), value: doc.sourceNo }] : []),
+        ...(doc.kind === 'earsiv' ? [{ label: __('Teslim şekli'), value: DELIVERY[doc.deliveryMethod] }] : []),
       ],
       receiver: [
-        { label: 'Alıcı', value: doc.receiverName },
-        { label: 'VKN / TCKN', value: doc.receiverVkn },
-        ...(doc.receiverAlias ? [{ label: 'Posta kutusu', value: doc.receiverAlias }] : []),
-        { label: 'Gönderim', value: dateTime(doc.sentAt) || '—' },
-        ...(doc.respondedAt ? [{ label: 'Yanıt', value: `${dateTime(doc.respondedAt)} · ${doc.responseReason}` }] : []),
+        { label: __('Alıcı'), value: doc.receiverName },
+        { label: __('VKN / TCKN'), value: doc.receiverVkn },
+        ...(doc.receiverAlias ? [{ label: __('Posta kutusu'), value: doc.receiverAlias }] : []),
+        { label: __('Gönderim'), value: dateTime(doc.sentAt) || '—' },
+        ...(doc.respondedAt ? [{ label: __('Yanıt'), value: `${dateTime(doc.respondedAt)} · ${doc.responseReason}` }] : []),
       ],
       date: dmy(doc.issueDate),
       total: despatch ? '' : `${trMoney(doc.total)} ${doc.currencyCode}`,
-      sourceLabel: despatch ? 'Sevk' : 'Fatura',
+      sourceLabel: despatch ? __('Sevk') : __('Fatura'),
       fixHint: despatch
-        ? 'Eksik araç, sürücü ya da taşıyıcı bilgisini sevk ekranındaki Taşıma bölümünde, adresi cari kartında tamamlayıp belgeyi yeniden gönderin. Numara ve ETTN değişmez.'
-        : 'Eksik ya da yanlış bilgiyi cari kartında veya şirket kartında düzeltip belgeyi yeniden gönderin. Numara ve ETTN değişmez.',
+        ? __('Eksik araç, sürücü ya da taşıyıcı bilgisini sevk ekranındaki Taşıma bölümünde, adresi cari kartında tamamlayıp belgeyi yeniden gönderin. Numara ve ETTN değişmez.')
+        : __('Eksik ya da yanlış bilgiyi cari kartında veya şirket kartında düzeltip belgeyi yeniden gönderin. Numara ve ETTN değişmez.'),
       content: content && contentView(content),
       history: doc.history.map((h) => ({
         title: DOCUMENT_STATUS[h.status]!.text,
@@ -167,7 +167,7 @@ async function page(
       })),
       canSend: canSend && allows('send'),
       canResend: canResend && (allows('resend') || allows('retry-cancel')),
-      resendText: allows('retry-cancel') ? 'İptali yeniden ilet' : 'Yeniden gönder',
+      resendText: allows('retry-cancel') ? __('İptali yeniden ilet') : __('Yeniden gönder'),
       canPortal: canCancel && allows('confirm-portal'),
       reason: str(ctx.body.reason),
       links: {
@@ -199,7 +199,7 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
     if (action === 'send') await ctx.commands.dispatch(SendDocument, ref)
     else if (action === 'resend') await ctx.commands.dispatch(ResendDocument, ref)
     else if (action === 'portal') await ctx.commands.dispatch(ConfirmPortalCancellation, { ...ref, reason: str(ctx.body.reason) })
-    else throw new NotFoundError('İşlem bulunamadı.')
+    else throw new NotFoundError(__('İşlem bulunamadı.'))
     const { kind, status } = await load(ctx)
     // Veri hâlâ eksikse yeniden gönderilen belge hatalı kalır; gerekçesi sayfada görünür.
     const saved = action === 'resend' && status === 'error' ? '' : `?saved=${action}`

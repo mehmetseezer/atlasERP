@@ -1,18 +1,19 @@
 /** Muayene ekranının ölçüm tablosu ve karantina bölümü. */
+import { __, translated } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
 import { GetInspectionSheet, ListInstruments, type CharacteristicDto, type InspectionDto, type MeasurementDto } from '../../../contracts/index.ts'
 import { qty } from '../outside.ts'
 
-const YES_NO = [
+const YES_NO = translated([
   { value: 'yes', label: 'Uygun' },
   { value: 'no', label: 'Uygun değil' },
-]
-const LABELS: Readonly<Record<string, string>> = { yes: 'Uygun', no: 'Uygun değil' }
+])
+const LABELS: Readonly<Record<string, string>> = translated({ yes: 'Uygun', no: 'Uygun değil' })
 
 export function limitsOf(c: CharacteristicDto): string {
   if (c.kind === 'pass_fail') return ''
   if (c.kind === 'select') return c.accepted.join(', ')
-  const range = c.lowerLimit === null ? `en çok ${qty(c.upperLimit)}` : c.upperLimit === null ? `en az ${qty(c.lowerLimit)}` : `${qty(c.lowerLimit)} - ${qty(c.upperLimit)}`
+  const range = c.lowerLimit === null ? __('en çok {upperLimit}', { upperLimit: qty(c.upperLimit) }) : c.upperLimit === null ? `en az ${qty(c.lowerLimit)}` : `${qty(c.lowerLimit)} - ${qty(c.upperLimit)}`
   return [range, c.unit, c.nominal === null ? '' : `(hedef ${qty(c.nominal)})`].filter(Boolean).join(' ')
 }
 
@@ -54,7 +55,7 @@ export async function sheetView(ctx: HttpRequestContext, record: InspectionDto, 
         const name = `r_${c.id}_${s.no}`
         return {
           name,
-          title: `${c.name}, numune ${s.no}`,
+          title: __('{name}, numune {no}', { name: c.name, no: s.no }),
           options: c.kind === 'pass_fail' ? YES_NO : c.kind === 'select' ? c.options.map((o) => ({ value: o, label: o })) : null,
           value: typedText(name, m?.value ?? ''),
           text: shown(c, m),
@@ -64,13 +65,13 @@ export async function sheetView(ctx: HttpRequestContext, record: InspectionDto, 
     })),
     page: sheet.page,
     summary: [
-      `Numune ${sheet.sampleSize}`,
-      `kabul sayısı ${sheet.acceptNumber}`,
+      __('Numune {sampleSize}', { sampleSize: sheet.sampleSize }),
+      __('kabul sayısı {acceptNumber}', { acceptNumber: sheet.acceptNumber }),
       `uygun olmayan ${sheet.defects}${sheet.criticalDefects ? ` (kritik ${sheet.criticalDefects})` : ''}`,
-      sheet.missing ? `eksik ölçüm ${sheet.missing}` : 'ölçümler tamam',
+      sheet.missing ? __('eksik ölçüm {missing}', { missing: sheet.missing }) : __('ölçümler tamam'),
     ].join(' · '),
     canFill: working && sheet.missing > 0 && sheet.characteristics.some((c) => c.kind === 'pass_fail'),
-    pager: { text: sheet.pages > 1 ? `Sayfa ${sheet.page} / ${sheet.pages}` : '', prev: sheet.page > 1 ? link(sheet.page - 1) : '', next: sheet.page < sheet.pages ? link(sheet.page + 1) : '' },
+    pager: { text: sheet.pages > 1 ? __('Sayfa {page} / {pages}', { page: sheet.page, pages: sheet.pages }) : '', prev: sheet.page > 1 ? link(sheet.page - 1) : '', next: sheet.page < sheet.pages ? link(sheet.page + 1) : '' },
     held: record.held,
     canHold: undecided && canUpdate && canQuarantine && !record.held && record.trigger !== 'delivery' && !!record.warehouseId,
     links: { results: `${url('results')}?sheet=${sheet.page}`, hold: url('hold') },

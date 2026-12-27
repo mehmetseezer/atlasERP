@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Kıymet transferi kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { ListAssets, type TransferLineDto, type TransferLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -31,7 +31,7 @@ const withCurrent = (options: Option[], ...values: string[]): Option[] => [
   ...options,
   ...[...new Set(values)]
     .filter((v) => v && !options.some((o) => o.value === v))
-    .map((value) => ({ value, label: 'Listede olmayan kayıt' })),
+    .map((value) => ({ value, label: __('Listede olmayan kayıt') })),
 ]
 const assetOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>

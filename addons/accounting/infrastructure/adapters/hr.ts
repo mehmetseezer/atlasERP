@@ -1,4 +1,5 @@
 /** hr sözleşmeleri (isteğe bağlı bağımlılık, ADR-0047): onaylanan personel masrafının ve iptalinin çözülmesi. */
+import { sourceText } from '@atlas/kernel'
 import type { EventDefinition } from '@atlas/sdk'
 import { ExpenseApprovedV1, ExpenseCancelledV1, parseExpenseApprovedV1, parseExpenseCancelledV1 } from '@atlas/addon-hr/contracts'
 import type { SourceEventReader } from './reader.ts'
@@ -15,7 +16,7 @@ export const EXPENSE_READERS: readonly SourceEventReader[] = [
     ExpenseCancelledV1 as EventDefinition<unknown>,
     (raw) => {
       const { expenseId: id, number: no, date } = parseExpenseCancelledV1(raw)
-      return { kind: 'cancelled', reason: 'Masraf talebi iptal edildi', source: { type: 'expense', id, no, date } }
+      return { kind: 'cancelled', reason: sourceText('Masraf talebi iptal edildi'), source: { type: 'expense', id, no, date } }
     },
   ],
 ]

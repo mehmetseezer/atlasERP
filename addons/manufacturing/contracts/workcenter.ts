@@ -1,12 +1,13 @@
 /** İş merkezleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Çalışma haftası seçenekleri */
-export const WorkcenterWorkWeekOptions = [
+export const WorkcenterWorkWeekOptions = translated([
   { value: 'five', label: 'Pazartesi - Cuma' },
   { value: 'six', label: 'Pazartesi - Cumartesi' },
   { value: 'seven', label: 'Her gün' },
-] as const
+] as const)
 export type WorkcenterWorkWeek = (typeof WorkcenterWorkWeekOptions)[number]['value']
 
 export interface WorkcenterDto {
@@ -65,7 +66,7 @@ export type WorkcenterStatus = 'active' | 'down' | 'maintenance' | 'closed'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const WorkcenterMachine = {
+export const WorkcenterMachine = translated({
   initial: 'active',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['active', 'down', 'maintenance'],
@@ -86,7 +87,7 @@ export const WorkcenterMachine = {
   editable: readonly WorkcenterStatus[]
   states: ReadonlyArray<{ id: WorkcenterStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly WorkcenterStatus[]; to: WorkcenterStatus; group: string }>
-}
+})
 
 /** İzin: manufacturing.workcenter.down. Arızalı işaretle: active | maintenance → down */
 export const DownWorkcenter = defineCommand<{ readonly id: string; readonly version: number }, WorkcenterDto>(

@@ -2,6 +2,7 @@
  * PDF üretici (L5 composition root, ADR-0041). Core yalnızca PdfRenderer portunu bilir; pdfmake bağımlılığı burada kalır.
  * Yazı tipi paketle gelen Roboto'dur (Türkçe harfler ve ₺ dahil); belge içeriği dışarıdan dosya ya da adres yükleyemez.
  */
+import { __ } from '@atlas/kernel'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import pdfmake from 'pdfmake'
@@ -115,7 +116,7 @@ export function pdfDefinition(d: PrintDocument): Node & { readonly content: read
   return {
     pageSize: 'A4',
     pageMargins: [40, 40, 40, 50],
-    defaultStyle: { font: 'Roboto', fontSize: 9, lineHeight: 1.15 },
+    defaultStyle: { font: __('Roboto'), fontSize: 9, lineHeight: 1.15 },
     info: { title: `${d.title} ${d.number}`, creator: 'Atlas ERP' },
     content,
     footer: (page: number, pages: number) => ({
@@ -130,7 +131,7 @@ export function pdfDefinition(d: PrintDocument): Node & { readonly content: read
 
 export class PdfmakeRenderer implements PdfRenderer {
   constructor() {
-    const dir = join(dirname(createRequire(import.meta.url).resolve('pdfmake/package.json')), 'fonts', 'Roboto')
+    const dir = join(dirname(createRequire(import.meta.url).resolve('pdfmake/package.json')), 'fonts', __('Roboto'))
     pdfmake.setFonts({
       Roboto: {
         normal: join(dir, 'Roboto-Regular.ttf'),

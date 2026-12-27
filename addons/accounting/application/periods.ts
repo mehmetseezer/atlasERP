@@ -1,5 +1,5 @@
 /** Mali yıl, aylık dönemler ve dönem kilidi (iş kuralı 7 ve 11, "Durum makinesi"). */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import type { CommandHandlerRegistration, InputReader, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ChangeCostSet,
@@ -15,7 +15,7 @@ import {
   type PeriodCheckDto,
 } from '../contracts/index.ts'
 import type { CostSet } from '../domain/chart.ts'
-import { monthsOf, periodName, periodStart } from '../domain/periods.ts'
+import { monthsOf, periodName, storedPeriodName, periodStart } from '../domain/periods.ts'
 import { loadChart } from './accounts.ts'
 import { renumberJournal } from './book.ts'
 import { loadDefaultRules } from './mapping.ts'
@@ -50,10 +50,10 @@ export async function checkPeriod(
   if (!period)
     return module
       ? { open: true, status: 'undefined', reason: '' }
-      : { open: false, status: 'undefined', reason: `${date.slice(0, 4)} mali yılı açılmamış` }
+      : { open: false, status: 'undefined', reason: __('{date} mali yılı açılmamış', { date: date.slice(0, 4) }) }
   const name = periodName(date)
   if (period.status === 'locked')
-    return { open: false, status: 'locked', reason: `${name} muhasebe dönemi kilitli; bu tarihe kayıt yapılamaz` }
+    return { open: false, status: 'locked', reason: __('{name} muhasebe dönemi kilitli; bu tarihe kayıt yapılamaz', { name }) }
   if (period.status === 'soft_locked') {
     const manager = ctx.principal?.kind !== 'system' && (await ctx.can('accounting.period.lock'))
     return manager
@@ -61,11 +61,11 @@ export async function checkPeriod(
       : {
           open: false,
           status: 'soft_locked',
-          reason: `${name} muhasebe dönemi kapanışta; bu tarihe yalnızca muhasebe yöneticisi kayıt yapabilir`,
+          reason: __('{name} muhasebe dönemi kapanışta; bu tarihe yalnızca muhasebe yöneticisi kayıt yapabilir', { name }),
         }
   }
   if (module && modulesOf(period).includes(module))
-    return { open: false, status: 'open', reason: `${name} dönemi bu modülün kayıtlarına kapalı` }
+    return { open: false, status: 'open', reason: __('{name} dönemi bu modülün kayıtlarına kapalı', { name }) }
   return { open: true, status: 'open', reason: '' }
 }
 
@@ -75,10 +75,10 @@ export async function checkPeriod(
  * da belge kilitten önce kesinleşmiştir.
  */
 export function eventPeriodIssue(date: string, period: PeriodRow | undefined, module: string): string | undefined {
-  if (!period) return `${date.slice(0, 4)} mali yılı açılmamış`
+  if (!period) return __('{date} mali yılı açılmamış', { date: date.slice(0, 4) })
   const name = periodName(date)
-  if (period.status === 'locked') return `${name} muhasebe dönemi kilitli`
-  if (modulesOf(period).includes(module)) return `${name} dönemi bu modülün kayıtlarına kapalı`
+  if (period.status === 'locked') return __('{name} muhasebe dönemi kilitli', { name })
+  if (modulesOf(period).includes(module)) return __('{name} dönemi bu modülün kayıtlarına kapalı', { name })
   return undefined
 }
 
@@ -111,16 +111,16 @@ async function toYear(deps: AccountingDeps, y: FiscalYearRow): Promise<FiscalYea
 
 function readCostSet(r: InputReader): CostSet {
   const v = r.text('costSet', { required: true })
-  if (v && v !== '7A' && v !== '7B') r.issues.push({ path: 'costSet', message: '7/A veya 7/B seçin' })
+  if (v && v !== '7A' && v !== '7B') r.issues.push({ path: 'costSet', message: __('7/A veya 7/B seçin') })
   return v as CostSet
 }
 
 export function periodHandlers(deps: AccountingDeps) {
   const loadPeriod = async (id: string) => {
     const p = await deps.t.periods.lockForUpdate({ id })
-    if (!p) throw new NotFoundError('Dönem bulunamadı.')
+    if (!p) throw new NotFoundError(__('Dönem bulunamadı.'))
     const year = (await deps.t.years.findOne({ id: p.fiscal_year_id }))!
-    if (year.status === 'closed') throw new ConflictError(`${year.year} mali yılı kapalı; dönemleri değiştirilemez.`)
+    if (year.status === 'closed') throw new ConflictError(__('{year} mali yılı kapalı; dönemleri değiştirilemez.', { year: year.year }))
     return p
   }
 
@@ -138,7 +138,7 @@ export function periodHandlers(deps: AccountingDeps) {
     validate: validator(readId),
     async handle({ id }) {
       const year = await deps.t.years.findOne({ id })
-      if (!year) throw new NotFoundError('Mali yıl bulunamadı.')
+      if (!year) throw new NotFoundError(__('Mali yıl bulunamadı.'))
       return toYear(deps, year)
     },
   }
@@ -149,7 +149,7 @@ export function periodHandlers(deps: AccountingDeps) {
     validate: validator((r) => {
       const module = r.text('module')
       return {
-        date: r.text('date', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? '',
+        date: r.text('date', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? '',
         ...(module ? { module } : {}),
       }
     }),
@@ -164,9 +164,9 @@ export function periodHandlers(deps: AccountingDeps) {
     })),
     async handle(input, ctx) {
       const years = (await deps.t.years.find({})).map((y) => y.year)
-      if (years.includes(input.year)) failOn([{ path: 'year', message: 'bu mali yıl zaten açık' }])
+      if (years.includes(input.year)) failOn([{ path: 'year', message: __('bu mali yıl zaten açık') }])
       if (years.length && !years.includes(input.year - 1) && !years.includes(input.year + 1))
-        failOn([{ path: 'year', message: 'mali yıllar arasında boşluk olamaz' }])
+        failOn([{ path: 'year', message: __('mali yıllar arasında boşluk olamaz') }])
       await loadChart(deps, ctx)
       if (!(await deps.t.rules.count({}))) await loadDefaultRules(deps, ctx)
       const now = ctx.now().toISOString()
@@ -205,10 +205,10 @@ export function periodHandlers(deps: AccountingDeps) {
     validate: validator((r) => ({ ...readRef(r), costSet: readCostSet(r) })),
     async handle(input, ctx) {
       const year = await deps.t.years.lockForUpdate({ id: input.id })
-      if (!year) throw new NotFoundError('Mali yıl bulunamadı.')
+      if (!year) throw new NotFoundError(__('Mali yıl bulunamadı.'))
       for (const p of await deps.t.periods.find({ fiscal_year_id: year.id }))
         if (await deps.t.entries.count({ period_id: p.id }))
-          throw new DomainError(`${year.year} mali yılında fiş var; maliyet hesapları seçeneği yıl içinde değiştirilemez.`)
+          throw new DomainError(__('{year} mali yılında fiş var; maliyet hesapları seçeneği yıl içinde değiştirilemez.', { year: year.year }))
       await deps.t.years.updateVersioned({ id: year.id }, input.version, {
         cost_set: input.costSet,
         updated_at: ctx.now().toISOString(),
@@ -223,13 +223,13 @@ export function periodHandlers(deps: AccountingDeps) {
     access: { permission: 'accounting.period.lock' },
     validate: validator((r) => {
       const mode = r.text('mode', { required: true }) as LockInput['mode']
-      if (mode && !['soft', 'full', 'modules'].includes(mode)) r.issues.push({ path: 'mode', message: 'geçersiz' })
+      if (mode && !['soft', 'full', 'modules'].includes(mode)) r.issues.push({ path: 'mode', message: __('geçersiz') })
       const modules = r.list('modules')
       if (mode === 'modules') {
-        if (!modules.length) r.issues.push({ path: 'modules', message: 'en az bir modül seçin' })
+        if (!modules.length) r.issues.push({ path: 'modules', message: __('en az bir modül seçin') })
         for (const m of modules)
           if (!(LOCKABLE as readonly string[]).includes(m))
-            r.issues.push({ path: 'modules', message: `${m} dönem kilidini desteklemiyor` })
+            r.issues.push({ path: 'modules', message: __('{value} dönem kilidini desteklemiyor', { value: m }) })
       }
       return { ...readRef(r), mode, modules: mode === 'modules' ? modules : [] }
     }),
@@ -237,13 +237,13 @@ export function periodHandlers(deps: AccountingDeps) {
       const modules = input.modules ?? []
       const p = await loadPeriod(input.id)
       const name = periodName(p.start_date)
-      if (p.status === 'locked') throw new ConflictError(`${name} dönemi zaten kilitli.`)
+      if (p.status === 'locked') throw new ConflictError(__('{name} dönemi zaten kilitli.', { name }))
       if (p.status === 'soft_locked' && input.mode !== 'full')
-        throw new ConflictError(`${name} dönemi kapanışta; tam kilitleyin ya da önce açın.`)
+        throw new ConflictError(__('{name} dönemi kapanışta; tam kilitleyin ya da önce açın.', { name }))
       if (input.mode === 'full') {
         const drafts = await deps.t.entries.count({ period_id: p.id, status: 'draft' })
         if (drafts)
-          throw new DomainError(`${name} döneminde ${drafts} taslak fiş var; kilitlemeden önce kesinleştirin veya silin.`)
+          throw new DomainError(__('{name} döneminde {drafts} taslak fiş var; kilitlemeden önce kesinleştirin veya silin.', { name, drafts }))
       }
       const status = input.mode === 'full' ? 'locked' : input.mode === 'soft' ? 'soft_locked' : 'open'
       await deps.t.periods.updateVersioned({ id: p.id }, input.version, {
@@ -267,8 +267,8 @@ export function periodHandlers(deps: AccountingDeps) {
         PERIOD_RESOURCE,
         p.id,
         input.mode === 'modules'
-          ? `${name}: finans kayıtlarına kapatıldı.`
-          : `${name}: ${status === 'locked' ? 'kilitlendi' : 'yumuşak kilitlendi'}.`
+          ? sourceText('{name}: finans kayıtlarına kapatıldı.', { name: storedPeriodName(p.start_date) })
+          : `${name}: ${status === 'locked' ? sourceText('kilitlendi') : sourceText('yumuşak kilitlendi')}.`
       )
     },
   }
@@ -279,7 +279,7 @@ export function periodHandlers(deps: AccountingDeps) {
     async handle(input, ctx) {
       const p = await loadPeriod(input.id)
       const name = periodName(p.start_date)
-      if (p.status === 'open' && !p.locked_modules) throw new ConflictError(`${name} dönemi zaten açık.`)
+      if (p.status === 'open' && !p.locked_modules) throw new ConflictError(__('{name} dönemi zaten açık.', { name }))
       await deps.t.periods.updateVersioned({ id: p.id }, input.version, {
         status: 'open',
         locked_modules: '',
@@ -296,7 +296,7 @@ export function periodHandlers(deps: AccountingDeps) {
         status: { before: p.status, after: 'open' },
         reason: { after: input.reason },
       })
-      await ctx.activity.note(PERIOD_RESOURCE, p.id, `${name}: yeniden açıldı. Gerekçe: ${input.reason}`)
+      await ctx.activity.note(PERIOD_RESOURCE, p.id, sourceText('{name}: yeniden açıldı. Gerekçe: {reason}', { name: storedPeriodName(p.start_date), reason: input.reason }))
     },
   }
   return { queries: [list, get, isOpen], commands: [open, changeCostSet, lock, reopen] }

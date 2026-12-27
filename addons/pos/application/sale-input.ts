@@ -1,5 +1,5 @@
 /** Kasa ekranından gelen satış girdisinin okunması. Tutarlar metindir; virgül kabul edilir. */
-import { isValidTckn, isValidVkn } from '@atlas/kernel'
+import { isValidTckn, isValidVkn, __ } from '@atlas/kernel'
 import { ID, InputReader } from '@atlas/sdk'
 import type { BuyerInput, CartLineInput, CheckoutInput, PaymentInput, PaymentMethodDto } from '../contracts/index.ts'
 
@@ -13,22 +13,22 @@ const MAX_LINES = 200
 
 export const decimal = (r: InputReader, path: string, pattern: RegExp, message: string, required = true): string =>
   (r.text(path, { required, pattern, patternMessage: message }) ?? '').replace(',', '.')
-export const amount = (r: InputReader, path: string, required = true) => decimal(r, path, MONEY, 'en çok 2 ondalıklı tutar', required)
+export const amount = (r: InputReader, path: string, required = true) => decimal(r, path, MONEY, __('en çok 2 ondalıklı tutar'), required)
 export function positive(r: InputReader, path: string, value: string): string {
-  if (value && Number(value) === 0) r.issues.push({ path, message: 'sıfırdan büyük olmalı' })
+  if (value && Number(value) === 0) r.issues.push({ path, message: __('sıfırdan büyük olmalı') })
   return value
 }
-export const quantity = (r: InputReader) => positive(r, 'qty', decimal(r, 'qty', QTY, 'en çok 3 ondalıklı miktar'))
+export const quantity = (r: InputReader) => positive(r, 'qty', decimal(r, 'qty', QTY, __('en çok 3 ondalıklı miktar')))
 
 /** Dizi alanı: her öğe kendi okuyucusuyla okunur. */
 export function each<T>(r: InputReader, input: unknown, path: string, read: (item: InputReader) => T, optional = false): T[] {
   const raw = input && typeof input === 'object' ? (input as Record<string, unknown>)[path] : undefined
   if (!Array.isArray(raw) || !raw.length) {
-    if (!optional) r.issues.push({ path, message: 'en az bir satır gerekli' })
+    if (!optional) r.issues.push({ path, message: __('en az bir satır gerekli') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path, message: `en çok ${MAX_LINES} satır` })
+    r.issues.push({ path, message: __('en çok {MAX_LINES} satır', { MAX_LINES }) })
     return []
   }
   return raw.map((x, i) => {
@@ -43,7 +43,7 @@ export const readUuid = (r: InputReader) => (r.text('uuid', { required: true, pa
 export const readRegister = (r: InputReader) => r.text('registerId', { required: true, pattern: ID }) ?? ''
 
 export function readCartLine(r: InputReader): CartLineInput {
-  const discountRate = decimal(r, 'discountRate', PERCENT, 'en çok 2 ondalıklı yüzde', false)
+  const discountRate = decimal(r, 'discountRate', PERCENT, __('en çok 2 ondalıklı yüzde'), false)
   r.range('discountRate', discountRate, { max: '100' })
   const barcode = r.text('barcode', { max: 60 })
   return {
@@ -59,7 +59,7 @@ export function readCartLine(r: InputReader): CartLineInput {
 export function readPayment(r: InputReader): PaymentInput {
   const method = (r.text('method', { required: true, pattern: /^(cash|card|gift)$/ }) ?? '') as PaymentMethodDto
   const tendered = amount(r, 'tendered', false)
-  const cardLast4 = r.text('cardLast4', { pattern: /^\d{4}$/, patternMessage: 'kartın son 4 hanesi' })
+  const cardLast4 = r.text('cardLast4', { pattern: /^\d{4}$/, patternMessage: __('kartın son 4 hanesi') })
   const authCode = r.text('authCode', { max: 20 })
   const giftCode = r.text('giftCode', { required: method === 'gift', pattern: GIFT_CODE })
   return {
@@ -75,9 +75,9 @@ export function readPayment(r: InputReader): PaymentInput {
 function readBuyer(r: InputReader): BuyerInput {
   const b = r.nested('buyer')
   const taxOffice = b.text('taxOffice', { max: 100 })
-  const email = b.text('email', { max: 200, pattern: /^\S+@\S+\.\S+$/, patternMessage: 'geçerli bir e-posta' })
+  const email = b.text('email', { max: 200, pattern: /^\S+@\S+\.\S+$/, patternMessage: __('geçerli bir e-posta') })
   const value = {
-    taxId: b.text('taxId', { required: true, pattern: /^\d{10,11}$/, patternMessage: 'VKN (10 hane) ya da TCKN (11 hane)' }) ?? '',
+    taxId: b.text('taxId', { required: true, pattern: /^\d{10,11}$/, patternMessage: __('VKN (10 hane) ya da TCKN (11 hane)') }) ?? '',
     name: b.text('name', { required: true, max: 200 }) ?? '',
     street: b.text('street', { required: true, max: 500 }) ?? '',
     district: b.text('district', { required: true, max: 100 }) ?? '',
@@ -85,7 +85,7 @@ function readBuyer(r: InputReader): BuyerInput {
     ...(taxOffice ? { taxOffice } : {}),
     ...(email ? { email } : {}),
   }
-  if (/^\d{10,11}$/.test(value.taxId) && !(value.taxId.length === 10 ? isValidVkn : isValidTckn)(value.taxId)) b.issues.push({ path: 'taxId', message: 'numara doğrulanamadı; rakamları kontrol edin' })
+  if (/^\d{10,11}$/.test(value.taxId) && !(value.taxId.length === 10 ? isValidVkn : isValidTckn)(value.taxId)) b.issues.push({ path: 'taxId', message: __('numara doğrulanamadı; rakamları kontrol edin') })
   r.absorb('buyer', b)
   return value
 }

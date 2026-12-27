@@ -1,12 +1,13 @@
 /** Satış hedefleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { TargetLineDto, TargetLineInput } from './target-line.ts'
 
 /** Hedef kime seçenekleri */
-export const TargetScopeOptions = [
+export const TargetScopeOptions = translated([
   { value: 'team', label: 'Ekip' },
   { value: 'user', label: 'Kişi' },
-] as const
+] as const)
 export type TargetScope = (typeof TargetScopeOptions)[number]['value']
 
 export interface TargetDto {

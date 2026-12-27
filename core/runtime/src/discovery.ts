@@ -1,3 +1,4 @@
+// i18n:off — geliştirici iletisi
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 

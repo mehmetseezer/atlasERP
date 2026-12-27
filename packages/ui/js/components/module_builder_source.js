@@ -1,4 +1,5 @@
 /** Modül Oluşturucu · tanımı metin (JSON) olarak düzenleme: ekrandaki tasarımın tamamı okunur, değiştirilir, indirilir. */
+import { __ } from '../lib/i18n.js'
 export const sourceState = () => ({ saved: null, source: '', sourceError: '' })
 
 export const sourceMethods = {
@@ -10,10 +11,10 @@ export const sourceMethods = {
   applySource() {
     try {
       const d = JSON.parse(this.source)
-      if (!Array.isArray(d?.fields)) throw new Error('"fields" listesi gerekli')
+      if (!Array.isArray(d?.fields)) throw new Error(__('"fields" listesi gerekli'))
       this.load(d)
     } catch (error) {
-      this.sourceError = `Tanım uygulanamadı: ${error.message}`
+      this.sourceError = __('Tanım uygulanamadı: {message}', { message: error.message })
       return
     }
     this.markUnsaved()

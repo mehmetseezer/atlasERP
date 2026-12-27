@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Amortisman çalıştırmaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { Money } from '@atlas/kernel'
+import { Money, __, numberLocale } from '@atlas/kernel'
 import { gridPage, localDate, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   DepreciationRunPanel,
@@ -20,7 +20,7 @@ const PREFIX = 'depreciation-runs'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.depreciation-run.create'), ctx.can('assets.depreciation-run.update'), ctx.can('assets.depreciation-run.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 const statusLabel = (id: string) => DepreciationRunMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS = {
   'post': PostDepreciationRun,
@@ -42,7 +42,7 @@ async function process(ctx: HttpRequestContext, record: DepreciationRunDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -64,8 +64,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         tone: stateTone(DepreciationRunMachine, d.status),
       })),
       [
-        { value: 'number', label: 'Çalıştırma no', text: (r) => r.cells[0]! },
-        { value: 'period', label: 'Dönem (YYYY-AA)', text: (r) => r.cells[1]! },
+        { value: 'number', label: __('Çalıştırma no'), text: (r) => r.cells[0]! },
+        { value: 'period', label: __('Dönem (YYYY-AA)'), text: (r) => r.cells[1]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -96,7 +96,7 @@ async function form(
     {
       panels: record ? await ctx.panels(DepreciationRunPanel, { runId: record.id, status: record.status }) : [],
       record: record ?? null,
-      title: record ? record.period : 'Yeni amortisman çalıştırması',
+      title: record ? record.period : __('Yeni amortisman çalıştırması'),
       number: record ? record.number : '',
       values,
       total: money(sumText(lines.map((l) => l.amount))),
@@ -150,7 +150,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetDepreciationRun, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

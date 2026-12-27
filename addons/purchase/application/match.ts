@@ -5,7 +5,7 @@
  * (% veya birim tutar) dışında ayrılırsa eşleştirme farkı açılır ve finance'a bildirilir. Kabul
  * edilen fiyat farkı stok maliyetine yansıtılır (AdjustReceiptCost).
  */
-import { DomainError, NotFoundError } from '@atlas/kernel'
+import { DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -259,22 +259,22 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
       for (const l of input.lines) byOrder.set(l.orderId, [...(byOrder.get(l.orderId) ?? []), l])
       for (const [orderId, billLines] of byOrder) {
         const o = await deps.t.orders.lockForUpdate({ id: orderId })
-        if (!o) throw new NotFoundError(`${input.documentNo}: kaynak satın alma siparişi bulunamadı.`)
+        if (!o) throw new NotFoundError(__('{documentNo}: kaynak satın alma siparişi bulunamadı.', { documentNo: input.documentNo }))
         if (o.status !== 'confirmed' && o.status !== 'done')
           throw new DomainError(
-            `${input.documentNo}: ${o.number} siparişi ${o.status} durumunda; fatura eşleştirilemez.`
+            __('{documentNo}: {number} siparişi {status} durumunda; fatura eşleştirilemez.', { documentNo: input.documentNo, number: o.number, status: o.status })
           )
         const lines = new Map((await deps.t.orderLines.find({ order_id: o.id })).map((l) => [l.id, l]))
         if (input.isReturn) {
           await recordCredit(deps, ctx, o.id, input.documentId, input.documentNo, billLines)
           await recompute(deps, ctx, o.id, { strictTolerance: false })
-          await ctx.activity.note(ORDER_RESOURCE, o.id, `Alış iade faturası ${input.documentNo} işlendi.`)
+          await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Alış iade faturası {documentNo} işlendi.', { documentNo: input.documentNo }))
           continue
         }
         // Aynı satır faturada birden çok kez geçebilir: miktar toplanır, son fiyat alınır.
         const merged = new Map<string, { qty: string; unitPrice: string; lineRef: string }>()
         for (const l of billLines) {
-          if (!lines.has(l.lineId)) throw new DomainError(`${input.documentNo}: ${o.number} siparişinde olmayan satır.`)
+          if (!lines.has(l.lineId)) throw new DomainError(__('{documentNo}: {number} siparişinde olmayan satır.', { documentNo: input.documentNo, number: o.number }))
           const prev = merged.get(l.lineId)
           merged.set(l.lineId, {
             qty: qtyText(qty(prev?.qty ?? '0').add(qty(l.qty))),
@@ -294,7 +294,7 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
             unit_price: m.unitPrice ? priceText(m.unitPrice) : '',
           })
         await recompute(deps, ctx, o.id, { strictTolerance: false })
-        await ctx.activity.note(ORDER_RESOURCE, o.id, `Satıcı faturası ${input.documentNo} eşleştirildi.`)
+        await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Satıcı faturası {documentNo} eşleştirildi.', { documentNo: input.documentNo }))
         const fresh = new Map((await deps.t.orderLines.find({ order_id: o.id })).map((l) => [l.id, l]))
         const opened: string[] = []
         for (const [lineId, m] of merged) {
@@ -316,7 +316,7 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
             })
             if (isNew)
               opened.push(
-                `satır ${l.sequence}: faturalanan ${l.qty_billed}, ${o.bill_policy === 'ordered' ? 'sipariş' : 'kabul'} ${limit}`
+                __('satır {sequence}: faturalanan {qty_billed}, {bill_policy} {limit}', { sequence: l.sequence, qty_billed: l.qty_billed, bill_policy: o.bill_policy === 'ordered' ? __('sipariş') : __('kabul'), limit })
               )
           }
           if (m.unitPrice) {
@@ -325,13 +325,13 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
             if (!priceWithinTolerance(expected, actual, percent, settings.price_tolerance_amount)) {
               const isNew = await openException(deps, ctx, o, { ...base, type: 'price', expected, actual, qty: m.qty })
               if (isNew)
-                opened.push(`satır ${l.sequence}: sipariş fiyatı ${expected}, fatura ${actual} ${o.currency_code}`)
+                opened.push(__('satır {sequence}: sipariş fiyatı {expected}, fatura {actual} {currency_code}', { sequence: l.sequence, expected, actual, currency_code: o.currency_code }))
             }
           }
         }
         if (opened.length) {
-          await ctx.activity.note(ORDER_RESOURCE, o.id, `Eşleştirme farkı (${input.documentNo}): ${opened.join('; ')}.`)
-          await notifyBuyer(ctx, o, 'eşleştirme farkı', `${input.documentNo}: ${opened.join('; ')}`)
+          await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Eşleştirme farkı ({documentNo}): {opened}.', { documentNo: input.documentNo, opened: opened.join('; ') }))
+          await notifyBuyer(ctx, o, sourceText('eşleştirme farkı'), `${input.documentNo}: ${opened.join('; ')}`)
         }
       }
     },
@@ -348,12 +348,12 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
       for (const c of credits) await deps.t.credits.update({ id: c.id }, { is_cancelled: 1, updated_at: now })
       for (const orderId of new Set([...moves, ...credits].map((m) => m.order_id))) {
         await recompute(deps, ctx, orderId, { strictTolerance: false })
-        await ctx.activity.note(ORDER_RESOURCE, orderId, `Satıcı faturası ${input.documentNo} iptal edildi.`)
+        await ctx.activity.note(ORDER_RESOURCE, orderId, sourceText('Satıcı faturası {documentNo} iptal edildi.', { documentNo: input.documentNo }))
       }
       for (const e of await deps.t.matchExceptions.find({ bill_id: input.documentId, status: 'open' })) {
         const patch = {
           status: 'void' as const,
-          note: 'Fatura iptal edildi.',
+          note: __('Fatura iptal edildi.'),
           resolved_at: now,
           version: e.version + 1,
           updated_at: now,
@@ -378,18 +378,18 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const decision = r.text('decision', { required: true }) ?? ''
       if (decision && decision !== 'accept' && decision !== 'reject')
-        r.issues.push({ path: 'decision', message: 'accept veya reject' })
+        r.issues.push({ path: 'decision', message: __('accept veya reject') })
       const note = r.text('note', { max: 500 })
-      if (decision === 'reject' && !note) r.issues.push({ path: 'note', message: 'ret gerekçesi zorunlu' })
+      if (decision === 'reject' && !note) r.issues.push({ path: 'note', message: __('ret gerekçesi zorunlu') })
       r.done()
       return { id, version, decision: decision as 'accept' | 'reject', ...(note ? { note } : {}) }
     },
     async handle(input, ctx) {
       const e = await deps.t.matchExceptions.lockForUpdate({ id: input.id })
-      if (!e) throw new NotFoundError('Eşleştirme farkı bulunamadı.')
+      if (!e) throw new NotFoundError(__('Eşleştirme farkı bulunamadı.'))
       const o = await deps.t.orders.findOne({ id: e.order_id })
-      if (!o || !(await orderScope(ctx))(o)) throw new NotFoundError('Eşleştirme farkı bulunamadı.')
-      if (e.status !== 'open') throw new DomainError('Yalnızca açık eşleştirme farkı çözülebilir.')
+      if (!o || !(await orderScope(ctx))(o)) throw new NotFoundError(__('Eşleştirme farkı bulunamadı.'))
+      if (e.status !== 'open') throw new DomainError(__('Yalnızca açık eşleştirme farkı çözülebilir.'))
       const now = ctx.now().toISOString()
       const status = input.decision === 'accept' ? ('accepted' as const) : ('rejected' as const)
       await deps.t.matchExceptions.updateVersioned({ id: e.id }, input.version, {
@@ -408,13 +408,13 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
           unitCost,
           qty: e.qty,
           skipQty: await billedBefore(deps, e),
-          reason: `${o.number} fiyat farkı kabulü (${e.bill_no})`,
+          reason: sourceText('{number} fiyat farkı kabulü ({bill_no})', { number: o.number, bill_no: e.bill_no }),
         })
         effect = r?.adjusted
-          ? ` Stok maliyeti düzeltildi: stok değeri ${r.inventoryValue}, maliyet farkı ${r.varianceValue} TL.`
-          : ' Tamamlanmış mal kabulü olmadığından stok maliyeti değişmedi.'
+          ? sourceText(' Stok maliyeti düzeltildi: stok değeri {inventoryValue}, maliyet farkı {varianceValue} TL.', { inventoryValue: r.inventoryValue, varianceValue: r.varianceValue })
+          : (' ' + sourceText('Tamamlanmış mal kabulü olmadığından stok maliyeti değişmedi.'))
       }
-      const label = e.type === 'price' ? 'fiyat farkı' : 'miktar farkı'
+      const label = e.type === 'price' ? sourceText('fiyat farkı') : sourceText('miktar farkı')
       await ctx.activity.note(
         ORDER_RESOURCE,
         o.id,

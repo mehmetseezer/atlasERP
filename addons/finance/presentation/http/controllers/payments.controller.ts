@@ -3,6 +3,7 @@
  * liste (avans süzgeciyle), kayıt (kimlik bandı, Genel, fatura dağıtımı, kapatmalar) ve süreç
  * düğmeleri. İki yön aynı denetleyiciyi paylaşır.
  */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelPayment,
@@ -26,10 +27,10 @@ import { accountInput, accountOptions, accountValue, STATUS } from '../accounts.
 import { dmy, flag, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { invoiceHref, settlementRows } from '../settlements.ts'
 
-const KINDS = {
-  in: { route: 'receipts', plural: 'Tahsilatlar', single: 'Tahsilat', file: 'tahsilatlar', invoice: 'Satış faturası' },
-  out: { route: 'payments', plural: 'Ödemeler', single: 'Ödeme', file: 'odemeler', invoice: 'Alış faturası' },
-} as const
+const KINDS = translated({
+  in: { direction: 'in', route: 'receipts', plural: 'Tahsilatlar', single: 'Tahsilat', file: 'tahsilatlar', invoice: 'Satış faturası' },
+  out: { direction: 'out', route: 'payments', plural: 'Ödemeler', single: 'Ödeme', file: 'odemeler', invoice: 'Alış faturası' },
+} as const)
 
 type Values = Record<string, string>
 const KEYS = ['partnerId', 'date', 'account', 'amount', 'reference', 'notes'] as const
@@ -49,12 +50,12 @@ const valuesOf = (p: PaymentDetailDto): Values => ({
   partnerId: p.partnerId,
   date: p.date,
   account: accountValue(p),
-  amount: p.amount.replace('.', ','),
+  amount: decimalText(p.amount),
   reference: p.reference,
   notes: p.notes,
   isAdvance: p.isAdvance ? 'true' : '',
   ...Object.fromEntries(
-    p.allocations.map((a) => [`alloc_${a.invoiceId}_${a.installmentId ?? ''}`, a.amount.replace('.', ',')])
+    p.allocations.map((a) => [`alloc_${a.invoiceId}_${a.installmentId ?? ''}`, decimalText(a.amount)])
   ),
 })
 
@@ -92,17 +93,16 @@ function withAllocationFields(failure: FormFailure, keys: readonly string[]): Fo
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'partner', label: 'Cari' },
   { value: 'partnerCode', label: 'Cari kodu' },
   { value: 'account', label: 'Kasa / banka' },
-]
+])
 export function paymentController(direction: 'in' | 'out') {
   const k = KINDS[direction]
   const url = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
     ctx.url(`${k.route}.${name}`, params)
-  const view = { ...k, direction }
 
   async function load(ctx: HttpRequestContext): Promise<PaymentDetailDto> {
     return ctx.queries.ask(GetPayment, { id: ctx.params.id! })
@@ -127,23 +127,23 @@ export function paymentController(direction: 'in' | 'out') {
     const all = url(ctx, 'index')
     const query = filter.open ? '?open=1' : filter.status ? `?status=${filter.status}` : ''
     const views = [
-      { label: 'Tümü', href: all, active: !query },
+      { label: __('Tümü'), href: all, active: !query },
       ...Object.entries(STATUS).map(([value, s]) => ({
         label: s.text,
         href: `${all}?status=${value}`,
         active: filter.status === value,
       })),
-      { label: 'Avanslar', href: `${all}?open=1`, active: !!filter.open },
+      { label: __('Avanslar'), href: `${all}?open=1`, active: !!filter.open },
     ]
     return respond.view('finance::payments/index', {
-      k: view,
+      k,
       canCreate,
       views,
       active: views.find((x) => x.active)!.label,
       filtered: !!query,
       ...pageGrid(grid, page, FIELDS, (p) => ({
         id: p.id,
-        number: p.number || 'Taslak',
+        number: p.number || __('Taslak'),
         partner: p.partnerName || p.partnerId,
         partnerCode: p.partnerCode,
         date: dmy(p.date),
@@ -194,7 +194,7 @@ export function paymentController(direction: 'in' | 'out') {
     return respond.view(
       'finance::payments/form',
       {
-        k: view,
+        k,
         doc: doc ?? null,
         values,
         editable,
@@ -209,7 +209,7 @@ export function paymentController(direction: 'in' | 'out') {
               amount: `${trMoney(doc.amount)} ${doc.currencyCode}`,
               residual: Number(doc.residual) > 0 ? `${trMoney(doc.residual)} ${doc.currencyCode}` : '',
               local:
-                doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.amountLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+                doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.amountLocal)} TRY (kur ${decimalText(doc.rate)})`,
               partnerHref: `/finance/partners/${doc.partnerId}`,
             }
           : null,
@@ -245,7 +245,7 @@ export function paymentController(direction: 'in' | 'out') {
       // İade faturası ters yöndedir: satış iadesi ödenir, alış iadesi tahsil edilir.
       const sales = str(ctx.query.side) ? ctx.query.side === 'sales' : direction === 'in'
       const invoice = await ctx.queries.ask(sales ? GetInvoice : GetVendorBill, { id: invoiceId })
-      const amount = invoice.residual.replace('.', ',')
+      const amount = decimalText(invoice.residual)
       values.partnerId = invoice.partnerId
       values.amount = amount
       values[`alloc_${invoice.id}_`] = amount
@@ -265,11 +265,11 @@ export function paymentController(direction: 'in' | 'out') {
   }
 
   const SAVED: Record<string, string> = {
-    created: 'Taslak açıldı. İsterseniz faturalara dağıtın, sonra kesinleştirin.',
-    header: 'Kayıt güncellendi.',
-    post: `${k.single} kesinleşti.`,
-    cancel: `${k.single} iptal edildi; kapatmalar geri alındı, cari hesaba ve kasa/bankaya ters kayıt yazıldı.`,
-    undo: 'Kapatma geri alındı; fatura kalanı yeniden açıldı.',
+    created: __('Taslak açıldı. İsterseniz faturalara dağıtın, sonra kesinleştirin.'),
+    header: __('Kayıt güncellendi.'),
+    post: __('{single} kesinleşti.', { single: k.single }),
+    cancel: __('{single} iptal edildi; kapatmalar geri alındı, cari hesaba ve kasa/bankaya ters kayıt yazıldı.', { single: k.single }),
+    undo: __('Kapatma geri alındı; fatura kalanı yeniden açıldı.'),
   }
 
   async function show(ctx: HttpRequestContext): Promise<HttpResponse> {

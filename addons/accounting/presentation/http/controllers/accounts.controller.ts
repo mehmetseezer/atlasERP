@@ -1,4 +1,5 @@
 /** Genel muhasebe · Kurulum · Hesap planı. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAccount,
@@ -22,13 +23,13 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('accounting::accounts/index', {
     canManage: canManage && accounts.length > 0,
-    saved: ctx.query.deleted === '1' ? 'Hesap silindi.' : undefined,
+    saved: ctx.query.deleted === '1' ? __('Hesap silindi.') : undefined,
     rows: accounts.map((a) => ({
       code: a.code,
       name: a.name,
       level: a.level,
       type: ACCOUNT_TYPE[a.type],
-      balance: a.normalBalance === 'debit' ? 'Borç' : 'Alacak',
+      balance: a.normalBalance === 'debit' ? __('Borç') : __('Alacak'),
       postable: a.isPostable,
       partner: a.requiresPartner,
       currency: a.currencyCode ?? '',
@@ -61,7 +62,7 @@ async function form(
       locked: !canManage,
       ...extra,
       text: doc
-        ? { type: ACCOUNT_TYPE[doc.type], balance: doc.normalBalance === 'debit' ? 'Borç' : 'Alacak' }
+        ? { type: ACCOUNT_TYPE[doc.type], balance: doc.normalBalance === 'debit' ? __('Borç') : __('Alacak') }
         : null,
       canDelete: canManage && !!doc && !doc.isSystem && !doc.hasEntries,
       canAddChild: canManage && !!doc && !doc.hasEntries,
@@ -109,7 +110,7 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
-  return form(ctx, doc, valuesOf(doc), ctx.query.saved === '1' ? { saved: 'Hesap kaydedildi.' } : {})
+  return form(ctx, doc, valuesOf(doc), ctx.query.saved === '1' ? { saved: __('Hesap kaydedildi.') } : {})
 }
 
 async function save(ctx: HttpRequestContext, id?: string): Promise<HttpResponse> {

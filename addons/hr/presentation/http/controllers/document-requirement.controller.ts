@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Belge zorunlulukları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDocumentRequirement,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const documentTypeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -53,8 +53,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     positionOptions(ctx),
   ])
   const fields = [
-    { value: 'typeId', label: 'Belge türü', options: documentTypeChoices },
-    { value: 'positionId', label: 'Pozisyon', options: positionChoices },
+    { value: 'typeId', label: __('Belge türü'), options: documentTypeChoices },
+    { value: 'positionId', label: __('Pozisyon'), options: positionChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageDocumentRequirements, { grid })
@@ -86,7 +86,7 @@ async function form(
     'hr::document-requirements/form',
     {
       record: record ?? null,
-      title: record ? 'Belge zorunluluğu' : 'Yeni belge zorunluluğu',
+      title: record ? __('Belge zorunluluğu') : __('Yeni belge zorunluluğu'),
       number: record ? '' : '',
       values,
       options: {
@@ -140,7 +140,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetDocumentRequirement, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -162,7 +162,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetDocumentRequirement, { id: ctx.params.id! })
   return respond.view('hr::document-requirements/delete', {
     record,
-    title: 'Belge zorunluluğu',
+    title: __('Belge zorunluluğu'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

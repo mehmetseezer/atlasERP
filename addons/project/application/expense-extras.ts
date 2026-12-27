@@ -1,5 +1,5 @@
 /** Proje masrafları: kaydın geçmişi (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetExpenseTimeline, type ExpenseTimelineItem } from '../contracts/index.ts'
 import { visibleItem, type Viewer } from './access.ts'
@@ -9,19 +9,19 @@ const READ = { permission: 'project.expense.read' } as const
 const RESOURCE = 'project.expense'
 
 /** Komutun geçmişteki adı ve simgesi */
-const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated({
   'project.create-expense.v1': ['Kayıt açıldı', 'ti ti-plus'],
   'project.update-expense.v1': ['Düzenlendi', 'ti ti-pencil'],
   'project.approve-expense.v1': ['Onayla', 'ti ti-arrow-right'],
   'project.reopen-expense.v1': ['Taslağa al', 'ti ti-arrow-right'],
   'project.invoice-expense.v1': ['Faturala', 'ti ti-arrow-right'],
-}
-const LABELS: Readonly<Record<string, string>> = { projectId: 'Proje', spentOn: 'Tarih', description: 'Açıklama', documentNo: 'Belge no', amount: 'Tutar (vergi hariç)', billable: 'Müşteriye yansıtılır', markup: 'Kâr payı (%)', invoiceId: 'Fatura', notes: 'Notlar' }
+})
+const LABELS: Readonly<Record<string, string>> = translated({ projectId: 'Proje', spentOn: 'Tarih', description: 'Açıklama', documentNo: 'Belge no', amount: 'Tutar (vergi hariç)', billable: 'Müşteriye yansıtılır', markup: 'Kâr payı (%)', invoiceId: 'Fatura', notes: 'Notlar' })
 
 export function expenseExtraQueryHandlers(t: ProjectAppTables) {
   async function assertReadable(id: string, ctx: Viewer) {
     const row = await t.expenses.findOne({ id })
-    if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Proje masrafı bulunamadı.')
+    if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Proje masrafı bulunamadı.'))
   }
   const timeline: QueryHandlerRegistration<{ id: string }, ExpenseTimelineItem[]> = {
     query: GetExpenseTimeline,
@@ -37,10 +37,10 @@ export function expenseExtraQueryHandlers(t: ProjectAppTables) {
       return (await ctx.activity.history(RESOURCE, input.id)).map((e) => {
         const base = { by: e.actorName, at: e.at }
         if (e.kind !== 'change')
-          return { ...base, title: { comment: 'Yorum', note: 'Not', attachment: 'Dosya eklendi' }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
-        const [title, icon] = ACTIONS[e.action ?? ''] ?? ['Güncellendi', 'ti ti-refresh']
+          return { ...base, title: { comment: __('Yorum'), note: __('Not'), attachment: __('Dosya eklendi') }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
+        const [title, icon] = ACTIONS[e.action ?? ''] ?? [__('Güncellendi'), 'ti ti-refresh']
         const changed = Object.keys(e.changes ?? {}).flatMap((name) => LABELS[name] ?? [])
-        return { ...base, title, icon, text: changed.length ? `Değişen: ${changed.join(', ')}` : '' }
+        return { ...base, title, icon, text: changed.length ? __('Değişen: {changed}', { changed: changed.join(', ') }) : '' }
       })
     },
   }

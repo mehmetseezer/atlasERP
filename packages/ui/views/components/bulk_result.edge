@@ -4,7 +4,7 @@
 --}}
 @let(done = $props.get('done') || 0)
 @let(failed = $props.get('failed') || [])
-@!component('ui::components/alert', { variant: 'warning', message: (done ? done + ' kayıtta işlem yapıldı, ' : '') + failed.length + ' kayıtta yapılamadı.', layout: 'singleline' })
+@!component('ui::components/alert', { variant: 'warning', message: done ? `${done} kayıtta işlem yapıldı, ${failed.length} kayıtta yapılamadı.` : `${failed.length} kayıtta yapılamadı.`, layout: 'singleline' })
 <div style="height: 12px"></div>
 @component('ui::components/data_table', { columnFilters: false })
   @slot('header')

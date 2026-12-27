@@ -1,5 +1,5 @@
 /** e-Belge · Sorgu · Mükellef sorgula: e-Fatura kullanıcılığı ve alıcıya özel senaryo. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPartnerTaxId,
@@ -15,16 +15,16 @@ import { PROFILE } from '../labels.ts'
 
 const statusOf = (t: TaxpayerDto) =>
   !t.checkedAt
-    ? { text: 'Sorgulanıyor', variant: 'info' }
+    ? { text: __('Sorgulanıyor'), variant: 'info' }
     : t.isEInvoiceUser
-      ? { text: 'e-Fatura kullanıcısı', variant: 'success' }
-      : { text: 'Kullanıcı değil', variant: 'neutral' }
+      ? { text: __('e-Fatura kullanıcısı'), variant: 'success' }
+      : { text: __('Kullanıcı değil'), variant: 'neutral' }
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'vkn', label: 'VKN / TCKN' },
   { value: 'title', label: 'Unvan' },
-]
+])
 
 async function listPage(
   ctx: HttpRequestContext,
@@ -54,7 +54,7 @@ async function listPage(
             badge: statusOf(found),
             pending: !found.checkedAt,
             aliases: found.aliases.join(', '),
-            despatch: found.isDespatchUser === null ? 'Sorgulanmadı' : found.isDespatchUser ? 'Kullanıcı' : 'Kullanıcı değil',
+            despatch: found.isDespatchUser === null ? __('Sorgulanmadı') : found.isDespatchUser ? __('Kullanıcı') : __('Kullanıcı değil'),
             since: dmy(found.efaturaSince),
             profile: found.profile,
             checkedAt: dateTime(found.checkedAt),
@@ -81,10 +81,10 @@ async function listPage(
   )
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   check: 'Sorgu kuyruğa alındı; sonuç birkaç saniye içinde gelir.',
   profile: 'Alıcının senaryosu kaydedildi.',
-}
+})
 export const index = (ctx: HttpRequestContext) => {
   const saved = SAVED[str(ctx.query.saved)]
   return listPage(ctx, saved ? { saved } : {})
@@ -101,7 +101,7 @@ export async function profile(ctx: HttpRequestContext): Promise<HttpResponse> {
   const id = ctx.params.id!
   try {
     const taxpayer = await ctx.queries.ask(GetTaxpayer, { id })
-    if (!taxpayer) throw new NotFoundError('Mükellef bulunamadı.')
+    if (!taxpayer) throw new NotFoundError(__('Mükellef bulunamadı.'))
     await ctx.commands.dispatch(SetTaxpayerProfile, { vkn: taxpayer.vkn, profile: str(ctx.body.profile) as InvoiceProfileDto | '' })
     return respond.redirect(`${ctx.url('taxpayers.index')}?id=${id}&saved=profile`)
   } catch (error) {

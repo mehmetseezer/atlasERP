@@ -2,7 +2,7 @@
  * Satış tahminleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -68,8 +68,8 @@ export function toForecast(r: ForecastRow): ForecastDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readForecastInput(r: InputReader): ForecastInput {
-  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const active = r.bool('active') ?? true
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -106,9 +106,9 @@ async function assertRefs(refs: ForecastRefs, input: ForecastInput, before?: For
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Kayıt ve satırları */
@@ -125,7 +125,7 @@ function assertComplete(items: Parameters<typeof forecastProblems>[0]) {
 /** Bir ürünün bir depoda tek tahmini olur; aylar onun satırlarıdır. */
 async function assertUnique(table: ScopedTable<ForecastRow>, input: ForecastInput, selfId?: string) {
   if ((await table.find({ variant_id: input.variantId, warehouse_id: input.warehouseId })).some((r) => r.id !== selfId))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'variantId', message: 'bu ürünün bu depoda tahmini var; ayları o kayda ekleyin' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'variantId', message: __('bu ürünün bu depoda tahmini var; ayları o kayda ekleyin') }])
 }
 
 export function forecastQueryHandlers(table: ScopedTable<ForecastRow>, lines: ScopedTable<ForecastLineRow>) {
@@ -161,7 +161,7 @@ export function forecastQueryHandlers(table: ScopedTable<ForecastRow>, lines: Sc
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Satış tahmini bulunamadı.')
+      if (!row) throw new NotFoundError(__('Satış tahmini bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -211,7 +211,7 @@ export function forecastCommandHandlers(table: ScopedTable<ForecastRow>, lines: 
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Satış tahmini bulunamadı.')
+      if (!before) throw new NotFoundError(__('Satış tahmini bulunamadı.'))
       await assertRefs(refs, input, before)
       await assertUnique(table, input, before.id)
       assertComplete(input.lines)
@@ -234,14 +234,14 @@ export function forecastCommandHandlers(table: ScopedTable<ForecastRow>, lines: 
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Satış tahmini bulunamadı.')
+      if (!row) throw new NotFoundError(__('Satış tahmini bulunamadı.'))
       try {
         await lines.delete({ forecast_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

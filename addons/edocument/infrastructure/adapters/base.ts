@@ -1,5 +1,5 @@
 /** base şirket ve vergi kodu sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import { GetCompany, ListColleagues, ListTaxExemptions, ListTaxes, ListUoms, ListWithholdingTypes } from '@atlas/addon-base/contracts'
 import type { References } from '../../application/ports/sources.ts'
@@ -22,7 +22,7 @@ export function baseReferences(bus: () => QueryBus): References {
       } catch (error) {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'e-Belge ayarları şirket kartını okur; rolünüzde "base.company.read" izni de olmalı.',
+            __('e-Belge ayarları şirket kartını okur; rolünüzde "base.company.read" izni de olmalı.'),
             { cause: error }
           )
         throw error

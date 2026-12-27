@@ -3,7 +3,7 @@
  * `posted`, oluşamayan gerekçesiyle `failed`, fiş gerektirmeyen ya da kullanıcının kapsam dışı bıraktığı
  * `skipped`. Hesaplar ve dönem yazmadan önce denetlenir; fiş ya bütünüyle oluşur ya hiç oluşmaz.
  */
-import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError, sourceText, translated } from '@atlas/kernel'
 import {
   defineCommand,
   ID,
@@ -139,20 +139,20 @@ async function resolveAccounts(
     const { label } = roleInfo(l.role)
     if (!rule) {
       const category = tree.find((c) => c.id === path[0])?.name
-      problems.add(`"${label}" için hesap belirleme kuralı yok${category ? ` (ürün kategorisi: ${category})` : ''}`)
+      problems.add(sourceText('"{label}" için hesap belirleme kuralı yok{category}', { label, category: category ? sourceText(' (ürün kategorisi: {category})', { category }) : '' }))
       continue
     }
     const a = rule.account
     const issue =
       accountIssue(a, costSet) ??
       (a.currency_code && a.currency_code !== draft.currencyCode
-        ? `hesap yalnızca ${a.currency_code} kayıt alır`
+        ? sourceText('hesap yalnızca {currency_code} kayıt alır', { currency_code: a.currency_code })
         : a.requires_partner && !partner
           ? 'hesap cari ister'
           : a.requires_cost_center && !l.costCenterId
             ? 'hesap masraf merkezi ister, belgede masraf merkezi yok'
             : undefined)
-    if (issue) problems.add(`"${label}" kuralındaki ${a.code} hesabı kullanılamıyor: ${issue}`)
+    if (issue) problems.add(sourceText('"{label}" kuralındaki {code} hesabı kullanılamıyor: {issue}', { label, code: a.code, issue }))
     accounts.push(a)
   }
   return { accounts, problems: [...problems] }
@@ -212,7 +212,7 @@ function buildLines(
   })
 }
 
-const SAME_ACCOUNT = 'evrakın hesabı değişmedi; fiş gerekmez'
+const SAME_ACCOUNT = sourceText('evrakın hesabı değişmedi; fiş gerekmez')
 /** Evrakın iki satırı da aynı hesaba düşüyorsa (tahsile verilen çek yine 101'de) o evrak fişe yazılmaz. */
 function movedOnly(draft: EntryDraft, accounts: readonly AccountRow[]): [EntryDraft, AccountRow[]] {
   const inside = (n: number) => !PARTNER_ROLES.includes(draft.lines[n]!.role)
@@ -245,17 +245,17 @@ async function centersOf(deps: AccountingDeps, codes: readonly string[]) {
   const problems: string[] = []
   for (const code of new Set(codes.filter((c) => c.trim()))) {
     const center = all.get(code.trim())
-    if (!center) problems.push(`"${code}" kodlu masraf merkezi muhasebede tanımlı değil`)
+    if (!center) problems.push(sourceText('"{code}" kodlu masraf merkezi muhasebede tanımlı değil', { code }))
     else if (!center.is_active) problems.push(`"${code}" kodlu masraf merkezi pasif`)
     else centers.set(code, center)
   }
   return { centers, problems }
 }
 
-const NOTHING_TO_POST: Partial<Record<PostedDocument['kind'], string>> = {
+const NOTHING_TO_POST: Partial<Record<PostedDocument['kind'], string>> = translated({
   instrument_slip: SAME_ACCOUNT,
   stock: 'satın alınan malın girişini ve iadesini fatura muhasebeleştirir; ayrı fiş gerekmez',
-}
+})
 
 async function postDocument(
   deps: AccountingDeps,
@@ -267,7 +267,7 @@ async function postDocument(
   const partners = new Map<string, PartnerRef>()
   for (const id of partnersOf(doc)) {
     const found = await deps.partners.get(id)
-    if (!found) return { status: 'failed', error: 'belgenin carisi bulunamadı' }
+    if (!found) return { status: 'failed', error: sourceText('belgenin carisi bulunamadı') }
     partners.set(id, found)
   }
   const partner = partners.size === 1 ? [...partners.values()][0] : undefined
@@ -283,7 +283,7 @@ async function postDocument(
   if (!draft.lines.length)
     return {
       status: 'skipped',
-      error: NOTHING_TO_POST[doc.kind] ?? 'belgenin tutarı sıfır; fiş gerekmez',
+      error: NOTHING_TO_POST[doc.kind] ?? sourceText('belgenin tutarı sıfır; fiş gerekmez'),
     }
   const period = await findPeriod(deps, source.date)
   const module = sourceModule(event.event_type)
@@ -354,11 +354,11 @@ async function reverseDocument(
     .filter((r) => r.event_type !== event.event_type && r.occurred_at <= event.occurred_at)
     .sort((x, y) => (x.occurred_at < y.occurred_at ? 1 : -1))
   if (posting?.status === 'skipped')
-    return { status: 'skipped', error: 'asıl belge kapsam dışı; ters kayıt gerekmez' }
+    return { status: 'skipped', error: sourceText('asıl belge kapsam dışı; ters kayıt gerekmez') }
   const original = posting?.entry_id ? await deps.t.entries.findOne({ id: posting.entry_id }) : undefined
   if (!original)
-    return { status: 'failed', error: 'asıl belgenin fişi yok; önce o olayı işleyin ya da kapsam dışı bırakın' }
-  if (original.status !== 'posted') return { status: 'skipped', error: 'belgenin fişi zaten ters kaydedilmiş' }
+    return { status: 'failed', error: sourceText('asıl belgenin fişi yok; önce o olayı işleyin ya da kapsam dışı bırakın') }
+  if (original.status !== 'posted') return { status: 'skipped', error: sourceText('belgenin fişi zaten ters kaydedilmiş') }
   const wanted = given || localDate(new Date(event.occurred_at))
   const date = wanted > original.date ? wanted : original.date
   const period = await findPeriod(deps, date)
@@ -368,7 +368,7 @@ async function reverseDocument(
     version: original.version,
     date,
     period: period!,
-    reason: doc.reason || 'Belge iptal edildi',
+    reason: doc.reason || sourceText('Belge iptal edildi'),
     event: event.event_type,
     postedBy: event.actor_id,
   })
@@ -399,7 +399,7 @@ const patchOf = (o: Outcome) => ({
 export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent) {
   const load = async (id: string) => {
     const row = await deps.t.postingLog.lockForUpdate({ id })
-    if (!row) throw new NotFoundError('Olay kaydı bulunamadı.')
+    if (!row) throw new NotFoundError(sourceText('Olay kaydı bulunamadı.'))
     return row
   }
 
@@ -442,7 +442,7 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent
     validate: validator((r, input) => {
       const status = (r.text('status') || undefined) as PostingStatusDto | undefined
       if (status && !['posted', 'failed', 'skipped'].includes(status))
-        r.issues.push({ path: 'status', message: 'geçersiz' })
+        r.issues.push({ path: 'status', message: sourceText('geçersiz') })
       const out: Filter = status ? { status } : {}
       if ((input as Filter | null)?.source) {
         const s = r.nested('source')
@@ -476,7 +476,7 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent
     access: READ,
     validate: validator((r) => {
       const status = (r.text('status', { required: true }) ?? '') as PostingStatusDto
-      if (!['posted', 'failed', 'skipped'].includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
+      if (!['posted', 'failed', 'skipped'].includes(status)) r.issues.push({ path: 'status', message: sourceText('geçersiz') })
       return { status, grid: readPageRequest(r) }
     }),
     async handle({ status, grid }) {
@@ -495,7 +495,7 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent
     validate: validator(readId),
     async handle({ id }) {
       const row = await deps.t.postingLog.findOne({ id })
-      if (!row) throw new NotFoundError('Olay kaydı bulunamadı.')
+      if (!row) throw new NotFoundError(sourceText('Olay kaydı bulunamadı.'))
       return toEvent(row)
     },
   }
@@ -510,7 +510,7 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent
       const rows = input.ids
         ? await Promise.all(input.ids.map(load))
         : await deps.t.postingLog.find({ status: 'failed' })
-      if (rows.some((r) => r.status === 'posted')) throw new ConflictError('Bu olayın fişi zaten oluşmuş.')
+      if (rows.some((r) => r.status === 'posted')) throw new ConflictError(sourceText('Bu olayın fişi zaten oluşmuş.'))
       // Belge, iptalinden önce işlensin.
       const order = (r: PostingLogRow) => `${r.occurred_at}|${r.event_id}`
       rows.sort((a, b) => (order(a) < order(b) ? -1 : 1))
@@ -523,7 +523,7 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent
         } catch (error) {
           if (error instanceof AuthorizationError)
             throw new AuthorizationError(
-              'Olayları yeniden işlemek için rolünüzde carileri ve ürünleri görüntüleme izinleri de olmalı.',
+              sourceText('Olayları yeniden işlemek için rolünüzde carileri ve ürünleri görüntüleme izinleri de olmalı.'),
               { cause: error }
             )
           throw error
@@ -550,7 +550,7 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadSourceEvent
     validate: validator((r) => ({ ...readRef(r), reason: r.text('reason', { required: true, max: 500 }) ?? '' })),
     async handle(input, ctx) {
       const row = await load(input.id)
-      if (row.status !== 'failed') throw new ConflictError('Yalnızca eşlenemeyen olay kapsam dışı bırakılabilir.')
+      if (row.status !== 'failed') throw new ConflictError(sourceText('Yalnızca eşlenemeyen olay kapsam dışı bırakılabilir.'))
       const patch = { status: 'skipped' as const, error: input.reason, updated_at: ctx.now().toISOString() }
       const version = await deps.t.postingLog.updateVersioned({ id: row.id }, input.version, patch)
       ctx.audit.resource(POSTING_RESOURCE, row.id, {

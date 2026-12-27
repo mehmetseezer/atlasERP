@@ -1,6 +1,7 @@
 /**
  * Giden e-belge kuralları (Modül Kitapçığı edocument, "Durum makinesi" ve iş kuralları 1–4, 10). Saf TypeScript: I/O yok.
  */
+import { __, sourceText, translated } from '@atlas/kernel'
 export type Kind = 'efatura' | 'earsiv' | 'eirsaliye'
 export type InvoiceKind = Exclude<Kind, 'eirsaliye'>
 export type InvoiceProfile = 'TEMELFATURA' | 'TICARIFATURA'
@@ -56,12 +57,12 @@ export function cancelBlocker(
   today: string,
   earsivCancelDays: number
 ): string | undefined {
-  if (d.status === 'sending') return `${d.documentNo} şu anda entegratöre gönderiliyor; birkaç saniye sonra yeniden deneyin.`
+  if (d.status === 'sending') return __('{documentNo} şu anda entegratöre gönderiliyor; birkaç saniye sonra yeniden deneyin.', { documentNo: d.documentNo })
   if (!RECEIVED.has(d.status)) return undefined
   if (d.kind === 'efatura')
-    return `${d.documentNo} numaralı e-Fatura alıcıya gönderilmiş. GİB portalından iptal edip e-Belge kaydında bildirin ya da iade faturası düzenleyin.`
+    return __('{documentNo} numaralı e-Fatura alıcıya gönderilmiş. GİB portalından iptal edip e-Belge kaydında bildirin ya da iade faturası düzenleyin.', { documentNo: d.documentNo })
   if (daysBetween(d.issueDate, today) > earsivCancelDays)
-    return `${d.documentNo} numaralı e-Arşiv faturanın ${earsivCancelDays} günlük iptal süresi doldu; iade faturası düzenleyin.`
+    return __('{documentNo} numaralı e-Arşiv faturanın {earsivCancelDays} günlük iptal süresi doldu; iade faturası düzenleyin.', { documentNo: d.documentNo, earsivCancelDays })
   return undefined
 }
 
@@ -81,7 +82,7 @@ export const DOCUMENT_NO = /^[A-Z0-9]{3}20\d{2}\d{9}$/
 export const FOREIGN_VKN = '2222222222'
 /** Kimliği alınmayan nihai tüketici */
 export const ANONYMOUS_TCKN = '11111111111'
-export const ANONYMOUS_NAME = 'Nihai Tüketici'
+export const ANONYMOUS_NAME = sourceText('Nihai Tüketici')
 
 /**
  * e-Belge türü (iş kuralı 1): alıcı ve şirket e-Fatura kullanıcısıysa e-Fatura; değilse şirket e-Arşiv
@@ -111,13 +112,13 @@ export type TypeResult =
   /** Faturada düzeltilmesi gereken durum */
   | { readonly issue: string }
 
-const UNSUPPORTED_CODES: Readonly<Record<string, string>> = {
+const UNSUPPORTED_CODES: Readonly<Record<string, string>> = translated({
   '301': 'Mal ihracatı faturası (301) gümrük bilgileri ister',
   '308': 'Yatırım teşvik faturası (308) teşvik belgesi bilgileri ister',
   '339': 'Yatırım teşvik faturası (339) teşvik belgesi bilgileri ister',
   '555': 'Oran kontrolüne tabi olmayan satışta (555) KDV hesaplanmış olmalı',
   '702': 'DİİB kapsamındaki satış (702) satır kodları ister',
-}
+})
 /** İstisna olmayan diğer işlemler (151 ÖTV, 351 KDV) */
 const NOT_EXEMPT = new Set(['151', '351'])
 /** GİB kod listesi: 7xx ihraç kayıtlı, 8xx özel matrah. */
@@ -127,16 +128,16 @@ const typeOfCode = (code: string): UblInvoiceType =>
 /** Fatura tipi vergi dökümünden türetilir (iş kuralı 3). */
 export function invoiceTypeOf(input: TypeInput): TypeResult {
   if (input.taxes.some((t) => t.type === 'income_withholding'))
-    return { unsupported: 'Stopajlı fatura bu sürümde e-belgeye çevrilmiyor' }
+    return { unsupported: __('Stopajlı fatura bu sürümde e-belgeye çevrilmiyor') }
   const codes = [...new Set(input.taxes.map((t) => t.exemptionCode).filter(Boolean))]
   const blocked = codes.find((c) => UNSUPPORTED_CODES[c])
-  if (blocked) return { unsupported: `${UNSUPPORTED_CODES[blocked]}; bu sürümde e-belgeye çevrilmiyor` }
+  if (blocked) return { unsupported: __('{blocked}; bu sürümde e-belgeye çevrilmiyor', { blocked: UNSUPPORTED_CODES[blocked] }) }
   if (input.isReturn)
-    return input.taxes.length ? { type: 'IADE' } : { unsupported: 'KDV satırı olmayan alışın iadesi e-belgeye çevrilmiyor' }
+    return input.taxes.length ? { type: 'IADE' } : { unsupported: __('KDV satırı olmayan alışın iadesi e-belgeye çevrilmiyor') }
   const types = new Set(codes.map(typeOfCode))
   types.delete('SATIS')
   if (input.taxes.some((t) => t.withholdingCode)) types.add('TEVKIFAT')
   if (types.size > 1)
-    return { issue: 'Tevkifatlı, istisnalı, özel matrahlı ve ihraç kayıtlı satırlar aynı e-belgede olamaz; ayrı fatura düzenleyin.' }
+    return { issue: __('Tevkifatlı, istisnalı, özel matrahlı ve ihraç kayıtlı satırlar aynı e-belgede olamaz; ayrı fatura düzenleyin.') }
   return { type: [...types][0] ?? 'SATIS' }
 }

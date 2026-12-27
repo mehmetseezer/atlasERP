@@ -2,7 +2,7 @@
  * Kıymet sayımları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -40,12 +40,12 @@ const UPDATE = { permission: 'assets.count.update' } as const
 const DELETE = { permission: 'assets.count.delete' } as const
 const RESOURCE = 'assets.count'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const CountSequence = {
+export const CountSequence = translated({
   code: RESOURCE,
   pattern: 'KS-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Kıymet sayımı',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toCount(r: CountRow): CountDto {
@@ -65,9 +65,9 @@ export function toCount(r: CountRow): CountDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readCountInput(r: InputReader): CountInput {
-  const countedOn = r.text('countedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const locationId = r.text('locationId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const counterUserId = r.text('counterUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const countedOn = r.text('countedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const locationId = r.text('locationId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const counterUserId = r.text('counterUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     countedOn: countedOn as string,
@@ -103,9 +103,9 @@ async function assertRefs(refs: CountRefs, input: CountInput, before?: CountRow,
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -118,7 +118,7 @@ const statusLabel = (id: string) => CountMachine.states.find((st) => st.id === i
 function assertEditable(row: CountRow) {
   if (row.status !== CountMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(CountMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(CountMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -143,9 +143,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kıymet sayımı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kıymet sayımı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       if (id === 'start') await openCountLines(t, ctx, before)
       if (id === 'complete') await closeCountLines(t, before)
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
@@ -190,7 +190,7 @@ export function countQueryHandlers(table: ScopedTable<CountRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Kıymet sayımı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kıymet sayımı bulunamadı.'))
       return toCount(row)
     },
   }
@@ -240,7 +240,7 @@ export function countCommandHandlers(t: CountTables, refs: CountRefs) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kıymet sayımı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kıymet sayımı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -262,14 +262,14 @@ export function countCommandHandlers(t: CountTables, refs: CountRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kıymet sayımı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kıymet sayımı bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

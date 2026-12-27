@@ -3,7 +3,7 @@
  * çalıştırır; tüketiciler infrastructure/adapters/opportunity-events.ts içindedir. Hata olayı geri alır ve
  * yeniden denetir; tükenen olay outbox:dead-letter listesine düşer.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { OpportunityMachine } from '../contracts/index.ts'
 import { opportunityChanges, toOpportunity, applyOpportunityStep, missingOpportunityFields, type OpportunityActions, type OpportunityRow, type OpportunityTransitionId } from './opportunity.ts'
@@ -14,7 +14,7 @@ const UPDATE = { permission: 'crm.opportunity.update' } as const
 const RESOURCE = 'crm.opportunity'
 
 function assertSystem(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
 }
 
 export interface OpportunityEventInput {
@@ -49,7 +49,7 @@ export function opportunityEventCommandHandlers(table: ScopedTable<OpportunityRo
           if ((step.from as readonly string[]).includes(current.status) && !missing.length)
             current = await applyOpportunityStep({ table, lines, actions }, ctx, current, step.id)
           else if (current.status !== step.to)
-            await ctx.activity.note(RESOURCE, id, `${input.event} geldi; "${step.label}" ${missing.length ? `yapılamadı; boş alanlar: ${missing.join(', ')}` : 'bu durumda yapılamadı'}.`)
+            await ctx.activity.note(RESOURCE, id, `${input.event} geldi; "${step.label}" ${missing.length ? sourceText('yapılamadı; boş alanlar: {missing}', { missing: missing.join(', ') }) : sourceText('bu durumda yapılamadı')}.`)
         }
         ctx.audit.resource(RESOURCE, id, opportunityChanges(row, current))
       }

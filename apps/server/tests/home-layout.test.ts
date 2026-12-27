@@ -48,7 +48,7 @@ describe('ana sayfa düzeni', () => {
   })
 
   it('tutarı ve selamlamayı yazar', () => {
-    expect(['0', '1234567.5', '-1200.00', '999', '—'].map(widgetMoney)).toEqual(['0,00', '1.234.567,50', '-1.200,00', '999,00', '—'])
+    expect(['0', '1234567.5', '-1200.00', '999', '—'].map(widgetMoney)).toEqual(['0,00', '1.234.567,50', '−1.200,00', '999,00', '—'])
     expect(greeting(new Date('2026-12-25T21:30:00Z'))).toEqual({ text: 'İyi geceler', date: '26 Aralık 2026 Cumartesi' })
     expect(greeting(new Date('2026-12-26T06:00:00Z')).text).toBe('Günaydın')
   })

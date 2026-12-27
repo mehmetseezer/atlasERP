@@ -1,13 +1,14 @@
 /** Satın alma · Talepler · İkmal önerileri (Modül Kitapçığı 15.6 iş kuralı 10). */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { DismissReorderSuggestion, ListReorderSuggestions } from '../../../contracts/index.ts'
 import { dmy, str, trQty } from '../form-errors.ts'
 
-const STATUS: Record<string, { text: string; variant: string }> = {
+const STATUS: Record<string, { text: string; variant: string }> = translated({
   open: { text: 'Açık', variant: 'info' },
   done: { text: 'Tamamlandı', variant: 'success' },
   dismissed: { text: 'Yok sayıldı', variant: 'neutral' },
-}
+})
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status) || 'open'
@@ -30,7 +31,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       qty: trQty(s.qty),
       origin: s.originRef,
       times: s.timesSuggested,
-      target: `${s.targetType === 'order' ? 'Sipariş' : 'Talep'} ${s.targetNo}`,
+      target: `${s.targetType === 'order' ? __('Sipariş') : __('Talep')} ${s.targetNo}`,
       targetUrl:
         s.targetType === 'order'
           ? ctx.url('orders.show', { id: s.targetId })

@@ -1,5 +1,5 @@
 /** İnsan kaynakları · İstihdam dönemleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployment,
@@ -26,7 +26,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'employments'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.employment.create'), ctx.can('hr.employment.update'), ctx.can('hr.employment.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -45,7 +45,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const employeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -85,7 +85,7 @@ async function process(ctx: HttpRequestContext, record: EmploymentDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -95,9 +95,9 @@ async function process(ctx: HttpRequestContext, record: EmploymentDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('hr.employment.report'), ctx.can('hr.employment.export')])
   return [
-    ...(canReport ? [{ text: 'Giriş ve çıkış raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-turnover`) }] : []),
+    ...(canReport ? [{ text: __('Giriş ve çıkış raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-turnover`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -135,11 +135,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     positionOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Dönem no' },
-    { value: 'employeeId', label: 'Personel', options: employeeChoices },
-    { value: 'departmentId', label: 'Departman', options: departmentChoices },
-    { value: 'positionId', label: 'Pozisyon', options: positionChoices },
-    { value: 'managerId', label: 'Yönetici', options: employeeChoices },
+    { value: 'number', label: __('Dönem no') },
+    { value: 'employeeId', label: __('Personel'), options: employeeChoices },
+    { value: 'departmentId', label: __('Departman'), options: departmentChoices },
+    { value: 'positionId', label: __('Pozisyon'), options: positionChoices },
+    { value: 'managerId', label: __('Yönetici'), options: employeeChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageEmployments, { grid })
@@ -188,7 +188,7 @@ async function form(
     'hr::employments/form',
     {
       record: record ?? null,
-      title: record ? record.sgkWorkplace : 'Yeni istihdam dönemi',
+      title: record ? record.sgkWorkplace : __('Yeni istihdam dönemi'),
       number: record ? record.number : '',
       values,
       options: {
@@ -293,7 +293,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetEmployment, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

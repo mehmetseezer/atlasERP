@@ -1,5 +1,5 @@
 /** Hesap belirleme kuralları (Modül Kitapçığı accounting, iş kuralları 4 ve 5). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateMappingRule,
@@ -97,15 +97,15 @@ export async function loadDefaultRules(
 
 function readRule(r: InputReader): MappingRuleInput {
   const role = r.text('accountRole', { required: true }) ?? ''
-  if (role && !isRole(role)) r.issues.push({ path: 'accountRole', message: 'geçersiz hesap rolü' })
+  if (role && !isRole(role)) r.issues.push({ path: 'accountRole', message: __('geçersiz hesap rolü') })
   const eventType = r.text('eventType') ?? ''
   if (eventType && isRole(role) && !roleInfo(role).events.includes(eventType))
-    r.issues.push({ path: 'eventType', message: 'bu rol seçilen olayda geçmez' })
+    r.issues.push({ path: 'eventType', message: __('bu rol seçilen olayda geçmez') })
   const optional = {
     partnerGroupId: r.text('partnerGroupId', { pattern: ID }),
     productCategoryId: r.text('productCategoryId', { pattern: ID }),
     taxId: r.text('taxId', { pattern: ID }),
-    currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: 'üç harfli para birimi kodu' }),
+    currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: __('üç harfli para birimi kodu') }),
     costCenterId: r.text('costCenterId', { pattern: ID }),
   }
   if (isRole(role))
@@ -117,7 +117,7 @@ function readRule(r: InputReader): MappingRuleInput {
       ['costCenterId', 'costCenter'],
     ] as const)
       if (optional[path] && !roleInfo(role).conditions.includes(condition))
-        r.issues.push({ path, message: `"${roleInfo(role).label}" rolünde kullanılamaz` })
+        r.issues.push({ path, message: __('"{label}" rolünde kullanılamaz', { label: roleInfo(role).label }) })
   return {
     accountRole: role,
     eventType,
@@ -137,7 +137,7 @@ export function mappingHandlers(deps: AccountingDeps) {
     const problem = accountProblem(account)
     if (problem) failOn([{ path: 'accountCode', message: problem }])
     const missing = async (path: string, value: string | undefined, load: () => Promise<Array<{ id: string }>>) =>
-      value && !(await load()).some((x) => x.id === value) ? [{ path, message: 'kayıt bulunamadı' }] : []
+      value && !(await load()).some((x) => x.id === value) ? [{ path, message: __('kayıt bulunamadı') }] : []
     failOn([
       ...(await missing('partnerGroupId', input.partnerGroupId, () => deps.partners.groups())),
       ...(await missing('productCategoryId', input.productCategoryId, () => deps.products.categories())),
@@ -166,7 +166,7 @@ export function mappingHandlers(deps: AccountingDeps) {
         const code = accounts.get(other.account_id)!.code
         if (other.id !== id && sameRule(mine, toRule(other, code)))
           failOn([
-            { path: 'accountRole', message: `aynı koşullarla ${code} hesabına bir kural var; onu değiştirin ya da öncelik verin` },
+            { path: 'accountRole', message: __('aynı koşullarla {code} hesabına bir kural var; onu değiştirin ya da öncelik verin', { code }) },
           ])
       }
     }
@@ -174,7 +174,7 @@ export function mappingHandlers(deps: AccountingDeps) {
   }
   const load = async (id: string) => {
     const row = await deps.t.rules.lockForUpdate({ id })
-    if (!row) throw new NotFoundError('Hesap belirleme kuralı bulunamadı.')
+    if (!row) throw new NotFoundError(__('Hesap belirleme kuralı bulunamadı.'))
     return row
   }
 

@@ -1,5 +1,5 @@
 /** Mükerrer aday taraması ve adayın var olan cariye bağlanması (Modül Kitapçığı crm, iş kuralı 1 ve 3). */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import {
   FindLeadDuplicates,
@@ -15,7 +15,7 @@ import { signalLead } from './lead-signals.ts'
 import type { TeamDirectory } from './team-directory.ts'
 
 const RESOURCE = 'crm.lead'
-const notFound = () => new NotFoundError('Aday bulunamadı.')
+const notFound = () => new NotFoundError(__('Aday bulunamadı.'))
 
 /** Cariler (infrastructure/adapters/lead-duplicates.ts); cari görme izni yoksa liste boş döner. */
 export interface PartnerDirectory {
@@ -73,9 +73,9 @@ export function leadDuplicateCommandHandlers(teams: TeamDirectory, table: Scoped
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleLead(ctx, teams))(before)) throw notFound()
       if (!(LeadMachine.editable as readonly string[]).includes(before.status))
-        throw new ValidationError('Dönüştürülmüş ya da elenmiş aday değiştirilemez.', [])
+        throw new ValidationError(__('Dönüştürülmüş ya da elenmiş aday değiştirilemez.'), [])
       if (!(await partners.exists(input.partnerId)))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'partnerId', message: 'cari bulunamadı' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'partnerId', message: __('cari bulunamadı') }])
       const patch = { partner_id: input.partnerId, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, before.version, patch)
       const after: LeadRow = { ...before, ...patch, version }

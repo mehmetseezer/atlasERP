@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { readFile, rm } from 'node:fs/promises'
 import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, TurboStream, UploadedFile } from '@atlas/sdk'
-import { AuthenticationError, AuthorizationError, InfrastructureError, SYSTEM_PRINCIPAL, ValidationError } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, InfrastructureError, SYSTEM_PRINCIPAL, ValidationError, __ } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
 import { RuntimeTokens, type PresentationRegistry, type RegisteredRoute } from '@atlas/core-runtime'
@@ -23,8 +23,8 @@ export async function readUploads(ctx: HttpContext): Promise<Readonly<Record<str
         { tmpPath?: string; clientName: string; size: number; type?: string; subtype?: string } | undefined
       if (!file?.tmpPath) continue
       if (file.size > MAX_UPLOAD_BYTES)
-        throw new ValidationError(`Dosya en çok ${MAX_UPLOAD_BYTES / 1024 / 1024} MB olabilir.`, [
-          { path: field, message: 'dosya çok büyük' },
+        throw new ValidationError(__('Dosya en çok {MAX_UPLOAD_BYTES} MB olabilir.', { MAX_UPLOAD_BYTES: MAX_UPLOAD_BYTES / 1024 / 1024 }), [
+          { path: field, message: __('dosya çok büyük') },
         ])
       files[field] = Object.freeze({
         name: file.clientName,
@@ -55,11 +55,11 @@ export function routeHandler(route: RegisteredRoute) {
     const access = route.definition.access
     if ('permission' in access) {
       const user = ctx.atlas.principal
-      if (!user) throw new AuthenticationError('Bu sayfa için oturum açmanız gerekiyor.')
+      if (!user) throw new AuthenticationError(__('Bu sayfa için oturum açmanız gerekiyor.'))
       const allowed = await atlas.container
         .resolve(SecurityTokens.Authorizer)
         .can(user, access.permission, ctx.atlas.companyId)
-      if (!allowed) throw new AuthorizationError('Bu sayfaya erişim yetkiniz yok.')
+      if (!allowed) throw new AuthorizationError(__('Bu sayfaya erişim yetkiniz yok.'))
     }
     const link = 'publicLink' in access ? await openPublicLink(ctx, route, access.publicLink) : undefined
     // Dışarıya açık bağlantıda ziyaretçinin oturumu varsa bile kullanılmaz.

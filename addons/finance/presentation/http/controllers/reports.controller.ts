@@ -1,4 +1,5 @@
 /** Finans · Raporlar (Modül Kitapçığı finance, "Raporlar"): KDV dökümü, Ba/Bs listesi, kasa raporu, faturasız sevkler. */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CloseCashDay,
@@ -15,14 +16,14 @@ import { dmy, formFailure, rateLabel, str, trMoney, type FormFailure } from '../
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const ID = /^[0-9A-Za-z_-]{1,64}$/
-const TYPE: Record<InvoiceTypeDto, string> = {
+const TYPE: Record<InvoiceTypeDto, string> = translated({
   sale: 'Satış',
   purchase: 'Alış',
   sale_return: 'Satış iadesi',
   purchase_return: 'Alış iadesi',
   freelance: 'Serbest meslek makbuzu',
   expense_slip: 'Gider pusulası',
-}
+})
 
 /** Adres çubuğundan dönem; ters girilen uçlar yer değiştirir. */
 function period(source: Readonly<Record<string, unknown>>): { from?: string; to?: string } {
@@ -67,18 +68,18 @@ export async function vat(ctx: HttpRequestContext): Promise<HttpResponse> {
     periodText: periodText(r),
     empty: r.documents.length === 0,
     tiles: [
-      { title: 'Hesaplanan KDV', value: trMoney(r.totals.output), icon: 'ti ti-arrow-up' },
-      { title: 'İndirilecek KDV', value: trMoney(r.totals.input), icon: 'ti ti-arrow-down' },
+      { title: __('Hesaplanan KDV'), value: trMoney(r.totals.output), icon: 'ti ti-arrow-up' },
+      { title: __('İndirilecek KDV'), value: trMoney(r.totals.input), icon: 'ti ti-arrow-down' },
       {
-        title: negative ? 'Fark (devreden yönünde)' : 'Fark (ödenecek yönünde)',
+        title: negative ? __('Fark (devreden yönünde)') : __('Fark (ödenecek yönünde)'),
         value: trMoney(negative ? r.totals.difference.slice(1) : r.totals.difference),
         icon: 'ti ti-receipt-2',
       },
-      { title: 'Sorumlu sıfatıyla KDV (2 No.lu)', value: trMoney(r.totals.reverseCharge), icon: 'ti ti-user-check' },
+      { title: __('Sorumlu sıfatıyla KDV (2 No.lu)'), value: trMoney(r.totals.reverseCharge), icon: 'ti ti-user-check' },
     ],
     sections: [
-      { title: 'Hesaplanan KDV', rows: rows(r.output), total: trMoney(r.totals.output) },
-      { title: 'İndirilecek KDV', rows: rows(r.input), total: trMoney(r.totals.input) },
+      { title: __('Hesaplanan KDV'), rows: rows(r.output), total: trMoney(r.totals.output) },
+      { title: __('İndirilecek KDV'), rows: rows(r.input), total: trMoney(r.totals.input) },
     ],
     withholding: r.withholding.map((w) => ({ ...amounts(w), type: TYPE[w.type], code: w.code, count: w.count })),
     links: {
@@ -93,16 +94,16 @@ export async function vatExport(ctx: HttpRequestContext): Promise<HttpResponse> 
   return csv(
     `kdv-dokumu-${r.from}-${r.to}`,
     [
-      'Tarih',
-      'Fatura no',
-      'Tür',
-      'Cari',
-      'KDV oranı',
-      'Matrah (TRY)',
+      __('Tarih'),
+      __('Fatura no'),
+      __('Tür'),
+      __('Cari'),
+      __('KDV oranı'),
+      __('Matrah (TRY)'),
       'KDV (TRY)',
-      'Tevkifat kodu',
-      'Tevkif edilen (TRY)',
-      'İstisna kodu',
+      __('Tevkifat kodu'),
+      __('Tevkif edilen (TRY)'),
+      __('İstisna kodu'),
     ],
     r.documents.map((d) => [
       d.date,
@@ -133,7 +134,7 @@ function turnoverFilter(ctx: HttpRequestContext) {
 export async function turnover(ctx: HttpRequestContext): Promise<HttpResponse> {
   const r = await ctx.queries.ask(GetPartnerTurnover, turnoverFilter(ctx))
   const self = ctx.url('reports.turnover')
-  const threshold = r.threshold.replace(/\.00$/, '').replace('.', ',')
+  const threshold = decimalText(r.threshold.replace(/\.00$/, ''))
   const query = (side: string) => queryText({ side, from: r.from, to: r.to, threshold })
   const canLedger = await ctx.can('finance.ledger.read')
   return respond.view('finance::reports/turnover', {
@@ -143,8 +144,8 @@ export async function turnover(ctx: HttpRequestContext): Promise<HttpResponse> {
     threshold,
     periodText: periodText(r),
     tabs: [
-      { label: 'Bs · satışlar', href: `${self}${query('bs')}`, active: r.side === 'bs' },
-      { label: 'Ba · alışlar', href: `${self}${query('ba')}`, active: r.side === 'ba' },
+      { label: __('Bs · satışlar'), href: `${self}${query('bs')}`, active: r.side === 'bs' },
+      { label: __('Ba · alışlar'), href: `${self}${query('ba')}`, active: r.side === 'ba' },
     ],
     rows: r.rows.map((p) => ({
       name: p.partnerName || p.partnerId,
@@ -163,7 +164,7 @@ export async function turnoverExport(ctx: HttpRequestContext): Promise<HttpRespo
   const r = await ctx.queries.ask(GetPartnerTurnover, turnoverFilter(ctx))
   return csv(
     `${r.side}-mutabakat-${r.from}-${r.to}`,
-    ['Cari kodu', 'Cari', 'VKN/TCKN', 'Belge sayısı', 'KDV hariç tutar (TRY)'],
+    [__('Cari kodu'), __('Cari'), 'VKN/TCKN', __('Belge sayısı'), __('KDV hariç tutar (TRY)')],
     r.rows.map((p) => [p.partnerCode, p.partnerName, p.taxNumber, String(p.count), p.total])
   )
 }
@@ -237,25 +238,25 @@ async function cashPage(
 }
 
 export const cash = (ctx: HttpRequestContext) =>
-  cashPage(ctx, ctx.query, ctx.query.saved === '1' ? { saved: 'Gün sonu kaydedildi.' } : {})
+  cashPage(ctx, ctx.query, ctx.query.saved === '1' ? { saved: __('Gün sonu kaydedildi.') } : {})
 
 export async function cashExport(ctx: HttpRequestContext): Promise<HttpResponse> {
   const r = await ctx.queries.ask(GetCashReport, cashFilter(ctx.query))
   return csv(
     `kasa-raporu-${r.from}-${r.to}`,
     [
-      'Kasa kodu',
-      'Kasa',
-      'Para birimi',
-      'Tarih',
-      'Açılış',
-      'Giriş',
-      'Çıkış',
-      'Kapanış',
-      'Sayılan',
-      'Fark',
-      'Açıklama',
-      'Sayımdan sonra değişti',
+      __('Kasa kodu'),
+      __('Kasa'),
+      __('Para birimi'),
+      __('Tarih'),
+      __('Açılış'),
+      __('Giriş'),
+      __('Çıkış'),
+      __('Kapanış'),
+      __('Sayılan'),
+      __('Fark'),
+      __('Açıklama'),
+      __('Sayımdan sonra değişti'),
     ],
     r.cashboxes.flatMap((b) =>
       b.days.map((d) => [
@@ -270,7 +271,7 @@ export async function cashExport(ctx: HttpRequestContext): Promise<HttpResponse>
         d.count?.counted ?? '',
         d.count?.difference ?? '',
         d.count?.note ?? '',
-        d.count?.stale ? 'Evet' : '',
+        d.count?.stale ? __('Evet') : '',
       ])
     )
   )
@@ -321,13 +322,13 @@ export async function dispatches(ctx: HttpRequestContext): Promise<HttpResponse>
 
 // --- Nakit akış ---------------------------------------------------------------------------------
 
-const FLOW: ReadonlyArray<{ key: CashFlowKindDto; label: string; sign: '+' | '−' }> = [
+const FLOW: ReadonlyArray<{ key: CashFlowKindDto; label: string; sign: '+' | '−' }> = translated([
   { key: 'receivables', label: 'Müşteri alacakları', sign: '+' },
   { key: 'instruments_in', label: 'Alınan çek, senet', sign: '+' },
   { key: 'payables', label: 'Satıcı borçları', sign: '−' },
   { key: 'instruments_out', label: 'Verilen çek, senet', sign: '−' },
   { key: 'requests', label: 'Ödeme talepleri', sign: '−' },
-]
+])
 const flowFilter = (ctx: HttpRequestContext) => ({
   unit: ctx.query.unit === 'month' ? ('month' as const) : ('week' as const),
   withOverdue: ctx.query.overdue !== '0',
@@ -342,18 +343,18 @@ export async function cashFlow(ctx: HttpRequestContext): Promise<HttpResponse> {
   const first = r.periods.find((p) => p.closing?.startsWith('-'))
   return respond.view('finance::reports/cash-flow', {
     tabs: [
-      { label: 'Haftalık', href: link('week', r.withOverdue), active: r.unit === 'week' },
-      { label: 'Aylık', href: link('month', r.withOverdue), active: r.unit === 'month' },
+      { label: __('Haftalık'), href: link('week', r.withOverdue), active: r.unit === 'week' },
+      { label: __('Aylık'), href: link('month', r.withOverdue), active: r.unit === 'month' },
     ],
-    overdueLink: { text: r.withOverdue ? 'Gecikenleri çıkar' : 'Gecikenleri kat', href: link(r.unit, !r.withOverdue) },
+    overdueLink: { text: r.withOverdue ? __('Gecikenleri çıkar') : __('Gecikenleri kat'), href: link(r.unit, !r.withOverdue) },
     withOverdue: r.withOverdue,
-    opening: r.opening === null ? 'Görme izniniz yok' : `${trMoney(r.opening)} TRY`,
+    opening: r.opening === null ? __('Görme izniniz yok') : `${trMoney(r.opening)} TRY`,
     visible: r.opening !== null,
-    warning: first ? `Tahmini bakiye ${dmy(first.to)} sonunda eksiye düşüyor: ${trMoney(first.closing!)} TRY.` : '',
-    oldRates: r.oldRates.length ? `${r.oldRates.join(', ')} için bugünün kuru yok; bu tutarlar belge kuruyla çevrildi.` : '',
+    warning: first ? __('Tahmini bakiye {to} sonunda eksiye düşüyor: {closing} TRY.', { to: dmy(first.to), closing: trMoney(first.closing!) }) : '',
+    oldRates: r.oldRates.length ? __('{oldRates} için bugünün kuru yok; bu tutarlar belge kuruyla çevrildi.', { oldRates: r.oldRates.join(', ') }) : '',
     columns: FLOW.map((f) => `${f.label} (${f.sign})`),
-    overdue: row('Vadesi geçmiş', r.overdue),
-    later: row('Sonrası', r.later),
+    overdue: row(__('Vadesi geçmiş'), r.overdue),
+    later: row(__('Sonrası'), r.later),
     rows: r.periods.map((p) => ({ ...row(`${dmy(p.from)} – ${dmy(p.to)}`, p.amounts), net: trMoney(p.net), closing: p.closing === null ? '' : trMoney(p.closing), low: !!p.closing?.startsWith('-') })),
     links: { export: `${ctx.url('reports.cash-flow-export')}${queryText({ unit: r.unit, overdue: r.withOverdue ? '1' : '0' })}` },
   })
@@ -363,7 +364,7 @@ export async function cashFlowExport(ctx: HttpRequestContext): Promise<HttpRespo
   const r = await ctx.queries.ask(GetCashFlow, flowFilter(ctx))
   return csv(
     'nakit-akis',
-    ['Başlangıç', 'Bitiş', ...FLOW.map((f) => f.label), 'Net', 'Tahmini bakiye'],
+    [__('Başlangıç'), __('Bitiş'), ...FLOW.map((f) => f.label), __('Net'), __('Tahmini bakiye')],
     r.periods.map((p) => [p.from, p.to, ...FLOW.map((f) => p.amounts[f.key]), p.net, p.closing ?? ''])
   )
 }

@@ -1,5 +1,5 @@
 /** İhtiyaç planlaması ekranlarının ortak metinleri: ürün ve depo adları, belge bağlantıları, sayı ve tarih. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
 import { ListMrpLinkChoices, type DemandKind, type MrpSuggestionKind, type SupplyKind } from '../../contracts/index.ts'
 
@@ -8,8 +8,8 @@ export interface Option {
   readonly label: string
 }
 
-export const dmy = (date: string) => date.slice(0, 10).split('-').reverse().join('.')
-export const num = (v: string | number) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 3 })
+export const dmy = (date: string) => dateText(date)
+export const num = (v: string | number) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 3 })
 
 /** Ürünü ya da depoyu görme izni olmayan kullanıcıda ad boş kalır; ekran yine açılır. */
 async function choices(ctx: HttpRequestContext, source: 'productVariant' | 'stockWarehouse'): Promise<Option[]> {
@@ -26,12 +26,12 @@ export async function mrpNames(ctx: HttpRequestContext) {
     const labels = new Map(options.map((o) => [o.value, o.label]))
     return (id: string) => labels.get(id) ?? missing
   }
-  return { products, warehouses, product: reader(products, 'Listede olmayan ürün'), warehouse: reader(warehouses, 'Listede olmayan depo') }
+  return { products, warehouses, product: reader(products, __('Listede olmayan ürün')), warehouse: reader(warehouses, __('Listede olmayan depo')) }
 }
 
 export const KIND_TONES: Readonly<Record<MrpSuggestionKind, string>> = { produce: 'info', buy: 'info', advance: 'warning', postpone: 'warning', decrease: 'warning', cancel: 'danger' }
 
-const DEMANDS: Readonly<Record<DemandKind, string>> = {
+const DEMANDS: Readonly<Record<DemandKind, string>> = translated({
   sales: 'Satış siparişi',
   forecast: 'Satış tahmini',
   work_order: 'İş emri malzemesi',
@@ -40,8 +40,8 @@ const DEMANDS: Readonly<Record<DemandKind, string>> = {
   transfer: 'Depo çıkışı',
   shortfall: 'Eksi stok',
   safety: 'Emniyet stoğu',
-}
-const SUPPLIES: Readonly<Record<SupplyKind, string>> = { on_hand: 'Eldeki stok', work_order: 'İş emri', purchase: 'Satın alma', transfer: 'Depo girişi', planned: 'Planlama önerisi' }
+})
+const SUPPLIES: Readonly<Record<SupplyKind, string>> = translated({ on_hand: 'Eldeki stok', work_order: 'İş emri', purchase: 'Satın alma', transfer: 'Depo girişi', planned: 'Planlama önerisi' })
 
 const PATHS: Readonly<Record<string, string>> = {
   'sales.order': '/sales/orders/',

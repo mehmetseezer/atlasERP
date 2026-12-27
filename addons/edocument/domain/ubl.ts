@@ -1,3 +1,4 @@
+// i18n:off — resmî belge Türkçe yazılır
 /**
  * UBL-TR 1.2 fatura üretimi (GİB e-Fatura paketi, UBL-Invoice-2.1). Saf TypeScript: I/O yok.
  *

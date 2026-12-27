@@ -3,7 +3,7 @@
  * henüz kimseye ait olmayan biletleri görür. Hepsi için `helpdesk.ticket.read-all` gerekir; başkasının bileti yokmuş
  * gibi davranılır (404).
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { matchesAny, type HandlerContext, type TableFilter } from '@atlas/sdk'
 import type { HelpdeskTables } from './tables.ts'
 import type { TicketRow } from './rows.ts'
@@ -47,5 +47,5 @@ export async function ticketList(ctx: Viewer, t: AccessTables, list: 'all' | 'mi
 export async function assertAssignable(ctx: Viewer, next: string | null, before: string | null): Promise<void> {
   const me = ctx.principal?.userId ?? null
   if (next === before || ctx.principal?.kind === 'system' || (next === me && !before) || (before === me && !next) || (await ctx.can(ASSIGN))) return
-  throw new ValidationError('Geçersiz girdi', [{ path: 'assigneeId', message: 'bileti başkasına vermek ya da başkasından almak için atama izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'assigneeId', message: __('bileti başkasına vermek ya da başkasından almak için atama izni gerekir') }])
 }

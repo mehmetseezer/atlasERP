@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Aktiviteler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateActivity,
@@ -22,7 +22,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'activities'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('crm.activity.create'), ctx.can('crm.activity.update'), ctx.can('crm.activity.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -41,11 +41,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListActivityLinkChoices, { source: 'baseUser' }))
@@ -78,7 +78,7 @@ async function process(ctx: HttpRequestContext, record: ActivityDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -88,9 +88,9 @@ async function process(ctx: HttpRequestContext, record: ActivityDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('crm.activity.report'), ctx.can('crm.activity.export')])
   return [
-    ...(canReport ? [{ text: 'Aktivite raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Aktivite raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -100,12 +100,12 @@ export function activityViews(ctx: HttpRequestContext, current: 'index' | 'board
   const mine = ctx.query.mine === '1'
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-    { name: 'calendar', text: 'Takvim', icon: 'ti ti-calendar' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'calendar', text: __('Takvim'), icon: 'ti ti-calendar' },
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
+    ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Yalnızca benimkiler'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -145,10 +145,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     leadOptions(ctx),
   ])
   const fields = [
-    { value: 'subject', label: 'Konu' },
-    { value: 'ownerId', label: 'Sahip', options: baseUserChoices },
-    { value: 'opportunityId', label: 'Fırsat', options: opportunityChoices },
-    { value: 'leadId', label: 'Aday', options: leadChoices },
+    { value: 'subject', label: __('Konu') },
+    { value: 'ownerId', label: __('Sahip'), options: baseUserChoices },
+    { value: 'opportunityId', label: __('Fırsat'), options: opportunityChoices },
+    { value: 'leadId', label: __('Aday'), options: leadChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageActivities, { grid })
@@ -192,7 +192,7 @@ async function form(
     'crm::activities/form',
     {
       record: record ?? null,
-      title: record ? record.subject : 'Yeni aktivite',
+      title: record ? record.subject : __('Yeni aktivite'),
       number: record ? record.subject : '',
       values,
       options: {
@@ -276,7 +276,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetActivity, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

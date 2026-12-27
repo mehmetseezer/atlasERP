@@ -1,4 +1,5 @@
 /** Adaylar: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { LeadDto } from './lead.ts'
 
@@ -18,7 +19,7 @@ export const LeadReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'sources',
     label: 'Kaynak raporu',
@@ -27,7 +28,7 @@ export const LeadReports: ReadonlyArray<{
     groups: [{ name: 'sourceId', label: 'Kaynak' }, { name: 'campaignId', label: 'Kampanya' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [],
   },
-]
+])
 
 export interface LeadReportInput {
   readonly report: LeadReportId

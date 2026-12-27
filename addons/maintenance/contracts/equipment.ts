@@ -1,12 +1,13 @@
 /** Ekipmanlar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kritiklik seçenekleri */
-export const EquipmentCriticalityOptions = [
+export const EquipmentCriticalityOptions = translated([
   { value: 'A', label: 'A · Kritik' },
   { value: 'B', label: 'B · Önemli' },
   { value: 'C', label: 'C · Düşük' },
-] as const
+] as const)
 export type EquipmentCriticality = (typeof EquipmentCriticalityOptions)[number]['value']
 
 export interface EquipmentDto {
@@ -75,7 +76,7 @@ export type EquipmentStatus = 'operational' | 'down' | 'in_maintenance' | 'retir
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const EquipmentMachine = {
+export const EquipmentMachine = translated({
   initial: 'operational',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['operational', 'down', 'in_maintenance'],
@@ -97,7 +98,7 @@ export const EquipmentMachine = {
   editable: readonly EquipmentStatus[]
   states: ReadonlyArray<{ id: EquipmentStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly EquipmentStatus[]; to: EquipmentStatus; group: string }>
-}
+})
 
 /** İzin: maintenance.equipment.down. Arızalı işaretle: operational → down */
 export const DownEquipment = defineCommand<{ readonly id: string; readonly version: number; readonly downReason: string }, EquipmentDto>(

@@ -1,20 +1,21 @@
 /** İskonto anlaşmaları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Müşteri kapsamı seçenekleri */
-export const DiscountAgreementCustomerScopeOptions = [
+export const DiscountAgreementCustomerScopeOptions = translated([
   { value: 'all', label: 'Tüm müşteriler' },
   { value: 'group', label: 'Müşteri grubu' },
   { value: 'customer', label: 'Müşteri' },
-] as const
+] as const)
 export type DiscountAgreementCustomerScope = (typeof DiscountAgreementCustomerScopeOptions)[number]['value']
 
 /** Ürün kapsamı seçenekleri */
-export const DiscountAgreementProductScopeOptions = [
+export const DiscountAgreementProductScopeOptions = translated([
   { value: 'all', label: 'Tüm ürünler' },
   { value: 'category', label: 'Kategori' },
   { value: 'product', label: 'Ürün' },
-] as const
+] as const)
 export type DiscountAgreementProductScope = (typeof DiscountAgreementProductScopeOptions)[number]['value']
 
 export interface DiscountAgreementDto {

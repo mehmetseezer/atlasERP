@@ -2,7 +2,7 @@
  * Kurulum: numara serileri, şirket ayarları, kurulu modüller ve denetim kaydı (Base, "Kurulum").
  * Numara sayaçları, modül kayıtları ve denetim kaydı Core'dadır; base bunlara yönetim portuyla erişir.
  */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __, translated } from '@atlas/kernel'
 import type {
   AdministrationAccess,
   CommandHandlerRegistration,
@@ -52,12 +52,12 @@ const PAGE = 50
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /** Base'in kendi numara serisi; onay talepleri (sıradaki adım) bu seriyi kullanır. */
-export const APPROVAL_SEQUENCE = {
+export const APPROVAL_SEQUENCE = translated({
   code: 'base.approval-request',
   pattern: 'ONY-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Onay talebi',
-} as const
+} as const)
 
 async function settingOptions(deps: SystemDeps, def: SettingDefinition, companyId: string) {
   if (def.source === 'payment-terms') {
@@ -201,8 +201,8 @@ export function systemQueryHandlers(deps: SystemDeps) {
       const resourceType = r.text('resourceType', { max: 64 })
       const resourceId = r.text('resourceId', { max: 128 })
       const outcome = r.text('outcome', { pattern: /^(success|denied|failed)$/ })
-      const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG olmalı' })
-      const to = r.text('to', { pattern: DATE, patternMessage: 'YYYY-AA-GG olmalı' })
+      const from = r.text('from', { pattern: DATE, patternMessage: __('YYYY-AA-GG olmalı') })
+      const to = r.text('to', { pattern: DATE, patternMessage: __('YYYY-AA-GG olmalı') })
       const page = r.int('page', { min: 1, max: 10_000 })
       r.done()
       return {
@@ -243,7 +243,7 @@ export function systemQueryHandlers(deps: SystemDeps) {
           seq: e.seq,
           occurredAt: e.occurredAt,
           actorId: e.actorId,
-          actorName: e.actorId && e.actorId !== 'system' ? (names.get(e.actorId) ?? e.actorId) : 'Sistem',
+          actorName: e.actorId && e.actorId !== 'system' ? (names.get(e.actorId) ?? e.actorId) : __('Sistem'),
           authMethod: e.authMethod,
           action: e.action,
           module: e.action.split('.')[0] ?? '',
@@ -273,14 +273,14 @@ export function systemCommandHandlers(deps: SystemDeps) {
       const code = r.text('code', { required: true, max: 100 }) ?? ''
       const pattern = r.text('pattern', { required: true, max: 64 }) ?? ''
       const reset = r.text('reset', { required: true }) ?? ''
-      if (reset && !RESETS.includes(reset as SequenceReset)) r.issues.push({ path: 'reset', message: 'geçersiz dönem' })
+      if (reset && !RESETS.includes(reset as SequenceReset)) r.issues.push({ path: 'reset', message: __('geçersiz dönem') })
       r.done()
       return { code, pattern, reset: reset as SequenceReset }
     },
     async handle(input, ctx) {
       const admin = deps.admin()
       const before = (await admin.sequences.list(ctx.companyId!)).find((s) => s.code === input.code)
-      if (!before) throw new ValidationError('Numara serisi bulunamadı.', [{ path: 'code', message: 'tanımlı değil' }])
+      if (!before) throw new ValidationError(__('Numara serisi bulunamadı.'), [{ path: 'code', message: __('tanımlı değil') }])
       let result: { appliesFrom: string | null }
       try {
         result = await admin.sequences.setTemplate(ctx.companyId!, input.code, input.pattern, input.reset)
@@ -306,16 +306,16 @@ export function systemCommandHandlers(deps: SystemDeps) {
     validate(input) {
       const raw = input && typeof input === 'object' ? (input as { values?: unknown }).values : undefined
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-        throw new ValidationError('Ayar değerleri eksik.', [{ path: 'values', message: 'zorunlu' }])
+        throw new ValidationError(__('Ayar değerleri eksik.'), [{ path: 'values', message: __('zorunlu') }])
       }
       const values: Record<string, string> = {}
       const issues: { path: string; message: string }[] = []
       for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-        if (!settingDefinition(key)) issues.push({ path: key, message: 'bilinmeyen ayar' })
-        else if (typeof value !== 'string') issues.push({ path: key, message: 'metin olmalı' })
+        if (!settingDefinition(key)) issues.push({ path: key, message: __('bilinmeyen ayar') })
+        else if (typeof value !== 'string') issues.push({ path: key, message: __('metin olmalı') })
         else values[key] = value
       }
-      if (issues.length) throw new ValidationError('Lütfen işaretli alanları düzeltin.', issues)
+      if (issues.length) throw new ValidationError(__('Lütfen işaretli alanları düzeltin.'), issues)
       return { values }
     },
     async handle(input, ctx) {
@@ -340,7 +340,7 @@ export function systemCommandHandlers(deps: SystemDeps) {
           updates.push({ key, value: result.value })
         }
       }
-      if (issues.length) throw new ValidationError('Lütfen işaretli alanları düzeltin.', issues)
+      if (issues.length) throw new ValidationError(__('Lütfen işaretli alanları düzeltin.'), issues)
       for (const { key, value } of updates) {
         const patch = { value, updated_at: now, updated_by: ctx.principal?.id ?? null }
         if (stored.has(key)) await deps.settings.update({ key }, patch)
@@ -358,7 +358,7 @@ export function systemCommandHandlers(deps: SystemDeps) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, max: 64, pattern: /^[a-z][a-z0-9_]*$/ }) ?? ''
       const enabled = r.bool('enabled')
-      if (enabled === undefined) r.issues.push({ path: 'enabled', message: 'zorunlu' })
+      if (enabled === undefined) r.issues.push({ path: 'enabled', message: __('zorunlu') })
       r.done()
       return { id, enabled: enabled === true }
     },
@@ -374,7 +374,7 @@ export function systemCommandHandlers(deps: SystemDeps) {
     access: MODULE_MANAGE,
     async handle(_input, ctx) {
       const { restart } = deps.admin().modules
-      if (!restart) throw new ConflictError('Sunucu kendini yeniden başlatamıyor; elle yeniden başlatın.')
+      if (!restart) throw new ConflictError(__('Sunucu kendini yeniden başlatamıyor; elle yeniden başlatın.'))
       ctx.audit.resource('system', 'restart')
       ctx.afterCommit(() => restart())
     },

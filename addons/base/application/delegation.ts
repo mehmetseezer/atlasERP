@@ -4,7 +4,7 @@
  * asıl kullanıcı adına işlem yapar; işlem geçmişte "vekâleten" görünür. Asıl kullanıcı da görmeye
  * ve işlem yapmaya devam eder; ilk işlem geçerlidir.
  */
-import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import {
   CreateDelegation,
@@ -94,7 +94,7 @@ async function canManage(deps: DelegationDeps, ctx: Pick<HandlerContext, 'princi
 
 function me(ctx: Pick<HandlerContext, 'principal'>): string {
   const id = ctx.principal?.userId
-  if (!id) throw new AuthorizationError('Vekâlet işlemleri yalnızca kullanıcı oturumuyla yapılabilir.')
+  if (!id) throw new AuthorizationError(__('Vekâlet işlemleri yalnızca kullanıcı oturumuyla yapılabilir.'))
   return id
 }
 
@@ -124,13 +124,13 @@ export function delegationHandlers(deps: DelegationDeps) {
     validate(input) {
       const r = new InputReader(input)
       const scope = r.text('scope') || 'mine'
-      if (scope !== 'mine' && scope !== 'all') r.issues.push({ path: 'scope', message: 'geçersiz' })
+      if (scope !== 'mine' && scope !== 'all') r.issues.push({ path: 'scope', message: __('geçersiz') })
       r.done()
       return { scope: scope as 'mine' | 'all' }
     },
     async handle(input, ctx) {
       const all = input.scope === 'all'
-      if (all && !(await canManage(deps, ctx))) throw new AuthorizationError('Bütün vekâletleri görme izniniz yok.')
+      if (all && !(await canManage(deps, ctx))) throw new AuthorizationError(__('Bütün vekâletleri görme izniniz yok.'))
       const user = all ? '' : me(ctx)
       const rows = (await deps.delegations.find({}, { orderBy: [['valid_from', 'desc']] })).filter(
         (r) => all || r.user_id === user || r.delegate_id === user
@@ -148,14 +148,14 @@ export function delegationHandlers(deps: DelegationDeps) {
       const r = new InputReader(input)
       const userId = r.text('userId', { pattern: ID }) || undefined
       const delegateId = r.text('delegateId', { required: true, pattern: ID }) ?? ''
-      const validFrom = r.text('validFrom', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
-      const validTo = r.text('validTo', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+      const validFrom = r.text('validFrom', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
+      const validTo = r.text('validTo', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
       const documentTypes = r.list('documentTypes', { pattern: DOCUMENT_TYPE })
       const reason = r.text('reason', { max: 500 }) ?? ''
       if (validFrom && validTo && validTo < validFrom)
-        r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+        r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
       else if (validFrom && validTo && daysBetween(validFrom, validTo) > MAX_DAYS)
-        r.issues.push({ path: 'validTo', message: `en çok ${MAX_DAYS} gün` })
+        r.issues.push({ path: 'validTo', message: __('en çok {MAX_DAYS} gün', { MAX_DAYS }) })
       r.done()
       return {
         ...(userId ? { userId } : {}),
@@ -171,10 +171,10 @@ export function delegationHandlers(deps: DelegationDeps) {
       const companyId = ctx.companyId!
       const userId = input.userId ?? actor
       if (userId !== actor && !(await canManage(deps, ctx)))
-        throw new AuthorizationError('Başka kullanıcı adına vekâlet tanımlama izniniz yok.')
+        throw new AuthorizationError(__('Başka kullanıcı adına vekâlet tanımlama izniniz yok.'))
       if (input.delegateId === userId)
-        throw new ValidationError('Kullanıcı kendisine vekâlet veremez.', [
-          { path: 'delegateId', message: 'aynı kişi' },
+        throw new ValidationError(__('Kullanıcı kendisine vekâlet veremez.'), [
+          { path: 'delegateId', message: __('aynı kişi') },
         ])
       const issues: Array<{ path: string; message: string }> = []
       for (const [path, id] of [
@@ -183,10 +183,10 @@ export function delegationHandlers(deps: DelegationDeps) {
       ] as const) {
         const member = await deps.userCompanies.findOne({ user_id: id, company_id: companyId })
         const user = member ? await deps.users.findOne({ id }) : undefined
-        if (!user || user.is_active !== 1) issues.push({ path, message: 'şirkette etkin böyle bir kullanıcı yok' })
+        if (!user || user.is_active !== 1) issues.push({ path, message: __('şirkette etkin böyle bir kullanıcı yok') })
       }
-      if (input.validTo < today(ctx)) issues.push({ path: 'validTo', message: 'geçmiş bir tarih olamaz' })
-      if (issues.length) throw new ValidationError('Lütfen işaretli alanları düzeltin.', issues)
+      if (input.validTo < today(ctx)) issues.push({ path: 'validTo', message: __('geçmiş bir tarih olamaz') })
+      if (issues.length) throw new ValidationError(__('Lütfen işaretli alanları düzeltin.'), issues)
       const row: DelegationRow = {
         id: ctx.newId(),
         company_id: companyId,
@@ -207,7 +207,7 @@ export function delegationHandlers(deps: DelegationDeps) {
       })
       await ctx.notifications.notify([row.delegate_id], {
         kind: 'base.delegation-granted',
-        title: 'Size vekâlet verildi',
+        title: sourceText('Size vekâlet verildi'),
         body: `${row.valid_from} – ${row.valid_to}`,
         link: '/base/delegations',
         resource: { type: 'delegation', id: row.id },
@@ -228,10 +228,10 @@ export function delegationHandlers(deps: DelegationDeps) {
     async handle(input, ctx) {
       const actor = me(ctx)
       const row = await deps.delegations.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Vekâlet bulunamadı.', { details: { id: input.id } })
+      if (!row) throw new NotFoundError(__('Vekâlet bulunamadı.'), { details: { id: input.id } })
       const own = row.user_id === actor || row.delegate_id === actor
       if (!own && !(await canManage(deps, ctx)))
-        throw new NotFoundError('Vekâlet bulunamadı.', { details: { id: input.id } })
+        throw new NotFoundError(__('Vekâlet bulunamadı.'), { details: { id: input.id } })
       await deps.delegations.delete({ id: row.id })
       ctx.audit.resource('delegation', row.id, { delegate_id: { before: row.delegate_id, after: null } })
     },

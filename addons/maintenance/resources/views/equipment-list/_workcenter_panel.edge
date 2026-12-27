@@ -15,7 +15,7 @@
       </td>
       <td>{{ r.reason }}</td>
       <td class="ax-num">{{ r.openOrders }}</td>
-      <td>{{ r.nextDueOn ? r.nextDueOn.split('-').reverse().join('.') : '' }}</td>
+      <td>{{ r.nextDueOn ? dateText(r.nextDueOn) : '' }}</td>
     </tr>
   @end
 @end

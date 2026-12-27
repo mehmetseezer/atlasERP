@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr" class="h-full">
+<html lang="{{ locale() }}" class="h-full">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
     <title>{{ $props.get('title') || 'Atlas ERP' }}</title>
+    @if(browserCatalogUrl())
+      <script src="{{ browserCatalogUrl() }}" nonce="{{ cspNonce || '' }}"></script>
+    @end
     @vite(viteEntrypoints)
   </head>
   <body x-data class="h-full antialiased text-[var(--colorNeutralForeground1)] bg-[var(--colorNeutralBackground2)]">

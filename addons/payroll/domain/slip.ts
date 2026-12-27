@@ -2,7 +2,7 @@
  * Bordro satırı hesabı (Modül Kitapçığı payroll, iş kuralları 2-6 ve 9). Tutarlar kuruş hassasiyetindedir, her
  * kesinti ayrı ayrı yarıma yuvarlanır. Saf TypeScript: I/O yok.
  */
-import { DomainError, ratio, type Money, type Ratio } from '@atlas/kernel'
+import { DomainError, ratio, type Money, type Ratio, __ } from '@atlas/kernel'
 import { Legal, max, min, monthlyTax, rate, sum, tl, ZERO, type ParameterCode } from './legal.ts'
 
 export type SgkStatus = 'normal' | 'retired' | 'trainee'
@@ -151,7 +151,7 @@ export function grossUp(target: Money, netOf: (gross: Money) => Money): Money {
   let low = ZERO
   let high = target
   for (let i = 0; netOf(high).compare(target) < 0; i++) {
-    if (i > 40) throw new DomainError('Net ücretin brütü bulunamadı; vergi dilimlerini ve oranları denetleyin.')
+    if (i > 40) throw new DomainError(__('Net ücretin brütü bulunamadı; vergi dilimlerini ve oranları denetleyin.'))
     low = high
     high = high.multiply(2)
   }
@@ -160,7 +160,7 @@ export function grossUp(target: Money, netOf: (gross: Money) => Money): Money {
     if (netOf(middle).compare(target) < 0) low = middle
     else high = middle
   }
-  if (!netOf(high).equals(target)) throw new DomainError(`Netten brüte hesap tutmadı: hedef ${target.toDecimalString()}, bulunan ${netOf(high).toDecimalString()}.`)
+  if (!netOf(high).equals(target)) throw new DomainError(__('Netten brüte hesap tutmadı: hedef {toDecimalString}, bulunan {toDecimalString2}.', { toDecimalString: target.toDecimalString(), toDecimalString2: netOf(high).toDecimalString() }))
   return high
 }
 
@@ -278,10 +278,10 @@ function wageEarnings(legal: Legal, x: SlipInput, disability: Money): Earning[] 
   }
   const holiday = x.holidayWorkDays ? rate(x.holidayWorkDays, MONTH_DAYS) : null
   return [
-    { ...WAGE, code: 'UCRET', name: x.wage.type === 'net' ? 'Ücret (netten brüte)' : 'Ücret', quantity: String(x.days), amount },
-    ...(x.overtimeHours ? [{ ...WAGE, code: 'FAZLAMESAI', name: 'Fazla mesai', quantity: x.overtimeHours, amount: hourly(x.overtimeHours, 'fazla_mesai_orani') }] : []),
-    ...(x.excessHours ? [{ ...WAGE, code: 'FAZLASURE', name: 'Fazla süreli çalışma', quantity: x.excessHours, amount: hourly(x.excessHours, 'fazla_sure_orani') }] : []),
-    ...(holiday ? [{ ...WAGE, code: 'TATIL', name: 'Tatilde çalışma', quantity: x.holidayWorkDays, amount: monthly.multiply(holiday) }] : []),
+    { ...WAGE, code: 'UCRET', name: x.wage.type === 'net' ? __('Ücret (netten brüte)') : __('Ücret'), quantity: String(x.days), amount },
+    ...(x.overtimeHours ? [{ ...WAGE, code: 'FAZLAMESAI', name: __('Fazla mesai'), quantity: x.overtimeHours, amount: hourly(x.overtimeHours, 'fazla_mesai_orani') }] : []),
+    ...(x.excessHours ? [{ ...WAGE, code: 'FAZLASURE', name: __('Fazla süreli çalışma'), quantity: x.excessHours, amount: hourly(x.excessHours, 'fazla_sure_orani') }] : []),
+    ...(holiday ? [{ ...WAGE, code: 'TATIL', name: __('Tatilde çalışma'), quantity: x.holidayWorkDays, amount: monthly.multiply(holiday) }] : []),
   ].filter((e) => !e.amount.isZero())
 }
 
@@ -309,7 +309,7 @@ export function calculateSlip(legal: Legal, x: SlipInput): Slip {
   const retro = x.retro ?? []
   const retroSum = (key: 'sgkBase' | 'sgkEmployee' | 'unemploymentEmployee' | 'sgkEmployer' | 'unemploymentEmployer') => sum(retro.map((r) => r[key]))
   // Farkın primi ayın matrahına girmez; vergisi bu ayda kesilir.
-  const differences = retro.map((r): Earning => ({ code: 'FARK', name: `Ücret farkı ${r.number} (primi ait olduğu aylara)`, itemId: null, sourceId: r.id, quantity: null, amount: r.gross, sgk: false, income: true, stamp: true, meal: false }))
+  const differences = retro.map((r): Earning => ({ code: 'FARK', name: __('Ücret farkı {number} (primi ait olduğu aylara)', { number: r.number }), itemId: null, sourceId: r.id, quantity: null, amount: r.gross, sgk: false, income: true, stamp: true, meal: false }))
   const earnings = [...wageEarnings(legal, x, disability), ...x.earnings, ...differences]
   const gross = sum(earnings.map((e) => e.amount))
   const subject = (key: 'sgk' | 'income' | 'stamp', exemption: ParameterCode) => {
@@ -352,12 +352,12 @@ export function calculateSlip(legal: Legal, x: SlipInput): Slip {
   }
   const limit = x.garnishments.some((g) => g.kind === 'execution') ? legal.percent('icra_azami_oran') : null
   for (const { item, amount } of garnish(taxes.net, x.garnishments, limit))
-    take({ code: item.kind === 'alimony' ? 'NAFAKA' : 'ICRA', name: `${item.kind === 'alimony' ? 'Nafaka' : 'İcra'} ${item.fileNo}`, itemId: null, sourceId: item.id, amount })
+    take({ code: item.kind === 'alimony' ? 'NAFAKA' : 'ICRA', name: `${item.kind === 'alimony' ? __('Nafaka') : __('İcra')} ${item.fileNo}`, itemId: null, sourceId: item.id, amount })
   for (const d of x.deductions) take(d)
-  if (x.besRate) take({ code: 'BES', name: 'Bireysel emeklilik', itemId: null, sourceId: null, amount: taxes.sgkBase.add(retroSum('sgkBase')).multiply(rate(x.besRate, 100)) })
-  if (left.isNegative()) throw new DomainError(`Kesintiler net ücreti ${left.negate().toDecimalString()} TL aşıyor.`)
+  if (x.besRate) take({ code: 'BES', name: __('Bireysel emeklilik'), itemId: null, sourceId: null, amount: taxes.sgkBase.add(retroSum('sgkBase')).multiply(rate(x.besRate, 100)) })
+  if (left.isNegative()) throw new DomainError(__('Kesintiler net ücreti {toDecimalString} TL aşıyor.', { toDecimalString: left.negate().toDecimalString() }))
   // Avans taksiti, kalan ücret kadar kesilir; kesilemeyen kısım sonraki aya kalır.
-  for (const a of x.advances) take({ code: 'AVANS', name: `Avans ${a.number}`, itemId: null, sourceId: a.id, amount: min(a.installment, left) })
+  for (const a of x.advances) take({ code: 'AVANS', name: __('Avans {number}', { number: a.number }), itemId: null, sourceId: a.id, amount: min(a.installment, left) })
 
   const incentiveBase = x.incentive?.base === 'minimum' ? min(taxes.sgkBase, sgkLimits(legal, x.days).floor) : taxes.sgkBase
   const incentiveAmount = !x.incentive

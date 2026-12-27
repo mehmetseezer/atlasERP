@@ -3,6 +3,7 @@
  * bir CLI çıkış koduna eşlenir. `publicMessage` istemciye gösterilebilir;
  * iç ayrıntılar `details` ve `cause` içinde kalır.
  */
+import { __ } from './i18n.ts'
 export type ErrorDetails = Readonly<Record<string, unknown>>
 
 export abstract class AtlasError extends Error {
@@ -84,7 +85,7 @@ export class InfrastructureError extends AtlasError {
   readonly exitCode: number = 10
 
   override get publicMessage(): string {
-    return 'Beklenmeyen bir altyapı hatası oluştu.'
+    return __('Beklenmeyen bir altyapı hatası oluştu.')
   }
 }
 
@@ -104,7 +105,7 @@ export class ServiceUnavailableError extends AtlasError {
   }
 
   override get publicMessage(): string {
-    return 'Sistem şu anda yoğun; lütfen biraz sonra tekrar deneyin.'
+    return __('Sistem şu anda yoğun; lütfen biraz sonra tekrar deneyin.')
   }
 }
 
@@ -121,7 +122,7 @@ export class TooManyRequestsError extends AtlasError {
   }
 
   override get publicMessage(): string {
-    return 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.'
+    return __('Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.')
   }
 }
 
@@ -131,7 +132,7 @@ export class MissingCompanyContextError extends AtlasError {
   readonly httpStatus: number = 403
   readonly exitCode: number = 5
 
-  constructor(message = 'Bu işlem bir şirket bağlamı (companyId) gerektirir.') {
+  constructor(message = __('Bu işlem bir şirket bağlamı (companyId) gerektirir.')) {
     super(message)
   }
 }
@@ -159,6 +160,6 @@ export function describeError(error: unknown): {
     code: 'INTERNAL_ERROR',
     httpStatus: 500,
     exitCode: 1,
-    message: 'Beklenmeyen bir hata oluştu.',
+    message: __('Beklenmeyen bir hata oluştu.'),
   }
 }

@@ -1,5 +1,5 @@
 /** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import { GetPartner, PartnerDeleteCheck, PartnerMergeCheck, ListPartnerNames } from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
@@ -34,7 +34,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
 
 const OPEN_ORDER = new Set(['draft', 'pending_approval', 'confirmed'])
 const listOf = (numbers: string[]) =>
-  numbers.length > 3 ? `${numbers.slice(0, 3).join(', ')} ve ${numbers.length - 3} belge daha` : numbers.join(', ')
+  numbers.length > 3 ? __('{numbers} ve {count} belge daha', { numbers: numbers.slice(0, 3).join(', '), count: numbers.length - 3 }) : numbers.join(', ')
 
 /**
  * Satın alma belgesi olan cari silinemez (geçmiş belgeler kimliğini korur); açık siparişi olan
@@ -44,14 +44,14 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: Purchase
   extensions.decide(PartnerDeleteCheck, async ({ partnerId }) => {
     const used =
       (await t.orders.count({ supplier_id: partnerId })) + (await t.supplierPrices.count({ supplier_id: partnerId }))
-    return used > 0 ? deny('Carinin satın alma kayıtları var; silmek yerine pasife alın.') : allow
+    return used > 0 ? deny(__('Carinin satın alma kayıtları var; silmek yerine pasife alın.')) : allow
   })
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
     const open = (await t.orders.find({ supplier_id: partnerId }))
       .filter((o) => OPEN_ORDER.has(o.status))
       .map((o) => o.number)
     return open.length
-      ? deny(`Birleşecek carinin açık satın alma siparişleri var: ${listOf(open)}. Önce kapatın veya iptal edin.`)
+      ? deny(__('Birleşecek carinin açık satın alma siparişleri var: {open}. Önce kapatın veya iptal edin.', { open: listOf(open) }))
       : allow
   })
 }

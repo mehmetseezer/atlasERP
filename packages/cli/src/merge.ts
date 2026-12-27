@@ -3,6 +3,7 @@
  * (ours, elle eklenen iş kuralları burada) ve yeni tanımın ürettiği (theirs). Yalnızca builder'ın
  * değiştirdiği satırlar değişir; aynı satır elle de değişmişse çakışma olarak bildirilir.
  */
+import { markSource } from './i18n/mark.ts'
 import { PlanError } from './errors.ts'
 
 export interface Merged {
@@ -73,6 +74,12 @@ export function merge3(base: string, ours: string, theirs: string): Merged {
   return { text: out.join(crlf ? '\r\n' : '\n'), conflicts }
 }
 
+const markedLine = (line: string): string => {
+  const [open, close] = ['async () => {\n', '\n}']
+  const { text } = markSource(open + line + close, { path: 'block.ts' })
+  return text.slice(text.indexOf(open) + open.length, -close.length)
+}
+
 /**
  * Kayıt dosyasındaki (index.ts, routes.ts, navigation.ts...) üretilmiş bloğu yenisiyle değiştirir.
  * Blok olduğu gibi duruyorsa bütünüyle, araya satır girmişse satır satır taşınır. `insert`: eskide hiç
@@ -91,6 +98,11 @@ export function replaceBlock(
   const trimmed = lines.map((l) => l.trim())
   const wanted = before.map((l) => l.trim())
   const at = trimmed.findIndex((_l, i) => wanted.every((w, j) => trimmed[i + j] === w))
+  // Dosyadaki blok çeviriye bağlanmıştır (ADR-0064): şablonun yazdığı düz metin `__('…')` olmuştur.
+  if (at < 0 && !wanted.every((w) => trimmed.includes(w))) {
+    const spoken = before.map(markedLine)
+    if (!same(spoken, before)) return replaceBlock(text, spoken, after.map(markedLine), insert)
+  }
   if (at >= 0) {
     const indent = lines[at]!.slice(0, lines[at]!.length - lines[at]!.trimStart().length)
     lines.splice(at, before.length, ...after.map((l) => (l ? indent + l : l)))

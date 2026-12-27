@@ -1,5 +1,5 @@
 import { AsyncResource } from 'node:async_hooks'
-import { InfrastructureError, NotFoundError, SYSTEM_PRINCIPAL, ValidationError, isAtlasError, type IdGenerator, type Principal } from '@atlas/kernel'
+import { InfrastructureError, NotFoundError, SYSTEM_PRINCIPAL, ValidationError, isAtlasError, type IdGenerator, type Principal, __ } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type {
@@ -111,21 +111,21 @@ export class JobQueue {
 
   register(owner: string, registration: JobRegistration<unknown>): void {
     const name = registration.job?.name
-    if (!name?.startsWith(`${owner}.`)) throw new ValidationError(`İş adı modül önekiyle başlamalı: "${name}" (${owner})`)
+    if (!name?.startsWith(`${owner}.`)) throw new ValidationError(__('İş adı modül önekiyle başlamalı: "{name}" ({owner})', { name, owner }))
     const existing = this.#jobs.get(name)
-    if (existing) throw new ValidationError(`İş "${name}" zaten "${existing.owner}" tarafından kayıtlı.`)
+    if (existing) throw new ValidationError(__('İş "{name}" zaten "{owner}" tarafından kayıtlı.', { name, owner: existing.owner }))
     if (registration.maxAttempts !== undefined && (registration.maxAttempts < 1 || registration.maxAttempts > 100)) {
-      throw new ValidationError(`İş "${name}" için maxAttempts 1-100 olmalı.`)
+      throw new ValidationError(__('İş "{name}" için maxAttempts 1-100 olmalı.', { name }))
     }
     this.#jobs.set(name, { owner, registration })
   }
 
   schedule(owner: string, registration: ScheduleRegistration, current?: ScheduleEntry['current']): void {
     if (!registration.name?.startsWith(`${owner}.`)) {
-      throw new ValidationError(`Zamanlama adı modül önekiyle başlamalı: "${registration.name}" (${owner})`)
+      throw new ValidationError(__('Zamanlama adı modül önekiyle başlamalı: "{name}" ({owner})', { name: registration.name, owner }))
     }
-    if (!registration.job.name.startsWith(`${owner}.`)) throw new ValidationError(`Zamanlama yalnızca modülün kendi işini çalıştırabilir.`)
-    if (this.#schedules.has(registration.name)) throw new ValidationError(`Zamanlama "${registration.name}" zaten kayıtlı.`)
+    if (!registration.job.name.startsWith(`${owner}.`)) throw new ValidationError(__('Zamanlama yalnızca modülün kendi işini çalıştırabilir.'))
+    if (this.#schedules.has(registration.name)) throw new ValidationError(__('Zamanlama "{name}" zaten kayıtlı.', { name: registration.name }))
     this.#schedules.set(registration.name, {
       owner,
       name: registration.name,
@@ -161,7 +161,7 @@ export class JobQueue {
     return {
       enqueue: async (job, payload, options) => {
         if (!job.name.startsWith(`${owner}.`)) {
-          throw new ValidationError(`"${owner}" yalnızca kendi işlerini kuyruğa alabilir: ${job.name}`)
+          throw new ValidationError(__('"{owner}" yalnızca kendi işlerini kuyruğa alabilir: {name}', { owner, name: job.name }))
         }
         await this.enqueue(job, payload, options)
       },
@@ -171,13 +171,13 @@ export class JobQueue {
   /** İşi kuyruğa alır; uniqueKey ile bekleyen aynı iş varsa false döner. */
   async enqueue<P>(job: JobDefinition<P>, payload: P, options: EnqueueOptions & { companyId?: string | null } = {}): Promise<boolean> {
     const entry = this.#jobs.get(job.name)
-    if (!entry) throw new NotFoundError(`İş "${job.name}" kayıtlı değil.`)
-    if (options.delayMs !== undefined && options.runAt !== undefined) throw new ValidationError('delayMs ve runAt birlikte verilemez.')
+    if (!entry) throw new NotFoundError(__('İş "{name}" kayıtlı değil.', { name: job.name }))
+    if (options.delayMs !== undefined && options.runAt !== undefined) throw new ValidationError(__('delayMs ve runAt birlikte verilemez.'))
     const state = this.#o.context.current()
     const now = this.#o.context.now()
     const availableAt = options.runAt ?? new Date(now.getTime() + Math.max(0, options.delayMs ?? 0))
     const json = JSON.stringify(payload ?? null)
-    if (json.length > 64_000) throw new ValidationError('İş yükü çok büyük (en fazla 64 KB).')
+    if (json.length > 64_000) throw new ValidationError(__('İş yükü çok büyük (en fazla 64 KB).'))
     const companyId = options.companyId !== undefined ? options.companyId : (state?.companyId ?? null)
     const actor = state?.principal
     const write = async () => {
@@ -610,7 +610,7 @@ export class Scheduler {
         return {
           name: s.name,
           owner: s.owner,
-          cron: live?.expr.source ?? 'kapalı',
+          cron: live?.expr.source ?? __('kapalı'),
           perCompany: s.perCompany,
           lastRunAt: last.get(s.name) ?? null,
           nextRunAt: live ? (nextCronRun(live.expr, now, this.#o.timeZone)?.toISOString() ?? null) : null,

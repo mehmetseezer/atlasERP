@@ -4,7 +4,7 @@
  * her fark sayım farkı lokasyonuna (ya da oradan) bir hareketle kapatılır ve değerleme kaydı
  * (`variance`) oluşur. Sayılmayan satır farka girmez.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CancelCount,
@@ -37,7 +37,7 @@ type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TYPES: readonly CountType[] = ['full', 'cycle', 'product']
 const STATUSES: readonly CountStatus[] = ['draft', 'in_progress', 'review', 'done', 'cancelled']
-const invalid = (issues: Array<{ path: string; message: string }>) => new ValidationError('Geçersiz girdi', issues)
+const invalid = (issues: Array<{ path: string; message: string }>) => new ValidationError(__('Geçersiz girdi'), issues)
 
 /** Durum makinesi: hangi eylem hangi durumdan yapılır. */
 const FROM: Record<'start' | 'enter' | 'review' | 'validate' | 'cancel', readonly CountStatus[]> = {
@@ -48,21 +48,21 @@ const FROM: Record<'start' | 'enter' | 'review' | 'validate' | 'cancel', readonl
   cancel: ['draft', 'in_progress', 'review'],
 }
 
-const LABEL: Record<CountStatus, string> = {
+const LABEL: Record<CountStatus, string> = translated({
   draft: 'taslak',
   in_progress: 'sayılıyor',
   review: 'incelemede',
   done: 'tamamlandı',
   cancelled: 'iptal',
-}
+})
 
 function assertFrom(action: keyof typeof FROM, c: CountRow) {
-  if (!FROM[action].includes(c.status)) throw new ConflictError(`${c.number} sayımı ${LABEL[c.status]} durumunda; bu işlem yapılamaz.`)
+  if (!FROM[action].includes(c.status)) throw new ConflictError(__('{number} sayımı {status} durumunda; bu işlem yapılamaz.', { number: c.number, status: LABEL[c.status] }))
 }
 
 async function load(deps: StockDeps, id: string): Promise<CountRow> {
   const c = await deps.t.counts.findOne({ id })
-  if (!c) throw new NotFoundError('Sayım bulunamadı.')
+  if (!c) throw new NotFoundError(__('Sayım bulunamadı.'))
   return c
 }
 
@@ -86,7 +86,7 @@ async function toDto(deps: StockDeps, c: CountRow, all?: Map<string, LocationRow
       id: l.id,
       variantId: l.variant_id,
       variantCode: p?.code ?? '?',
-      variantName: p?.name ?? 'Bilinmeyen ürün',
+      variantName: p?.name ?? __('Bilinmeyen ürün'),
       tracking: p?.tracking ?? 'none',
       locationId: l.location_id,
       locationPath: locs.get(l.location_id)?.path ?? '',
@@ -147,10 +147,10 @@ function readCountInput(input: unknown): CountInput {
   const warehouseId = r.text('warehouseId', { required: true, pattern: ID }) ?? ''
   const locationId = r.text('locationId', { pattern: ID })
   const type = (r.text('type', { required: true }) ?? 'full') as CountType
-  if (!TYPES.includes(type)) r.issues.push({ path: 'type', message: 'full, cycle ya da product olmalı' })
+  if (!TYPES.includes(type)) r.issues.push({ path: 'type', message: __('full, cycle ya da product olmalı') })
   const variantIds = r.list('variantIds')
-  if (variantIds.some((v) => !ID.test(v))) r.issues.push({ path: 'variantIds', message: 'geçersiz ürün' })
-  if (type === 'product' && !variantIds.length) r.issues.push({ path: 'variantIds', message: 'ürün sayımında en az bir ürün seçin' })
+  if (variantIds.some((v) => !ID.test(v))) r.issues.push({ path: 'variantIds', message: __('geçersiz ürün') })
+  if (type === 'product' && !variantIds.length) r.issues.push({ path: 'variantIds', message: __('ürün sayımında en az bir ürün seçin') })
   const countDate = r.text('countDate', { required: true, pattern: DATE }) ?? ''
   const freeze = r.bool('freeze')
   const notes = r.text('notes', { max: 1000 })
@@ -177,7 +177,7 @@ function readEntries(input: unknown): { id: string; entries: CountEntryInput[] }
   const r = new InputReader(input)
   const id = r.text('id', { required: true, pattern: ID }) ?? ''
   const raw = (input as { entries?: unknown })?.entries
-  if (!Array.isArray(raw) || !raw.length) r.issues.push({ path: 'entries', message: 'en az bir sayım girişi' })
+  if (!Array.isArray(raw) || !raw.length) r.issues.push({ path: 'entries', message: __('en az bir sayım girişi') })
   const entries = (Array.isArray(raw) ? raw : []).map((x, i) => {
     const lr = new InputReader(x ?? {})
     const lineId = lr.text('lineId', { pattern: ID })
@@ -185,8 +185,8 @@ function readEntries(input: unknown): { id: string; entries: CountEntryInput[] }
     const locationId = lr.text('locationId', { pattern: ID })
     const lotCode = lr.text('lotCode', { max: 80 })
     const qtyCounted = lr.text('qtyCounted', { required: true }) ?? ''
-    if (qtyCounted && (!isDecimal(qtyCounted, QTY) || parse(qtyCounted, QTY) < 0n)) lr.issues.push({ path: 'qtyCounted', message: 'sıfır ya da artı, en çok 3 basamak' })
-    if (!lineId && (!variantId || !locationId)) lr.issues.push({ path: 'variantId', message: 'yeni satırda ürün ve lokasyon gerekli' })
+    if (qtyCounted && (!isDecimal(qtyCounted, QTY) || parse(qtyCounted, QTY) < 0n)) lr.issues.push({ path: 'qtyCounted', message: __('sıfır ya da artı, en çok 3 basamak') })
+    if (!lineId && (!variantId || !locationId)) lr.issues.push({ path: 'variantId', message: __('yeni satırda ürün ve lokasyon gerekli') })
     for (const issue of lr.issues) r.issues.push({ path: `entries.${i}.${issue.path}`, message: issue.message })
     return {
       qtyCounted,
@@ -240,18 +240,18 @@ async function enter(deps: StockDeps, ctx: Ctx, c: CountRow, entries: readonly C
     const qty = format(parse(e.qtyCounted, QTY), QTY)
     if (e.lineId) {
       const line = await deps.t.countLines.findOne({ id: e.lineId, count_id: c.id })
-      if (!line) throw invalid([{ path: `entries.${i}.lineId`, message: 'satır bu sayıma ait değil' }])
+      if (!line) throw invalid([{ path: `entries.${i}.lineId`, message: __('satır bu sayıma ait değil') }])
       await deps.t.countLines.update({ id: line.id }, { qty_counted: qty, counted_by: by, updated_at: now })
       continue
     }
     // Listede olmayan ürün bulundu: beklenen miktar sıfır.
     const p = await productOf(deps, products, e.variantId!)
-    if (!p || p.type !== 'stockable') throw invalid([{ path: `entries.${i}.variantId`, message: 'stoklu ürün seçin' }])
-    if (c.type === 'product' && !only.has(p.variantId)) throw invalid([{ path: `entries.${i}.variantId`, message: 'ürün bu sayımın kapsamında değil' }])
-    if (!inScope.has(e.locationId!)) throw invalid([{ path: `entries.${i}.locationId`, message: 'lokasyon sayımın kapsamında değil' }])
-    if (p.tracking !== 'none' && !e.lotCode) throw invalid([{ path: `entries.${i}.lotCode`, message: `${p.code} lot/seri takipli; lot/seri numarası girin` }])
+    if (!p || p.type !== 'stockable') throw invalid([{ path: `entries.${i}.variantId`, message: __('stoklu ürün seçin') }])
+    if (c.type === 'product' && !only.has(p.variantId)) throw invalid([{ path: `entries.${i}.variantId`, message: __('ürün bu sayımın kapsamında değil') }])
+    if (!inScope.has(e.locationId!)) throw invalid([{ path: `entries.${i}.locationId`, message: __('lokasyon sayımın kapsamında değil') }])
+    if (p.tracking !== 'none' && !e.lotCode) throw invalid([{ path: `entries.${i}.lotCode`, message: __('{code} lot/seri takipli; lot/seri numarası girin', { code: p.code }) }])
     if (p.tracking === 'serial' && parse(qty, QTY) > parse('1', QTY))
-      throw invalid([{ path: `entries.${i}.qtyCounted`, message: 'seri numarası başına en çok 1' }])
+      throw invalid([{ path: `entries.${i}.qtyCounted`, message: __('seri numarası başına en çok 1') }])
     const lot = p.tracking === 'none' ? null : await lotFor(deps, ctx, p.variantId, e.lotCode!, p.tracking === 'serial')
     const existing = await deps.t.countLines.findOne({ count_id: c.id, variant_id: p.variantId, location_id: e.locationId!, lot_id: lot?.id ?? null })
     if (existing) {
@@ -281,7 +281,7 @@ async function validate(deps: StockDeps, ctx: Ctx, c: CountRow) {
   const s = await loadSettings(deps)
   const all = await locationMap(deps)
   const loss = [...all.values()].find((l) => l.usage === 'inventory_loss')
-  if (!loss) throw new ConflictError('Sayım farkı lokasyonu bulunamadı; depo tanımını kontrol edin.')
+  if (!loss) throw new ConflictError(__('Sayım farkı lokasyonu bulunamadı; depo tanımını kontrol edin.'))
   const lots = new Map((await deps.t.lots.find()).map((l) => [l.id, l]))
   const products = new Map<string, StockProduct | undefined>()
   const posted: PostedMove[] = []
@@ -300,7 +300,7 @@ async function validate(deps: StockDeps, ctx: Ctx, c: CountRow) {
       date: c.count_date,
       transferId: null,
       transferLineId: null,
-      reason: `${c.number} sayım farkı`,
+      reason: sourceText('{number} sayım farkı', { number: c.number }),
       countId: c.id,
     })
     await deps.t.countLines.update({ id: l.id }, { move_id: m.move.id, updated_at: ctx.now().toISOString() })
@@ -317,7 +317,7 @@ async function validate(deps: StockDeps, ctx: Ctx, c: CountRow) {
       currencyCode: await deps.catalog.currencyCode(),
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),
     })
-  if (posted.length) await ctx.activity.note(COUNT_RESOURCE, c.id, `${posted.length} fark hareketi oluşturuldu.`)
+  if (posted.length) await ctx.activity.note(COUNT_RESOURCE, c.id, sourceText('{count} fark hareketi oluşturuldu.', { count: posted.length }))
   await countDifferenceAlert(deps, ctx, c, posted)
   return done
 }
@@ -332,7 +332,7 @@ export function countQueryHandlers(deps: StockDeps) {
     validate(input) {
       const r = new InputReader(input ?? {})
       const status = r.text('status') as CountStatus | undefined
-      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: 'geçersiz durum' })
+      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: __('geçersiz durum') })
       r.done()
       return status ? { status } : {}
     },
@@ -358,10 +358,10 @@ export function countCommandHandlers(deps: StockDeps) {
     validate: readCountInput,
     async handle(input, ctx) {
       const w = await deps.t.warehouses.findOne({ id: input.warehouseId })
-      if (!w || w.is_active !== 1) throw invalid([{ path: 'warehouseId', message: 'etkin bir depo seçin' }])
+      if (!w || w.is_active !== 1) throw invalid([{ path: 'warehouseId', message: __('etkin bir depo seçin') }])
       const all = await locationMap(deps)
       const root = all.get(input.locationId ?? w.stock_location_id)
-      if (!root || root.warehouse_id !== w.id) throw invalid([{ path: 'locationId', message: 'lokasyon bu depoya ait değil' }])
+      if (!root || root.warehouse_id !== w.id) throw invalid([{ path: 'locationId', message: __('lokasyon bu depoya ait değil') }])
       const s = await loadSettings(deps)
       const now = ctx.now().toISOString()
       const row: CountRow = {
@@ -421,7 +421,7 @@ export function countCommandHandlers(deps: StockDeps) {
     entries,
     step(ReviewCount, 'review', COUNT.create, async (c, ctx) => {
       if (!(await deps.t.countLines.find({ count_id: c.id })).some((l) => l.qty_counted !== null))
-        throw new ConflictError(`${c.number}: henüz hiçbir satır sayılmadı.`)
+        throw new ConflictError(__('{number}: henüz hiçbir satır sayılmadı.', { number: c.number }))
       return setStatus(deps, ctx, c, 'review')
     }),
     step(ValidateCount, 'validate', COUNT.validate, (c, ctx) => validate(deps, ctx, c)),

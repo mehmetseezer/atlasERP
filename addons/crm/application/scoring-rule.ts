@@ -2,7 +2,7 @@
  * Puanlama kuralları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -72,10 +72,10 @@ export function toScoringRule(r: ScoringRuleRow): ScoringRuleDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readScoringRuleInput(r: InputReader): ScoringRuleInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const criterion = r.text('criterion', { required: true, pattern: /^(source|industry|companySize|activity|contactInfo|consent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const sourceId = r.text('sourceId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const industry = r.text('industry', { pattern: /^(manufacturing|trade|food|construction|logistics|technology|health|tourism|public|services|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const companySize = r.text('companySize', { pattern: /^(micro|small|medium|large)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const criterion = r.text('criterion', { required: true, pattern: /^(source|industry|companySize|activity|contactInfo|consent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const sourceId = r.text('sourceId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const industry = r.text('industry', { pattern: /^(manufacturing|trade|food|construction|logistics|technology|health|tourism|public|services|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const companySize = r.text('companySize', { pattern: /^(micro|small|medium|large)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const minActivities = r.int('minActivities', { min: 1 })
   const points = r.int('points', { required: true, min: 0 })
   const active = r.bool('active') ?? true
@@ -86,10 +86,10 @@ export function readScoringRuleInput(r: InputReader): ScoringRuleInput {
     companySize: ['companySize'].includes(criterion ?? ''),
     minActivities: ['activity'].includes(criterion ?? ''),
   }
-  if (shown.sourceId && !sourceId) r.issues.push({ path: 'sourceId', message: 'zorunlu' })
-  if (shown.industry && !industry) r.issues.push({ path: 'industry', message: 'zorunlu' })
-  if (shown.companySize && !companySize) r.issues.push({ path: 'companySize', message: 'zorunlu' })
-  if (shown.minActivities && minActivities === undefined) r.issues.push({ path: 'minActivities', message: 'zorunlu' })
+  if (shown.sourceId && !sourceId) r.issues.push({ path: 'sourceId', message: __('zorunlu') })
+  if (shown.industry && !industry) r.issues.push({ path: 'industry', message: __('zorunlu') })
+  if (shown.companySize && !companySize) r.issues.push({ path: 'companySize', message: __('zorunlu') })
+  if (shown.minActivities && minActivities === undefined) r.issues.push({ path: 'minActivities', message: __('zorunlu') })
   return {
     name,
     criterion: criterion as ScoringRuleCriterion,
@@ -130,9 +130,9 @@ async function assertRefs(refs: ScoringRuleRefs, input: ScoringRuleInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function scoringRuleQueryHandlers(table: ScopedTable<ScoringRuleRow>) {
@@ -168,7 +168,7 @@ export function scoringRuleQueryHandlers(table: ScopedTable<ScoringRuleRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Puanlama kuralı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Puanlama kuralı bulunamadı.'))
       return toScoringRule(row)
     },
   }
@@ -216,7 +216,7 @@ export function scoringRuleCommandHandlers(table: ScopedTable<ScoringRuleRow>, r
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Puanlama kuralı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Puanlama kuralı bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -237,13 +237,13 @@ export function scoringRuleCommandHandlers(table: ScopedTable<ScoringRuleRow>, r
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Puanlama kuralı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Puanlama kuralı bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

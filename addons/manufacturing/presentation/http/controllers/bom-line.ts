@@ -1,5 +1,5 @@
 /** Üretim · Ürün reçetesi kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { ListBomLinkChoices, type BomLineDto, type BomLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -13,7 +13,7 @@ export interface LineValues {
   operationNo: string
 }
 
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -35,7 +35,7 @@ const withCurrent = (options: Option[], ...values: string[]): Option[] => [
   ...options,
   ...[...new Set(values)]
     .filter((v) => v && !options.some((o) => o.value === v))
-    .map((value) => ({ value, label: 'Listede olmayan kayıt' })),
+    .map((value) => ({ value, label: __('Listede olmayan kayıt') })),
 ]
 const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListBomLinkChoices, { source: 'productVariant' }))

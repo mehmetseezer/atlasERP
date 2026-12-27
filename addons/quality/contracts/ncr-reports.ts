@@ -1,4 +1,5 @@
 /** Uygunsuzluklar: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { NcrDto } from './ncr.ts'
 
@@ -18,7 +19,7 @@ export const NcrReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Uygunsuzluk maliyeti ve Pareto',
@@ -27,7 +28,7 @@ export const NcrReports: ReadonlyArray<{
     groups: [{ name: 'typeId', label: 'Uygunsuzluk türü' }, { name: 'supplierId', label: 'Tedarikçi' }, { name: 'variantId', label: 'Ürün' }, { name: 'sourceType', label: 'Kaynak' }, { name: 'severity', label: 'Önem' }, { name: 'disposition', label: 'Karar' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'qty', label: 'Miktar' }, { name: 'cost', label: 'Maliyet' }],
   },
-]
+])
 
 export interface NcrReportInput {
   readonly report: NcrReportId

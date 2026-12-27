@@ -2,7 +2,7 @@
  * Amortisman tablosu (Modül Kitapçığı assets, iş kuralları 1, 6 ve 7): kart kaydedilince planlanır, çalıştırma ya da
  * elden çıkarma dönemleri kesinleştirir. Hesap domain/depreciation.ts içindedir.
  */
-import { DomainError, Money, ValidationError } from '@atlas/kernel'
+import { DomainError, Money, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import {
   DepreciationPostedV1,
@@ -18,7 +18,7 @@ import { loadSettings } from './settings.ts'
 
 
 const tl = (text: string | null) => Money.parse(text ?? '0', CURRENCY)
-const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 
 export const postedLines = (lines: ScopedTable<DepreciationLineRow>, assetId: string) =>
   lines.find({ asset_id: assetId, status: 'posted' }, { orderBy: [['period', 'asc']] })
@@ -56,20 +56,20 @@ const PLAN = [
 /** Kartın amortisman alanları: tutarlar, tarihler, kesinleşmiş amortismandan sonra kilitli alanlar. */
 export function assertAssetRules(after: AssetRow, before: AssetRow | undefined, hasPosted: boolean): void {
   for (const [column, path] of [['acquisition_cost', 'acquisitionCost'], ['salvage_value', 'salvageValue']] as const)
-    if (!/^\d+(\.\d{1,2})?$/.test(after[column] ?? '0')) throw invalid(path, 'eksi olmayan, en çok 2 ondalıklı tutar')
-  if (tl(after.acquisition_cost).isZero()) throw invalid('acquisitionCost', 'sıfırdan büyük olmalı')
-  if (tl(after.salvage_value).compare(costOf(after)) >= 0) throw invalid('salvageValue', 'kıymetin bedelinden küçük olmalı')
+    if (!/^\d+(\.\d{1,2})?$/.test(after[column] ?? '0')) throw invalid(path, __('eksi olmayan, en çok 2 ondalıklı tutar'))
+  if (tl(after.acquisition_cost).isZero()) throw invalid('acquisitionCost', __('sıfırdan büyük olmalı'))
+  if (tl(after.salvage_value).compare(costOf(after)) >= 0) throw invalid('salvageValue', __('kıymetin bedelinden küçük olmalı'))
   if (after.useful_life_months !== null && (after.useful_life_months < 1 || after.useful_life_months > 1200))
-    throw invalid('usefulLifeMonths', '1 ile 1200 ay arasında olmalı')
+    throw invalid('usefulLifeMonths', __('1 ile 1200 ay arasında olmalı'))
   if (after.in_service_date && after.in_service_date < after.acquisition_date)
-    throw invalid('inServiceDate', 'edinim tarihinden önce olamaz')
+    throw invalid('inServiceDate', __('edinim tarihinden önce olamaz'))
   if (!before) return
-  if (before.status !== 'draft' && !after.in_service_date) throw invalid('inServiceDate', 'kullanımdaki kıymette boş bırakılamaz')
+  if (before.status !== 'draft' && !after.in_service_date) throw invalid('inServiceDate', __('kullanımdaki kıymette boş bırakılamaz'))
   const locked = before.status === 'fully_depreciated' ? [...FIXED, ...PLAN] : hasPosted ? FIXED : []
   const issues = locked
     .filter(([column]) => !same(before[column], after[column]))
-    .map(([, path]) => ({ path, message: 'amortismanı kesinleşmiş kıymette değiştirilemez' }))
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    .map(([, path]) => ({ path, message: __('amortismanı kesinleşmiş kıymette değiştirilemez') }))
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   if (before.status !== 'draft') assertInServiceRules(after)
 }
 /** "120000" ile "120000.00" aynı tutardır. */

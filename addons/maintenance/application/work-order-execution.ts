@@ -2,7 +2,7 @@
  * Bakım iş emrinin uygulaması (kural 3 ve 7, ADR-0026): kontrol cevapları, parça çıkışı ve iadesi, işçilik. Kayıtlar iş
  * emri sürerken girilir; toplamlar iş emrine hemen yazılır.
  */
-import { AuthorizationError, ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AddWorkOrderLabor,
@@ -36,35 +36,35 @@ const READ = { permission: 'maintenance.work-order.read' } as const
 const EXECUTE = { permission: 'maintenance.work-order.execute' } as const
 const DECIMAL = /^\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 
 const orderId = (r: InputReader) => r.text('id', { required: true, pattern: ID }) ?? ''
 function decimal(r: InputReader, name: string, min: string): string {
-  const value = r.text(name, { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.')
+  const value = r.text(name, { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.')
   r.range(name, value, { min })
   return value ?? '0'
 }
 
 async function readable(deps: MaintenanceDeps, ctx: Pick<HandlerContext, 'principal' | 'can'>, id: string): Promise<WorkOrderRow> {
   const row = await deps.t.workOrders.findOne({ id })
-  if (!row || !(await visibleWorkOrder(ctx, deps.t))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+  if (!row || !(await visibleWorkOrder(ctx, deps.t))(row)) throw new NotFoundError(__('Bakım iş emri bulunamadı.'))
   return row
 }
 /** Kayıt girilecek iş emri kilitlenir; bitmiş ya da başlamamış işe kayıt girilmez. */
 async function working(deps: MaintenanceDeps, ctx: HandlerContext, id: string, states: readonly string[] = RUNNING): Promise<WorkOrderRow> {
   await readable(deps, ctx, id)
   const row = (await deps.t.workOrders.lockForUpdate({ id }))!
-  if (!states.includes(row.status)) throw new ConflictError(RUNNING.includes(row.status) || states === OPEN ? 'İş emri kapalı; kayıt girilemez.' : 'Kayıt girmek için iş emrini başlatın.')
+  if (!states.includes(row.status)) throw new ConflictError(RUNNING.includes(row.status) || states === OPEN ? __('İş emri kapalı; kayıt girilemez.') : __('Kayıt girmek için iş emrini başlatın.'))
   return row
 }
 async function partOf(deps: MaintenanceDeps, order: WorkOrderRow, partId: string): Promise<WorkOrderPartRow> {
   const part = await deps.t.workOrderParts.findOne({ id: partId, work_order_id: order.id })
-  if (!part) throw new NotFoundError('Parça bulunamadı.')
+  if (!part) throw new NotFoundError(__('Parça bulunamadı.'))
   return part
 }
 function stockOf(deps: MaintenanceDeps): PartStock {
   const stock = deps.s.stock()
-  if (!stock) throw new ConflictError('Stok modülü kurulu değil; parçayı adıyla ekleyin.')
+  if (!stock) throw new ConflictError(__('Stok modülü kurulu değil; parçayı adıyla ekleyin.'))
   return stock
 }
 
@@ -158,7 +158,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
       const r = new InputReader(input)
       const id = orderId(r)
       const raw = (input as { answers?: unknown } | null)?.answers
-      if (!Array.isArray(raw)) r.issues.push({ path: 'answers', message: 'cevap listesi olmalı' })
+      if (!Array.isArray(raw)) r.issues.push({ path: 'answers', message: __('cevap listesi olmalı') })
       const answers = (Array.isArray(raw) ? raw : []).map((item: unknown, i) => {
         const a = new InputReader(item)
         const checkId = a.text('checkId', { required: true, pattern: ID }) ?? ''
@@ -176,10 +176,10 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
       const now = ctx.now().toISOString()
       for (const given of answers) {
         const row = rows.get(given.checkId)
-        if (!row) throw new NotFoundError('Kontrol maddesi bulunamadı.')
+        if (!row) throw new NotFoundError(__('Kontrol maddesi bulunamadı.'))
         const answer = row.kind === 'measure' ? given.answer.replace(',', '.') : given.answer
-        if (answer && row.kind === 'yes_no' && answer !== 'yes' && answer !== 'no') throw invalid(`checks.${row.id}`, 'uygun ya da uygun değil seçin')
-        if (answer && row.kind === 'measure' && !/^-?\d{1,13}(\.\d{1,4})?$/.test(answer)) throw invalid(`checks.${row.id}`, `"${row.question}": ölçüm sayı olmalı`)
+        if (answer && row.kind === 'yes_no' && answer !== 'yes' && answer !== 'no') throw invalid(`checks.${row.id}`, __('uygun ya da uygun değil seçin'))
+        if (answer && row.kind === 'measure' && !/^-?\d{1,13}(\.\d{1,4})?$/.test(answer)) throw invalid(`checks.${row.id}`, __('"{question}": ölçüm sayı olmalı', { question: row.question }))
         const note = given.note ?? row.note
         if (answer === row.answer && note === row.note) continue
         await t.workOrderChecks.update({ id: row.id }, { answer, note, answered_by: answer ? (ctx.principal?.userId ?? null) : null, answered_at: answer ? now : null })
@@ -196,7 +196,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
       const id = orderId(r)
       const variantId = r.text('variantId', { pattern: ID })
       const partName = r.text('partName', { max: 200 })
-      if (!variantId && !partName) r.issues.push({ path: 'partName', message: 'stok ürünü seçin ya da parçanın adını yazın' })
+      if (!variantId && !partName) r.issues.push({ path: 'partName', message: __('stok ürünü seçin ya da parçanın adını yazın') })
       const qty = decimal(r, 'qty', '0.0001')
       r.done()
       return { id, qty, ...(variantId ? { variantId } : {}), ...(partName ? { partName } : {}) }
@@ -206,7 +206,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
       let name = input.partName ?? ''
       if (input.variantId) {
         const product = (await stockOf(deps).products()).find((p) => p.value === input.variantId)
-        if (!product) throw invalid('variantId', 'kayıt bulunamadı')
+        if (!product) throw invalid('variantId', __('kayıt bulunamadı'))
         name ||= product.label
       }
       const partId = ctx.newId()
@@ -243,7 +243,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
     async handle(input, ctx) {
       const order = await working(deps, ctx, input.id, OPEN)
       const part = await partOf(deps, order, input.partId)
-      if (parse(part.issued_qty, QTY) > 0n) throw new ConflictError('Kullanılmış parça silinemez; önce iade edin.')
+      if (parse(part.issued_qty, QTY) > 0n) throw new ConflictError(__('Kullanılmış parça silinemez; önce iade edin.'))
       await t.workOrderParts.delete({ id: part.id })
       ctx.audit.resource(RESOURCE, order.id)
     },
@@ -267,9 +267,9 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
       let [value, transferNo] = [lineCost(input.qty, input.unitCost ?? '0'), part.transfer_no]
       if (part.variant_id) {
         const stock = stockOf(deps)
-        if (!input.warehouseId) throw invalid('warehouseId', 'parçanın çıkacağı depoyu seçin')
+        if (!input.warehouseId) throw invalid('warehouseId', __('parçanın çıkacağı depoyu seçin'))
         // İade, parçanın çıktığı depoya döner; tek satırda iki depo karışmaz.
-        if (part.warehouse_id && part.warehouse_id !== input.warehouseId && parse(part.issued_qty, QTY) > 0n) throw invalid('warehouseId', 'bu parça başka depodan kullanıldı; yeni satır ekleyin')
+        if (part.warehouse_id && part.warehouse_id !== input.warehouseId && parse(part.issued_qty, QTY) > 0n) throw invalid('warehouseId', __('bu parça başka depodan kullanıldı; yeni satır ekleyin'))
         const done = await stock.issue(order, { partId: part.id, variantId: part.variant_id, warehouseId: input.warehouseId, date: localDate(ctx.now()), qty: input.qty })
         value = done.value
         transferNo = done.transferNo
@@ -302,7 +302,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
     async handle(input, ctx) {
       const order = await working(deps, ctx, input.id)
       const part = await partOf(deps, order, input.partId)
-      if (parse(input.qty, QTY) > parse(part.issued_qty, QTY)) throw invalid('qty', `en çok kullanılan miktar (${part.issued_qty}) iade edilir`)
+      if (parse(input.qty, QTY) > parse(part.issued_qty, QTY)) throw invalid('qty', __('en çok kullanılan miktar ({issued_qty}) iade edilir', { issued_qty: part.issued_qty }))
       const value = returnedValue(part.value, part.issued_qty, input.qty)
       let transferNo = part.transfer_no
       if (part.variant_id)
@@ -333,7 +333,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
       const r = new InputReader(input)
       const id = orderId(r)
       const userId = r.text('userId', { pattern: ID })
-      const workedOn = r.text('workedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) ?? ''
+      const workedOn = r.text('workedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) ?? ''
       const minutes = r.int('minutes', { required: true, min: 1, max: 1440 }) ?? 0
       const note = r.text('note', { max: 200 })
       r.done()
@@ -341,13 +341,13 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
     },
     async handle(input, ctx) {
       const order = await working(deps, ctx, input.id)
-      if (input.workedOn > localDate(ctx.now())) throw invalid('workedOn', 'ileri tarihli işçilik girilemez')
+      if (input.workedOn > localDate(ctx.now())) throw invalid('workedOn', __('ileri tarihli işçilik girilemez'))
       const me = ctx.principal?.userId
       const userId = input.userId ?? me
-      if (!userId) throw invalid('userId', 'kişi seçin')
+      if (!userId) throw invalid('userId', __('kişi seçin'))
       if (userId !== me) {
-        if (!(await ctx.can(READ_ALL_ORDERS))) throw invalid('userId', 'başkasının işçiliği için tümünü görme izni gerekir')
-        if (!(await deps.s.colleagues()).has(userId)) throw invalid('userId', 'kayıt bulunamadı')
+        if (!(await ctx.can(READ_ALL_ORDERS))) throw invalid('userId', __('başkasının işçiliği için tümünü görme izni gerekir'))
+        if (!(await deps.s.colleagues()).has(userId)) throw invalid('userId', __('kayıt bulunamadı'))
       }
       const { hourlyCost } = await loadSettings(t.settings)
       await t.workOrderLabor.insert({
@@ -379,8 +379,8 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
     async handle(input, ctx) {
       const order = await working(deps, ctx, input.id)
       const row = await t.workOrderLabor.findOne({ id: input.laborId, work_order_id: order.id })
-      if (!row) throw new NotFoundError('İşçilik kaydı bulunamadı.')
-      if (row.user_id !== ctx.principal?.userId && !(await ctx.can(READ_ALL_ORDERS))) throw new ConflictError('Başkasının işçilik kaydı silinemez.')
+      if (!row) throw new NotFoundError(__('İşçilik kaydı bulunamadı.'))
+      if (row.user_id !== ctx.principal?.userId && !(await ctx.can(READ_ALL_ORDERS))) throw new ConflictError(__('Başkasının işçilik kaydı silinemez.'))
       await t.workOrderLabor.delete({ id: row.id })
       await writeLabor(deps, order)
       ctx.audit.resource(RESOURCE, order.id)
@@ -399,11 +399,11 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
     async handle({ id }, ctx) {
       const source = await working(deps, ctx, id, [...RUNNING, 'done', 'verified'])
       const failed = (await t.workOrderChecks.find({ work_order_id: id }, { orderBy: [['sequence', 'asc']] })).filter((c) => checkResult(toCheck(c)) === 'failed')
-      if (!failed.length) throw new ConflictError('Uygun olmayan kontrol maddesi yok.')
-      if ((await t.workOrders.find({ source_id: id })).some((w) => w.status !== 'cancelled')) throw new ConflictError('Bu iş emrinin bulguları için iş emri zaten açılmış.')
-      const lines = failed.map((c) => [`- ${c.question}`, c.kind === 'measure' ? `${c.answer} ${c.unit} (sınır ${c.min_value ?? '…'} - ${c.max_value ?? '…'})` : '', c.note].filter(Boolean).join(': '))
+      if (!failed.length) throw new ConflictError(__('Uygun olmayan kontrol maddesi yok.'))
+      if ((await t.workOrders.find({ source_id: id })).some((w) => w.status !== 'cancelled')) throw new ConflictError(__('Bu iş emrinin bulguları için iş emri zaten açılmış.'))
+      const lines = failed.map((c) => [`- ${c.question}`, c.kind === 'measure' ? sourceText('{answer} {unit} (sınır {min_value} - {max_value})', { answer: c.answer, unit: c.unit, min_value: c.min_value ?? '…', max_value: c.max_value ?? '…' }) : '', c.note].filter(Boolean).join(': '))
       const order = await openWorkOrder(deps, ctx, {
-        subject: `Bulgu: ${source.subject}`,
+        subject: sourceText('Bulgu: {subject}', { subject: source.subject }),
         equipmentId: source.equipment_id,
         type: 'corrective',
         priority: source.priority as WorkOrderPriority,
@@ -413,7 +413,7 @@ export function executionCommandHandlers(deps: MaintenanceDeps) {
         description: lines.join('\n'),
         sourceId: source.id,
       })
-      await noteOrigin(ctx, order, `${source.number} numaralı iş emrinin kontrol bulgularından açıldı.`)
+      await noteOrigin(ctx, order, __('{number} numaralı iş emrinin kontrol bulgularından açıldı.', { number: source.number }))
       ctx.audit.resource(RESOURCE, order.id)
       return toWorkOrder(order)
     },

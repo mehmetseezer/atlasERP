@@ -1,5 +1,5 @@
 /** Bakım · Sayaçlar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMeter,
@@ -18,8 +18,8 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'meters'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('maintenance.meter.create'), ctx.can('maintenance.meter.update'), ctx.can('maintenance.meter.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -38,7 +38,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const equipmentOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -49,7 +49,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('maintenance.meter.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -62,8 +62,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     equipmentOptions(ctx),
   ])
   const fields = [
-    { value: 'equipmentId', label: 'Ekipman', options: equipmentChoices },
-    { value: 'name', label: 'Ad' },
+    { value: 'equipmentId', label: __('Ekipman'), options: equipmentChoices },
+    { value: 'name', label: __('Ad') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageMeters, { grid })
@@ -99,7 +99,7 @@ async function form(
     'maintenance::meters/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni sayaç',
+      title: record ? record.name : __('Yeni sayaç'),
       number: record ? record.name : '',
       values,
       options: {
@@ -149,7 +149,7 @@ const inputOf = (v: Values) =>
 
 /** Yeni kayıt formunda dolu gelen değerler */
 const defaults = (): Partial<Values> => ({
-  name: 'Çalışma saati',
+  name: __('Çalışma saati'),
   unit: 'hour',
   active: 'true',
 })
@@ -168,7 +168,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetMeter, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

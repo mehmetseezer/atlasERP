@@ -1,5 +1,5 @@
 /** Destek · E-posta adresleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMailbox,
@@ -39,7 +39,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const teamOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -48,10 +48,10 @@ const teamOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
 
 /** Posta kutusunun son okuma durumu */
 function statusOf(d: Pick<MailboxDto, 'active'>, s: MailboxStatusDto | undefined) {
-  if (!d.active) return { text: 'Kapalı', variant: 'neutral', detail: '' }
-  if (!s?.hasPassword) return { text: 'Parola bekleniyor', variant: 'warning', detail: 'IMAP parolasını girip kaydedin.' }
-  if (s.lastError) return { text: 'Okunamıyor', variant: 'danger', detail: s.lastError }
-  return s.checkedAt ? { text: 'Okunuyor', variant: 'success', detail: `Son okuma ${when(s.checkedAt)}` } : { text: 'Henüz okunmadı', variant: 'neutral', detail: 'Kutular iki dakikada bir okunur.' }
+  if (!d.active) return { text: __('Kapalı'), variant: 'neutral', detail: '' }
+  if (!s?.hasPassword) return { text: __('Parola bekleniyor'), variant: 'warning', detail: __('IMAP parolasını girip kaydedin.') }
+  if (s.lastError) return { text: __('Okunamıyor'), variant: 'danger', detail: s.lastError }
+  return s.checkedAt ? { text: __('Okunuyor'), variant: 'success', detail: __('Son okuma {checkedAt}', { checkedAt: when(s.checkedAt) }) } : { text: __('Henüz okunmadı'), variant: 'neutral', detail: __('Kutular iki dakikada bir okunur.') }
 }
 
 /** Parola ayrı komutla, şifreli saklanır; boş bırakılırsa eskisi kalır. */
@@ -86,10 +86,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         status: statusOf(d, status.get(d.id)),
       })),
       [
-        { value: 'address', label: 'Destek adresi', text: (r) => r.cells[0]! },
-        { value: 'displayName', label: 'Gönderen adı', text: (r) => r.cells[1]! },
-        { value: 'teamId', label: 'Bilet açılacak ekip', text: (r) => r.cells[2]! },
-        { value: 'imapHost', label: 'IMAP sunucusu', text: (r) => r.cells[3]! },
+        { value: 'address', label: __('Destek adresi'), text: (r) => r.cells[0]! },
+        { value: 'displayName', label: __('Gönderen adı'), text: (r) => r.cells[1]! },
+        { value: 'teamId', label: __('Bilet açılacak ekip'), text: (r) => r.cells[2]! },
+        { value: 'imapHost', label: __('IMAP sunucusu'), text: (r) => r.cells[3]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), check: ctx.url(`${PREFIX}.check`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -121,7 +121,7 @@ async function form(
     {
       record: record ?? null,
       status: record ? statusOf(record, (await ctx.queries.ask(ListMailboxStatuses, {})).find((s) => s.mailboxId === record.id)) : null,
-      title: record ? record.displayName || record.address : 'Yeni e-posta adresi',
+      title: record ? record.displayName || record.address : __('Yeni e-posta adresi'),
       number: record ? record.address : '',
       values,
       options: {
@@ -199,7 +199,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetMailbox, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

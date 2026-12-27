@@ -2,6 +2,7 @@
  * Alpine.data('axTourEditor') — modülün tanıtım turu (apps/server pages/builder/tours, ADR-0062). Metin yazılmayan sayfa
  * dosyaya girmez; o sayfada tur ortak parçalardan oluşur.
  */
+import { __ } from '../lib/i18n.js'
 import { withSaving } from './module_builder_save.js'
 
 /** Dosyada olup menüde olmayan sayfa (ör. kaldırılmış kayıt türü) kaybolmaz, listenin sonunda durur. */
@@ -69,9 +70,9 @@ export function registerTourEditor(Alpine) {
       targets(step) {
         const own = /\.(new|show)$/.test(this.page.name) ? this.fields[this.page.name.replace(/\.(new|show)$/, '')] || [] : []
         const groups = [
-          { label: 'Sayfanın parçaları', options: this.parts },
-          { label: 'Form alanları', options: own },
-          { label: 'Diğer', options: [{ value: 'text:', label: 'Üzerinde şu yazan düğme ya da başlık' }] },
+          { label: __('Sayfanın parçaları'), options: this.parts },
+          { label: __('Form alanları'), options: own },
+          { label: __('Diğer'), options: [{ value: 'text:', label: __('Üzerinde şu yazan düğme ya da başlık') }] },
         ].filter((g) => g.options.length)
         // Listede olmayan hedef (elle yazılmış işaret ya da kaldırılmış alan) seçili kalır.
         if (step.target && !groups.some((g) => g.options.some((o) => o.value === step.target))) groups.at(-1).options.push({ value: step.target, label: step.target })

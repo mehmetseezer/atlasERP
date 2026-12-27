@@ -1,4 +1,5 @@
 /** Genel muhasebe · Dönem · Yıl sonu kapanışı: yıl listesi, önizleme, kapatma ve geri alma. */
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CloseFiscalYear, GetYearEnd, ListFiscalYears, ReopenFiscalYear, type YearEndDto } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
@@ -21,10 +22,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   close: 'Mali yıl kapatıldı: kapanış ve açılış fişleri kesinleşti, yılın bütün dönemleri kilitlendi.',
   reopen: 'Kapanış geri alındı: ters fişler oluştu, mali yıl ve Aralık dönemi yeniden açıldı.',
-}
+})
 
 async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<HttpResponse> {
   const id = ctx.params.id!
@@ -58,14 +59,14 @@ async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<Htt
       canClose: !closed && !y.problems.length,
       canReopen: closed && !y.problems.length,
       profitBeforeTax: y.profitBeforeTax,
-      tax: typed || y.tax.replace('.', ','),
+      tax: typed || decimalText(y.tax),
       suggested: amount(y.suggestedTax),
       reason: failure ? str(ctx.body.reason) : '',
       tiles: [
-        { title: 'Vergi öncesi sonuç', value: trMoney(y.profitBeforeTax), icon: 'ti ti-chart-bar' },
-        { title: 'Vergi karşılığı', value: trMoney(y.totalTax), icon: 'ti ti-receipt-tax' },
+        { title: __('Vergi öncesi sonuç'), value: trMoney(y.profitBeforeTax), icon: 'ti ti-chart-bar' },
+        { title: __('Vergi karşılığı'), value: trMoney(y.totalTax), icon: 'ti ti-receipt-tax' },
         {
-          title: loss ? 'Dönem net zararı (591)' : 'Dönem net kârı (590)',
+          title: loss ? __('Dönem net zararı (591)') : __('Dönem net kârı (590)'),
           value: trMoney(y.netProfit.replace('-', '')),
           icon: 'ti ti-chart-line',
           alert: loss,

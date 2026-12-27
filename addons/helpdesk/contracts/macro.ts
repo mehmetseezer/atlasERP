@@ -1,11 +1,12 @@
 /** Yanıt şablonları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Yanıttan sonra durum seçenekleri */
-export const MacroNextStatusOptions = [
+export const MacroNextStatusOptions = translated([
   { value: 'pending_customer', label: 'Müşteri bekleniyor' },
   { value: 'resolved', label: 'Çözüldü' },
-] as const
+] as const)
 export type MacroNextStatus = (typeof MacroNextStatusOptions)[number]['value']
 
 export interface MacroDto {

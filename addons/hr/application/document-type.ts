@@ -2,7 +2,7 @@
  * Belge türleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -60,9 +60,9 @@ export function toDocumentType(r: DocumentTypeRow): DocumentTypeDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readDocumentTypeInput(r: InputReader): DocumentTypeInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const requirement = r.text('requirement', { required: true, pattern: /^(all|positions|optional)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const requirement = r.text('requirement', { required: true, pattern: /^(all|positions|optional)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const validityMonths = r.int('validityMonths', { min: 1, max: 600 })
   const active = r.bool('active') ?? true
   return {
@@ -86,7 +86,7 @@ const columnsOf = (input: DocumentTypeInput) => ({
 async function assertUnique(table: ScopedTable<DocumentTypeRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 export function documentTypeQueryHandlers(table: ScopedTable<DocumentTypeRow>) {
@@ -108,7 +108,7 @@ export function documentTypeQueryHandlers(table: ScopedTable<DocumentTypeRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Belge türü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Belge türü bulunamadı.'))
       return toDocumentType(row)
     },
   }
@@ -155,7 +155,7 @@ export function documentTypeCommandHandlers(table: ScopedTable<DocumentTypeRow>)
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Belge türü bulunamadı.')
+      if (!before) throw new NotFoundError(__('Belge türü bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -175,13 +175,13 @@ export function documentTypeCommandHandlers(table: ScopedTable<DocumentTypeRow>)
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Belge türü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Belge türü bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

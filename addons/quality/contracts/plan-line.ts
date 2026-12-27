@@ -1,11 +1,12 @@
 /** Kontrol planı satırı sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 
 /** Tür seçenekleri */
-export const PlanLineKindOptions = [
+export const PlanLineKindOptions = translated([
   { value: 'measure', label: 'Ölçüm' },
   { value: 'pass_fail', label: 'Uygun / uygun değil' },
   { value: 'select', label: 'Seçim' },
-] as const
+] as const)
 export type PlanLineKind = (typeof PlanLineKindOptions)[number]['value']
 
 export interface PlanLineDto {

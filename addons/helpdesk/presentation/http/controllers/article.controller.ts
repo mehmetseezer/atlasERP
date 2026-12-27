@@ -1,5 +1,5 @@
 /** Destek · Makaleler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateArticle,
@@ -39,7 +39,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const categoryOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -67,7 +67,7 @@ async function process(ctx: HttpRequestContext, record: ArticleDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -78,7 +78,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('helpdesk.article.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -91,9 +91,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     categoryOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Makale no' },
-    { value: 'title', label: 'Başlık' },
-    { value: 'categoryId', label: 'Kategori', options: categoryChoices },
+    { value: 'number', label: __('Makale no') },
+    { value: 'title', label: __('Başlık') },
+    { value: 'categoryId', label: __('Kategori'), options: categoryChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageArticles, { grid })
@@ -102,7 +102,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.number, d.title, optionLabel(categoryChoices, d.categoryId), d.isPublic ? 'Evet' : 'Hayır', String(d.helpfulCount), statusLabel(d.status)],
+      cells: [d.number, d.title, optionLabel(categoryChoices, d.categoryId), d.isPublic ? __('Evet') : __('Hayır'), String(d.helpfulCount), statusLabel(d.status)],
       tone: stateTone(ArticleMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -131,7 +131,7 @@ async function form(
     'helpdesk::articles/form',
     {
       record: record ?? null,
-      title: record ? record.title : 'Yeni makale',
+      title: record ? record.title : __('Yeni makale'),
       number: record ? record.number : '',
       values,
       options: {
@@ -187,7 +187,7 @@ async function defaults(ctx: HttpRequestContext): Promise<Partial<Values>> {
   const [ticket, messages] = await Promise.all([ctx.queries.ask(GetTicket, { id: ticketId }), ctx.queries.ask(ListTicketMessages, { ticketId })])
   const problem = ticket.description || messages.find((m) => m.authorType === 'customer')?.body || ''
   const solution = messages.filter((m) => m.authorType === 'agent' && !m.isInternal).at(-1)?.body ?? ''
-  return { title: ticket.subject, categoryId: ticket.categoryId ?? '', isPublic: '', body: `Sorun:\n${problem}\n\nÇözüm:\n${solution}`.slice(0, 20_000) }
+  return { title: ticket.subject, categoryId: ticket.categoryId ?? '', isPublic: '', body: __('Sorun:\n{problem}\n\nÇözüm:\n{solution}', { problem, solution }).slice(0, 20_000) }
 }
 
 export const create = async (ctx: HttpRequestContext) => form(ctx, undefined, await defaults(ctx), {})
@@ -204,7 +204,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetArticle, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

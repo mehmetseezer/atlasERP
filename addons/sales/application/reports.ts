@@ -2,7 +2,7 @@
  * Satış raporları (Modül Kitapçığı sales, "Raporlar"; MVP'de ilk dördü), satış yönetimi çalışma
  * alanı ve proforma numarası (iş kuralı 12).
  */
-import { AuthorizationError, DomainError, Money, NotFoundError, convertMoney } from '@atlas/kernel'
+import { AuthorizationError, DomainError, Money, NotFoundError, convertMoney, __, sourceText, translated } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetOrderAging,
@@ -25,12 +25,12 @@ import { teamByUser } from './team-scope.ts'
 import type { OrderLineRow, OrderRow } from './rows.ts'
 
 const REPORT = { permission: 'sales.report.read' } as const
-export const PROFORMA_SEQUENCE = {
+export const PROFORMA_SEQUENCE = translated({
   code: 'sales.proforma',
   pattern: 'PF-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Proforma fatura',
-} as const
+} as const)
 
 const SOLD: readonly string[] = ['confirmed', 'done']
 const money = (t: string) => Money.parse(t || '0', LOCAL_CURRENCY)
@@ -51,12 +51,12 @@ const activeLines = (lines: readonly OrderLineRow[]) => lines.filter((l) => l.ty
 type Margin = { costed: Money; cost: Money; known: boolean }
 const noMargin = (): Margin => ({ costed: Money.zero(LOCAL_CURRENCY), cost: Money.zero(LOCAL_CURRENCY), known: false })
 
-const AGING = [
+const AGING = translated([
   { key: '0-7', label: '0–7 gün', max: 7 },
   { key: '8-30', label: '8–30 gün', max: 30 },
   { key: '31-60', label: '31–60 gün', max: 60 },
   { key: '61+', label: '61 gün ve üstü', max: Infinity },
-] as const
+] as const)
 
 async function visibleOrders(deps: SalesDeps, ctx: Parameters<typeof documentScope>[0]) {
   const [rows, scope] = await Promise.all([deps.t.orders.find({}), documentScope(ctx, deps.t)])
@@ -83,12 +83,12 @@ export function reportQueryHandlers(deps: SalesDeps) {
     access: REPORT,
     validate(input) {
       const r = new InputReader(input)
-      const from = r.text('from', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
-      const to = r.text('to', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+      const from = r.text('from', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
+      const to = r.text('to', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
       const groupBy = r.text('groupBy') || 'customer'
       if (!['customer', 'rep', 'team', 'product', 'month'].includes(groupBy))
-        r.issues.push({ path: 'groupBy', message: 'geçersiz' })
-      if (from && to && from > to) r.issues.push({ path: 'to', message: 'başlangıçtan önce olamaz' })
+        r.issues.push({ path: 'groupBy', message: __('geçersiz') })
+      if (from && to && from > to) r.issues.push({ path: 'to', message: __('başlangıçtan önce olamaz') })
       r.done()
       return { from, to, groupBy: groupBy as SalesSummaryDto['groupBy'] }
     },
@@ -171,7 +171,7 @@ export function reportQueryHandlers(deps: SalesDeps) {
             const key = o.sales_rep_user_id ?? '-'
             g = add(
               key,
-              o.sales_rep_user_id ? (userName.get(o.sales_rep_user_id) ?? '') : 'Temsilci atanmamış',
+              o.sales_rep_user_id ? (userName.get(o.sales_rep_user_id) ?? '') : __('Temsilci atanmamış'),
               '',
               o.id,
               '0',
@@ -180,7 +180,7 @@ export function reportQueryHandlers(deps: SalesDeps) {
             )
           } else if (input.groupBy === 'team') {
             const key = o.team_id ?? byUser.get(o.sales_rep_user_id ?? '') ?? '-'
-            g = add(key, key === '-' ? 'Ekipsiz' : (teamName.get(key) ?? 'Silinmiş ekip'), '', o.id, '0', net, total)
+            g = add(key, key === '-' ? __('Ekipsiz') : (teamName.get(key) ?? __('Silinmiş ekip')), '', o.id, '0', net, total)
           } else {
             const month = o.document_date.slice(0, 7)
             g = add(month, month, '', o.id, '0', net, total)
@@ -382,32 +382,32 @@ export function proformaCommandHandlers(deps: SalesDeps) {
     validate(input) {
       const r = new InputReader(input)
       const kind = r.text('kind', { required: true })
-      if (kind !== 'quotation' && kind !== 'order') r.issues.push({ path: 'kind', message: 'geçersiz' })
+      if (kind !== 'quotation' && kind !== 'order') r.issues.push({ path: 'kind', message: __('geçersiz') })
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       r.done()
       return { kind: kind as 'quotation' | 'order', id }
     },
     async handle(input, ctx) {
       if (input.kind === 'quotation' && !(await ctx.can('sales.quotation.read')))
-        throw new AuthorizationError('Teklifleri görüntüleme yetkiniz yok.')
+        throw new AuthorizationError(__('Teklifleri görüntüleme yetkiniz yok.'))
       const table = input.kind === 'quotation' ? deps.t.quotations : deps.t.orders
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError(input.kind === 'quotation' ? 'Teklif bulunamadı.' : 'Sipariş bulunamadı.')
-      await assertVisible(ctx, deps.t, row, input.kind === 'quotation' ? 'teklif' : 'sipariş')
+      if (!row) throw new NotFoundError(input.kind === 'quotation' ? __('Teklif bulunamadı.') : __('Sipariş bulunamadı.'))
+      await assertVisible(ctx, deps.t, row, input.kind === 'quotation' ? __('teklif') : __('sipariş'))
       if (row.proforma_no) return { proformaNo: row.proforma_no }
       if ('status' in row && (row.status === 'cancelled' || row.status === 'lost'))
-        throw new DomainError('İptal edilmiş ya da kaybedilmiş belgeye proforma verilmez.')
+        throw new DomainError(__('İptal edilmiş ya da kaybedilmiş belgeye proforma verilmez.'))
       const lines = await (input.kind === 'quotation' ? deps.t.quotationLines : deps.t.orderLines).find({
         document_id: row.id,
       })
       if (!lines.some((l) => l.type === 'product'))
-        throw new DomainError('Ürün satırı olmayan belgeye proforma verilmez.')
+        throw new DomainError(__('Ürün satırı olmayan belgeye proforma verilmez.'))
       const proformaNo = await ctx.sequences.next(PROFORMA_SEQUENCE.code)
       await table.update({ id: row.id }, { proforma_no: proformaNo, updated_at: ctx.now().toISOString() } as never)
       await ctx.activity.note(
         `sales.${input.kind}`,
         row.id,
-        `${proformaNo} numaralı proforma düzenlendi (mali belge değildir).`
+        sourceText('{proformaNo} numaralı proforma düzenlendi (mali belge değildir).', { proformaNo })
       )
       ctx.audit.resource(`sales.${input.kind}`, row.id, { proformaNo: { after: proformaNo } })
       return { proformaNo }

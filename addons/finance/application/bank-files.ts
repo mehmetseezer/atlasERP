@@ -1,3 +1,4 @@
+// i18n:off — banka dosyasının öğe ve sütun adları
 /**
  * Banka ekstresi okuyucuları (Modül Kitapçığı finance, "Banka ekstresi"): CSV, MT940 ve CAMT.053 aynı
  * modele çevrilir. Tutarlar ondalık metindir.

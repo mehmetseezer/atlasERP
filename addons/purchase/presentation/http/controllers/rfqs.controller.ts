@@ -1,4 +1,5 @@
 /** Satın alma · Teklifler (Modül Kitapçığı 15.7): teklif istekleri, teklif girişi, karşılaştırma ve kazanan. */
+import { __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AwardRfq,
@@ -18,13 +19,13 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, list, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-export const RFQ_STATUS: Record<string, { text: string; variant: string }> = {
+export const RFQ_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   sent: { text: 'Gönderildi', variant: 'info' },
   bids_received: { text: 'Teklifler alındı', variant: 'warning' },
   awarded: { text: 'Sonuçlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
+})
 const BLANK_ROWS = 3
 interface LineValues {
   variantId: string
@@ -43,10 +44,10 @@ interface Values {
 const blank = (): LineValues => ({ variantId: '', qty: '', uomCode: '', estimatedPrice: '', requisitionLineIds: '' })
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'orderNo', label: 'Sipariş' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status)
@@ -82,7 +83,7 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
       requisitionLineIds: l.id,
     }))
     values.supplierIds = [...new Set(open.map((l) => l.suggestedSupplierId).filter((x): x is string => !!x))]
-    values.termsText = `Talep ${req.number}`
+    values.termsText = __('Talep {number}', { number: req.number })
   }
   return form(ctx, undefined, values, {})
 }
@@ -145,14 +146,14 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'Teklif isteği taslağı açıldı. Kontrol edip gönderin.',
   header: 'Teklif isteği kaydedildi.',
   send: 'Teklif isteği gönderildi. Gelen teklifleri tedarikçi bölümlerinden girin.',
   bid: 'Teklif kaydedildi.',
   award: 'Kazanan seçildi ve taslak sipariş açıldı.',
   cancel: 'Teklif isteği iptal edildi.',
-}
+})
 
 const load = (ctx: HttpRequestContext) => ctx.queries.ask(GetRfq, { id: ctx.params.id! })
 
@@ -237,9 +238,9 @@ async function form(
   const biddable = !!doc && canCreate && (s === 'sent' || s === 'bids_received')
   const comparison = doc && doc.bids.length ? await ctx.queries.ask(GetRfqComparison, { id: doc.id }) : null
   const actions: Array<{ text: string; icon: string; form: string }> = []
-  if (doc && canCreate && s === 'draft') actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
+  if (doc && canCreate && s === 'draft') actions.push({ text: __('Gönder'), icon: 'ti ti-send', form: 'act-send' })
   if (doc && canCreate && s !== 'awarded' && s !== 'cancelled')
-    actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+    actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   const suppliers = lookups.suppliers.map((x) => ({ value: x.id, label: x.name, sublabel: x.code }))
   const supplierName = new Map(lookups.suppliers.map((x) => [x.id, x.name]))
   const rows = editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : values.lines
@@ -258,9 +259,9 @@ async function form(
       badge: doc ? (RFQ_STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
       meta: doc
         ? [
-            ...(doc.deadline ? [{ icon: 'ti ti-calendar', text: `Son teklif ${dmy(doc.deadline)}` }] : []),
-            { icon: 'ti ti-building', text: `${doc.supplierIds.length} tedarikçi` },
-            ...(doc.orderNo ? [{ icon: 'ti ti-shopping-cart', text: `Sipariş ${doc.orderNo}` }] : []),
+            ...(doc.deadline ? [{ icon: 'ti ti-calendar', text: __('Son teklif {deadline}', { deadline: dmy(doc.deadline) }) }] : []),
+            { icon: 'ti ti-building', text: __('{count} tedarikçi', { count: doc.supplierIds.length }) },
+            ...(doc.orderNo ? [{ icon: 'ti ti-shopping-cart', text: __('Sipariş {orderNo}', { orderNo: doc.orderNo }) }] : []),
           ]
         : [],
       supplierChoices: suppliers.map((x) => ({ ...x, checked: values.supplierIds.includes(x.value) })),
@@ -296,8 +297,8 @@ async function form(
             bids: comparison.bids.map((b) => ({
               ...b,
               totalText: `${trMoney(b.total)} ${b.currencyCode}`,
-              totalLocalText: b.totalLocal ? `${trMoney(b.totalLocal)} TL` : 'Kur yok',
-              lead: b.leadDays === null ? '–' : `${b.leadDays} gün`,
+              totalLocalText: b.totalLocal ? __('{totalLocal} TL', { totalLocal: trMoney(b.totalLocal) }) : __('Kur yok'),
+              lead: b.leadDays === null ? '–' : __('{leadDays} gün', { leadDays: b.leadDays }),
             })),
             lines: comparison.lines.map((l) => ({
               ...l,

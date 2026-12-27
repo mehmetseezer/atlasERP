@@ -1,4 +1,5 @@
 /** Kıdem ve ihbar hesabı sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface TerminationDto {
@@ -67,7 +68,7 @@ export type TerminationStatus = 'draft' | 'approved'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const TerminationMachine = {
+export const TerminationMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -81,7 +82,7 @@ export const TerminationMachine = {
   initial: TerminationStatus
   states: ReadonlyArray<{ id: TerminationStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly TerminationStatus[]; to: TerminationStatus; group: string }>
-}
+})
 
 /** İzin: payroll.termination.approve. Kesinleştir: draft → approved */
 export const ApproveTermination = defineCommand<{ readonly id: string; readonly version: number }, TerminationDto>(

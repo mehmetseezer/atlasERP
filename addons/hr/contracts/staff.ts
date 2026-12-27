@@ -1,4 +1,5 @@
 /** Belge takibi, vardiya planı, organizasyon şeması, çıkış uyarısı ve personel self servis sözleşmeleri. */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { AssetIssueDto } from './asset-issue.ts'
 import type { EmployeeDocumentDto } from './employee-document.ts'
@@ -7,11 +8,11 @@ import type { ExpenseDto } from './expense.ts'
 import type { LeaveRequestDto } from './leave-request.ts'
 import type { LeaveBalanceDto } from './people.ts'
 
-export const DocumentStateOptions = [
+export const DocumentStateOptions = translated([
   { value: 'missing', label: 'Eksik' },
   { value: 'expired', label: 'Süresi doldu' },
   { value: 'expiring', label: 'Süresi doluyor' },
-] as const
+] as const)
 export type DocumentState = (typeof DocumentStateOptions)[number]['value']
 export interface DocumentGapDto {
   readonly employeeId: string

@@ -2,7 +2,7 @@
  * Görevler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -40,12 +40,12 @@ const UPDATE = { permission: 'project.task.update' } as const
 const DELETE = { permission: 'project.task.delete' } as const
 const RESOURCE = 'project.task'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const TaskSequence = {
+export const TaskSequence = translated({
   code: RESOURCE,
   pattern: 'GRV-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Görev',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -73,14 +73,14 @@ export function toTask(r: TaskRow): TaskDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTaskInput(r: InputReader): TaskInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const parentId = r.text('parentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const statusId = r.text('statusId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const assigneeId = r.text('assigneeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const priority = r.text('priority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const plannedStart = r.text('plannedStart', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const plannedEnd = r.text('plannedEnd', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const estimateHours = r.text('estimateHours', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const parentId = r.text('parentId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const statusId = r.text('statusId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const assigneeId = r.text('assigneeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const priority = r.text('priority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const plannedStart = r.text('plannedStart', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const plannedEnd = r.text('plannedEnd', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const estimateHours = r.text('estimateHours', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const billable = r.bool('billable') ?? true
   const description = r.text('description', { max: 2000 }) ?? ''
   return {
@@ -117,7 +117,7 @@ function withCustom<T extends TaskInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -144,9 +144,9 @@ async function assertRefs(refs: TaskRefs, input: TaskInput, before?: TaskRow, me
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -187,7 +187,7 @@ export function taskQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleTask(ctx, t))(row)) throw new NotFoundError('Görev bulunamadı.')
+      if (!row || !(await visibleTask(ctx, t))(row)) throw new NotFoundError(__('Görev bulunamadı.'))
       return toTask(row)
     },
   }
@@ -240,11 +240,11 @@ export function taskCommandHandlers(t: ProjectAppTables, refs: TaskRefs) {
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleTask(ctx, t))(before)) throw new NotFoundError('Görev bulunamadı.')
+      if (!before || !(await visibleTask(ctx, t))(before)) throw new NotFoundError(__('Görev bulunamadı.'))
       const input = await withStatus(t, given)
       await assertRules(t, ctx, input, before)
       if (input.parentId === before.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'kayıt kendisine bağlanamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('kayıt kendisine bağlanamaz') }])
       await assertRefs(refs, input, before, ctx.principal?.userId)
       await checkPredecessors(t, ctx, before, input.statusId ?? null)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -268,13 +268,13 @@ export function taskCommandHandlers(t: ProjectAppTables, refs: TaskRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleTask(ctx, t))(row)) throw new NotFoundError('Görev bulunamadı.')
+      if (!row || !(await visibleTask(ctx, t))(row)) throw new NotFoundError(__('Görev bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)
@@ -288,17 +288,17 @@ export function taskCommandHandlers(t: ProjectAppTables, refs: TaskRefs) {
     validate(input) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      const statusId = r.text('statusId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
+      const statusId = r.text('statusId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
       r.done()
       return { id, statusId }
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleTask(ctx, t))(before)) throw new NotFoundError('Görev bulunamadı.')
+      if (!before || !(await visibleTask(ctx, t))(before)) throw new NotFoundError(__('Görev bulunamadı.'))
       if (before.status_id === input.statusId) return toTask(before)
       const project = (await t.projects.findOne({ id: before.project_id }))!
-      if (isClosed(project)) throw new ValidationError('Kapalı projenin görevi taşınamaz.', [])
-      if (!(await statusesOf(t, project.id)).some((s) => s.id === input.statusId)) throw new ValidationError('Bu durum görevin projesinde kullanılmıyor.', [{ path: 'statusId', message: 'bu projede kullanılmıyor' }])
+      if (isClosed(project)) throw new ValidationError(__('Kapalı projenin görevi taşınamaz.'), [])
+      if (!(await statusesOf(t, project.id)).some((s) => s.id === input.statusId)) throw new ValidationError(__('Bu durum görevin projesinde kullanılmıyor.'), [{ path: 'statusId', message: __('bu projede kullanılmıyor') }])
       await checkPredecessors(t, ctx, before, input.statusId)
       const patch = { status_id: input.statusId, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, before.version, patch)

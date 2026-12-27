@@ -1,5 +1,5 @@
 /** Bakım · Sayaç okumaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMeterReading,
@@ -16,8 +16,8 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'meter-readings'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('maintenance.meter-reading.create'), ctx.can('maintenance.meter-reading.update'), ctx.can('maintenance.meter-reading.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -36,7 +36,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const meterOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -47,7 +47,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('maintenance.meter-reading.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -60,8 +60,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     meterOptions(ctx),
   ])
   const fields = [
-    { value: 'meterId', label: 'Sayaç', options: meterChoices },
-    { value: 'note', label: 'Not' },
+    { value: 'meterId', label: __('Sayaç'), options: meterChoices },
+    { value: 'note', label: __('Not') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageMeterReadings, { grid })
@@ -70,7 +70,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(meterChoices, d.meterId), dmy(d.readOn), num(d.value), d.replaced ? 'Evet' : 'Hayır', num(d.totalAfter), d.note],
+      cells: [optionLabel(meterChoices, d.meterId), dmy(d.readOn), num(d.value), d.replaced ? __('Evet') : __('Hayır'), num(d.totalAfter), d.note],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -97,7 +97,7 @@ async function form(
     'maintenance::meter-readings/form',
     {
       record: record ?? null,
-      title: record ? `${dmy(record.readOn)} okuması` : 'Yeni sayaç okuması',
+      title: record ? __('{readOn} okuması', { readOn: dmy(record.readOn) }) : __('Yeni sayaç okuması'),
       number: record ? record.note : '',
       values,
       options: {
@@ -166,7 +166,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetMeterReading, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -188,7 +188,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetMeterReading, { id: ctx.params.id! })
   return respond.view('maintenance::meter-readings/delete', {
     record,
-    title: `${dmy(record.readOn)} okuması`,
+    title: __('{readOn} okuması', { readOn: dmy(record.readOn) }),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

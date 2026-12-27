@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { FieldCipher } from './field-cipher.ts'
@@ -43,7 +43,7 @@ export class SecretStore {
   /** companyId verilmezse aktif şirket; platform geneli için ''. */
   async set(name: string, value: string, companyId?: string): Promise<void> {
     this.#name(name)
-    if (typeof value !== 'string' || value.length === 0 || value.length > 8192) throw new ValidationError('Sır değeri 1-8192 karakter olmalı.')
+    if (typeof value !== 'string' || value.length === 0 || value.length > 8192) throw new ValidationError(__('Sır değeri 1-8192 karakter olmalı.'))
     const company = companyId ?? this.#o.context.current()?.companyId ?? ''
     const actor = this.#o.context.current()?.principal?.id ?? null
     await this.#o.tx.transaction(async (uow) => {
@@ -61,7 +61,7 @@ export class SecretStore {
     const company = companyId ?? this.#o.context.current()?.companyId ?? ''
     await this.#o.tx.transaction(async (uow) => {
       const r = await uow.connection.run('DELETE FROM core_secrets WHERE company_id = ? AND name = ?', [company, name])
-      if (r.changes === 0) throw new NotFoundError(`Sır bulunamadı: ${name}`)
+      if (r.changes === 0) throw new NotFoundError(__('Sır bulunamadı: {name}', { name }))
       await this.#o.audit?.record({ action: 'core.secret.delete', outcome: 'success', resourceType: 'core.secret', resourceId: `${company}:${name}` })
     })
   }
@@ -94,18 +94,18 @@ export class SecretStore {
   }
 
   #name(name: string): void {
-    if (!NAME.test(name)) throw new ValidationError(`Sır adı "<modül>.<ad>" biçiminde olmalı: "${name}"`)
+    if (!NAME.test(name)) throw new ValidationError(__('Sır adı "<modül>.<ad>" biçiminde olmalı: "{name}"', { name }))
   }
 }
 
 /** Modül adına sır ve alan şifreleme yüzeyi: sırlar ve bağlamlar modül önekiyle sınırlıdır. */
 export function protectionFor(owner: string, secrets: SecretStore, cipher: FieldCipher): { secrets: SecretAccess; crypto: FieldCrypto } {
   const own = (name: string) => {
-    if (!name.startsWith(`${owner}.`)) throw new ValidationError(`"${owner}" yalnızca kendi sırlarını okuyup yazabilir: ${name}`)
+    if (!name.startsWith(`${owner}.`)) throw new ValidationError(__('"{owner}" yalnızca kendi sırlarını okuyup yazabilir: {name}', { owner, name }))
     return name
   }
   const field = (f: string) => {
-    if (!f || f.length > 200) throw new ValidationError('Alan bağlamı 1-200 karakter olmalı.')
+    if (!f || f.length > 200) throw new ValidationError(__('Alan bağlamı 1-200 karakter olmalı.'))
     return `field:${owner}:${f}`
   }
   return {

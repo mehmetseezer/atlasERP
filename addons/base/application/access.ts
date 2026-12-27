@@ -3,7 +3,7 @@
  * kendisine verilen modüllerde başkalarının izinlerini düzenler; kimse kendi yetkisini değiştiremez.
  */
 import { createHash } from 'node:crypto'
-import { AuthorizationError, ConflictError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration, HandlerContext, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetUserAccess,
@@ -93,7 +93,7 @@ async function memberOf(deps: AccessDeps, ctx: Caller, userId: string): Promise<
   return user
 }
 
-const adminHasAll = () => new ConflictError('Sistem yöneticisi bütün izinlere sahiptir; yetkisi kişi bazında düzenlenemez.')
+const adminHasAll = () => new ConflictError(__('Sistem yöneticisi bütün izinlere sahiptir; yetkisi kişi bazında düzenlenemez.'))
 
 export function accessHandlers(deps: AccessDeps) {
   const list: QueryHandlerRegistration<Record<string, never>, AccessSummaryDto[]> = {
@@ -196,13 +196,13 @@ export function accessHandlers(deps: AccessDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       const user = await memberOf(deps, ctx, input.userId)
-      if (ctx.principal?.userId === user.id) throw new AuthorizationError('Kendi yetkilerinizi değiştiremezsiniz.')
+      if (ctx.principal?.userId === user.id) throw new AuthorizationError(__('Kendi yetkilerinizi değiştiremezsiniz.'))
       const inScope = await scopeOf(deps, ctx)
-      if (!input.modules.every(inScope)) throw new AuthorizationError('Bu modülün yetkilerini düzenleme hakkınız yok.')
+      if (!input.modules.every(inScope)) throw new AuthorizationError(__('Bu modülün yetkilerini düzenleme hakkınız yok.'))
       const state = await stateOf(deps, user.id, companyId)
       if (state.isSystemAdmin) throw adminHasAll()
       if (state.fingerprint !== input.fingerprint)
-        throw new ConflictError('Bu kullanıcının yetkileri siz düzenlerken değişti. Sayfayı yenileyip tekrar deneyin.')
+        throw new ConflictError(__('Bu kullanıcının yetkileri siz düzenlerken değişti. Sayfayı yenileyip tekrar deneyin.'))
 
       const chosen = new Set(input.modules)
       const modules = (await catalogOf(deps)).filter((m) => chosen.has(m.id))
@@ -210,8 +210,8 @@ export function accessHandlers(deps: AccessDeps) {
       const wanted = new Set(input.permissions)
       const unknown = input.permissions.filter((p) => !names.includes(p))
       if (modules.length !== chosen.size || unknown.length)
-        throw new ValidationError('Seçilen izinlerden bazıları bu modüllerde yok.', [
-          { path: 'permissions', message: unknown.join(', ') || 'modül çalışmıyor' },
+        throw new ValidationError(__('Seçilen izinlerden bazıları bu modüllerde yok.'), [
+          { path: 'permissions', message: unknown.join(', ') || __('modül çalışmıyor') },
         ])
 
       const admin = await callerIsAdmin(deps, ctx)
@@ -221,7 +221,7 @@ export function accessHandlers(deps: AccessDeps) {
         const want = wanted.has(permission)
         const had = state.granted.has(permission)
         if (isAdminGranted(permission) && !admin) {
-          if (want !== had) throw new AuthorizationError('Modül açıp kapatma iznini yalnızca bir sistem yöneticisi verebilir.')
+          if (want !== had) throw new AuthorizationError(__('Modül açıp kapatma iznini yalnızca bir sistem yöneticisi verebilir.'))
           continue
         }
         const next = overrideFor(want, state.fromRoles.has(permission))
@@ -252,7 +252,7 @@ export function accessHandlers(deps: AccessDeps) {
     },
     async handle(input, ctx) {
       if (!(await callerIsAdmin(deps, ctx)))
-        throw new AuthorizationError('Yetki dağıtma hakkını yalnızca bir sistem yöneticisi verebilir.')
+        throw new AuthorizationError(__('Yetki dağıtma hakkını yalnızca bir sistem yöneticisi verebilir.'))
       const user = await memberOf(deps, ctx, input.userId)
       const own = { user_id: user.id, company_id: ctx.companyId! }
       const { isSystemAdmin, delegated } = await stateOf(deps, user.id, own.company_id)
@@ -260,7 +260,7 @@ export function accessHandlers(deps: AccessDeps) {
       const running = new Set((await catalogOf(deps)).map((m) => m.id))
       const unknown = input.modules.filter((m) => m !== EVERY_MODULE && !running.has(m))
       if (unknown.length)
-        throw new ValidationError('Seçilen modül çalışmıyor.', [{ path: 'modules', message: unknown.join(', ') }])
+        throw new ValidationError(__('Seçilen modül çalışmıyor.'), [{ path: 'modules', message: unknown.join(', ') }])
       // Kapalı modülün kaydı ekranda görünmez; modül yeniden açılınca geçerli olması için korunur.
       const hidden = delegated.filter((m) => m !== EVERY_MODULE && !running.has(m))
       const next = [...input.modules, ...hidden].sort()

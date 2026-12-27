@@ -33,11 +33,12 @@ import {
   type EntityDefinition,
 } from '@atlas/cli'
 import { SecurityTokens } from '@atlas/core-security'
-import { isAtlasError } from '@atlas/kernel'
+import { isAtlasError, __, translated, translateStored } from '@atlas/kernel'
 import { atlasApplication } from './atlas_state.ts'
 import { designState, drawCanvas, forgetSources, pagesOf, queryState } from './builder_pages.ts'
 import { entityList, flowList, guide, home, moduleCheck, pageList, programList, programWizard, queryList, relationMap } from './builder_overview.ts'
 import { tourEditor } from './builder_tours.ts'
+import { reloadTranslations, translationEditor } from './builder_translations.ts'
 import { contractNames, relationNames } from './builder_names.ts'
 import { ICONS, type PlanRequest } from './builder_plan.ts'
 import { planner } from './builder_planner.ts'
@@ -46,7 +47,7 @@ import { BUILDER_PERMISSION } from './shell.ts'
 
 const ENTITY = /^[a-z][a-z0-9-]*$/
 
-const TYPE_LABELS: Record<(typeof FIELD_TYPES)[number], string> = {
+const TYPE_LABELS: Record<(typeof FIELD_TYPES)[number], string> = translated({
   text: 'Metin',
   code: 'Kod (benzersiz)',
   textarea: 'Uzun metin',
@@ -59,7 +60,7 @@ const TYPE_LABELS: Record<(typeof FIELD_TYPES)[number], string> = {
   relation: 'Kayıt bağlantısı',
   number: 'Belge numarası',
   secret: 'Gizli (şifreli)',
-}
+})
 const NOT_IN_SETTINGS = ['code', 'relation', 'number', 'secret']
 const typeChoices = (without: readonly string[]) =>
   FIELD_TYPES.filter((t) => !without.includes(t)).map((value) => ({ value, label: TYPE_LABELS[value] }))
@@ -72,9 +73,9 @@ function unsupported(l: Location, id: string): string | undefined {
     const workspace = join(dir, 'presentation/http/controllers/workspace.controller.ts')
     return existsSync(workspace) && readFileSync(workspace, 'utf8').includes('atlas:tiles')
       ? undefined
-      : 'Bu modülde oluşturucunun ekleme noktaları (// atlas: işaretçileri) yok; kayıt türü eklenemez.'
+      : __('Bu modülde oluşturucunun ekleme noktaları (// atlas: işaretçileri) yok; kayıt türü eklenemez.')
   } catch (error) {
-    if (error instanceof PlanError) return error.message
+    if (error instanceof PlanError) return translateStored(error.message)
     throw error
   }
 }
@@ -90,7 +91,7 @@ async function allowed(ctx: HttpContext): Promise<boolean> {
   }
   const identity = atlasApplication().container.resolve(SecurityTokens.IdentityBridge)
   if (await identity.can(principal, BUILDER_PERMISSION, ctx.atlas.companyId)) return true
-  ctx.response.status(403).send('Modül Oluşturucu için sistem ayarları izni gerekir.')
+  ctx.response.status(403).send(__('Modül Oluşturucu için sistem ayarları izni gerekir.'))
   return false
 }
 
@@ -159,7 +160,7 @@ function iconPreview(ctx: HttpContext) {
 async function modulePage(ctx: HttpContext, error?: string) {
   const id = String(ctx.params.module)
   const l = locate(id)
-  if (!l) return notFound(ctx, 'Modül bulunamadı.')
+  if (!l) return notFound(ctx, __('Modül bulunamadı.'))
   const app = atlasApplication()
   const manifest = manifestOf(l, id)
   const definitions = definitionsOf(l, id)
@@ -209,23 +210,23 @@ async function modulePage(ctx: HttpContext, error?: string) {
       problem: 'problem' in database ? database.problem : null,
     },
     restart: changed.has(id),
-    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, tours: `${base}/tours`, database: `${base}/database` },
+    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, tours: `${base}/tours`, translations: `${base}/translations`, database: `${base}/database` },
   })
 }
 
 function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
   const id = String(ctx.params.module)
   const l = locate(id)
-  if (!l) return notFound(ctx, 'Modül bulunamadı.')
+  if (!l) return notFound(ctx, __('Modül bulunamadı.'))
   const name = kind === 'entity' ? (ctx.params.name as string | undefined) : undefined
   const path = join(l.root, l.addons, id, kind === 'entity' ? `builder/${name}.json` : SETTINGS_FILE)
   if (name !== undefined && (!ENTITY.test(name) || !existsSync(path)))
-    return notFound(ctx, 'Kayıt türünün tanım dosyası yok.')
+    return notFound(ctx, __('Kayıt türünün tanım dosyası yok.'))
   const text = (kind === 'settings' || name !== undefined) && existsSync(path) ? readFileSync(path, 'utf8') : undefined
   // Yeni kayıt türü var olan bir tasarımdan başlayabilir; hiçbir parçası kayıtlı sayılmaz.
   const from = kind === 'entity' && name === undefined ? String(ctx.request.input('from') ?? '') : ''
   const source = from && definitionsOf(l, id).find((d) => d.name === from)
-  if (from && !source) return notFound(ctx, 'Kopyalanacak kayıt türünün tanım dosyası yok.')
+  if (from && !source) return notFound(ctx, __('Kopyalanacak kayıt türünün tanım dosyası yok.'))
   const definition =
     text === undefined ? null : kind === 'entity' ? readDefinition(text) : readSettingsDefinition(text)
   const manifest = manifestOf(l, id)
@@ -251,10 +252,10 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
 function queryDesigner(ctx: HttpContext) {
   const id = String(ctx.params.module)
   const l = locate(id)
-  if (!l) return notFound(ctx, 'Modül bulunamadı.')
+  if (!l) return notFound(ctx, __('Modül bulunamadı.'))
   const name = ctx.params.name as string | undefined
   const design = name === undefined || ENTITY.test(name) ? queryState({ ...l, module: id }, name) : undefined
-  if (!design || (name !== undefined && !design.page?.joins?.length)) return notFound(ctx, 'Sorgunun tanım dosyası yok.')
+  if (!design || (name !== undefined && !design.page?.joins?.length)) return notFound(ctx, __('Sorgunun tanım dosyası yok.'))
   const base = `${HOME}/modules/${id}`
   return ctx.view.render('pages/builder/query', {
     manifest: manifestOf(l, id),
@@ -267,10 +268,10 @@ function queryDesigner(ctx: HttpContext) {
 function designer(ctx: HttpContext) {
   const id = String(ctx.params.module)
   const l = locate(id)
-  if (!l) return notFound(ctx, 'Modül bulunamadı.')
+  if (!l) return notFound(ctx, __('Modül bulunamadı.'))
   const name = ctx.params.name as string | undefined
   const design = name === undefined || ENTITY.test(name) ? designState({ ...l, module: id }, name) : undefined
-  if (!design || (name !== undefined && !design.page)) return notFound(ctx, 'Sayfanın tanım dosyası yok.')
+  if (!design || (name !== undefined && !design.page)) return notFound(ctx, __('Sayfanın tanım dosyası yok.'))
   const base = `${HOME}/modules/${id}`
   return ctx.view.render('pages/builder/page', {
     manifest: manifestOf(l, id),
@@ -283,7 +284,7 @@ function designer(ctx: HttpContext) {
 function canvas(ctx: HttpContext) {
   const id = String(ctx.params.module)
   const l = locate(id)
-  return l ? drawCanvas(ctx, { ...l, module: id }) : notFound(ctx, 'Modül bulunamadı.')
+  return l ? drawCanvas(ctx, { ...l, module: id }) : notFound(ctx, __('Modül bulunamadı.'))
 }
 
 // --- Önizleme ve yazma ------------------------------------------------------------------------
@@ -316,7 +317,7 @@ async function preview(ctx: HttpContext) {
     return ctx.response.json(await planner.preview(requestOf(ctx)))
   } catch (error) {
     if (!isInputError(error)) throw error
-    return ctx.response.status(422).json({ error: { message: error.message } })
+    return ctx.response.status(422).json({ error: { message: translateStored(error.message) } })
   }
 }
 
@@ -326,12 +327,12 @@ async function apply(ctx: HttpContext) {
     if (digest !== ctx.request.input('digest'))
       return ctx.response
         .status(409)
-        .json({ error: { message: 'Dosyalar önizlemeden sonra değişti; yeniden önizleyin.' } })
+        .json({ error: { message: __('Dosyalar önizlemeden sonra değişti; yeniden önizleyin.') } })
     assertNoConflicts(files, ctx.request.input('allowConflicts') === '1')
     // Yazma burada ve tek seferde yapılır: geliştirme sunucusu yeni ekran dosyasını görünce tarayıcıyı yeniler, yanıt ondan önce gitmelidir.
     writeFiles(root, files)
     linkPackage(module)
-    changed.add(module)
+    if (!reloadTranslations(locate(module), module, files.map((f) => f.path))) changed.add(module)
     forgetSources()
     await atlasApplication()
       .container.resolve(SecurityTokens.Audit)
@@ -339,21 +340,21 @@ async function apply(ctx: HttpContext) {
         action: 'builder.apply',
         outcome: 'success',
         // Öğe betiği sayfayı açan herkesin oturumunda çalışır; yazıldığı kayıtta görünür.
-        reason: `${files.length} dosya${files.some((f) => /resources\/pages\/[^/]+\.js$/.test(f.path)) ? ', sayfa betiği değişti' : ''}`,
+        reason: `${files.length} dosya${files.some((f) => /resources\/pages\/[^/]+\.js$/.test(f.path)) ? __(', sayfa betiği değişti') : ''}`,
         resourceType: 'module',
         resourceId: module,
       })
     return ctx.response.json({ redirect: `${HOME}/modules/${module}?saved=1` })
   } catch (error) {
     if (!isInputError(error)) throw error
-    return ctx.response.status(422).json({ error: { message: error.message } })
+    return ctx.response.status(422).json({ error: { message: translateStored(error.message) } })
   }
 }
 
 /** Kurar ve etkinleştirir ya da bekleyen migration'ı uygular (console.ts modules:install / upgrade ile aynı). */
 async function database(ctx: HttpContext) {
   const id = String(ctx.params.module)
-  if (!locate(id)) return notFound(ctx, 'Modül bulunamadı.')
+  if (!locate(id)) return notFound(ctx, __('Modül bulunamadı.'))
   const modules = atlasApplication().modules()
   try {
     const { installState } = await modules.databaseState(id)
@@ -390,6 +391,7 @@ export function registerBuilderRoutes(): void {
   router.get(`${HOME}/modules/:module`, guarded((ctx) => modulePage(ctx))).as('dev.builder.module')
   router.get(`${HOME}/modules/:module/settings`, guarded((ctx) => editor(ctx, 'settings'))).as('dev.builder.settings')
   router.get(`${HOME}/modules/:module/tours`, guarded(tourEditor)).as('dev.builder.tours')
+  router.get(`${HOME}/modules/:module/translations`, guarded(translationEditor)).as('dev.builder.translations')
   router
     .get(`${HOME}/modules/:module/entities/new`, guarded((ctx) => editor(ctx, 'entity')))
     .as('dev.builder.entity.new')

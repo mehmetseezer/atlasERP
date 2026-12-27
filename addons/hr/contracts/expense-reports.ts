@@ -1,4 +1,5 @@
 /** Masraf talepleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { ExpenseDto } from './expense.ts'
 
@@ -18,7 +19,7 @@ export const ExpenseReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Masraf raporu',
@@ -27,7 +28,7 @@ export const ExpenseReports: ReadonlyArray<{
     groups: [{ name: 'employeeId', label: 'Personel' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'taxAmountTotal', label: 'KDV toplamı' }, { name: 'amountTotal', label: 'Toplam' }],
   },
-]
+])
 
 export interface ExpenseReportInput {
   readonly report: ExpenseReportId

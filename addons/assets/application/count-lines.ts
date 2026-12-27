@@ -2,7 +2,7 @@
  * Sayım satırları: sayım başlayınca kapsamdaki kıymetler listeye gelir; etiketi okutulan bulundu sayılır, listede
  * olmayan kıymet "beklenmeyen" olarak eklenir, sayım bitince okutulmayanlar eksik kalır.
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetCountLines, OpenCountTransfer, SaveCountLines, ScanCountAsset, type CountLineDto, type CountResult, type TransferDocumentInput } from '../contracts/index.ts'
 import type { CountRow } from './value-rows.ts'
@@ -30,7 +30,7 @@ export async function openCountLines(t: CountTables, ctx: HandlerContext, count:
 }
 
 export async function closeCountLines(t: CountTables, count: CountRow): Promise<void> {
-  if (!(await t.countLines.count({ count_id: count.id }))) throw new ValidationError('Sayılan kıymet yok; en az bir etiket okutun ya da sayımı iptal edin.', [])
+  if (!(await t.countLines.count({ count_id: count.id }))) throw new ValidationError(__('Sayılan kıymet yok; en az bir etiket okutun ya da sayımı iptal edin.'), [])
   await t.countLines.update({ count_id: count.id, result: 'pending' }, { result: 'missing' })
 }
 
@@ -84,8 +84,8 @@ function readId(input: unknown) {
 
 async function counting(t: CountTables, id: string): Promise<CountRow> {
   const count = await t.counts.lockForUpdate({ id })
-  if (!count) throw new NotFoundError('Kıymet sayımı bulunamadı.')
-  if (count.status !== 'counting') throw new ValidationError('Kıymet yalnızca süren sayımda işaretlenir; önce sayımı başlatın.', [])
+  if (!count) throw new NotFoundError(__('Kıymet sayımı bulunamadı.'))
+  if (count.status !== 'counting') throw new ValidationError(__('Kıymet yalnızca süren sayımda işaretlenir; önce sayımı başlatın.'), [])
   return count
 }
 
@@ -105,9 +105,9 @@ export function countLineCommandHandlers(t: CountTables, openTransfer: (input: T
       const count = await counting(t, id)
       const serials = await t.assets.find({ serial_no: code })
       const asset = (await t.assets.findOne({ barcode: code })) ?? (await t.assets.findOne({ code: code.toUpperCase() })) ?? (serials.length === 1 ? serials[0] : undefined)
-      if (!asset) throw invalid('code', serials.length ? `"${code}" seri numarası birden çok kartta; kıymet kodunu yazın` : `"${code}" etiketli kıymet yok`)
+      if (!asset) throw invalid('code', serials.length ? __('"{code}" seri numarası birden çok kartta; kıymet kodunu yazın', { code }) : __('"{code}" etiketli kıymet yok', { code }))
       if (asset.status !== 'in_service' && asset.status !== 'fully_depreciated')
-        throw invalid('code', `${asset.code} ${asset.status === 'draft' ? 'henüz kullanıma alınmamış' : 'elden çıkarılmış'}`)
+        throw invalid('code', `${asset.code} ${asset.status === 'draft' ? __('henüz kullanıma alınmamış') : __('elden çıkarılmış')}`)
       const line = await t.countLines.findOne({ count_id: id, asset_id: asset.id })
       if (!line) return toLine(await insertLine(t, ctx, count, asset, 'unexpected'), asset)
       if (line.result !== 'pending') return toLine(line, asset)
@@ -124,7 +124,7 @@ export function countLineCommandHandlers(t: CountTables, openTransfer: (input: T
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const raw = (input as { lines?: unknown } | null)?.lines
-      if (!Array.isArray(raw) || raw.length > 5000) r.issues.push({ path: 'lines', message: 'en çok 5000 öğelik liste olmalı' })
+      if (!Array.isArray(raw) || raw.length > 5000) r.issues.push({ path: 'lines', message: __('en çok 5000 öğelik liste olmalı') })
       const lines = (Array.isArray(raw) ? raw.slice(0, 5000) : []).map((x, i) => {
         const lr = new InputReader(x ?? {})
         const line = { id: lr.text('id', { required: true, pattern: ID }) ?? '', found: lr.bool('found') ?? false, note: lr.text('note', { max: 500 }) ?? '' }
@@ -139,7 +139,7 @@ export function countLineCommandHandlers(t: CountTables, openTransfer: (input: T
       const rows = new Map((await t.countLines.find({ count_id: count.id })).map((r) => [r.id, r]))
       for (const [i, line] of input.lines.entries()) {
         const row = rows.get(line.id)
-        if (!row) throw invalid(`lines.${i}.id`, 'bu sayımda olmayan satır')
+        if (!row) throw invalid(`lines.${i}.id`, __('bu sayımda olmayan satır'))
         // Beklenmeyen kıymetin işareti kalkarsa satır da kalkar.
         if (row.result === 'unexpected' && !line.found) {
           await t.countLines.delete({ id: row.id })
@@ -159,17 +159,17 @@ export function countLineCommandHandlers(t: CountTables, openTransfer: (input: T
     validate: readId,
     async handle({ id }, ctx) {
       const count = await t.counts.lockForUpdate({ id })
-      if (!count) throw new NotFoundError('Kıymet sayımı bulunamadı.')
-      if (count.status !== 'done' || !count.location_id) throw new ValidationError('Yer farkı yalnızca biten ve tek yerde yapılan sayımdan transfere çevrilir.', [])
+      if (!count) throw new NotFoundError(__('Kıymet sayımı bulunamadı.'))
+      if (count.status !== 'done' || !count.location_id) throw new ValidationError(__('Yer farkı yalnızca biten ve tek yerde yapılan sayımdan transfere çevrilir.'), [])
       const lines = await t.countLines.find({ count_id: id, result: 'unexpected' })
       const assets = await t.assets.select({ where: { id: { in: lines.map((l) => l.asset_id) }, status: IN_USE, location_id: { not: count.location_id } } })
       const nowhere = await t.assets.select({ where: { id: { in: lines.map((l) => l.asset_id) }, status: IN_USE, location_id: null } })
       const misplaced = [...new Map([...assets, ...nowhere].map((a) => [a.id, a])).values()]
-      if (!misplaced.length) throw new ValidationError('Yeri düzeltilecek kıymet kalmadı.', [])
+      if (!misplaced.length) throw new ValidationError(__('Yeri düzeltilecek kıymet kalmadı.'), [])
       const created = await openTransfer({
         happenedOn: count.counted_on,
         locationId: count.location_id,
-        notes: `${count.number} sayımında bu yerde görüldü.`,
+        notes: sourceText('{number} sayımında bu yerde görüldü.', { number: count.number }),
         lines: misplaced.map((a) => ({ assetId: a.id })),
       })
       ctx.audit.resource(RESOURCE, id)

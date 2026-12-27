@@ -2,6 +2,7 @@
  * Ekip üyeleri: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/team-member-panels.ts, görünüm resources/views/team-members/_panel.edge içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { toTeamMember, type TeamMemberRow } from './team-member.ts'
 
@@ -35,7 +36,7 @@ export function teamMemberPanelQueryHandlers(table: ScopedTable<TeamMemberRow>) 
       const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
       return (found).map(toTeamMember).map((d) => ({
         id: d.id,
-        cells: [d.takesTickets ? 'Evet' : 'Hayır'],
+        cells: [d.takesTickets ? __('Evet') : __('Hayır')],
       }))
     },
   }

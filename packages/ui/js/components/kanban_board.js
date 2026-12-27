@@ -3,8 +3,10 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 import Sortable from 'sortablejs'
 import { getCsrfToken } from '../lib/csrf.js'
+import { numberLocale } from '../lib/format.js'
 
 export function registerKanbanBoard(Alpine) {
   Alpine.data('kanbanBoard', function (options = {}) {
@@ -68,7 +70,7 @@ export function registerKanbanBoard(Alpine) {
               }
 
               if (!endpoint) {
-                window.Atlas.toast.warning('İşlem rotası tanımlanmamış.')
+                window.Atlas.toast.warning(__('İşlem rotası tanımlanmamış.'))
                 return
               }
 
@@ -91,12 +93,12 @@ export function registerKanbanBoard(Alpine) {
 
                 if (response.ok && data.success !== false) {
                   itemEl.dataset.stage = toStage
-                  window.Atlas.toast.success(data.message || 'Aşama başarıyla güncellendi.')
+                  window.Atlas.toast.success(data.message || __('Aşama başarıyla güncellendi.'))
                 } else {
-                  throw new Error(data.message || 'Aşama güncellenemedi.')
+                  throw new Error(data.message || __('Aşama güncellenemedi.'))
                 }
               } catch (err) {
-                window.Atlas.toast.error(err.message || 'Bağlantı hatası: Aşama güncellenemedi.')
+                window.Atlas.toast.error(err.message || __('Bağlantı hatası: Aşama güncellenemedi.'))
 
                 // Rollback card to original position
                 if (fromCol && itemEl) {
@@ -172,7 +174,7 @@ export function registerKanbanBoard(Alpine) {
 
           const colTotalBadge = this.$el.querySelector(`[data-col-total="${stage}"]`)
           if (colTotalBadge) {
-            colTotalBadge.textContent = '₺' + colTotal.toLocaleString('tr-TR')
+            colTotalBadge.textContent = '₺' + colTotal.toLocaleString(numberLocale())
           }
         })
 
@@ -180,11 +182,11 @@ export function registerKanbanBoard(Alpine) {
         const kpiExpected = document.querySelector('[data-kpi="totalExpectedRevenue"]')
         if (kpiExpected) {
           kpiExpected.textContent =
-            '₺' + totalExpected.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+            '₺' + totalExpected.toLocaleString(numberLocale(), { minimumFractionDigits: 2 })
         }
         const kpiWon = document.querySelector('[data-kpi="totalWonRevenue"]')
         if (kpiWon) {
-          kpiWon.textContent = '₺' + totalWon.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+          kpiWon.textContent = '₺' + totalWon.toLocaleString(numberLocale(), { minimumFractionDigits: 2 })
         }
       },
 

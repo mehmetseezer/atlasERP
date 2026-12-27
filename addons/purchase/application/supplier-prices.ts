@@ -2,7 +2,7 @@
  * Tedarikçi fiyatı ve tedarikçi ürün kodu (Modül Kitapçığı 15.4, 15.8) ve varsayılan fiyat bulma
  * (iş kuralı 1: tedarikçi fiyatı → çerçeve sözleşme → son alış fiyatı).
  */
-import { NotFoundError, UnitPrice, ValidationError } from '@atlas/kernel'
+import { NotFoundError, UnitPrice, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateSupplierPrice,
@@ -73,14 +73,14 @@ export function readSupplierPriceInput(r: InputReader): SupplierPriceInput {
   const variantId = r.text('variantId', { required: true, pattern: ID }) ?? ''
   const supplierProductCode = r.text('supplierProductCode', { max: 60 }) ?? ''
   const supplierProductName = r.text('supplierProductName', { max: 200 }) ?? ''
-  const minQty = r.text('minQty', { pattern: QTY, patternMessage: 'en çok 3 ondalıklı sayı' })?.replace(',', '.')
-  const unitPrice = r.text('unitPrice', { required: true, pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' })
+  const minQty = r.text('minQty', { pattern: QTY, patternMessage: __('en çok 3 ondalıklı sayı') })?.replace(',', '.')
+  const unitPrice = r.text('unitPrice', { required: true, pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') })
   const currencyCode = r.text('currencyCode', { pattern: /^[A-Z]{3}$/ })
   const leadDays = r.int('leadDays', { min: 0, max: 3650 })
-  const validFrom = r.text('validFrom', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
-  const validTo = r.text('validTo', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const validFrom = r.text('validFrom', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
+  const validTo = r.text('validTo', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   if (validFrom && validTo && validTo < validFrom)
-    r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+    r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
   return {
     supplierId,
     variantId,
@@ -99,14 +99,14 @@ export function readSupplierPriceInput(r: InputReader): SupplierPriceInput {
 async function columnsOf(deps: PurchaseDeps, input: SupplierPriceInput) {
   const issues: Array<{ path: string; message: string }> = []
   const supplier = await deps.partners.get(input.supplierId)
-  if (!supplier) issues.push({ path: 'supplierId', message: 'cari bulunamadı' })
-  else if (!supplier.isSupplier) issues.push({ path: 'supplierId', message: 'cari tedarikçi rolünde değil' })
+  if (!supplier) issues.push({ path: 'supplierId', message: __('cari bulunamadı') })
+  else if (!supplier.isSupplier) issues.push({ path: 'supplierId', message: __('cari tedarikçi rolünde değil') })
   if (!(await deps.products.variants()).some((v) => v.id === input.variantId))
-    issues.push({ path: 'variantId', message: 'ürün bulunamadı' })
+    issues.push({ path: 'variantId', message: __('ürün bulunamadı') })
   const currency = input.currencyCode ?? supplier?.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return {
     supplier_id: input.supplierId,
     variant_id: input.variantId,
@@ -231,7 +231,7 @@ export function supplierPriceQueryHandlers(deps: PurchaseDeps) {
     validate: idOnly,
     async handle(input) {
       const row = await deps.t.supplierPrices.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Tedarikçi fiyatı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Tedarikçi fiyatı bulunamadı.'))
       return toSupplierPrice(row, await supplierNames(deps), await variantNames(deps))
     },
   }
@@ -299,7 +299,7 @@ export function supplierPriceCommandHandlers(deps: PurchaseDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.supplierPrices.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Tedarikçi fiyatı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Tedarikçi fiyatı bulunamadı.'))
       const patch = { ...(await columnsOf(deps, input)), updated_at: ctx.now().toISOString() }
       const version = await deps.t.supplierPrices.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(SUPPLIER_PRICE_RESOURCE, before.id, {
@@ -315,7 +315,7 @@ export function supplierPriceCommandHandlers(deps: PurchaseDeps) {
     validate: idOnly,
     async handle(input, ctx) {
       const row = await deps.t.supplierPrices.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Tedarikçi fiyatı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Tedarikçi fiyatı bulunamadı.'))
       await deps.t.supplierPrices.delete({ id: row.id })
       ctx.audit.resource(SUPPLIER_PRICE_RESOURCE, row.id)
     },

@@ -1,4 +1,5 @@
 /** İstihdam dönemleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -10,18 +11,18 @@ import {
 } from '@atlas/sdk'
 
 /** Sözleşme türü seçenekleri */
-export const EmploymentContractTypeOptions = [
+export const EmploymentContractTypeOptions = translated([
   { value: 'indefinite', label: 'Belirsiz süreli' },
   { value: 'fixed', label: 'Belirli süreli' },
-] as const
+] as const)
 export type EmploymentContractType = (typeof EmploymentContractTypeOptions)[number]['value']
 
 /** Çalışma şekli seçenekleri */
-export const EmploymentWorkTypeOptions = [
+export const EmploymentWorkTypeOptions = translated([
   { value: 'full', label: 'Tam zamanlı' },
   { value: 'part', label: 'Yarı zamanlı' },
   { value: 'remote', label: 'Uzaktan' },
-] as const
+] as const)
 export type EmploymentWorkType = (typeof EmploymentWorkTypeOptions)[number]['value']
 
 export interface EmploymentDto {
@@ -87,7 +88,7 @@ export type EmploymentStatus = 'draft' | 'active' | 'ended'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const EmploymentMachine = {
+export const EmploymentMachine = translated({
   initial: 'draft',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['draft', 'active'],
@@ -105,7 +106,7 @@ export const EmploymentMachine = {
   editable: readonly EmploymentStatus[]
   states: ReadonlyArray<{ id: EmploymentStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly EmploymentStatus[]; to: EmploymentStatus; group: string }>
-}
+})
 
 /** İzin: hr.employment.start. İşe başlat: draft → active */
 export const StartEmployment = defineCommand<{ readonly id: string; readonly version: number }, EmploymentDto>(

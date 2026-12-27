@@ -1,13 +1,14 @@
 /** Muayeneler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kontrol noktası seçenekleri */
-export const InspectionTriggerOptions = [
+export const InspectionTriggerOptions = translated([
   { value: 'receipt', label: 'Mal kabul' },
   { value: 'operation', label: 'Operasyon' },
   { value: 'delivery', label: 'Sevkiyat' },
   { value: 'manual', label: 'Elle' },
-] as const
+] as const)
 export type InspectionTrigger = (typeof InspectionTriggerOptions)[number]['value']
 
 export interface InspectionDto {
@@ -76,7 +77,7 @@ export type InspectionStatus = 'pending' | 'in_progress' | 'passed' | 'condition
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const InspectionMachine = {
+export const InspectionMachine = translated({
   initial: 'pending',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['pending', 'in_progress'],
@@ -100,7 +101,7 @@ export const InspectionMachine = {
   editable: readonly InspectionStatus[]
   states: ReadonlyArray<{ id: InspectionStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly InspectionStatus[]; to: InspectionStatus; group: string }>
-}
+})
 
 /** İzin: quality.inspection.start. Başlat: pending → in_progress */
 export const StartInspection = defineCommand<{ readonly id: string; readonly version: number }, InspectionDto>(

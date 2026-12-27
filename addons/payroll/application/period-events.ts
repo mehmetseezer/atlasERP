@@ -3,7 +3,7 @@
  * çalıştırır; tüketiciler infrastructure/adapters/period-events.ts içindedir. Hata olayı geri alır ve
  * yeniden denetir; tükenen olay outbox:dead-letter listesine düşer.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { PeriodMachine } from '../contracts/index.ts'
 import { applyPeriodStep, PeriodApprovals, type PeriodActions, type PeriodRow, type PeriodSteps } from './period.ts'
@@ -12,7 +12,7 @@ const UPDATE = { permission: 'payroll.period.update' } as const
 const RESOURCE = 'payroll.period'
 
 function assertSystem(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
 }
 
 export interface PeriodApprovalInput {
@@ -36,7 +36,7 @@ export function periodEventCommandHandlers(table: ScopedTable<PeriodRow>, action
       if (!row || !step || row.status !== 'pending_approval' || row.approval_request_id !== input.requestId) return
       if (input.decision === 'granted') await applyPeriodStep({ table, actions, steps }, ctx, row, step.id, { approved: true })
       else {
-        const text = input.decision === 'rejected' ? 'Onay reddedildi' : 'Onay talebi geri çekildi'
+        const text = input.decision === 'rejected' ? sourceText('Onay reddedildi') : sourceText('Onay talebi geri çekildi')
         const note = input.reason ? `${text}: ${input.reason}` : `${text}.`
         await table.updateVersioned({ id: row.id }, row.version, {
           status: step.from[0],

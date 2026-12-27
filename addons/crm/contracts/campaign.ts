@@ -1,13 +1,14 @@
 /** Kampanyalar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Kanal seçenekleri */
-export const CampaignChannelOptions = [
+export const CampaignChannelOptions = translated([
   { value: 'email', label: 'E-posta' },
   { value: 'fair', label: 'Fuar' },
   { value: 'ads', label: 'Reklam' },
   { value: 'phone', label: 'Telefon' },
-] as const
+] as const)
 export type CampaignChannel = (typeof CampaignChannelOptions)[number]['value']
 
 export interface CampaignDto {
@@ -53,7 +54,7 @@ export type CampaignStatus = 'planned' | 'active' | 'done'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const CampaignMachine = {
+export const CampaignMachine = translated({
   initial: 'planned',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['planned', 'active'],
@@ -71,7 +72,7 @@ export const CampaignMachine = {
   editable: readonly CampaignStatus[]
   states: ReadonlyArray<{ id: CampaignStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly CampaignStatus[]; to: CampaignStatus; group: string }>
-}
+})
 
 /** İzin: crm.campaign.start. Başlat: planned → active */
 export const StartCampaign = defineCommand<{ readonly id: string; readonly version: number }, CampaignDto>(

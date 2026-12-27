@@ -2,7 +2,7 @@
  * Karantina hareketleri (ADR-0028): kalite kararı malı karantinaya alır, serbest bırakır ya da hurdaya ayırır.
  * Taşımalar depo transferi emridir; hurda, sayım farkı gibi emirsiz harekettir ve değeri fire olarak yayımlanır.
  */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import {
   MoveToQuarantine,
@@ -38,7 +38,7 @@ function readInput(input: unknown): QuarantineInput {
 
 async function warehouseOf(deps: StockDeps, id: string): Promise<WarehouseRow> {
   const w = await deps.t.warehouses.findOne({ id })
-  if (!w) throw new ValidationError('Geçersiz girdi', [{ path: 'warehouseId', message: 'depo bulunamadı' }])
+  if (!w) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'warehouseId', message: __('depo bulunamadı') }])
   return w
 }
 
@@ -70,10 +70,10 @@ async function pick(deps: StockDeps, from: LocationRow, line: QuarantineLine) {
   const lots = await deps.t.lots.find({ variant_id: line.variantId })
   if (line.lots?.length) {
     const total = line.lots.reduce((sum, l) => sum + parse(l.qty, QTY), 0n)
-    if (total !== parse(line.qty, QTY)) throw new ValidationError('Geçersiz girdi', [{ path: 'lines', message: 'lot miktarları toplamı satır miktarı olmalı' }])
+    if (total !== parse(line.qty, QTY)) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'lines', message: __('lot miktarları toplamı satır miktarı olmalı') }])
     return line.lots.map((l) => {
       const lot = lots.find((x) => x.code === l.code)
-      if (!lot) throw new ConflictError(`${l.code} lotu/serisi stokta yok.`)
+      if (!lot) throw new ConflictError(__('{code} lotu/serisi stokta yok.', { code: l.code }))
       return { lot, qty: parse(l.qty, QTY) }
     })
   }
@@ -85,7 +85,7 @@ async function pick(deps: StockDeps, from: LocationRow, line: QuarantineLine) {
     parts.push({ lot: lots.find((x) => x.id === q.lot_id) ?? null, qty: take })
     left -= take
   }
-  if (left > 0n) throw new ConflictError(`${from.path} lokasyonunda yeterli miktar yok; eksik ${format(left, QTY)}.`)
+  if (left > 0n) throw new ConflictError(__('{path} lokasyonunda yeterli miktar yok; eksik {QTY}.', { path: from.path, QTY: format(left, QTY) }))
   return parts
 }
 
@@ -115,12 +115,12 @@ export function quarantineCommandHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       const from = await quarantineOf(deps, ctx, await warehouseOf(deps, input.warehouseId))
       const to = await deps.t.locations.findOne({ system_key: 'scrap' })
-      if (!to) throw new ConflictError('Hurda lokasyonu açılmamış; önce bir depo tanımlayın.')
+      if (!to) throw new ConflictError(__('Hurda lokasyonu açılmamış; önce bir depo tanımlayın.'))
       const s = await loadSettings(deps)
       const posted: PostedMove[] = []
       for (const line of input.lines) {
         const product = await deps.catalog.product(line.variantId)
-        if (!product) throw new ValidationError('Geçersiz girdi', [{ path: 'lines', message: `ürün bulunamadı: ${line.variantId}` }])
+        if (!product) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'lines', message: __('ürün bulunamadı: {variantId}', { variantId: line.variantId }) }])
         for (const part of await pick(deps, from, line))
           posted.push(
             await postMove(deps, ctx, s, {

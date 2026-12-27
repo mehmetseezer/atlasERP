@@ -1,3 +1,4 @@
+import { __, numberLocale } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, type WidgetRegistry } from '@atlas/sdk'
 import { GetTimesheetWeek, ListPendingTimesheets, ListProjects, ListTaskStatuses, ListTasks } from '../contracts/index.ts'
 
@@ -27,7 +28,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
             note: widgetDate(t.plannedEnd),
             late: !!t.plannedEnd && t.plannedEnd < ctx.today,
           })),
-        empty: 'Bekleyen göreviniz yok.',
+        empty: __('Bekleyen göreviniz yok.'),
         href: `${ctx.url('tasks.board')}?mine=1`,
       }
     },
@@ -41,7 +42,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission: ['project.timesheet.read', 'project.timesheet.create'],
     async load(ctx) {
       const { total } = await ctx.queries.ask(GetTimesheetWeek, {})
-      return { value: Number(total).toLocaleString('tr-TR', { maximumFractionDigits: 2 }), suffix: 'saat', href: ctx.url('timesheets.week') }
+      return { value: Number(total).toLocaleString(numberLocale(), { maximumFractionDigits: 2 }), suffix: __('saat'), href: ctx.url('timesheets.week') }
     },
   })
   widgets.define({

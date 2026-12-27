@@ -3,7 +3,7 @@
  * kazanıldı / kaybedildi; süresi dolan açık teklif `expired` görünür. Teklif onaylanınca
  * sipariş açılır, opsiyonel satırlardan yalnızca seçilenler aktarılır (iş kuralı 13).
  */
-import { Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { Money, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   draftNumber,
   ID,
@@ -112,7 +112,7 @@ export function toQuotation(q: QuotationRow, names: Names, day: string): Quotati
   }
 }
 
-const notFound = () => new NotFoundError('Teklif bulunamadı.')
+const notFound = () => new NotFoundError(__('Teklif bulunamadı.'))
 
 async function load(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<QuotationRow> {
   const row = lock ? await deps.t.quotations.lockForUpdate({ id }) : await deps.t.quotations.findOne({ id })
@@ -148,14 +148,14 @@ const revisionsOf = async (deps: SalesDeps, q: QuotationRow): Promise<QuotationR
 /** Açık teklif (taslak/gönderildi ve süresi dolmamış) mı; değilse işlem reddedilir. */
 function assertOpen(q: QuotationRow, day: string, action: keyof typeof QUOTATION_ACTIONS, message: string) {
   const state = quotationState(q.status, q.valid_until, day)
-  if (state === 'expired') throw new ValidationError('Teklifin geçerlilik süresi doldu; revize ederek yenileyin.', [])
+  if (state === 'expired') throw new ValidationError(__('Teklifin geçerlilik süresi doldu; revize ederek yenileyin.'), [])
   assertStatus(QUOTATION_ACTIONS[action], state, message)
 }
 
 function readQuotation(input: unknown): QuotationInput {
   const r = new InputReader(input)
   const header = readHeader(r)
-  const validUntil = r.text('validUntil', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const validUntil = r.text('validUntil', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const source = r.text('source', { max: 40 })
   const lines = readLines(r, (input as { lines?: unknown } | null)?.lines)
   r.done()
@@ -282,10 +282,10 @@ const numbered = async (ctx: HandlerContext, q: QuotationRow): Promise<Quotation
 /** Teklifi "gönderildi" yapar ve taslaksa numarasını verir. */
 export async function markSent(deps: SalesDeps, ctx: HandlerContext, id: string, version: number): Promise<QuotationDetailDto> {
   const row = await load(deps, ctx, id, true)
-  assertOpen(row, today(ctx), 'send', 'Yalnızca açık teklif gönderilebilir.')
+  assertOpen(row, today(ctx), 'send', __('Yalnızca açık teklif gönderilebilir.'))
   const q = await numbered(ctx, row)
   if ((await deps.t.quotationLines.count({ document_id: q.id, type: 'product' })) === 0)
-    throw new ValidationError('Ürün satırı olmayan teklif gönderilemez.', [])
+    throw new ValidationError(__('Ürün satırı olmayan teklif gönderilemez.'), [])
   await deps.t.quotations.updateVersioned({ id: q.id }, version, {
     number: q.number,
     status: 'sent',
@@ -314,9 +314,9 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       const settings = await loadSettings(deps)
       const validUntil = input.validUntil ?? addDays(header.document_date, settings.quotation_validity_days)
       if (validUntil < header.document_date)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'validUntil', message: 'teklif tarihinden önce olamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'validUntil', message: __('teklif tarihinden önce olamaz') }])
       const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
-      if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+      if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
       const id = ctx.newId()
       const now = ctx.now().toISOString()
       const row: QuotationRow = {
@@ -355,17 +355,17 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const before = await load(deps, ctx, input.id, true)
-      assertOpen(before, today(ctx), 'edit', 'Yalnızca taslak veya gönderilmiş teklif düzenlenebilir.')
+      assertOpen(before, today(ctx), 'edit', __('Yalnızca taslak veya gönderilmiş teklif düzenlenebilir.'))
       const terms = await customerTermsRow(deps, input.customerId)
       const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null)
       const validUntil = input.validUntil ?? before.valid_until
       if (validUntil < header.document_date)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'validUntil', message: 'teklif tarihinden önce olamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'validUntil', message: __('teklif tarihinden önce olamaz') }])
       // Başlık değişince (müşteri, para birimi, tarih, liste) satırlar baştan hesaplanır.
       const current = await deps.t.quotationLines.find({ document_id: before.id }, { orderBy: [['sequence', 'asc']] })
       const built = await computeLines(deps, ctx, header, customer, current.map((l) => lineInput(l, header.customer_id !== before.customer_id)))
       if (built.issues.length)
-        throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', built.issues)
+        throw new ValidationError(__('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.'), built.issues)
       await deps.t.quotations.updateVersioned({ id: before.id }, input.version, {
         ...header,
         valid_until: validUntil,
@@ -392,11 +392,11 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const q = await load(deps, ctx, input.id, true)
-      assertOpen(q, today(ctx), 'edit', 'Yalnızca taslak veya gönderilmiş teklifin satırları değişebilir.')
+      assertOpen(q, today(ctx), 'edit', __('Yalnızca taslak veya gönderilmiş teklifin satırları değişebilir.'))
       const customer = await deps.partners.get(q.customer_id)
-      if (!customer) throw new ValidationError('Teklifin carisi bulunamadı.', [])
+      if (!customer) throw new ValidationError(__('Teklifin carisi bulunamadı.'), [])
       const built = await computeLines(deps, ctx, q, customer, input.lines)
-      if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+      if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
       await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
         ...totalsPatch(built.totals, q.currency_code, q.rate),
         updated_at: ctx.now().toISOString(),
@@ -432,7 +432,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       assertStatus(
         QUOTATION_ACTIONS.revise,
         quotationState(old.status, old.valid_until, day),
-        'Yalnızca gönderilmiş ya da süresi dolmuş teklif revize edilebilir.'
+        __('Yalnızca gönderilmiş ya da süresi dolmuş teklif revize edilebilir.')
       )
       const now = ctx.now().toISOString()
       const settings = await loadSettings(deps)
@@ -473,7 +473,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const row = await load(deps, ctx, input.id, true)
-      assertOpen(row, today(ctx), 'won', 'Yalnızca açık teklif kazanıldı olarak işaretlenebilir.')
+      assertOpen(row, today(ctx), 'won', __('Yalnızca açık teklif kazanıldı olarak işaretlenebilir.'))
       const q = await numbered(ctx, row)
       await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
         number: q.number,
@@ -501,10 +501,10 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const q = await load(deps, ctx, input.id, true)
-      assertOpen(q, today(ctx), 'lost', 'Yalnızca açık teklif kaybedildi olarak işaretlenebilir.')
+      assertOpen(q, today(ctx), 'lost', __('Yalnızca açık teklif kaybedildi olarak işaretlenebilir.'))
       const reason = await deps.t.lostReasons.findOne({ id: input.reasonId })
       if (!reason || !reason.is_active)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'reasonId', message: 'kayıp nedeni bulunamadı' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'reasonId', message: __('kayıp nedeni bulunamadı') }])
       await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
         status: 'lost',
         lost_reason_id: reason.id,
@@ -539,18 +539,18 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const row = await load(deps, ctx, input.id, true)
-      assertOpen(row, today(ctx), 'confirm', 'Yalnızca açık teklif siparişe çevrilebilir.')
+      assertOpen(row, today(ctx), 'confirm', __('Yalnızca açık teklif siparişe çevrilebilir.'))
       const q = await numbered(ctx, row)
       const lines = await deps.t.quotationLines.find({ document_id: q.id }, { orderBy: [['sequence', 'asc']] })
       const chosen = new Set(input.optionalLineIds ?? [])
       const unknown = [...chosen].filter((id) => !lines.some((l) => l.id === id && l.is_optional === 1))
       if (unknown.length)
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'optionalLineIds', message: 'teklifin opsiyonel satırı değil' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'optionalLineIds', message: __('teklifin opsiyonel satırı değil') },
         ])
       const kept = lines.filter((l) => l.is_optional === 0 || chosen.has(l.id))
       if (!kept.some((l) => l.type === 'product'))
-        throw new ValidationError('Ürün satırı olmayan teklif siparişe çevrilemez.', [])
+        throw new ValidationError(__('Ürün satırı olmayan teklif siparişe çevrilemez.'), [])
       const settings = await loadSettings(deps)
       const terms = await customerTermsRow(deps, q.customer_id)
       const now = ctx.now().toISOString()
@@ -652,7 +652,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const q = await load(deps, ctx, input.id, true)
       if (q.status !== 'draft')
-        throw new ValidationError('Yalnızca taslak teklif silinebilir; diğerlerini kaybedildi olarak kapatın.', [])
+        throw new ValidationError(__('Yalnızca taslak teklif silinebilir; diğerlerini kaybedildi olarak kapatın.'), [])
       await deps.t.quotationLines.delete({ document_id: q.id })
       await deps.t.quotations.delete({ id: q.id })
       // Vazgeçilen revizyonun önceki sürümü yeniden geçerli teklif olur.

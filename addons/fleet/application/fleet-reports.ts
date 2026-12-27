@@ -1,4 +1,5 @@
 /** Filo raporları (Modül Kitapçığı fleet, Raporlar). Kullanıcı yalnızca görebildiği araçların satırlarını alır. */
+import { __, sourceText } from '@atlas/kernel'
 import { InputReader, localDate, sumDecimals, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ComplianceTypeOptions, FleetReportOptions, RunFleetReport, type FleetReportDto, type FleetReportKind } from '../contracts/index.ts'
 import { average, deviation, perKm } from '../domain/consumption.ts'
@@ -22,7 +23,7 @@ const within = (p: Period, date: string | null) => date !== null && date >= p.fr
 
 /** Sütun toplamları; ilk hücre "Toplam" */
 const totals = (columns: readonly Column[], rows: readonly Row[], summed: readonly number[]): string[] =>
-  columns.map((_, i) => (i === 0 ? 'Toplam' : summed.includes(i) ? sumDecimals(rows.map((r) => r.cells[i])) : ''))
+  columns.map((_, i) => (i === 0 ? __('Toplam') : summed.includes(i) ? sumDecimals(rows.map((r) => r.cells[i])) : ''))
 
 /** Dönemde gidilen km: dönemden önceki son okumadan (yoksa dönemin ilk okumasından) son okumaya. */
 export function kmBetween(readings: readonly OdometerLogRow[], { from, to }: Period): number {
@@ -32,7 +33,7 @@ export function kmBetween(readings: readonly OdometerLogRow[], { from, to }: Per
 }
 
 async function costs(t: FleetTables, vehicles: readonly VehicleRow[], p: Period): Promise<FleetReportDto> {
-  const columns = [col('Araç'), col('Km', 'int'), col('Yakıt', 'money'), col('Servis', 'money'), col('Kira', 'money'), col('Sigorta, vergi, muayene', 'money'), col('Hasar ve ceza', 'money'), col('Toplam', 'money'), col('Km başı', 'money')]
+  const columns = [col(__('Araç')), col(__('Km'), 'int'), col(__('Yakıt'), 'money'), col(__('Servis'), 'money'), col(__('Kira'), 'money'), col(__('Sigorta, vergi, muayene'), 'money'), col(__('Hasar ve ceza'), 'money'), col(__('Toplam'), 'money'), col(__('Km başı'), 'money')]
   const [fuel, services, compliances, incidents, readings] = await Promise.all([t.fuelLogs.find(), t.services.find(), t.compliances.find(), t.incidents.find(), t.odometerLogs.find()])
   const rows = vehicles.flatMap((v): Row[] => {
     const own = <T extends { readonly vehicle_id: string }>(list: readonly T[]) => list.filter((x) => x.vehicle_id === v.id)
@@ -54,15 +55,15 @@ async function costs(t: FleetTables, vehicles: readonly VehicleRow[], p: Period)
     rows,
     totals: [...sums.slice(0, 8), rows.length ? (perKm(sums[7]!, Number(sums[1])) ?? '') : ''],
     notes: [
-      'Tutarlar TL ve KDV dahildir. Sigorta, muayene ve emisyon başlangıç gününde, MTV ödendiği gün, ödenmediyse son ödeme gününde sayılır; aylara bölünmez.',
-      'Kira, sözleşmenin geçerli olduğu gün oranında hesaplanır. Sürücüye yansıtılan ceza ve hasar gidere girmez. Amortisman bu raporda yoktur.',
+      sourceText('Tutarlar TL ve KDV dahildir. Sigorta, muayene ve emisyon başlangıç gününde, MTV ödendiği gün, ödenmediyse son ödeme gününde sayılır; aylara bölünmez.'),
+      sourceText('Kira, sözleşmenin geçerli olduğu gün oranında hesaplanır. Sürücüye yansıtılan ceza ve hasar gidere girmez. Amortisman bu raporda yoktur.'),
     ],
   }
 }
 const earlier = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : (a ?? b))
 
 async function consumption(t: FleetTables, vehicles: readonly VehicleRow[], p: Period): Promise<FleetReportDto> {
-  const columns = [col('Araç'), col('Alınan yakıt', 'decimal'), col('Ölçülen km', 'int'), col('Ortalama (100 km)', 'decimal'), col('Önceki ortalama', 'decimal'), col('Sapma (%)', 'int')]
+  const columns = [col(__('Araç')), col(__('Alınan yakıt'), 'decimal'), col(__('Ölçülen km'), 'int'), col(__('Ortalama (100 km)'), 'decimal'), col(__('Önceki ortalama'), 'decimal'), col(__('Sapma (%)'), 'int')]
   const rows: Row[] = []
   for (const v of vehicles) {
     const { fuel, closed } = await fuelIntervals(t, v.id)
@@ -72,23 +73,23 @@ async function consumption(t: FleetTables, vehicles: readonly VehicleRow[], p: P
     const [value, before] = [average(now), average(closed.filter((i) => i.date < p.from))]
     rows.push({ vehicleId: v.id, cells: [v.plate, sumDecimals(bought.map((f) => f.liters)), String(now.reduce((n, i) => n + i.km, 0)), value ?? '', before ?? '', value && before ? String(deviation(value, before)) : ''] })
   }
-  return { columns, rows, totals: totals(columns, rows, [1, 2]), notes: ['Ortalama, dönemde kapanan tam dolum aralıklarından hesaplanır. Sapma, dönemden önceki ortalamaya göredir. Elektrikli araçta miktar kWh\'dir.'] }
+  return { columns, rows, totals: totals(columns, rows, [1, 2]), notes: [sourceText('Ortalama, dönemde kapanan tam dolum aralıklarından hesaplanır. Sapma, dönemden önceki ortalamaya göredir. Elektrikli araçta miktar kWh\'dir.')] }
 }
 
 async function compliance(t: FleetTables, vehicles: readonly VehicleRow[], today: string): Promise<FleetReportDto> {
-  const columns = [col('Araç'), col('Tür'), col('Poliçe no'), col('Bitiş', 'date'), col('Kalan gün', 'int'), col('Durum')]
+  const columns = [col(__('Araç')), col(__('Tür')), col(__('Poliçe no')), col(__('Bitiş'), 'date'), col(__('Kalan gün'), 'int'), col(__('Durum'))]
   const shown = new Set(vehicles.map((v) => v.id))
   const rows = (await trackedCompliance(t, today))
     .filter((c) => shown.has(c.vehicle.id))
     .map((c): Row => ({
       vehicleId: c.vehicle.id,
-      cells: [c.vehicle.plate, ComplianceTypeOptions.find((o) => o.value === c.row.type)!.label, c.row.policy_no, c.validTo, String(c.daysLeft), c.daysLeft < 0 ? (c.row.type === 'mtv' ? 'Ödeme gecikti' : 'Süresi doldu') : 'Geçerli'],
+      cells: [c.vehicle.plate, ComplianceTypeOptions.find((o) => o.value === c.row.type)!.label, c.row.policy_no, c.validTo, String(c.daysLeft), c.daysLeft < 0 ? (c.row.type === 'mtv' ? __('Ödeme gecikti') : __('Süresi doldu')) : __('Geçerli')],
     }))
-  return { columns, rows, totals: [], notes: ['Rapor bugünkü durumu gösterir, dönem süzgecine bakmaz. Her türün yalnızca güncel kaydı ve ödenmemiş MTV taksitleri listelenir.'] }
+  return { columns, rows, totals: [], notes: [sourceText('Rapor bugünkü durumu gösterir, dönem süzgecine bakmaz. Her türün yalnızca güncel kaydı ve ödenmemiş MTV taksitleri listelenir.')] }
 }
 
 async function drivers(t: FleetTables, vehicles: readonly VehicleRow[], p: Period): Promise<FleetReportDto> {
-  const columns = [col('Sürücü'), col('Araçlar'), col('Km', 'int'), col('Yakıt', 'decimal'), col('Yakıt tutarı', 'money'), col('Hasar ve ceza', 'int'), col('Yansıtılan tutar', 'money')]
+  const columns = [col(__('Sürücü')), col(__('Araçlar')), col(__('Km'), 'int'), col(__('Yakıt'), 'decimal'), col(__('Yakıt tutarı'), 'money'), col(__('Hasar ve ceza'), 'int'), col(__('Yansıtılan tutar'), 'money')]
   const shown = new Map(vehicles.map((v) => [v.id, v]))
   const [people, fuel, incidents, readings] = await Promise.all([t.drivers.find({}, { orderBy: [['name', 'asc']] }), t.fuelLogs.find(), t.incidents.find(), t.odometerLogs.find()])
   const use = new Map<string, { plates: Set<string>; km: number }>()
@@ -122,7 +123,7 @@ async function drivers(t: FleetTables, vehicles: readonly VehicleRow[], p: Perio
       },
     ]
   })
-  return { columns, rows, totals: totals(columns, rows, [2, 3, 4, 5, 6]), notes: ['Yansıtılan tutar bordroya kendiliğinden geçmez; bordro döneminde değişken giriş (kesinti) olarak girilir.'] }
+  return { columns, rows, totals: totals(columns, rows, [2, 3, 4, 5, 6]), notes: [sourceText('Yansıtılan tutar bordroya kendiliğinden geçmez; bordro döneminde değişken giriş (kesinti) olarak girilir.')] }
 }
 
 export function fleetReportQueryHandlers({ t }: FleetDeps) {
@@ -132,10 +133,10 @@ export function fleetReportQueryHandlers({ t }: FleetDeps) {
     validate(input) {
       const r = new InputReader(input)
       const kind = r.text('kind', { required: true }) ?? ''
-      if (kind && !FleetReportOptions.some((o) => o.value === kind)) r.issues.push({ path: 'kind', message: 'listeden bir rapor seçin' })
+      if (kind && !FleetReportOptions.some((o) => o.value === kind)) r.issues.push({ path: 'kind', message: __('listeden bir rapor seçin') })
       const from = r.text('from', { required: true, max: 10, pattern: DATE }) ?? ''
       const to = r.text('to', { required: true, max: 10, pattern: DATE }) ?? ''
-      if (from && to && to < from) r.issues.push({ path: 'to', message: 'başlangıçtan önce olamaz' })
+      if (from && to && to < from) r.issues.push({ path: 'to', message: __('başlangıçtan önce olamaz') })
       r.done()
       return { kind: kind as FleetReportKind, from, to }
     },

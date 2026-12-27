@@ -2,7 +2,7 @@
  * SGK teşvikleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -77,16 +77,16 @@ export function toIncentive(r: IncentiveRow): IncentiveDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readIncentiveInput(r: InputReader): IncentiveInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const lawNo = r.text('lawNo', { max: 200 }) ?? ''
   const documentType = r.text('documentType', { max: 200 }) ?? ''
-  const method = r.text('method', { required: true, pattern: /^(points|share)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const rate = r.text('rate', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const method = r.text('method', { required: true, pattern: /^(points|share)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const rate = r.text('rate', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('rate', rate, { min: '0', max: '100' })
-  const base = r.text('base', { required: true, pattern: /^(actual|minimum)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const validFrom = r.text('validFrom', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const base = r.text('base', { required: true, pattern: /^(actual|minimum)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const validFrom = r.text('validFrom', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const isActive = r.bool('isActive') ?? true
   return {
     code,
@@ -119,7 +119,7 @@ const columnsOf = (input: IncentiveInput) => ({
 async function assertUnique(table: ScopedTable<IncentiveRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -159,7 +159,7 @@ export function incentiveQueryHandlers(table: ScopedTable<IncentiveRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('SGK teşviki bulunamadı.')
+      if (!row) throw new NotFoundError(__('SGK teşviki bulunamadı.'))
       return toIncentive(row)
     },
   }
@@ -206,7 +206,7 @@ export function incentiveCommandHandlers(table: ScopedTable<IncentiveRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('SGK teşviki bulunamadı.')
+      if (!before) throw new NotFoundError(__('SGK teşviki bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -227,13 +227,13 @@ export function incentiveCommandHandlers(table: ScopedTable<IncentiveRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('SGK teşviki bulunamadı.')
+      if (!row) throw new NotFoundError(__('SGK teşviki bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

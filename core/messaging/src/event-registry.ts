@@ -1,4 +1,4 @@
-import { ConflictError, ValidationError, isAtlasError } from '@atlas/kernel'
+import { ConflictError, ValidationError, isAtlasError, __ } from '@atlas/kernel'
 import {
   parseEventName,
   type EventDefinition,
@@ -34,7 +34,7 @@ const CONSUMER_NAME = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9-]*$/
 function assertEventDefinition(event: unknown, where: string): asserts event is EventDefinition<unknown> {
   const e = event as Partial<EventDefinition<unknown>> | undefined
   if (!e || e.kind !== 'event' || typeof e.name !== 'string' || !parseEventName(e.name)) {
-    throw new ValidationError(`${where}: defineEvent() ile tanımlanmış bir olay bekleniyor.`)
+    throw new ValidationError(__('{where}: defineEvent() ile tanımlanmış bir olay bekleniyor.', { where }))
   }
 }
 
@@ -56,10 +56,10 @@ export class EventRegistry {
     assertEventDefinition(registration.event, `${owner}: events.publish.register`)
     const name = registration.event.name
     if (!this.#options.canPublish(owner, name)) {
-      throw new ValidationError(`"${owner}" modülü "${name}" olayını manifest events.publishes içinde bildirmemiş.`)
+      throw new ValidationError(__('"{owner}" modülü "{name}" olayını manifest events.publishes içinde bildirmemiş.', { owner, name }))
     }
     const existing = this.#publishers.get(name)
-    if (existing) throw new ConflictError(`"${name}" yayımcısı zaten "${existing.owner}" tarafından kayıtlı.`)
+    if (existing) throw new ConflictError(__('"{name}" yayımcısı zaten "{owner}" tarafından kayıtlı.', { name, owner: existing.owner }))
     this.#publishers.set(name, {
       owner,
       event: registration.event as EventDefinition<unknown>,
@@ -72,14 +72,14 @@ export class EventRegistry {
     const eventName = registration.event.name
     const name = registration.name
     if (typeof name !== 'string' || !CONSUMER_NAME.test(name) || !name.startsWith(`${owner}.`)) {
-      throw new ValidationError(`Tüketici adı "${owner}.<ad>" biçiminde olmalı: "${String(name)}"`)
+      throw new ValidationError(__('Tüketici adı "{owner}.<ad>" biçiminde olmalı: "{name}"', { owner, name: String(name) }))
     }
-    if (typeof registration.handle !== 'function') throw new ValidationError(`Tüketici "${name}" handle() tanımlamalı.`)
+    if (typeof registration.handle !== 'function') throw new ValidationError(__('Tüketici "{name}" handle() tanımlamalı.', { name }))
     if (!this.#options.canSubscribe(owner, eventName)) {
-      throw new ValidationError(`"${owner}" modülü "${eventName}" olayını manifest events.subscribes içinde bildirmemiş.`)
+      throw new ValidationError(__('"{owner}" modülü "{eventName}" olayını manifest events.subscribes içinde bildirmemiş.', { owner, eventName }))
     }
     const existing = this.#subscribers.get(name)
-    if (existing) throw new ConflictError(`Tüketici "${name}" zaten "${existing.owner}" tarafından kayıtlı.`)
+    if (existing) throw new ConflictError(__('Tüketici "{name}" zaten "{owner}" tarafından kayıtlı.', { name, owner: existing.owner }))
     this.#subscribers.set(name, {
       owner,
       name,
@@ -95,7 +95,7 @@ export class EventRegistry {
   preparePublish(owner: string, event: EventDefinition<unknown>, payload: unknown): unknown {
     assertEventDefinition(event, `${owner}: publish`)
     if (!this.#options.canPublish(owner, event.name)) {
-      throw new ValidationError(`"${owner}" modülü "${event.name}" olayını manifest’te bildirmemiş.`)
+      throw new ValidationError(__('"{owner}" modülü "{name}" olayını manifest’te bildirmemiş.', { owner, name: event.name }))
     }
     return this.validatePayload(event.name, payload)
   }
@@ -109,7 +109,7 @@ export class EventRegistry {
     } catch (error) {
       throw isAtlasError(error)
         ? error
-        : new ValidationError(`"${eventName}" payload şemaya uymuyor: ${(error as Error).message}`, [], { cause: error })
+        : new ValidationError(__('"{eventName}" payload şemaya uymuyor: {message}', { eventName, message: (error as Error).message }), [], { cause: error })
     }
   }
 

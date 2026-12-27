@@ -8,6 +8,7 @@
  *   kanalı serbest bırakan varsayılanına güvenilmez.
  * - Akış kimliği (uid) onu açan kullanıcı ve şirkete bağlanır; başkasının uid'i ile abone olunamaz.
  */
+import { __, translateStored } from '@atlas/kernel'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import type { Router } from '@adonisjs/core/http'
@@ -69,20 +70,20 @@ export function registerRealtimeRoutes(transmit: Transmit, atlas: Application): 
   transmit.on('disconnect', ({ uid }) => owners.delete(uid))
 
   const guard = async (ctx: HttpContext, next: NextFn) => {
-    if (!ctx.atlas?.principal || !ctx.atlas.companyId) return ctx.response.unauthorized({ error: 'Oturum gerekli.' })
+    if (!ctx.atlas?.principal || !ctx.atlas.companyId) return ctx.response.unauthorized({ error: __('Oturum gerekli.') })
     const uid = String(ctx.request.input('uid') ?? '')
-    if (!UID.test(uid)) return ctx.response.badRequest({ error: 'Geçersiz akış kimliği.' })
+    if (!UID.test(uid)) return ctx.response.badRequest({ error: __('Geçersiz akış kimliği.') })
     const key = ownerKey(ctx.atlas)
     if (ctx.request.url() === '/__transmit/events') {
       const owner = owners.get(uid)
-      if (owner && owner !== key) return ctx.response.forbidden({ error: 'Akış kimliği başka oturuma ait.' })
+      if (owner && owner !== key) return ctx.response.forbidden({ error: __('Akış kimliği başka oturuma ait.') })
       owners.set(uid, key)
       return next()
     }
-    if (owners.get(uid) !== key) return ctx.response.forbidden({ error: 'Akış bu oturuma ait değil.' })
+    if (owners.get(uid) !== key) return ctx.response.forbidden({ error: __('Akış bu oturuma ait değil.') })
     const channel = String(ctx.request.input('channel') ?? '')
     if (!canAccessChannel(ctx.atlas, channel, installed))
-      return ctx.response.forbidden({ error: 'Kanala erişim yetkiniz yok.' })
+      return ctx.response.forbidden({ error: __('Kanala erişim yetkiniz yok.') })
     return next()
   }
   transmit.registerRoutes((route) => {
@@ -96,8 +97,8 @@ function formatNotification(n: RealtimeNotification): RealtimePayload {
     type: 'notification',
     id: n.id,
     kind: n.kind,
-    title: n.title,
-    body: n.body,
+    title: translateStored(n.title),
+    body: n.body && translateStored(n.body),
     link: n.link,
     createdAt: n.createdAt,
   }
@@ -115,7 +116,11 @@ export async function startRealtime(app: ApplicationService, atlas: Application)
     logger: atlas.logger,
     now: () => atlas.context.now(),
     pollIntervalMs: atlas.config.realtimePollMs,
-    formatNotification,
+    // Bildirim, alıcının diline çevrilerek gönderilir.
+    formatNotification: async (n) => {
+      const locales = atlas.container.resolve(ServicesTokens.Locales)
+      return locales.runFor(n.userId, () => formatNotification(n))
+    },
     realtimeEvents: () => {
       const names = new Set<string>()
       for (const s of runtime.status()) {

@@ -1,5 +1,5 @@
 /** Fırsatlar: bağlı kayıtlar kendi modüllerinin sorgularıyla okunur (üreten: atlas make:entity). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __, dateText, numberLocale } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import { GetPartner as ContactsGetPartner, ListPartnerNames as ContactsListPartnerNames } from '@atlas/addon-contacts/contracts'
 import { ListUsers as BaseListUsers } from '@atlas/addon-base/contracts'
@@ -19,11 +19,11 @@ async function optional<T>(load: () => Promise<T>): Promise<T | undefined> {
 
 function text(value: unknown): string {
   if (value === null || value === undefined) return ''
-  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
+  if (typeof value === 'boolean') return value ? __('Evet') : __('Hayır')
   const s = String(value)
   // Ondalık değerler sözleşmelerde metindir: 1250.50
-  if (/^-?\d+\.\d+$/.test(s)) return Number(s).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('.') : s
+  if (/^-?\d+\.\d+$/.test(s)) return Number(s).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? dateText(s) : s
 }
 
 export const opportunityLinks = (bus: () => QueryBus): OpportunityLinks => ({
@@ -42,7 +42,7 @@ export const opportunityLinks = (bus: () => QueryBus): OpportunityLinks => ({
     const partnerId = row.partner_id
     if (partnerId) {
       const d = await optional(() => bus().ask(ContactsGetPartner, { id: partnerId }))
-      if (d) out.push({ label: 'Telefon', value: text(d.phone) })
+      if (d) out.push({ label: __('Telefon'), value: text(d.phone) })
     }
     return out
   },

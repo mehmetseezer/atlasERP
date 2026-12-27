@@ -2,7 +2,7 @@
  * Dönemin hesaplanması, kesinleşmesi ve geri alınması (iş kuralları 1-7, 9, 10). Satırlar hesapta yazılır, girişlere
  * dönülünce silinir. Kesinleştirme avans ve icra kalanlarını düşer, ödeme taleplerini açar ve olayı yayımlar.
  */
-import { ConflictError, DomainError, NotFoundError, ValidationError, type Money } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, ValidationError, type Money, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CanPostPayrollOnDate, CheckPeriod, PayrollPostedV1, PayrollReversedV1, type ItemAccountRole, type PayrollDeductionAccount, type PayrollDeductionV1, type PeriodCheckDto, type PeriodStatus } from '../contracts/index.ts'
 import { monthEnd, monthStart } from '../domain/calendar.ts'
@@ -60,7 +60,7 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
   const warnings: string[] = []
 
   const waiting = await t.periods.select({ where: { month: { before: month }, status: { not: 'posted' } }, orderBy: [['month', 'asc']] })
-  if (waiting.length) blockers.push(`Önceki dönemler kesinleşmedi: ${waiting.map((p) => p.month).join(', ')}. Vergi matrahı aydan aya biriktiği için sırayla kesinleştirin.`)
+  if (waiting.length) blockers.push(__('Önceki dönemler kesinleşmedi: {month}. Vergi matrahı aydan aya biriktiği için sırayla kesinleştirin.', { month: waiting.map((p) => p.month).join(', ') }))
 
   const people = await monthPeople(deps, month)
   const names = new Map(people.map((p) => [p.employeeId, p.name]))
@@ -77,22 +77,22 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
   const garnishments = groupBy((await t.garnishments.find({ is_active: 1 })).filter((g) => g.received_on <= to && (g.kind === 'alimony' || !tl(g.remaining).isZero())))
 
   const retro = await periodRetro(t, period.id)
-  if ([...retro.keys()].some((id) => !names.has(id))) blockers.push('Fark bordrosunda bu ay çalışmayan personel var; fark bordrosunun onayını geri alıp personeli çıkarın.')
+  if ([...retro.keys()].some((id) => !names.has(id))) blockers.push(__('Fark bordrosunda bu ay çalışmayan personel var; fark bordrosunun onayını geri alıp personeli çıkarın.'))
   for (const id of new Set(adjustments.map((a) => a.employee_id)))
-    if (!names.has(id)) blockers.push('Bu ay çalışmayan bir personele değişken giriş yapılmış; girişi silin.')
+    if (!names.has(id)) blockers.push(__('Bu ay çalışmayan bir personele değişken giriş yapılmış; girişi silin.'))
 
   const ready: Array<{ person: Person; contract: ContractRow; timesheet: TimesheetRow; incentive: IncentiveRow | undefined }> = []
   for (const person of people) {
     const contract = contractAt(records.contracts, person.employeeId, to)
     const timesheet = timesheets.get(person.employeeId)
-    if (!contract) blockers.push(`${person.name}: ücret tanımı yok.`)
-    if (!timesheet) blockers.push(`${person.name}: puantajı yok.`)
-    if (!person.sgkNo) warnings.push(`${person.name}: SGK sicil numarası boş.`)
+    if (!contract) blockers.push(__('{name}: ücret tanımı yok.', { name: person.name }))
+    if (!timesheet) blockers.push(__('{name}: puantajı yok.', { name: person.name }))
+    if (!person.sgkNo) warnings.push(__('{name}: SGK sicil numarası boş.', { name: person.name }))
     if (timesheet?.source === 'auto' && timesheet.note) warnings.push(`${person.name}: ${timesheet.note}`)
     if (!contract || !timesheet) continue
     const chosen = contract.incentive_id ? incentives.get(contract.incentive_id) : undefined
     const valid = chosen && chosen.is_active === 1 && chosen.valid_from <= from && (!chosen.valid_to || chosen.valid_to >= from)
-    if (chosen && !valid) warnings.push(`${person.name}: ${chosen.code} teşviki bu ay geçerli değil, uygulanmadı.`)
+    if (chosen && !valid) warnings.push(__('{name}: {code} teşviki bu ay geçerli değil, uygulanmadı.', { name: person.name, code: chosen.code }))
     ready.push({ person, contract, timesheet, incentive: valid ? chosen : undefined })
   }
 
@@ -304,8 +304,8 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
       await requireAllPeople(ctx)
       await fillPeriod(deps, ctx, row)
       const { check, slips } = await draftPeriod(deps, row)
-      if (check.blockers.length) throw new ValidationError(`Bordro hesaplanamadı. ${check.blockers.join(' ')}`)
-      if (!slips.length) throw new ValidationError('Bu ay çalışan personel yok.')
+      if (check.blockers.length) throw new ValidationError(__('Bordro hesaplanamadı. {blockers}', { blockers: check.blockers.join(' ') }))
+      if (!slips.length) throw new ValidationError(__('Bu ay çalışan personel yok.'))
       await removeSlips(deps, row)
       await writeSlips(deps, ctx, row, slips)
       const total = (of: (s: Slip) => Money) => sum(slips.map((s) => of(s.slip))).toDecimalString()
@@ -314,7 +314,7 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
     async reopen(row, ctx) {
       await removeSlips(deps, row)
       const paid = await t.terminations.select({ where: { status: 'approved', after_slip: 1, last_day: { from: row.month, before: `${row.month}~` } } })
-      if (paid.length) await ctx.activity.note(PERIOD, row.id, `${paid.map((x) => x.number).join(', ')} çıkış hesabının vergisi silinen bordro satırına göre bulunmuştu; satır değişirse farkını denetleyin.`)
+      if (paid.length) await ctx.activity.note(PERIOD, row.id, sourceText('{number} çıkış hesabının vergisi silinen bordro satırına göre bulunmuştu; satır değişirse farkını denetleyin.', { number: paid.map((x) => x.number).join(', ') }))
       return { employee_count: null, gross_total: null, net_total: null, cost_total: null }
     },
     async post(row, ctx) {
@@ -332,7 +332,7 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
               payee: s.employee_name,
               amount: s.payable,
               dueDate: row.payment_date ?? monthEnd(row.month),
-              description: `${row.month} net ücret · ${s.employee_no}`,
+              description: sourceText('{month} net ücret · {employee_no}', { month: row.month, employee_no: s.employee_no }),
             })
       const deductions = await deductionLines(deps, slips)
       ctx.publish(PayrollPostedV1, {
@@ -348,9 +348,9 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
       const date = monthEnd(row.month)
       await ctx.extensions.require(CanPostPayrollOnDate, { date, periodId: row.id })
       const later = await t.periods.select({ where: { month: { from: `${row.month}~` }, status: { not: 'open' } } })
-      if (later.length) throw new ConflictError(`Sonraki dönem hesaplanmış (${later.map((p) => p.month).join(', ')}); önce o dönemi girişlere geri alın.`)
+      if (later.length) throw new ConflictError(__('Sonraki dönem hesaplanmış ({month}); önce o dönemi girişlere geri alın.', { month: later.map((p) => p.month).join(', ') }))
       const retro = await retroRunsOver(t, row.month)
-      if (retro.length) throw new ConflictError(`Bu ayın ücret farkı hesaplanmış (${retro.join(', ')}); önce fark bordrosunun onayını geri alın.`)
+      if (retro.length) throw new ConflictError(__('Bu ayın ücret farkı hesaplanmış ({retro}); önce fark bordrosunun onayını geri alın.', { retro: retro.join(', ') }))
       const slips = await slipsOf(deps, row)
       const payments = deps.s.payments()
       if (payments) for (const s of slips) if (!tl(s.payable).isZero()) await payments.cancel(s.id)
@@ -388,7 +388,7 @@ export const checkPeriodHandler = (deps: PayrollDeps): QueryHandlerRegistration<
   },
   async handle({ periodId }, ctx) {
     const period = await deps.t.periods.findOne({ id: periodId })
-    if (!period) throw new NotFoundError('Bordro dönemi bulunamadı.')
+    if (!period) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
     return checkPeriod(deps, ctx, period)
   },
 })

@@ -2,6 +2,7 @@
  * Yakıt kayıtları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/fuel-log-panels.ts, görünüm resources/views/fuel-logs/_panel.edge içindedir.
  */
+import { dateText, numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { toFuelLog, visibleFuelLog, type FuelLogRow } from './fuel-log.ts'
 
@@ -17,9 +18,9 @@ export const FindFuelLogsForPanel = defineQuery<{ readonly field: PanelField; re
   'fleet.find-fuel-logs-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

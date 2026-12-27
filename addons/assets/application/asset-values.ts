@@ -1,5 +1,5 @@
 /** Kartın bugünkü değeri ve olayları; yeniden değerlemenin satırları (Modül Kitapçığı assets, iş kuralı 5). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetAssetValues, GetRevaluationLines, type AssetEventType, type AssetValuesDto, type RevaluationLineDto } from '../contracts/index.ts'
 import type { RevaluationRow } from './value-rows.ts'
@@ -21,7 +21,7 @@ export function assetValueQueryHandlers(t: ScheduleTables & { readonly revaluati
     validate: readId,
     async handle({ id }) {
       const asset = await t.assets.findOne({ id })
-      if (!asset) throw new NotFoundError('Sabit kıymet bulunamadı.')
+      if (!asset) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
       const cost = costOf(asset)
       const accumulated = accumulatedOf(asset, await postedLines(t.depreciationLines, id))
       const events = await t.events.find({ asset_id: id }, { orderBy: [['happened_on', 'desc'], ['created_at', 'desc']] })
@@ -55,7 +55,7 @@ export function assetValueQueryHandlers(t: ScheduleTables & { readonly revaluati
     validate: readId,
     async handle({ id }) {
       const row = await t.revaluations.findOne({ id })
-      if (!row) throw new NotFoundError('Yeniden değerleme bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yeniden değerleme bulunamadı.'))
       if (row.status === 'draft')
         return (await revaluationLines(t, row)).map((l) => ({
           assetId: l.asset.id,

@@ -1,4 +1,5 @@
 /** Uygunsuzluk türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface NcrTypeDto {
@@ -32,7 +33,7 @@ export const UpdateNcrType = defineCommand<
 export const DeleteNcrType = defineCommand<{ readonly id: string }, void>('quality.delete-ncr-type.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultNcrTypes: readonly NcrTypeInput[] = [
+export const DefaultNcrTypes: readonly NcrTypeInput[] = translated([
   { code: 'OLCU', name: 'Ölçü dışı', active: true },
   { code: 'GORUNUM', name: 'Görünüm kusuru', active: true },
   { code: 'MALZEME', name: 'Yanlış ya da uygunsuz malzeme', active: true },
@@ -40,6 +41,6 @@ export const DefaultNcrTypes: readonly NcrTypeInput[] = [
   { code: 'AMBALAJ', name: 'Ambalaj hasarı', active: true },
   { code: 'ISLEV', name: 'Çalışmıyor', active: true },
   { code: 'BELGE', name: 'Belge ya da etiket hatası', active: true },
-]
+])
 /** İzin: quality.ncr-type.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultNcrTypes = defineCommand<Record<string, never>, { readonly added: number }>('quality.load-default-ncr-types.v1')

@@ -1,4 +1,5 @@
 /** KVKK aydınlatma ve ticari ileti izinleri: durum listesi, karttaki kayıt ve kanıt belgesi. */
+import { translated } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPartner,
@@ -13,14 +14,14 @@ import { CONSENT_LABELS, CONSENT_TYPES, consentBadge } from '../consent-labels.t
 import { formFailure, str } from '../form-errors.ts'
 import { missingAs, partnerForm } from './partners.controller.ts'
 
-const FIELDS = [
+const FIELDS = translated([
   { value: 'name', label: 'Unvan' },
   { value: 'code', label: 'Kod' },
-]
-const STATES = [
+])
+const STATES = translated([
   { value: 'yes', label: 'izni olanlar', match: (s: boolean | null) => s === true },
   { value: 'no', label: 'izni olmayanlar', match: (s: boolean | null) => s !== true },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const type = CONSENT_TYPES.find((t) => t === ctx.query.type)

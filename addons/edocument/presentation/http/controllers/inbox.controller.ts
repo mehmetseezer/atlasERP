@@ -1,5 +1,5 @@
 /** e-Belge · Gelen: e-Fatura ve e-İrsaliye listeleri, kayıt, yanıt ve dönüştürme. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, decimalText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ConvertInbox,
@@ -23,36 +23,36 @@ import { INBOX_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
 const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
 
-const VIEWS: ReadonlyArray<{ key: NonNullable<InboxPageFilter['view']> | ''; label: string }> = [
+const VIEWS: ReadonlyArray<{ key: NonNullable<InboxPageFilter['view']> | ''; label: string }> = translated([
   { key: '', label: 'Tümü' },
   { key: 'todo', label: 'İşlem bekleyen' },
   { key: 'waiting', label: 'Yanıt bekleyen' },
   { key: 'converted', label: 'Dönüştürülen' },
   { key: 'rejected', label: 'Reddedilen' },
   { key: 'ignored', label: 'Yok sayılan' },
-]
-const FIELDS = [
+])
+const FIELDS = translated([
   { value: 'no', label: 'Belge no' },
   { value: 'sender', label: 'Gönderen' },
   { value: 'vkn', label: 'VKN / TCKN' },
-]
-const TITLES: Record<InboxKindDto, string> = { efatura: 'Gelen e-Faturalar', eirsaliye: 'Gelen e-İrsaliyeler' }
+])
+const TITLES: Record<InboxKindDto, string> = translated({ efatura: 'Gelen e-Faturalar', eirsaliye: 'Gelen e-İrsaliyeler' })
 
-const left = (days: number) => (days <= 0 ? 'bugün son gün' : `${days} gün kaldı`)
+const left = (days: number) => (days <= 0 ? __('bugün son gün') : __('{days} gün kaldı', { days }))
 function responseBadge(d: InboxDocumentDto): { text: string; variant: string } | null {
   switch (d.responseState) {
     case '':
       return null
     case 'waiting':
-      return { text: `Yanıt bekliyor, ${left(d.daysLeft ?? 0)}`, variant: (d.daysLeft ?? 0) <= 2 ? 'warning' : 'info' }
+      return { text: __('Yanıt bekliyor, {daysLeft}', { daysLeft: left(d.daysLeft ?? 0) }), variant: (d.daysLeft ?? 0) <= 2 ? 'warning' : 'info' }
     case 'failed':
-      return { text: 'Yanıt iletilemedi', variant: 'danger' }
+      return { text: __('Yanıt iletilemedi'), variant: 'danger' }
     case 'queued':
-      return { text: 'Yanıt iletiliyor', variant: 'info' }
+      return { text: __('Yanıt iletiliyor'), variant: 'info' }
     case 'expired':
-      return { text: 'Süre doldu, kabul sayıldı', variant: 'neutral' }
+      return { text: __('Süre doldu, kabul sayıldı'), variant: 'neutral' }
     default:
-      return d.response === 'rejected' ? { text: 'Reddedildi', variant: 'danger' } : { text: 'Kabul edildi', variant: 'success' }
+      return d.response === 'rejected' ? { text: __('Reddedildi'), variant: 'danger' } : { text: __('Kabul edildi'), variant: 'success' }
   }
 }
 
@@ -88,7 +88,7 @@ async function listPage(ctx: HttpRequestContext, kind: InboxKindDto, extra: { sa
   )
 }
 export const index = (kind: InboxKindDto) => (ctx: HttpRequestContext) =>
-  listPage(ctx, kind, ctx.query.syncing === '1' ? { saved: 'Gelen belgeler alınıyor; birkaç saniye sonra sayfayı yenileyin.' } : {})
+  listPage(ctx, kind, ctx.query.syncing === '1' ? { saved: __('Gelen belgeler alınıyor; birkaç saniye sonra sayfayı yenileyin.') } : {})
 export const sync = (kind: InboxKindDto) => async (ctx: HttpRequestContext) => {
   try {
     await ctx.commands.dispatch(SyncInbox, {})
@@ -120,7 +120,7 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
   const answered = doc.responseState && doc.responseState !== 'waiting'
   const rejectedText = doc.responseLines
     .filter((l) => /[1-9]/.test(l.rejected))
-    .map((l) => `satır ${l.lineNo}: ${l.rejected.replace(/\.?0+$/, '').replace('.', ',')}`)
+    .map((l) => __('satır {lineNo}: {replace}', { lineNo: l.lineNo, replace: decimalText(l.rejected.replace(/\.?0+$/, '')) }))
     .join(', ')
   return respond.view(
     'edocument::inbox/show',
@@ -128,26 +128,26 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
       doc,
       ...extra,
       warnings: extra.warnings ?? [],
-      kindLabel: `Gelen ${KIND[doc.kind]}`,
+      kindLabel: __('Gelen {kind}', { kind: KIND[doc.kind] }),
       badge: INBOX_STATUS[doc.status],
       meta: [
         { icon: 'ti ti-calendar', text: dmy(doc.issueDate) },
         ...(doc.kind === 'efatura' ? [{ icon: 'ti ti-coins', text: `${trMoney(doc.total)} ${doc.currencyCode}` }] : []),
         { icon: 'ti ti-file-invoice', text: `${PROFILE[doc.profile] ?? doc.profile} · ${INVOICE_TYPE[doc.documentType] ?? doc.documentType}` },
-        { icon: 'ti ti-inbox', text: `Geliş ${dateTime(doc.receivedAt)}` },
+        { icon: 'ti ti-inbox', text: __('Geliş {receivedAt}', { receivedAt: dateTime(doc.receivedAt) }) },
         ...(doc.responseState === 'waiting' && badge ? [{ icon: 'ti ti-clock', text: badge.text }] : []),
       ],
       response: answered
         ? [
-            { label: 'Durum', value: badge!.text },
-            ...(doc.respondedAt ? [{ label: 'Yanıt zamanı', value: dateTime(doc.respondedAt) }] : []),
-            ...(doc.responseReason ? [{ label: 'Gerekçe', value: doc.responseReason }] : []),
-            ...(rejectedText && doc.response === 'accepted' ? [{ label: 'Reddedilen miktar', value: rejectedText }] : []),
-            ...(doc.responseError ? [{ label: 'Hata', value: doc.responseError }] : []),
+            { label: __('Durum'), value: badge!.text },
+            ...(doc.respondedAt ? [{ label: __('Yanıt zamanı'), value: dateTime(doc.respondedAt) }] : []),
+            ...(doc.responseReason ? [{ label: __('Gerekçe'), value: doc.responseReason }] : []),
+            ...(rejectedText && doc.response === 'accepted' ? [{ label: __('Reddedilen miktar'), value: rejectedText }] : []),
+            ...(doc.responseError ? [{ label: __('Hata'), value: doc.responseError }] : []),
           ]
         : null,
       canRespond: mayRespond && doc.canRespond,
-      deadlineText: `Son yanıt günü ${dmy(doc.responseDeadline)}. O güne kadar yanıt verilmezse belge kabul edilmiş sayılır.`,
+      deadlineText: __('Son yanıt günü {responseDeadline}. O güne kadar yanıt verilmezse belge kabul edilmiş sayılır.', { responseDeadline: dmy(doc.responseDeadline) }),
       answerLines:
         doc.kind === 'eirsaliye'
           ? content.lines.map((l, i) => ({ no: l.no, name: l.name, qty: l.qty, rejected: posted ? str(ctx.body[`rejected_${i}`]) : '' }))
@@ -155,7 +155,7 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
       reason: str(ctx.body.reason),
       conversion: conversion && {
         ...conversion,
-        action: conversion.target === 'bill' ? 'Alış faturası oluştur' : 'Mal kabul oluştur',
+        action: conversion.target === 'bill' ? __('Alış faturası oluştur') : __('Mal kabul oluştur'),
         targetId: str(ctx.body.targetId),
         candidates: conversion.candidates.map((c) => ({ value: c.id, label: c.label })),
         hasProducts: conversion.products.length > 0,
@@ -171,7 +171,7 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
       canIgnore: mayConvert && doc.status === 'new',
       canRestore: mayConvert && doc.status === 'ignored',
       content,
-      targetLabel: doc.target?.type === 'receipt' ? `Mal kabul ${doc.target.number}` : 'Alış faturası',
+      targetLabel: doc.target?.type === 'receipt' ? __('Mal kabul {number}', { number: doc.target.number }) : __('Alış faturası'),
       links: {
         index: ctx.url(`inbox-${doc.kind}.index`),
         // Fatura finansın, mal kabul stokun ekranındadır; yolu modülün dışa açık adresidir.
@@ -188,12 +188,12 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
   )
 }
 const load = (ctx: HttpRequestContext) => ctx.queries.ask(GetInboxDocument, { id: ctx.params.id! })
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   respond: 'Yanıt kaydedildi; gönderene iletiliyor.',
   linked: 'Belge seçilen kayda bağlandı.',
   ignored: 'Belge yok sayıldı.',
   restored: 'Belge yeniden işlem bekliyor.',
-}
+})
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const saved = SAVED[str(ctx.query.saved)]
@@ -245,7 +245,7 @@ export const convert = (ctx: HttpRequestContext) =>
     const { document, warnings } = await ctx.commands.dispatch(ConvertInbox, { ...ref, ...(targetId ? { targetId } : {}), ...(lines.length ? { lines } : {}) })
     if (targetId) return 'linked'
     // Uyarılar yalnızca dönüştürme anında bilinir; sayfa yönlendirilmeden gösterilir.
-    const saved = document.target!.type === 'bill' ? 'Taslak alış faturası açıldı; denetleyip kesinleştirin.' : `Mal kabul ${document.target!.number} açıldı.`
+    const saved = document.target!.type === 'bill' ? __('Taslak alış faturası açıldı; denetleyip kesinleştirin.') : __('Mal kabul {number} açıldı.', { number: document.target!.number })
     return page(ctx, document, { saved, warnings })
   })
 export const ignore = (ctx: HttpRequestContext) =>

@@ -5,7 +5,7 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { isAtlasError, ValidationError } from '@atlas/kernel'
+import { isAtlasError, ValidationError, __ } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
 import { atlasApplication } from './atlas_state.ts'
 
@@ -68,7 +68,7 @@ export function registerApiTokenRoutes(): void {
       const allowed = new Set((await grantable(ctx)).flatMap((g) => g.items.map((i) => i.name)))
       if (abilities.some((a) => !allowed.has(a))) {
         ctx.response.status(422)
-        return render(ctx, { error: 'Sahip olmadığınız bir izin kapsama eklenemez.', values })
+        return render(ctx, { error: __('Sahip olmadığınız bir izin kapsama eklenemez.'), values })
       }
       const p = ctx.atlas.principal!
       try {

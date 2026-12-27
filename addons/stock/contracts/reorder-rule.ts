@@ -1,11 +1,12 @@
 /** Yeniden sipariş kuralları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Temin yolu seçenekleri */
-export const ReorderRuleRouteOptions = [
+export const ReorderRuleRouteOptions = translated([
   { value: 'buy', label: 'Satın alma' },
   { value: 'manufacture', label: 'Üretim' },
-] as const
+] as const)
 export type ReorderRuleRoute = (typeof ReorderRuleRouteOptions)[number]['value']
 
 export interface ReorderRuleDto {

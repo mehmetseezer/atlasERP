@@ -1,4 +1,5 @@
 /** Stok yönetimi · Stok · Lot ve seriler: liste ve lot kaydı (eldeki miktar, hareketler, ek bilgiler). */
+import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetLot, ListLotsOverview, SaveLotCustomFields } from '../../../contracts/index.ts'
 import { formFailure, list, type FormFailure } from '../form-errors.ts'
@@ -22,8 +23,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       []
     ),
     filters: [
-      { text: 'Eldekiler', href: href({}), variant: all ? undefined : 'primary' },
-      { text: 'Tümü', href: href({ all: '1' }), variant: all ? 'primary' : undefined },
+      { text: __('Eldekiler'), href: href({}), variant: all ? undefined : 'primary' },
+      { text: __('Tümü'), href: href({ all: '1' }), variant: all ? 'primary' : undefined },
     ],
     links: { self: ctx.url('lots.index') },
   })
@@ -40,12 +41,12 @@ async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
       lot,
       canEdit,
       facts: [
-        { label: 'Ürün', value: `${lot.variantCode} · ${lot.variantName}` },
-        { label: 'Takip', value: lot.isSerial ? 'Seri numarası' : 'Lot' },
-        { label: 'Son kullanma tarihi', value: trDate(lot.expiryDate) || '–' },
-        { label: 'Üretim tarihi', value: trDate(lot.productionDate) || '–' },
-        { label: 'Tedarikçi lotu', value: lot.supplierLot || '–' },
-        { label: 'Eldeki', value: `${lot.qty} ${lot.uomCode}` },
+        { label: __('Ürün'), value: `${lot.variantCode} · ${lot.variantName}` },
+        { label: __('Takip'), value: lot.isSerial ? __('Seri numarası') : __('Lot') },
+        { label: __('Son kullanma tarihi'), value: trDate(lot.expiryDate) || '–' },
+        { label: __('Üretim tarihi'), value: trDate(lot.productionDate) || '–' },
+        { label: __('Tedarikçi lotu'), value: lot.supplierLot || '–' },
+        { label: __('Eldeki'), value: `${lot.qty} ${lot.uomCode}` },
       ],
       moves: lot.moves.map((m) => ({ ...m, day: trDate(m.date), href: m.transferId ? ctx.url('transfers.show', { id: m.transferId }) : null })),
       custom: { definitions: lot.custom.definitions, values: extra.values ?? lot.custom.values, errors },
@@ -55,7 +56,7 @@ async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
   )
 }
 
-export const show = (ctx: HttpRequestContext): Promise<HttpResponse> => page(ctx, ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+export const show = (ctx: HttpRequestContext): Promise<HttpResponse> => page(ctx, ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const lot = await ctx.queries.ask(GetLot, { id: ctx.params.id! })
