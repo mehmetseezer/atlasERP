@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { templateMessages, uiViewsPath } from '@atlas/ui/server'
-import { markSource } from './mark.ts'
+import { markOnce } from './mark.ts'
 import { phraseBook, suggestion } from './phrases.ts'
 
 export const SKIPPED = new Set(['node_modules', 'tests', 'migrations', 'i18n', 'kitchen_sink', 'public', 'dist'])
@@ -60,15 +60,16 @@ export function placeholderError(source: string, target: string): string | undef
 /** Bir modülün planlanan hâli: yazılacak dosyalar diskteki dosyaların yerini alır, `undefined` dosya silinir. */
 export type Overlay = ReadonlyMap<string, string | undefined>
 
-const messagesOf = new Map<string, readonly string[]>()
-/** Aynı içerik her önizlemede yeniden ayrıştırılmaz. */
-function fileTexts(path: string, source: string): readonly string[] {
-  const key = `${path}\n${source}`
-  let texts = messagesOf.get(key)
+const fileTexts = (path: string, source: string): readonly string[] =>
+  path.endsWith('.json') ? tourTexts(source) : path.endsWith('.edge') ? templateTexts(source) : markOnce(path, source).messages
+
+const templates = new Map<string, readonly string[]>()
+/** Aynı şablon her önizlemede yeniden ayrıştırılmaz. */
+function templateTexts(source: string): readonly string[] {
+  let texts = templates.get(source)
   if (!texts) {
-    texts = path.endsWith('.json') ? tourTexts(source) : path.endsWith('.edge') ? templateMessages(source) : markSource(source, { path }).messages
-    if (messagesOf.size > 5000) messagesOf.clear()
-    messagesOf.set(key, texts)
+    if (templates.size > 5000) templates.clear()
+    templates.set(source, (texts = templateMessages(source)))
   }
   return texts
 }

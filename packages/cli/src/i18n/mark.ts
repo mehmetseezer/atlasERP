@@ -257,3 +257,15 @@ function addImport(text: string, names: readonly string[], options: MarkOptions)
   if (at < 0) return line + text
   return text.slice(0, at) + eol + line.trimEnd() + text.slice(at)
 }
+
+const results = new Map<string, ReturnType<typeof markSource>>()
+/** Planda aynı dosya birçok adımda ve her önizlemede yeniden geçer; aynı içerik bir kez ayrıştırılır. */
+export function markOnce(path: string, source: string): ReturnType<typeof markSource> {
+  const key = `${path}\n${source}`
+  let result = results.get(key)
+  if (!result) {
+    if (results.size > 5000) results.clear()
+    results.set(key, (result = markSource(source, { path })))
+  }
+  return result
+}

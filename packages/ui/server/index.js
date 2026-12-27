@@ -25,6 +25,21 @@ export const uiViewGlobals = {
   exportUrl: buildExportUrl,
 }
 
+/** @type {Map<string, string>} */
+const marked = new Map()
+/**
+ * Geliştirmede ve testte Edge şablonu her gösterimde yeniden derler; aynı içerik bir kez çözümlenir.
+ * @param {string} raw
+ */
+function markOnce(raw) {
+  let text = marked.get(raw)
+  if (text === undefined) {
+    if (marked.size > 5000) marked.clear()
+    marked.set(raw, (text = markTemplate(raw)))
+  }
+  return text
+}
+
 /**
  * @param {{ mount: (disk: string, path: string) => unknown, global: (key: string, value: unknown) => unknown, processor?: any }} edge
  * @param {{ translate?: (text: string, params?: Record<string, unknown>) => string, stored?: (text: string) => string, locale?: () => string }} [options]
@@ -32,7 +47,7 @@ export const uiViewGlobals = {
 export function mountUi(edge, options = {}) {
   edge.mount(UI_DISK, uiViewsPath)
   // Sabit metinler derlenirken çeviri çağrısına çevrilir (ADR-0064); şablonlar düz metinle yazılır.
-  edge.processor?.process('raw', ({ raw }) => markTemplate(raw))
+  edge.processor?.process('raw', ({ raw }) => markOnce(raw))
   const translate = options.translate ?? ((text) => text)
   edge.global('__', translate)
   edge.global('__js', (text) => `'${translate(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`)

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, relative, sep } from 'node:path'
 import { PlanError } from './errors.ts'
 import { plannedCatalogs, type Overlay } from './i18n/module_catalog.ts'
-import { markSource } from './i18n/mark.ts'
+import { markOnce } from './i18n/mark.ts'
 import { merge3, type Merged } from './merge.ts'
 
 export { PlanError }
@@ -140,7 +140,7 @@ export class Plan {
 }
 
 /** Test ve migration metni ekranda görünmez. */
-const marked = (path: string, content: string): string => (path.endsWith('.ts') && !/[\\/](tests|migrations)[\\/]/.test(path) ? markSource(content, { path }).text : content)
+const marked = (path: string, content: string): string => (path.endsWith('.ts') && !/[\\/](tests|migrations)[\\/]/.test(path) ? markOnce(path, content).text : content)
 
 /** Dosyanın modül klasörü; module.json diskte ya da planda durur. */
 function moduleOf(path: string, root: string, overlay: Overlay): string | undefined {

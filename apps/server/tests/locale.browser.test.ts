@@ -43,7 +43,8 @@ describe.skipIf(!browser)('dil desteği · tarayıcı', () => {
     await client.post('/tours/seen', {})
     page = await browser!.newPage({ viewport: { width: 1300, height: 800 }, baseURL: harness.baseUrl })
     page.setDefaultTimeout(15_000)
-    page.on('pageerror', (e) => errors.push(e.message))
+    // Yan yana çalışan test sunucuları Vite'ın canlı yenileme portunu paylaşamaz; bağlantı hatası sayfanın değildir.
+    page.on('pageerror', (e) => void (e.message === 'WebSocket closed without opened.' || errors.push(e.message)))
     await page.goto('/')
     await page.fill('input[name=email]', ADMIN.email)
     await page.fill('input[name=password]', ADMIN.password)
