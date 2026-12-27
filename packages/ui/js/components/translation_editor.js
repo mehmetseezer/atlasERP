@@ -37,16 +37,16 @@ export function registerTranslationEditor(Alpine) {
         const state = JSON.parse(this.$root.dataset.state)
         this.module = state.module
         this.locales = state.locales.map((l) => ({ ...l, texts: openTexts(l.texts) }))
-        this.missing = Boolean(this.current && this.left(this.current))
+        this.missing = Boolean(this.language && this.left(this.language))
       },
       payload() {
         return changedTexts(this.locales)
       },
-      get current() {
+      get language() {
         return this.locales[this.active]
       },
       get shown() {
-        return this.current ? shownTexts(this.current.texts, this.find, this.missing) : []
+        return this.language ? shownTexts(this.language.texts, this.find, this.missing) : []
       },
       left(locale) {
         return locale.texts.filter((t) => !t.target.trim()).length
@@ -57,10 +57,10 @@ export function registerTranslationEditor(Alpine) {
       },
       /** Eksiklerin hepsine önerisini yazar; elle yazılana dokunmaz. */
       acceptAll() {
-        for (const t of this.current.texts) if (!t.target.trim() && t.suggested) t.target = t.suggested
+        for (const t of this.language.texts) if (!t.target.trim() && t.suggested) t.target = t.suggested
       },
       get suggestions() {
-        return this.current ? this.current.texts.filter((t) => !t.target.trim() && t.suggested).length : 0
+        return this.language ? this.language.texts.filter((t) => !t.target.trim() && t.suggested).length : 0
       },
     })
   )

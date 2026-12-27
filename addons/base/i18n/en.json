@@ -283,7 +283,7 @@
   "Kurulu modüllere göre şu roller açılır: {templates}. İzinlerini sonra değiştirebilirsiniz.": "These roles are created according to the installed modules: {templates}. You can change their permissions later.",
   "Kurulum daha önce yapılmış: kullanıcı kayıtları var.": "Setup has already been done: there are user records.",
   "Kurulum yalnızca komut satırından yapılabilir.": "Setup can only be done from the command line.",
-  "Kuruluş": "Establishment",
+  "Kuruluş": "Organization",
   "Kuruluş tarihi": "Date of establishment",
   "Kuruş farkı son taksite eklenir. Plan kaydedilen satırlara göre hesaplanır.": "The rounding difference is added to the last instalment. The plan is calculated from the saved lines.",
   "Küçük harf, rakam ve alt çizgi (ör. sektor). İçe/dışa aktarmada sütun adıdır; sonradan değiştirilemez.": "Lowercase letters, digits and underscores (e.g. sector). It is the column name in import/export; it cannot be changed later.",

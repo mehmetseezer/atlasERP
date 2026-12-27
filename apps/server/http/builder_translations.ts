@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import { ServicesTokens } from '@atlas/core-services'
-import { SOURCE_LOCALE, __ } from '@atlas/kernel'
+import { SOURCE_LOCALE, __, translateStored } from '@atlas/kernel'
 import { moduleTranslations, platformLocales, TRANSLATIONS_FILE } from '@atlas/cli'
 import { atlasApplication } from './atlas_state.ts'
 import { HOME, locate, manifestOf, type Location } from './builder_places.ts'
@@ -17,7 +17,7 @@ export function translationEditor(ctx: HttpContext) {
     links: { home: HOME, back: `${HOME}/modules/${id}` },
     design: {
       module: id,
-      source: names.get(SOURCE_LOCALE),
+      source: translateStored(names.get(SOURCE_LOCALE) ?? SOURCE_LOCALE),
       locales: platformLocales().map((code) => ({ code, name: names.get(code) ?? code, texts: moduleTranslations(join(l.root, l.addons, id), code) })),
     },
   })

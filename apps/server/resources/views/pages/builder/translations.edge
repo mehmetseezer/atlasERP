@@ -29,7 +29,7 @@
         <tr data-testid="translation-row">
           <td class="ax-builder__wrap"><label :for="t.key" x-text="t.source"></label></td>
           <td class="ax-builder__wrap">
-            <div class="ax-input"><input type="text" class="ax-input__control" :id="t.key" :lang="current.code" x-model="t.target" :placeholder="t.suggested" /></div>
+            <div class="ax-input"><input type="text" class="ax-input__control" :id="t.key" :lang="language.code" x-model="t.target" :placeholder="t.suggested" /></div>
           </td>
         </tr>
       </template>
