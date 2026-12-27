@@ -65,5 +65,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0061](0061-canli-yenileme.md) | Turbo: yerinde yenileme, paylaşılan bağlantı ve formlar | Öneri |
 | [0062](0062-sayfa-tanitim-turu.md) | Sayfa tanıtım turu: ortak parçalar, modül metinleri, kullanıcının gördükleri | Öneri |
 | [0063](0063-olusturucu-plani-is-parcaciginda.md) | Modül Oluşturucu planı ayrı iş parçacığında kurar | Öneri |
+| [0064](0064-dil-destegi.md) | Dil desteği: kaynak metin anahtardır, çeviriler modülün yanında durur | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

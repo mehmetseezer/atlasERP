@@ -245,6 +245,16 @@
           "text": "Yalnızca modülün tur dosyası değişir."
         }
       ]
+    },
+    "dev.builder.translations": {
+      "text": "Modülün metinlerini diğer dillere çevirirsiniz. Kayıt ve alan adlarını çevirince bunlardan türeyen cümleler kendiliğinden dolar.",
+      "steps": [
+        {
+          "target": "mark:translation-tools",
+          "title": "Dil ve arama",
+          "text": "Çevireceğiniz dili seçin, yalnızca eksik metinleri listeleyin ya da metin arayın."
+        }
+      ]
     }
   }
 }

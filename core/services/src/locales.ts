@@ -89,7 +89,7 @@ export class TranslationCatalog {
       const values = new Map(p.names.map((name, i) => [name, found[i + 1]!]))
       return p.target.replace(/\{([A-Za-z0-9_]+)\}/g, (whole, name: string) => {
         const value = values.get(name)
-        return value === undefined ? whole : (this.lookup(locale, value) ?? value)
+        return value === undefined ? whole : (this.lookup(locale, value) ?? this.match(locale, value) ?? value)
       })
     }
     return undefined

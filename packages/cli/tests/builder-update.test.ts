@@ -123,7 +123,7 @@ describe('updateEntityFrom', () => {
     const rule = "      if (input.name === 'yasak') throw new ConflictError('Bu ad kullanılamaz.')"
     writeFileSync(w.at(file), w.read(file).replace('      const now = ctx', `${rule}\n      const now = ctx`))
     w.update({ fields: [...w.saved().fields, { name: 'note', type: 'textarea' }] }).apply()
-    expect(w.read(file)).toContain(rule)
+    expect(w.read(file)).toContain(rule.replace(/'Bu ad kullanılamaz\.'/, "__('Bu ad kullanılamaz.')"))
     expect(w.read(file)).toContain("r.text('note'")
 
     const view = 'resources/views/topics/index.edge'

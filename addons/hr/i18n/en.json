@@ -305,7 +305,6 @@
   "Süresiz belgede boş bırakın; girilirse bitiş tarihi kendiliğinden hesaplanır. En az 1, en çok 600": "Leave blank for a document without expiry; if entered, the end date is calculated automatically. At least 1, at most 600",
   "Süresiz verilen eşyada boş bırakın": "Leave blank for items given without a time limit",
   "Sürücü belgesi": "Driving licence",
-  "TCKN": "Turkish ID no.",
   "TCKN / yabancı kimlik no": "ID no. / foreigner ID no.",
   "TCKN, IBAN ve sağlık bilgisini gör ve değiştir": "View and change ID no., IBAN and health information",
   "Takip eden": "Followed by",

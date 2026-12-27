@@ -33,11 +33,12 @@ import {
   type EntityDefinition,
 } from '@atlas/cli'
 import { SecurityTokens } from '@atlas/core-security'
-import { isAtlasError, __, translated } from '@atlas/kernel'
+import { isAtlasError, __, translated, translateStored } from '@atlas/kernel'
 import { atlasApplication } from './atlas_state.ts'
 import { designState, drawCanvas, forgetSources, pagesOf, queryState } from './builder_pages.ts'
 import { entityList, flowList, guide, home, moduleCheck, pageList, programList, programWizard, queryList, relationMap } from './builder_overview.ts'
 import { tourEditor } from './builder_tours.ts'
+import { reloadTranslations, translationEditor } from './builder_translations.ts'
 import { contractNames, relationNames } from './builder_names.ts'
 import { ICONS, type PlanRequest } from './builder_plan.ts'
 import { planner } from './builder_planner.ts'
@@ -74,7 +75,7 @@ function unsupported(l: Location, id: string): string | undefined {
       ? undefined
       : __('Bu modülde oluşturucunun ekleme noktaları (// atlas: işaretçileri) yok; kayıt türü eklenemez.')
   } catch (error) {
-    if (error instanceof PlanError) return error.message
+    if (error instanceof PlanError) return translateStored(error.message)
     throw error
   }
 }
@@ -209,7 +210,7 @@ async function modulePage(ctx: HttpContext, error?: string) {
       problem: 'problem' in database ? database.problem : null,
     },
     restart: changed.has(id),
-    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, tours: `${base}/tours`, database: `${base}/database` },
+    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, tours: `${base}/tours`, translations: `${base}/translations`, database: `${base}/database` },
   })
 }
 
@@ -316,7 +317,7 @@ async function preview(ctx: HttpContext) {
     return ctx.response.json(await planner.preview(requestOf(ctx)))
   } catch (error) {
     if (!isInputError(error)) throw error
-    return ctx.response.status(422).json({ error: { message: error.message } })
+    return ctx.response.status(422).json({ error: { message: translateStored(error.message) } })
   }
 }
 
@@ -331,7 +332,7 @@ async function apply(ctx: HttpContext) {
     // Yazma burada ve tek seferde yapılır: geliştirme sunucusu yeni ekran dosyasını görünce tarayıcıyı yeniler, yanıt ondan önce gitmelidir.
     writeFiles(root, files)
     linkPackage(module)
-    changed.add(module)
+    if (!reloadTranslations(locate(module), module, files.map((f) => f.path))) changed.add(module)
     forgetSources()
     await atlasApplication()
       .container.resolve(SecurityTokens.Audit)
@@ -346,7 +347,7 @@ async function apply(ctx: HttpContext) {
     return ctx.response.json({ redirect: `${HOME}/modules/${module}?saved=1` })
   } catch (error) {
     if (!isInputError(error)) throw error
-    return ctx.response.status(422).json({ error: { message: error.message } })
+    return ctx.response.status(422).json({ error: { message: translateStored(error.message) } })
   }
 }
 
@@ -390,6 +391,7 @@ export function registerBuilderRoutes(): void {
   router.get(`${HOME}/modules/:module`, guarded((ctx) => modulePage(ctx))).as('dev.builder.module')
   router.get(`${HOME}/modules/:module/settings`, guarded((ctx) => editor(ctx, 'settings'))).as('dev.builder.settings')
   router.get(`${HOME}/modules/:module/tours`, guarded(tourEditor)).as('dev.builder.tours')
+  router.get(`${HOME}/modules/:module/translations`, guarded(translationEditor)).as('dev.builder.translations')
   router
     .get(`${HOME}/modules/:module/entities/new`, guarded((ctx) => editor(ctx, 'entity')))
     .as('dev.builder.entity.new')

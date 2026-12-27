@@ -3,7 +3,7 @@
  * süreçler, sayfalar, ilişki haritası, denetim ve rehber. Dosya yazmaz; tanım dosyalarını okur. Kaydetme adımı
  * builder_routes.ts içindedir.
  */
-import { __ } from '@atlas/kernel'
+import { __, translateStored } from '@atlas/kernel'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import { CHECK_TITLES, describeModule, PROGRAM_TEMPLATES, validateModule, type EntitySummary } from '@atlas/cli'
@@ -34,11 +34,11 @@ export function programList(ctx: HttpContext) {
   return ctx.view.render('pages/builder/programs', {
     programs: PROGRAM_TEMPLATES.map((t) => ({
       id: t.id,
-      name: t.name,
-      description: t.description,
-      suits: t.suits,
+      name: __(t.name),
+      description: __(t.description),
+      suits: __(t.suits),
       icon: `${HOME}/icons/${t.iconShape}-${t.iconColor}.svg`,
-      entities: t.entities.map((e) => e.pluralLabel ?? e.name),
+      entities: t.entities.map((e) => __(e.pluralLabel ?? e.name)),
       used: taken.has(t.id),
       href: `${HOME}/programs/new?from=${t.id}`,
     })),
@@ -61,7 +61,7 @@ export function programWizard(ctx: HttpContext, icon: { readonly shapes: readonl
     colors: icon.colors,
     iconBase: `${HOME}/icons`,
     links: { home: HOME, back: `${HOME}/programs` },
-    title: template?.name ?? __('Boş program'),
+    title: template ? __(template.name) : __('Boş program'),
     design: {
       kind: 'program',
       ...(template ? { template: { id, from: template.id, name: template.name, description: template.description, iconShape: template.iconShape, iconColor: template.iconColor, entities: template.entities } } : icon.suggested),
@@ -207,7 +207,7 @@ export function moduleCheck(ctx: HttpContext) {
   return ctx.view.render('pages/builder/check', {
     modules: all.map((p) => ({ value: p.id, label: name(p.id, p.at) })),
     module: chosen ? { id: chosen.id, name: name(chosen.id, chosen.at), href: `${HOME}/modules/${chosen.id}` } : null,
-    report: report ? { errors: report.errors, warnings: report.warnings, checks: report.checks.map((c) => ({ title: CHECK_TITLES[c.id], findings: c.findings })) } : null,
+    report: report ? { errors: report.errors, warnings: report.warnings, checks: report.checks.map((c) => ({ title: __(CHECK_TITLES[c.id]), findings: c.findings.map((f) => ({ ...f, message: translateStored(f.message) })) })) } : null,
     links: { home: HOME, self: `${HOME}/check` },
   })
 }

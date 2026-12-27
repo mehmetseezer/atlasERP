@@ -11,6 +11,8 @@ import { isUiText, placeholderName, quote } from './ui_text.js'
 const JS_TAGS = new Set(['component', 'if', 'elseif', 'unless', 'let', 'assign', 'include', 'includeIf', 'each', 'eval', 'inject'])
 const OTHER_TAGS = new Set(['end', 'else', 'slot', 'section', 'stack', 'pushTo', 'pushOnceTo', 'vite', 'svg', 'debugger', 'super', 'newError', 'can', 'cannot', 'dump', 'dd', 'flashMessage', 'inputError', 'error'])
 const TEXT_ATTRIBUTES = /^(title|placeholder|alt|label|summary|aria-label|aria-description|aria-roledescription|aria-valuetext|data-[\w-]*(label|text|title|message|confirm|empty|hint|caption|name)[\w-]*)$/
+/** İçeriği kod olan etiketler çevrilmez. */
+const LITERAL = /^(code|kbd|pre|samp)$/
 const SCRIPTED = /^(x-|:|@)/
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
 const ENTITIES = { nbsp: '\u00a0', amp: '&', lt: '<', gt: '>', quot: '"', middot: '·', hellip: '…', rarr: '→', larr: '←', ndash: '–', mdash: '—', rsquo: '’', times: '×', bull: '•', '#39': "'", '#10': '\n' }
@@ -129,6 +131,7 @@ const translator = (collect, call, joins = false) => (node, parent, prop, inner)
     const joined = call(`${quote(body)}, { ${params.join(', ')} }`)
     return lead || tail ? `(${[lead && quote(lead), joined, tail && quote(tail)].filter(Boolean).join(' + ')})` : joined
   }
+  if (joins && node.type === 'Literal' && typeof node.value === 'string' && prop && SCRIPTED.test(prop)) return scriptLiteral(node.value, collect)
   if (node.type === 'Literal' && typeof node.value === 'string') {
     if (skipped(parent) || (!isUiText(node.value, prop) && !spokenBranch(node, parent, prop))) return undefined
     const [, lead, text, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(node.value)
@@ -151,6 +154,21 @@ const translator = (collect, call, joins = false) => (node, parent, prop, inner)
     return call(quote(text) + (params.length ? `, { ${params.join(', ')} }` : ''))
   }
   return undefined
+}
+/** Bileşene öznitelik olarak verilen Alpine ifadesi (`':title': 'open ? "Kapat" : "Aç"'`): yalnızca içindeki metinler çevrilir. */
+function scriptLiteral(code, collect) {
+  const parts = []
+  const wrapped = `(${code}\n)`
+  const note = translator(collect, (args) => (args.includes("', {") ? undefined : `\u0000${args}\u0000`))
+  try {
+    const ast = parse(wrapped, { ecmaVersion: 'latest', allowAwaitOutsideFunction: true })
+    const out = rewriteAst(ast, wrapped, (node, ...rest) => (node.type === 'TemplateLiteral' ? undefined : note(node, ...rest))).slice(1, -2)
+    if (!out.includes('\u0000')) return undefined
+    out.split('\u0000').forEach((part, i) => part && parts.push(i % 2 ? `__js(${part})` : quote(part)))
+    return parts.join(' + ')
+  } catch {
+    return undefined
+  }
 }
 const viaEdge = (args) => `__(${args})`
 
@@ -386,7 +404,7 @@ export function markTemplate(source, collect = () => {}) {
       const isClose = source[i + 1] === '/'
       i = t.end
       if (quiet && !t.closed) quiet += isClose ? -1 : 1
-      else if (t.off && !t.closed) quiet = 1
+      else if ((t.off || LITERAL.test(t.name)) && !t.closed && !isClose) quiet = 1
       if (!isClose && !t.closed && (t.name === 'script' || t.name === 'style')) {
         const end = source.indexOf(`</${t.name}`, i)
         out += source.slice(i, end)

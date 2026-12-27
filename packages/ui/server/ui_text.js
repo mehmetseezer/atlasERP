@@ -10,11 +10,11 @@ export const TEXT_PROPS =
 /** Değeri hiçbir zaman metin olmayan özellikler; `names` içe aktarılan dosyada aranan başlık adlarıdır. */
 export const TECHNICAL_PROPS =
   /^(value|id|icon|variant|tone|badgeTone|href|url|route|class|className|style|type|key|permission|method|color|size|layout|modal|form|target|testid|autocomplete|inputmode|pattern|download|kind|action|locale|x|y|attributes|data-turbo[\w-]*|x-[\w:.-]+|:[\w-]+|@[\w.-]+)$/
-const CODE = /^[A-Z][A-Za-z]+(-[A-Z][A-Za-z]+)+$|^<|^(ti[ -]|ax-|https?:|mailto:|[/#.?&]|--|var\()|::|^[\w-]+\.[\w.-]+$|^[\w./:-]*[_/:=][\w./:=-]*$|[{};]\s*$|^\w+\(/
+const CODE = /^[A-Z][A-Za-z]+(-[A-Z][A-Za-z]+)+$|^<|^(ti[ -]|ax-|https?:|mailto:|[/#.?&]|--|var\()|::|^[\w-]+\.[\w.-]+$|^[\w./:-]*[_/:=][\w./:=-]*$|[{};]\s*$|^[\w.]+\(/
 const CURRENCY = /^(TL|TRY|USD|EUR|GBP|ID|JSON|CSV|PDF|XML|URL|API|IBAN|SWIFT|UTC|OK|GET|POST|PUT|PATCH|DELETE|Escape|Enter|Tab|Atlas|Atlas ERP|ERP)$/
 
 /** `value` gibi teknik özellikte de metin olan sözcükler */
-const SPOKEN = /^(Yok|Var|Hepsi)$/
+const SPOKEN = /^(Yok|Var|Hepsi|YYYY-AA(-GG)?)$/
 
 /**
  * @param {string} value
@@ -24,6 +24,8 @@ export function isUiText(value, prop) {
   const text = value.trim()
   if (!LETTERS.test(text) || CURRENCY.test(text) || prop === 'names') return false
   if (SPOKEN.test(text)) return true
+  // Bileşene verilen Alpine ifadesi koddur; içindeki metinleri şablon çeviricisi bulur.
+  if (prop && /^(x-|:|@)/.test(prop)) return false
   if (TURKISH.test(text)) return !text.startsWith('</') && (!CODE.test(text) || /\s/.test(text))
   if (CODE.test(text)) return false
   if (prop && TECHNICAL_PROPS.test(prop)) return false

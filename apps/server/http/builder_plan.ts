@@ -12,6 +12,7 @@ import {
   makeProgram,
   makeSettingsFrom,
   makeToursFrom,
+  makeTranslationsFrom,
   moduleNew,
   PlanError,
   readDefinition,
@@ -112,6 +113,7 @@ function planOf({ kind, module, update, payload, backfill: fill, locations, at }
     return { plan: update ? updatePageFrom(target) : makePageFrom(target), module }
   }
   if (kind === 'tours') return { plan: makeToursFrom({ ...at, module, tours: parsePayload(payload) }), module }
+  if (kind === 'translations') return { plan: makeTranslationsFrom({ ...at, module, translations: parsePayload(payload) }), module }
   if (kind !== 'settings') throw new PlanError('bilinmeyen üretim türü')
   const target = { ...at, module, definition: readSettingsDefinition(payload) }
   return { plan: update ? updateSettingsFrom({ ...target, backfill }) : makeSettingsFrom(target), module }

@@ -123,6 +123,34 @@ function constantRoot(node: ts.Node): ts.Expression | undefined {
   return undefined
 }
 
+/** Birleştirilen metnin kalıbı ve yer tutucuları */
+function patternOf(node: ts.TemplateExpression, file: ts.SourceFile): { text: string; names: string[] } {
+  const taken = new Set<string>()
+  const names = node.templateSpans.map((span) => placeholderName(span.expression.getText(file), taken))
+  return { names, text: node.head.text + node.templateSpans.map((span, i) => `{${names[i]}}${span.literal.text}`).join('') }
+}
+
+/**
+ * Üreteç hatalarının metinleri: `new PlanError(…)` nedeni döndüren `…Problem` işlevleri ve
+ * modül denetiminin bulguları (`add('names', 'error', …)`). Üreteç kodu işaretlenmez;
+ * içindeki öbür metinler ürettiği koda yazılır.
+ */
+export function errorTexts(source: string): string[] {
+  const file = ts.createSourceFile('errors.ts', source, ts.ScriptTarget.Latest, true)
+  const found = new Set<string>()
+  const visit = (n: ts.Node, inside: boolean): void => {
+    const named = ts.isFunctionDeclaration(n) || ts.isVariableDeclaration(n) ? (n.name?.getText(file) ?? '') : ''
+    const here = inside || /problem$|^explain|^CHECK_TITLES$/i.test(named) || (ts.isNewExpression(n) && /^(PlanError|FieldSpecError)$/.test(n.expression.getText(file))) || (ts.isCallExpression(n) && n.expression.getText(file) === 'add' && n.arguments.length > 2)
+    if (here && isText(n)) {
+      const text = ts.isTemplateExpression(n) ? patternOf(n, file).text : n.text
+      if (isUiText(text.replace(/\{\w+\}/g, 'x'), 'message') && /\s/.test(text.trim())) found.add(text)
+    }
+    ts.forEachChild(n, (c) => visit(c, here))
+  }
+  visit(file, false)
+  return [...found]
+}
+
 export function markSource(source: string, options: MarkOptions): Marked {
   const messages = new Set<string>()
   const unresolved: Array<{ line: number; text: string }> = []
@@ -148,13 +176,10 @@ export function markSource(source: string, options: MarkOptions): Marked {
       const parts = [lead && quote(lead), `${helper}(${quote(text)})`, tail && quote(tail)].filter(Boolean)
       return parts.length > 1 ? `(${parts.join(' + ')})` : parts[0]!
     }
-    const taken = new Set<string>()
-    let text = node.head.text
-    const params = node.templateSpans.map((span) => {
-      const name = placeholderName(span.expression.getText(file), taken)
-      text += `{${name}}${span.literal.text}`
+    const { text, names } = patternOf(node, file)
+    const params = node.templateSpans.map((span, i) => {
       const value = render(span.expression)
-      return value === name ? name : `${name}: ${value}`
+      return value === names[i] ? value : `${names[i]}: ${value}`
     })
     messages.add(text)
     return `${helper}(${quote(text)}, { ${params.join(', ')} })`
@@ -226,7 +251,7 @@ function addImport(text: string, names: readonly string[], options: MarkOptions)
     const lines = text.slice(elements[0]!.getStart(file), last.end).includes('\n')
     return text.slice(0, last.end) + missing.map((n) => (lines ? `,${eol}  ${n}` : `, ${n}`)).join('') + text.slice(last.end)
   }
-  const line = `import { ${names.join(', ')} } from '${from}'${options.browser ? '' : ''}${eol}`
+  const line = `import { ${names.join(', ')} } from '${from}'${eol}`
   const at = imports.length ? imports[0]!.getStart(file) : (ts.getLeadingCommentRanges(text, 0)?.filter((c) => text.slice(c.pos, c.pos + 3) === '/**').slice(0, 1).at(-1)?.end ?? -1)
   if (imports.length) return text.slice(0, at) + line + text.slice(at)
   if (at < 0) return line + text

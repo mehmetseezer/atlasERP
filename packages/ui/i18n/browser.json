@@ -351,6 +351,8 @@
   "{name}: bağlantı yokken %{discountLimit} üstü iskonto yapılamaz.",
   "{name}: bu birimin fiyatı yok.",
   "{name}: miktarı kontrol edin.",
+  "{name}: tamam",
+  "{name}: {left} eksik",
   "{path} bu emrin hedefinde değil.",
   "{path}: önce rafa konan ürünü okutun.",
   "{sent} çevrim dışı satış aktarıldı.",

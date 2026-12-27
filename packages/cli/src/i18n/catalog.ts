@@ -10,7 +10,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { templateMessages } from '@atlas/ui/server'
-import { markSource } from './mark.ts'
+import { PROGRAM_TEMPLATES } from '../../templates/programs/index.ts'
+import { errorTexts, markSource } from './mark.ts'
+import { catalogText, filesIn, LOCALE_FILE, placeholderError, READ, readEntries, tourTexts, type Entries } from './module_catalog.ts'
 
 export const PLATFORM = 'platform'
 export const PLATFORM_CATALOG = 'packages/ui/i18n'
@@ -21,11 +23,6 @@ const SHARED_BY = 3
 
 const PLATFORM_CODE = ['packages/kernel/src', 'packages/sdk/src', 'packages/ui/js', 'apps/server/http', 'apps/server/start', 'apps/server/config']
 const PLATFORM_VIEWS = ['packages/ui/views', 'apps/server/resources']
-const SKIPPED = new Set(['node_modules', 'tests', 'migrations', 'builder', 'i18n', 'kitchen_sink', 'public', 'dist'])
-const LOCALE_FILE = /^([a-z]{2})\.json$/
-
-type Entries = Record<string, string>
-
 export interface Unmarked {
   readonly file: string
   readonly line: number
@@ -36,28 +33,6 @@ export interface Sources {
   readonly texts: ReadonlyMap<string, ReadonlySet<string>>
   readonly browser: ReadonlySet<string>
   readonly unmarked: readonly Unmarked[]
-}
-
-function filesIn(dir: string, extensions: RegExp): string[] {
-  if (!existsSync(dir)) return []
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const path = join(dir, e.name)
-    if (e.isDirectory()) return SKIPPED.has(e.name) ? [] : filesIn(path, extensions)
-    return extensions.test(e.name) && !e.name.endsWith('.d.ts') ? [path] : []
-  })
-}
-
-/** Tur dosyasındaki bütün metinler (`module`, `text`, `title`) */
-function tourTexts(path: string): string[] {
-  const found: string[] = []
-  const visit = (value: unknown, key?: string): void => {
-    if (typeof value === 'string') {
-      if (key === 'module' || key === 'text' || key === 'title') found.push(value)
-    } else if (Array.isArray(value)) for (const v of value) visit(v)
-    else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) visit(v, k)
-  }
-  visit(JSON.parse(readFileSync(path, 'utf8')))
-  return found
 }
 
 const modulesIn = (root: string) =>
@@ -74,13 +49,13 @@ export function moduleTexts(root: string, module: string, unmarked: Unmarked[] =
 }
 
 function readInto(found: Set<string>, root: string, dirs: readonly string[], unmarked: Unmarked[], browser?: Set<string>): void {
-  for (const path of dirs.flatMap((d) => filesIn(d, /\.(ts|js|edge)$|^(tours|platform|builder)\.json$/))) {
+  for (const path of dirs.flatMap((d) => filesIn(d, READ))) {
     const file = relative(root, path).split(sep).join('/')
+    const source = readFileSync(path, 'utf8')
     if (file.endsWith('.json')) {
-      for (const text of tourTexts(path)) found.add(text)
+      for (const text of tourTexts(source)) found.add(text)
       continue
     }
-    const source = readFileSync(path, 'utf8')
     if (file.endsWith('.edge')) {
       for (const text of templateMessages(source)) found.add(text)
       continue
@@ -111,6 +86,10 @@ export function collectSources(root: string): Sources {
   const platform = new Set<string>()
   const core = existsSync(join(root, 'core')) ? readdirSync(join(root, 'core')).filter((c) => c !== 'observability').map((c) => `core/${c}/src`) : []
   readInto(platform, root, [...core, ...PLATFORM_CODE, ...PLATFORM_VIEWS].map((d) => join(root, d)), unmarked, browser)
+  // Oluşturucunun denetim iletileri (`PlanError`) ekranda `translateStored` ile çevrilir.
+  for (const path of filesIn(join(root, 'packages/cli/src'), /\.ts$/)) for (const text of errorTexts(readFileSync(path, 'utf8'))) platform.add(text)
+  for (const p of existsSync(join(root, 'packages/cli/templates/programs')) ? PROGRAM_TEMPLATES : [])
+    for (const text of [p.name, p.description, p.suits, ...p.entities.map((e) => e.pluralLabel ?? '')]) if (text) platform.add(text)
   texts.set(PLATFORM, platform)
   for (const module of modulesIn(root)) texts.set(module, moduleTexts(root, module, unmarked))
   // Ortak metin tek yerde çevrilir.
@@ -122,14 +101,6 @@ export function collectSources(root: string): Sources {
 }
 
 export const catalogDir = (root: string, owner: string) => (owner === PLATFORM ? join(root, PLATFORM_CATALOG) : join(root, 'addons', owner, 'i18n'))
-
-export function readEntries(path: string): Entries {
-  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Entries) : {}
-}
-
-const byText = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : a > b ? 1 : 0)
-
-export const catalogText = (entries: Entries) => `${JSON.stringify(Object.fromEntries(Object.entries(entries).sort(byText)), null, 2)}\n`
 
 /** Projede kataloğu olan diller */
 export function catalogLocales(root: string): string[] {
@@ -180,18 +151,6 @@ export interface CatalogFinding {
   readonly message: string
 }
 
-const placeholders = (text: string) => [...text.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((m) => m[1]!)
-
-/** Çevirideki yer tutucular kaynaktakilerden olmalıdır; aksi hâlde ekranda `{ad}` yazar. */
-export function placeholderError(source: string, target: string): string | undefined {
-  const known = new Set(placeholders(source))
-  const strange = placeholders(target).filter((p) => !known.has(p))
-  if (strange.length) return `kaynakta olmayan yer tutucu: ${strange.map((p) => `{${p}}`).join(', ')}`
-  const used = new Set(placeholders(target))
-  const lost = [...known].filter((p) => !used.has(p))
-  return lost.length ? `çeviride eksik yer tutucu: ${lost.map((p) => `{${p}}`).join(', ')}` : undefined
-}
-
 export function checkCatalogs(root: string): CatalogFinding[] {
   const { texts, browser, unmarked } = collectSources(root)
   const found: CatalogFinding[] = unmarked.map((u) => ({ severity: 'warning', file: `${u.file}:${u.line}`, message: `çeviriye bağlanmamış metin: ${u.text.slice(0, 120)}` }))
@@ -218,3 +177,4 @@ export function checkCatalogs(root: string): CatalogFinding[] {
     found.push({ severity: 'warning', file: BROWSER_TEXTS, message: 'tarayıcı metinleri güncel değil (atlas i18n:sync)' })
   return found
 }
+

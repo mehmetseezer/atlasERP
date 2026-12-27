@@ -37,7 +37,7 @@
 
   @component('ui::components/data_table', {
     quickFilter: { fields: [{ value: 'no', label: 'Sipariş no' }, { value: 'customer', label: 'Müşteri adı' }, { value: 'account', label: 'Hesap' }] },
-    chips: [{ label: 'Durum', value: 'Açık', removeHref: '#' }, { label: 'Sorumlu', value: 'Ben', removeHref: '#' }, { label: 'Tarih', value: 'Bu ay', removeHref: '#' }],
+    chips: [{ label: 'Durum', value: __('Açık'), removeHref: '#' }, { label: 'Sorumlu', value: __('Ben'), removeHref: '#' }, { label: 'Tarih', value: __('Bu ay'), removeHref: '#' }],
     density: true,
     summary: { selected: 2, range: '134 kayıttan 1–14 arası', totals: [{ label: 'Seçili toplam', value: '87.865,75' }, { label: 'Görünen toplam', value: '931.006,25' }] }
   })
