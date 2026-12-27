@@ -1,12 +1,13 @@
 /** Elden çıkarmalar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult, type StateTone } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const DisposalKindOptions = [
+export const DisposalKindOptions = translated([
   { value: 'sale', label: 'Satış' },
   { value: 'scrap', label: 'Hurdaya ayırma' },
   { value: 'loss', label: 'Kayıp' },
-] as const
+] as const)
 export type DisposalKind = (typeof DisposalKindOptions)[number]['value']
 
 export interface DisposalDto {
@@ -66,7 +67,7 @@ export type DisposalStatus = 'draft' | 'done'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const DisposalMachine = {
+export const DisposalMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -79,7 +80,7 @@ export const DisposalMachine = {
   initial: DisposalStatus
   states: ReadonlyArray<{ id: DisposalStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly DisposalStatus[]; to: DisposalStatus; group: string }>
-}
+})
 
 /** İzin: assets.disposal.complete. Elden çıkar: draft → done */
 export const CompleteDisposal = defineCommand<{ readonly id: string; readonly version: number }, DisposalDto>(

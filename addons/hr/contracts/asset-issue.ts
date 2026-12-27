@@ -1,8 +1,9 @@
 /** Zimmetler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const AssetIssueCategoryOptions = [
+export const AssetIssueCategoryOptions = translated([
   { value: 'computer', label: 'Bilgisayar' },
   { value: 'phone', label: 'Telefon ve hat' },
   { value: 'vehicle', label: 'Araç' },
@@ -10,7 +11,7 @@ export const AssetIssueCategoryOptions = [
   { value: 'clothing', label: 'Kıyafet ve koruyucu donanım' },
   { value: 'card', label: 'Kart ve anahtar' },
   { value: 'other', label: 'Diğer' },
-] as const
+] as const)
 export type AssetIssueCategory = (typeof AssetIssueCategoryOptions)[number]['value']
 
 export interface AssetIssueDto {
@@ -71,7 +72,7 @@ export type AssetIssueStatus = 'draft' | 'issued' | 'returned' | 'lost'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const AssetIssueMachine = {
+export const AssetIssueMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Hazırlık' },
@@ -88,7 +89,7 @@ export const AssetIssueMachine = {
   initial: AssetIssueStatus
   states: ReadonlyArray<{ id: AssetIssueStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly AssetIssueStatus[]; to: AssetIssueStatus; group: string }>
-}
+})
 
 /** İzin: hr.asset-issue.issue. Teslim et: draft → issued */
 export const IssueAssetIssue = defineCommand<{ readonly id: string; readonly version: number }, AssetIssueDto>(

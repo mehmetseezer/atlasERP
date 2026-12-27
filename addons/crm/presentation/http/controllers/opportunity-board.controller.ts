@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Fırsatlar: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
 import { localDate, respond, sumDecimals, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListOpportunities,
@@ -65,7 +65,7 @@ export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rest = rows.filter((d) => !d.stageId || !known.has(d.stageId))
   return respond.view('crm::opportunities/board', {
     columns: [
-      ...(rest.length ? [column('', 'Belirtilmemiş', rest)] : []),
+      ...(rest.length ? [column('', __('Belirtilmemiş'), rest)] : []),
       ...[...columns].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0)).map((s) => column(s.id, s.name, rows.filter((d) => d.stageId === s.id))),
     ],
     count: rows.length,

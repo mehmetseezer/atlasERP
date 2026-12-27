@@ -1,4 +1,4 @@
-import { ConflictError, userPrincipal, type Principal } from '@atlas/kernel'
+import { ConflictError, userPrincipal, type Principal, __ } from '@atlas/kernel'
 import type { IdentityCompany, IdentityProvider, IdentityUser } from '@atlas/sdk'
 import type { Authorizer } from './authorization.ts'
 import type { MembershipStore } from './company-context.ts'
@@ -39,7 +39,7 @@ export class IdentityBridge implements IdentityStore, MembershipStore, Authorize
 
   provide(owner: string, provider: IdentityProvider): void {
     if (this.#provider && this.#provider.owner !== owner) {
-      throw new ConflictError(`Kimlik sağlayıcı zaten "${this.#provider.owner}" modülü tarafından bağlanmış.`)
+      throw new ConflictError(__('Kimlik sağlayıcı zaten "{owner}" modülü tarafından bağlanmış.', { owner: this.#provider.owner }))
     }
     this.#provider = { owner, provider }
   }

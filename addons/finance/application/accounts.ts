@@ -13,6 +13,7 @@ import {
   ValidationError,
   isValidIban,
   normalizeIban,
+  __,
 } from '@atlas/kernel'
 import {
   ID,
@@ -161,7 +162,7 @@ export async function addMove(
     )
     if (lowest.isNegative())
       throw new DomainError(
-        `Kasa bakiyesi yetersiz (${account.name}): bu çıkışla gün sonu bakiyesi ${lowest.toString()} olur. Kasa eksiye düşemez.`
+        __('Kasa bakiyesi yetersiz ({name}): bu çıkışla gün sonu bakiyesi {lowest} olur. Kasa eksiye düşemez.', { name: account.name, lowest: lowest.toString() })
       )
   }
   const text = move.amount.toDecimalString()
@@ -249,7 +250,7 @@ const toBank = (b: BankAccountRow, balance: Money | null): BankAccountDto => ({
 
 const CODE = /^[A-Za-z0-9._-]{1,20}$/
 const common = (r: InputReader) => ({
-  code: r.text('code', { required: true, pattern: CODE, patternMessage: 'harf, rakam, nokta ve tire' }) ?? '',
+  code: r.text('code', { required: true, pattern: CODE, patternMessage: __('harf, rakam, nokta ve tire') }) ?? '',
   name: r.text('name', { required: true, max: 120 }) ?? '',
   currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/ }) || LOCAL_CURRENCY,
   isActive: r.bool('isActive') ?? true,
@@ -260,9 +261,9 @@ const readCashbox = (r: InputReader) => ({
 })
 function readBank(r: InputReader) {
   const iban = normalizeIban(r.text('iban', { max: 42 }) ?? '')
-  if (iban && !isValidIban(iban)) r.issues.push({ path: 'iban', message: 'geçersiz IBAN' })
+  if (iban && !isValidIban(iban)) r.issues.push({ path: 'iban', message: __('geçersiz IBAN') })
   const type = (r.text('type') || 'current') as BankAccountType
-  if (!BANK_ACCOUNT_TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz' })
+  if (!BANK_ACCOUNT_TYPES.includes(type)) r.issues.push({ path: 'type', message: __('geçersiz') })
   return {
     ...common(r),
     bankId: r.text('bankId', { pattern: ID }) || undefined,
@@ -288,7 +289,7 @@ const versioned =
     version: r.int('version', { required: true, min: 1 }) ?? 0,
   })
 const readDetail = reader((r) => {
-  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' }) || undefined
+  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') }) || undefined
   const from = date('from')
   const to = date('to')
   return {
@@ -299,9 +300,9 @@ const readDetail = reader((r) => {
 })
 
 const fail = (issues: InputIssue[]) => {
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
-const notFound = (what: string) => new NotFoundError(`${what} bulunamadı.`)
+const notFound = (what: string) => new NotFoundError(__('{what} bulunamadı.', { what }))
 
 /** Kasa ve banka kartının ortak denetimleri: kod tekil, para birimi tanımlı ve hareketliyse sabit. */
 async function commonIssues(
@@ -313,9 +314,9 @@ async function commonIssues(
   const issues: InputIssue[] = []
   const table = kind === 'cashbox' ? deps.t.cashboxes : deps.t.bankAccounts
   const same = await table.findOne({ code: input.code })
-  if (same && same.id !== before?.id) issues.push({ path: 'code', message: 'bu kod kullanılıyor' })
+  if (same && same.id !== before?.id) issues.push({ path: 'code', message: __('bu kod kullanılıyor') })
   if (!(await deps.refs.currencies()).includes(input.currencyCode))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
   if (before && before.currency_code !== input.currencyCode) {
     const account = kind === 'cashbox' ? { cashbox_id: before.id } : { bank_account_id: before.id }
     const target = kind === 'cashbox' ? { target_cashbox_id: before.id } : { target_bank_account_id: before.id }
@@ -325,7 +326,7 @@ async function commonIssues(
       (await deps.t.cashEntries.count(account)) +
       (await deps.t.instrumentSlips.count(account)) +
       (await deps.t.cashEntries.count(target))
-    if (used) issues.push({ path: 'currencyCode', message: 'kaydı olan hesabın para birimi değiştirilemez' })
+    if (used) issues.push({ path: 'currencyCode', message: __('kaydı olan hesabın para birimi değiştirilemez') })
   }
   return issues
 }
@@ -362,7 +363,7 @@ export function accountQueryHandlers(deps: FinanceDeps) {
     validate: readDetail,
     async handle(input, ctx) {
       const c = await deps.t.cashboxes.findOne({ id: input.id })
-      if (!c || !(await cashboxFilter(ctx))(c)) throw notFound('Kasa')
+      if (!c || !(await cashboxFilter(ctx))(c)) throw notFound(__('Kasa'))
       const moves = await movesOf(deps, 'cashbox', c.id)
       return {
         ...toCashbox(c, sumMoves(moves, c.currency_code)),
@@ -389,7 +390,7 @@ export function accountQueryHandlers(deps: FinanceDeps) {
     validate: readDetail,
     async handle(input, ctx) {
       const b = await deps.t.bankAccounts.findOne({ id: input.id })
-      if (!b) throw notFound('Banka hesabı')
+      if (!b) throw notFound(__('Banka hesabı'))
       if (!(await allowed(ctx, 'finance.bank-balance.read'))) return { ...toBank(b, null), movements: null }
       const moves = await movesOf(deps, 'bank', b.id)
       return {
@@ -445,7 +446,7 @@ export function accountCommandHandlers(deps: FinanceDeps) {
 
   async function saveCashbox(ctx: HandlerContext, input: CashboxInput & Partial<Ref>): Promise<CashboxDto> {
     const before = input.id ? await deps.t.cashboxes.lockForUpdate({ id: input.id }) : undefined
-    if (input.id && (!before || !(await cashboxFilter(ctx))(before))) throw notFound('Kasa')
+    if (input.id && (!before || !(await cashboxFilter(ctx))(before))) throw notFound(__('Kasa'))
     const currency = input.currencyCode ?? LOCAL_CURRENCY
     const issues = await commonIssues(deps, 'cashbox', { code: input.code, currencyCode: currency }, before)
     const responsible = input.responsibleUserId ?? null
@@ -454,7 +455,7 @@ export function accountCommandHandlers(deps: FinanceDeps) {
       responsible !== before?.responsible_user_id &&
       !(await deps.refs.users()).some((u) => u.id === responsible)
     )
-      issues.push({ path: 'responsibleUserId', message: 'kullanıcı bulunamadı' })
+      issues.push({ path: 'responsibleUserId', message: __('kullanıcı bulunamadı') })
     fail(issues)
     const now = ctx.now().toISOString()
     const patch = {
@@ -474,7 +475,7 @@ export function accountCommandHandlers(deps: FinanceDeps) {
 
   async function saveBank(ctx: HandlerContext, input: BankAccountInput & Partial<Ref>): Promise<BankAccountDto> {
     const before = input.id ? await deps.t.bankAccounts.lockForUpdate({ id: input.id }) : undefined
-    if (input.id && !before) throw notFound('Banka hesabı')
+    if (input.id && !before) throw notFound(__('Banka hesabı'))
     const currency = input.currencyCode ?? LOCAL_CURRENCY
     const type = input.type ?? 'current'
     const issues = await commonIssues(deps, 'bank', { code: input.code, currencyCode: currency }, before)
@@ -483,13 +484,13 @@ export function accountCommandHandlers(deps: FinanceDeps) {
       input.bankId !== before?.bank_id &&
       !(await deps.refs.banks()).some((b) => b.id === input.bankId)
     )
-      issues.push({ path: 'bankId', message: 'banka bulunamadı' })
+      issues.push({ path: 'bankId', message: __('banka bulunamadı') })
     // POS ve kart hesabı bağlı olduğu vadesiz hesabın IBAN'ını taşıyabilir.
     if (input.iban && type === 'current') {
       const same = (await deps.t.bankAccounts.find({ iban: input.iban, type: 'current' })).find(
         (b) => b.id !== before?.id
       )
-      if (same) issues.push({ path: 'iban', message: `bu IBAN "${same.name}" hesabında kayıtlı` })
+      if (same) issues.push({ path: 'iban', message: __('bu IBAN "{name}" hesabında kayıtlı', { name: same.name }) })
     }
     fail(issues)
     if (
@@ -498,7 +499,7 @@ export function accountCommandHandlers(deps: FinanceDeps) {
       ((await deps.t.payments.count({ bank_account_id: before.id })) ||
         (await deps.t.instrumentSlips.count({ bank_account_id: before.id })))
     )
-      throw new ConflictError('Tahsilat, ödeme veya çek/senet kaydı olan hesabın türü değiştirilemez.')
+      throw new ConflictError(__('Tahsilat, ödeme veya çek/senet kaydı olan hesabın türü değiştirilemez.'))
     const now = ctx.now().toISOString()
     const patch = {
       code: input.code,

@@ -2,7 +2,7 @@
  * Kıymet sınıfları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -71,15 +71,15 @@ export function toAssetClass(r: AssetClassRow): AssetClassDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readAssetClassInput(r: InputReader): AssetClassInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const defaultLifeMonths = r.int('defaultLifeMonths', { required: true, min: 1, max: 1200 })
-  const defaultMethod = r.text('defaultMethod', { required: true, pattern: /^(straight|declining)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const defaultMethod = r.text('defaultMethod', { required: true, pattern: /^(straight|declining)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const isIntangible = r.bool('isIntangible') ?? false
   const accountRoleSet = (r.text('accountRoleSet') || (isIntangible ? 'other_intangible' : 'other_tangible')) as AssetAccountGroup
-  if (!AssetAccountGroupOptions.some((o) => o.value === accountRoleSet)) r.issues.push({ path: 'accountRoleSet', message: 'listeden bir değer seçin' })
+  if (!AssetAccountGroupOptions.some((o) => o.value === accountRoleSet)) r.issues.push({ path: 'accountRoleSet', message: __('listeden bir değer seçin') })
   else if (INTANGIBLE_GROUPS.includes(accountRoleSet) !== isIntangible)
-    r.issues.push({ path: 'accountRoleSet', message: `${isIntangible ? 'maddi olmayan' : 'maddi'} duran varlık grubu seçin` })
+    r.issues.push({ path: 'accountRoleSet', message: __('{isIntangible} duran varlık grubu seçin', { isIntangible: isIntangible ? 'maddi olmayan' : 'maddi' }) })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     code,
@@ -107,7 +107,7 @@ function withCustom<T extends AssetClassInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -115,7 +115,7 @@ function withCustom<T extends AssetClassInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<AssetClassRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 export function assetClassQueryHandlers(table: ScopedTable<AssetClassRow>) {
@@ -137,7 +137,7 @@ export function assetClassQueryHandlers(table: ScopedTable<AssetClassRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Kıymet sınıfı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kıymet sınıfı bulunamadı.'))
       return toAssetClass(row)
     },
   }
@@ -185,7 +185,7 @@ export function assetClassCommandHandlers(table: ScopedTable<AssetClassRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kıymet sınıfı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kıymet sınıfı bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -206,13 +206,13 @@ export function assetClassCommandHandlers(table: ScopedTable<AssetClassRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kıymet sınıfı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kıymet sınıfı bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

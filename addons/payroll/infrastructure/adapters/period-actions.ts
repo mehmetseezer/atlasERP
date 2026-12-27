@@ -2,7 +2,7 @@
  * Bordro dönemleri: düğmelerin başka modüllerdeki işi (üreten: atlas make:entity). Komutlar çağıranın
  * transaction'ına katılır: biri hata verirse durum da değişmez.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { type CommandBus } from '@atlas/sdk'
 import { CancelApproval as BaseCancelApproval, RequestApproval as BaseRequestApproval } from '@atlas/addon-base/contracts'
 import type { PeriodActions } from '../../application/period.ts'
@@ -24,13 +24,13 @@ export const periodActions = (commands: () => CommandBus): PeriodActions => ({
     }
     const [amount, currency] = amounts[documentType] ?? [null, '']
     const result = await explain(
-      'Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+      __('Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.'),
       () =>
         commands().dispatch(BaseRequestApproval, {
           documentType,
           documentId: record.id,
           documentNo: record.number,
-          title: `Bordro dönemi: ${record.month}`.slice(0, 200),
+          title: sourceText('Bordro dönemi: {month}', { month: record.month }).slice(0, 200),
           link: `/payroll/periods/${record.id}`,
           ...(amount ? { amount, currency } : {}),
         })
@@ -39,7 +39,7 @@ export const periodActions = (commands: () => CommandBus): PeriodActions => ({
   },
   async cancelApproval(requestId, record) {
     await explain(
-      'Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi kayıtla birlikte kapanır.',
+      __('Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi kayıtla birlikte kapanır.'),
       () => commands().dispatch(BaseCancelApproval, { requestId, documentId: record.id })
     )
   },

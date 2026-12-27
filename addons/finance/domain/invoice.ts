@@ -6,7 +6,7 @@
  * dökümü (aynı vergi, tevkifat ve istisna kodu grubu) ve belge toplamı satırların toplamıdır, yeniden
  * yuvarlanmaz; böylece fatura, aynı satırları taşıyan siparişle kuruşu kuruşuna tutar.
  */
-import { Money, Quantity, UnitPrice, computeLine, ratio, type Ratio } from '@atlas/kernel'
+import { Money, Quantity, UnitPrice, computeLine, ratio, type Ratio, __ } from '@atlas/kernel'
 
 export const QTY_SCALE = 3
 
@@ -60,7 +60,7 @@ export function paymentState(payable: string, residual: string): PaymentState {
 
 /** İş kuralı 6: yalnızca hiç kapatılmamış fatura iptal edilir. */
 export function cancelBlocker(payable: string, residual: string): string | undefined {
-  return residual === payable ? undefined : 'Faturaya tahsilat, ödeme veya iade kapatılmış; önce kapatmaları geri alın.'
+  return residual === payable ? undefined : __('Faturaya tahsilat, ödeme veya iade kapatılmış; önce kapatmaları geri alın.')
 }
 
 // --- Miktar ve oranlar --------------------------------------------------------------------------

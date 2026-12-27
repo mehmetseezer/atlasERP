@@ -1,5 +1,5 @@
 /** Perakende ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -62,11 +62,11 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Pos
 type Input = Partial<{ [K in keyof PosSettingsDto]: NonNullable<PosSettingsDto[K]> }> & { version: number }
 
 export function readSettingsInput(r: InputReader) {
-  const stockTiming = r.text('stockTiming', { required: true, pattern: /^(immediate|shift_close)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const stockTiming = r.text('stockTiming', { required: true, pattern: /^(immediate|shift_close)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const allowNegativeStock = r.bool('allowNegativeStock') ?? false
-  const discountLimit = r.text('discountLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const discountLimit = r.text('discountLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('discountLimit', discountLimit, { min: '0', max: '100' })
-  const differenceLimit = r.text('differenceLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const differenceLimit = r.text('differenceLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('differenceLimit', differenceLimit, { min: '0' })
   const returnWithoutReceipt = r.bool('returnWithoutReceipt') ?? false
   const offlineHours = r.int('offlineHours', { required: true, min: 0, max: 168 })
@@ -105,7 +105,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         stock_timing: input.stockTiming,
         allow_negative_stock: input.allowNegativeStock ? 1 : 0,

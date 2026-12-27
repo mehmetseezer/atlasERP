@@ -1,5 +1,5 @@
 /** Perakende satışın e-belge kaynağı: finans faturasıyla aynı biçime çevrilir, UBL-TR üretimi tek yoldan geçer. */
-import { Money, ratio } from '@atlas/kernel'
+import { Money, ratio, sourceText } from '@atlas/kernel'
 import type { RetailEArchiveInput } from '../contracts/index.ts'
 import { ANONYMOUS_NAME, ANONYMOUS_TCKN } from '../domain/document.ts'
 import type { EDocumentDeps } from './deps.ts'
@@ -20,7 +20,7 @@ export function retailReceiver(input: RetailEArchiveInput, sender: { city: strin
     name: b?.name ?? ANONYMOUS_NAME,
     taxId: b?.taxId ?? ANONYMOUS_TCKN,
     countryCode: 'TR',
-    countryName: 'Türkiye',
+    countryName: sourceText('Türkiye'),
     taxOffice: b?.taxOffice ?? '',
     // Nihai tüketicinin adresi alınmaz; şemanın istediği il ve ilçe satıcınınkidir.
     street: b?.street ?? sender.city,

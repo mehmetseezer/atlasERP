@@ -6,6 +6,7 @@ import {
   type Clock,
   type IdGenerator,
   type Principal,
+  __,
 } from '@atlas/kernel'
 import { SystemClock } from './clock.ts'
 import { UlidGenerator } from './ulid.ts'
@@ -106,7 +107,7 @@ export class ExecutionContext {
 
   requirePrincipal(): Principal {
     const principal = this.#storage.getStore()?.principal
-    if (!principal) throw new AuthenticationError('Kimliği doğrulanmış bir principal gerekli.')
+    if (!principal) throw new AuthenticationError(__('Kimliği doğrulanmış bir principal gerekli.'))
     return principal
   }
 

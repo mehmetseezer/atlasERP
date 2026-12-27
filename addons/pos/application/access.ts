@@ -1,6 +1,6 @@
 /** Kasada kim ne yapabilir: mağaza üyeliği, yönetici PIN'i ve tek kullanımlık onay (Modül Kitapçığı pos, iş kuralları 2, 6, 9). */
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { AuthorizationError, ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { RequestApproval, SetCashierPin, type ApprovalPurpose, type ApprovalResult } from '../contracts/index.ts'
 import { SELL, type PosDeps } from './deps.ts'
@@ -37,10 +37,10 @@ export interface Station {
 /** Kasa, mağazası ve kullanıcının oradaki yetkisi; mağazada tanımlı olmayan kullanıcı kasayı kullanamaz. */
 export async function stationOf(t: PosTables, ctx: ReadContext, registerId: string): Promise<Station> {
   const register = await t.registers.findOne({ id: registerId })
-  if (!register) throw new NotFoundError('Kasa bulunamadı.')
+  if (!register) throw new NotFoundError(__('Kasa bulunamadı.'))
   const store = (await t.stores.findOne({ id: register.store_id }))!
   const member = await membershipOf(t, store, ctx.principal?.userId)
-  if (!member) throw new AuthorizationError(`${store.name} mağazasında kasiyer olarak tanımlı değilsiniz.`)
+  if (!member) throw new AuthorizationError(__('{name} mağazasında kasiyer olarak tanımlı değilsiniz.', { name: store.name }))
   return { register, store, member }
 }
 
@@ -66,11 +66,11 @@ async function matches(pin: string, hash: string): Promise<boolean> {
 export async function useApproval(t: PosTables, ctx: HandlerContext, station: Station, purpose: ApprovalPurpose, approvalId: string | undefined, reason: string): Promise<string> {
   const me = ctx.principal?.userId ?? ''
   if (station.member.role === 'manager') return me
-  if (!approvalId) throw new ValidationError(`${reason} Mağaza yöneticisinin PIN onayı gerekir.`, [{ path: 'approvalId', message: 'yönetici onayı gerekir' }])
+  if (!approvalId) throw new ValidationError(__('{reason} Mağaza yöneticisinin PIN onayı gerekir.', { reason }), [{ path: 'approvalId', message: __('yönetici onayı gerekir') }])
   const a = await t.approvals.lockForUpdate({ id: approvalId })
   const now = ctx.now().toISOString()
   if (!a || a.store_id !== station.store.id || a.purpose !== purpose || a.requested_by !== me || a.used_at || a.expires_at < now)
-    throw new ConflictError('Yönetici onayının süresi doldu ya da kullanıldı; yeniden onay isteyin.')
+    throw new ConflictError(__('Yönetici onayının süresi doldu ya da kullanıldı; yeniden onay isteyin.'))
   await t.approvals.update({ id: a.id }, { used_at: now })
   return a.manager_user_id
 }
@@ -83,8 +83,8 @@ export function accessCommandHandlers({ t }: PosDeps) {
       const r = new InputReader(input)
       const value = {
         registerId: r.text('registerId', { required: true, pattern: ID }) ?? '',
-        managerId: r.text('managerId', { required: true, pattern: ID, patternMessage: 'yönetici seçin' }) ?? '',
-        pin: r.text('pin', { required: true, pattern: PIN, patternMessage: '4-8 haneli PIN' }) ?? '',
+        managerId: r.text('managerId', { required: true, pattern: ID, patternMessage: __('yönetici seçin') }) ?? '',
+        pin: r.text('pin', { required: true, pattern: PIN, patternMessage: __('4-8 haneli PIN') }) ?? '',
         purpose: (r.text('purpose', { required: true, pattern: /^(discount|return|difference)$/ }) ?? '') as ApprovalPurpose,
       }
       r.done()
@@ -94,9 +94,9 @@ export function accessCommandHandlers({ t }: PosDeps) {
       const { store } = await stationOf(t, ctx, registerId)
       const manager = await t.cashiers.findOne({ id: managerId, store_id: store.id, role: 'manager' })
       const secret = manager && (await t.cashierPins.lockForUpdate({ id: manager.id }))
-      if (!manager || !secret) return { approved: false, message: 'Seçilen yöneticinin PIN’i tanımlı değil.' }
+      if (!manager || !secret) return { approved: false, message: __('Seçilen yöneticinin PIN’i tanımlı değil.') }
       const now = ctx.now()
-      if (secret.locked_until > now.toISOString()) return { approved: false, message: 'Çok sayıda yanlış deneme yapıldı; PIN kısa süre kilitlendi.' }
+      if (secret.locked_until > now.toISOString()) return { approved: false, message: __('Çok sayıda yanlış deneme yapıldı; PIN kısa süre kilitlendi.') }
       ctx.audit.resource('pos.cashier', manager.id)
       if (!(await matches(pin, secret.hash))) {
         const failures = secret.failures + 1
@@ -105,7 +105,7 @@ export function accessCommandHandlers({ t }: PosDeps) {
           { id: manager.id },
           { failures: locked ? 0 : failures, locked_until: locked ? new Date(now.getTime() + LOCK_MS).toISOString() : '', updated_at: now.toISOString() }
         )
-        return { approved: false, message: locked ? 'PIN yanlış; 15 dakika kilitlendi.' : `PIN yanlış; ${MAX_FAILURES - failures} deneme hakkı kaldı.` }
+        return { approved: false, message: locked ? __('PIN yanlış; 15 dakika kilitlendi.') : __('PIN yanlış; {failures} deneme hakkı kaldı.', { failures: MAX_FAILURES - failures }) }
       }
       await t.cashierPins.update({ id: manager.id }, { failures: 0, locked_until: '', updated_at: now.toISOString() })
       const id = ctx.newId()
@@ -128,19 +128,19 @@ export function accessCommandHandlers({ t }: PosDeps) {
     validate(input) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      const pin = r.text('pin', { pattern: PIN, patternMessage: '4-8 rakam' }) ?? ''
+      const pin = r.text('pin', { pattern: PIN, patternMessage: __('4-8 rakam') }) ?? ''
       r.done()
       return { id, pin }
     },
     async handle({ id, pin }, ctx) {
       const row = await t.cashiers.lockForUpdate({ id })
-      if (!row) throw new NotFoundError('Kasiyer yetkisi bulunamadı.')
-      if (pin && row.role !== 'manager') throw new ValidationError('Geçersiz girdi', [{ path: 'pin', message: 'yalnızca yönetici rolündeki kasiyere PIN verilir' }])
+      if (!row) throw new NotFoundError(__('Kasiyer yetkisi bulunamadı.'))
+      if (pin && row.role !== 'manager') throw new ValidationError(__('Geçersiz girdi'), [{ path: 'pin', message: __('yalnızca yönetici rolündeki kasiyere PIN verilir') }])
       const updated_at = ctx.now().toISOString()
       await t.cashierPins.delete({ id })
       if (pin) await t.cashierPins.insert({ id, company_id: row.company_id, hash: await hashPin(pin), failures: 0, locked_until: '', updated_at })
       await t.cashiers.update({ id }, { has_pin: pin ? 1 : 0, updated_at })
-      ctx.audit.resource('pos.cashier', id, { pin: { after: pin ? 'belirlendi' : 'kaldırıldı' } })
+      ctx.audit.resource('pos.cashier', id, { pin: { after: pin ? sourceText('belirlendi') : sourceText('kaldırıldı') } })
     },
   }
   return [request, setPin]

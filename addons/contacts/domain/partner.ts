@@ -2,7 +2,7 @@
  * Cari kartı kuralları (Modül Kitapçığı contacts, "İş kuralları" 2–4). Saf fonksiyonlar;
  * veri erişimi ve başka modül sorgusu yoktur.
  */
-import { isValidIban, isValidTckn, isValidVkn, normalizeIban } from '@atlas/kernel'
+import { isValidIban, isValidTckn, isValidVkn, normalizeIban, __, translated } from '@atlas/kernel'
 
 export type PartnerKind = 'company' | 'person'
 export type PartnerRole = 'customer' | 'supplier' | 'prospect'
@@ -16,7 +16,7 @@ export const ADDRESS_TYPES: readonly AddressType[] = ['invoice', 'delivery', 'he
 export const PERSON_ROLES: readonly PersonRole[] = ['purchasing', 'accounting', 'logistics', 'management']
 
 export const RISK_STATUSES: readonly RiskStatus[] = ['normal', 'watch', 'blocked']
-export const RISK_LABELS: Record<RiskStatus, string> = { normal: 'Normal', watch: 'İzlemede', blocked: 'Bloke' }
+export const RISK_LABELS: Record<RiskStatus, string> = translated({ normal: 'Normal', watch: 'İzlemede', blocked: 'Bloke' })
 
 export const PARTNER_CODE = /^[A-Z0-9][A-Z0-9._-]{0,29}$/
 
@@ -38,16 +38,16 @@ type Issue = { path: string; message: string }
 export function taxIdentityIssues(input: TaxIdentityInput): Issue[] {
   const issues: Issue[] = []
   if (input.taxNumber && !isValidVkn(input.taxNumber))
-    issues.push({ path: 'taxNumber', message: 'geçerli bir VKN değil (10 hane, kontrol hanesi tutmuyor)' })
+    issues.push({ path: 'taxNumber', message: __('geçerli bir VKN değil (10 hane, kontrol hanesi tutmuyor)') })
   if (input.nationalId && !isValidTckn(input.nationalId))
-    issues.push({ path: 'nationalId', message: 'geçerli bir TCKN değil (11 hane, kontrol hanesi tutmuyor)' })
+    issues.push({ path: 'nationalId', message: __('geçerli bir TCKN değil (11 hane, kontrol hanesi tutmuyor)') })
   if (input.countryCode !== 'TR') return issues
   if (input.kind === 'company') {
-    if (!input.taxNumber) issues.push({ path: 'taxNumber', message: 'Türkiye’deki tüzel kişide zorunlu' })
-    if (!input.taxOfficeId) issues.push({ path: 'taxOfficeId', message: 'VKN ile birlikte zorunlu' })
+    if (!input.taxNumber) issues.push({ path: 'taxNumber', message: __('Türkiye’deki tüzel kişide zorunlu') })
+    if (!input.taxOfficeId) issues.push({ path: 'taxOfficeId', message: __('VKN ile birlikte zorunlu') })
   } else {
-    if (!input.nationalId) issues.push({ path: 'nationalId', message: 'Türkiye’deki gerçek kişide zorunlu' })
-    if (input.taxNumber && !input.taxOfficeId) issues.push({ path: 'taxOfficeId', message: 'VKN girildiğinde zorunlu' })
+    if (!input.nationalId) issues.push({ path: 'nationalId', message: __('Türkiye’deki gerçek kişide zorunlu') })
+    if (input.taxNumber && !input.taxOfficeId) issues.push({ path: 'taxOfficeId', message: __('VKN girildiğinde zorunlu') })
   }
   return issues
 }
@@ -55,9 +55,9 @@ export function taxIdentityIssues(input: TaxIdentityInput): Issue[] {
 /** Kural 4: IBAN, TR için 26 karakter ve mod-97; diğer ülkeler için ülke uzunluk tablosu. */
 export function ibanIssue(raw: string): string | undefined {
   const iban = normalizeIban(raw)
-  if (!/^[A-Z]{2}/.test(iban)) return 'ülke koduyla başlamalı (TR…)'
-  if (iban.startsWith('TR') && iban.length !== 26) return 'TR IBAN 26 karakter olmalı'
-  return isValidIban(iban) ? undefined : 'geçerli bir IBAN değil (kontrol hanesi tutmuyor)'
+  if (!/^[A-Z]{2}/.test(iban)) return __('ülke koduyla başlamalı (TR…)')
+  if (iban.startsWith('TR') && iban.length !== 26) return __('TR IBAN 26 karakter olmalı')
+  return isValidIban(iban) ? undefined : __('geçerli bir IBAN değil (kontrol hanesi tutmuyor)')
 }
 
 /** Cari kartının bilgi eksikleri (kartta uyarı; kural 5 fatura adresi). */
@@ -69,8 +69,8 @@ export function missingInfo(p: {
 }): string[] {
   const out: string[] = []
   if (!p.hasInvoiceAddress && (p.roles.includes('customer') || p.roles.includes('supplier')))
-    out.push('Fatura adresi yok; bu cariye fatura kesilemez.')
-  if (!p.email && !p.phone) out.push('Telefon veya e-posta girilmemiş.')
+    out.push(__('Fatura adresi yok; bu cariye fatura kesilemez.'))
+  if (!p.email && !p.phone) out.push(__('Telefon veya e-posta girilmemiş.'))
   return out
 }
 
@@ -120,7 +120,7 @@ function duplicateKeys(c: DuplicateCriteria): Array<[string, (r: DuplicateCandid
   return [
     ...(c.name
       ? [
-          ['Aynı unvan', (r: DuplicateCandidate) => normalizeName(r.name)] as [
+          [__('Aynı unvan'), (r: DuplicateCandidate) => normalizeName(r.name)] as [
             string,
             (r: DuplicateCandidate) => string,
           ],
@@ -128,7 +128,7 @@ function duplicateKeys(c: DuplicateCriteria): Array<[string, (r: DuplicateCandid
       : []),
     ...(c.phone
       ? [
-          ['Aynı telefon', (r: DuplicateCandidate) => (digits(r.phone).length === 10 ? digits(r.phone) : '')] as [
+          [__('Aynı telefon'), (r: DuplicateCandidate) => (digits(r.phone).length === 10 ? digits(r.phone) : '')] as [
             string,
             (r: DuplicateCandidate) => string,
           ],
@@ -136,7 +136,7 @@ function duplicateKeys(c: DuplicateCriteria): Array<[string, (r: DuplicateCandid
       : []),
     ...(c.email
       ? [
-          ['Aynı e-posta', (r: DuplicateCandidate) => r.email.toLocaleLowerCase('tr')] as [
+          [__('Aynı e-posta'), (r: DuplicateCandidate) => r.email.toLocaleLowerCase('tr')] as [
             string,
             (r: DuplicateCandidate) => string,
           ],

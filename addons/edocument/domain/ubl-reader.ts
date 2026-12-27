@@ -1,3 +1,4 @@
+// i18n:off — UBL öğe adları; belge kaynak dilde okunur
 /**
  * UBL-TR fatura ve sevk irsaliyesinin okunması: gelen kutusu, önizleme ve PDF aynı modeli kullanır. Saf TypeScript:
  * I/O yok. Tutarlar belgede yazdığı gibi kalır; burada hesap yapılmaz.

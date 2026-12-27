@@ -2,7 +2,7 @@
  * Perakende e-Arşiv (Modül Kitapçığı edocument, "Sözleşmeler"; ADR-0033): kasadaki satış finans faturası beklemeden
  * belgelenir. Belge bundan sonra diğerleriyle aynı yaşam döngüsünden geçer.
  */
-import { ConflictError, DomainError, ValidationError } from '@atlas/kernel'
+import { ConflictError, DomainError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration } from '@atlas/sdk'
 import {
   CancelRetailEArchive,
@@ -32,7 +32,7 @@ function readSource(r: InputReader): DocumentSourceDto {
     id: s.text('id', { required: true, pattern: ID }) ?? '',
   }
   r.absorb('source', s)
-  if (out.module === 'finance') r.issues.push({ path: 'source.module', message: 'finans faturası kendi kesinleştirmesinde belgelenir' })
+  if (out.module === 'finance') r.issues.push({ path: 'source.module', message: __('finans faturası kendi kesinleştirmesinde belgelenir') })
   return out
 }
 
@@ -41,7 +41,7 @@ function readBuyer(r: InputReader): RetailBuyerInput {
   const taxOffice = b.text('taxOffice', { max: 100 })
   const email = b.text('email', { max: 200 })
   const out = {
-    taxId: b.text('taxId', { required: true, pattern: /^\d{10,11}$/, patternMessage: 'VKN (10 hane) ya da TCKN (11 hane)' }) ?? '',
+    taxId: b.text('taxId', { required: true, pattern: /^\d{10,11}$/, patternMessage: __('VKN (10 hane) ya da TCKN (11 hane)') }) ?? '',
     name: b.text('name', { required: true, max: 200 }) ?? '',
     street: b.text('street', { required: true, max: 500 }) ?? '',
     district: b.text('district', { required: true, max: 100 }) ?? '',
@@ -55,12 +55,12 @@ function readBuyer(r: InputReader): RetailBuyerInput {
 
 function readLines(r: InputReader, raw: unknown): RetailLineInput[] {
   if (!Array.isArray(raw) || !raw.length) {
-    r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+    r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
     return []
   }
   return raw.map((x, i) => {
     const l = new InputReader(x ?? {})
-    const amount = (path: string, required = true) => l.text(path, { required, pattern: AMOUNT, patternMessage: 'sayı olmalı' }) ?? ''
+    const amount = (path: string, required = true) => l.text(path, { required, pattern: AMOUNT, patternMessage: __('sayı olmalı') }) ?? ''
     const discountRate = amount('discountRate', false)
     const discount = amount('discount', false)
     const out = {
@@ -101,17 +101,17 @@ export function retailHandlers(deps: EDocumentDeps, documents: DocumentLifecycle
       if (existing) return documents.dto(existing)
       const s = await loadSettings(deps)
       if (!isActiveOn(s.earsivSince, input.issueDate))
-        throw new DomainError('e-Arşiv kullanımı açık değil; e-Belge · Kurulum · Ayarlar ekranından başlama tarihini girin.')
-      if (input.issueDate > today(ctx)) throw new ValidationError('e-Belge ileri tarihli düzenlenemez.')
+        throw new DomainError(__('e-Arşiv kullanımı açık değil; e-Belge · Kurulum · Ayarlar ekranından başlama tarihini girin.'))
+      if (input.issueDate > today(ctx)) throw new ValidationError(__('e-Belge ileri tarihli düzenlenemez.'))
       const receiver = receiverParty(retailReceiver(input, { city: s.senderCity, district: s.senderDistrict }))
       if (receiver.taxId !== ANONYMOUS_TCKN && isActiveOn(s.efaturaSince, input.issueDate)) {
         const t = await deps.t.taxpayers.findOne({ vkn: receiver.taxId })
         if (t?.is_efatura === 1 && (!t.efatura_since || t.efatura_since <= input.issueDate))
-          throw new DomainError('Alıcı e-Fatura kullanıcısı; perakende e-Arşiv yerine satış faturası düzenlenmeli.')
+          throw new DomainError(__('Alıcı e-Fatura kullanıcısı; perakende e-Arşiv yerine satış faturası düzenlenmeli.'))
       }
       const invoice = retailInvoice(input)
       const issues = [
-        ...partyIssues('Alıcı', receiver),
+        ...partyIssues(__('Alıcı'), receiver),
         ...contentIssues({
           type: 'SATIS',
           currency: invoice.currencyCode,
@@ -120,7 +120,7 @@ export function retailHandlers(deps: EDocumentDeps, documents: DocumentLifecycle
           lines: [],
         }).filter((x) => x !== 'Faturada satır yok.'),
       ]
-      if (issues.length) throw new DomainError(`e-Arşiv fatura düzenlenemez. ${issues.join(' ')}`)
+      if (issues.length) throw new DomainError(__('e-Arşiv fatura düzenlenemez. {issues}', { issues: issues.join(' ') }))
       const d = await documents.open(ctx, {
         kind: 'earsiv',
         profile: 'EARSIVFATURA',
@@ -154,7 +154,7 @@ export function retailHandlers(deps: EDocumentDeps, documents: DocumentLifecycle
       const blocker = cancelBlocker({ kind: d.kind, status: d.status, documentNo: d.document_no, issueDate: d.issue_date }, today(ctx), days)
       if (blocker) throw new ConflictError(blocker)
       await deps.t.retailSales.update({ id: d.id }, { cancelled: 1 })
-      await documents.close(ctx, d, `Satış iptal edildi: ${reason}`)
+      await documents.close(ctx, d, sourceText('Satış iptal edildi: {reason}', { reason }))
     },
   }
   return { commands: [issue, cancel] }

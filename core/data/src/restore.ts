@@ -2,7 +2,7 @@ import { chmodSync, closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, o
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
 import type BetterSqlite3 from 'better-sqlite3'
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 
 export interface RestoreOptions {
   /** Geri yüklenecek yedek dosyası (VACUUM INTO çıktısı). */
@@ -40,7 +40,7 @@ function openSqlite(file: string, options: BetterSqlite3.Options): BetterSqlite3
  */
 export function restoreDatabase(options: RestoreOptions): RestoreResult {
   const { backupFile, targetFile } = options
-  if (!existsSync(backupFile)) throw new NotFoundError(`Yedek bulunamadı: ${backupFile}`)
+  if (!existsSync(backupFile)) throw new NotFoundError(__('Yedek bulunamadı: {backupFile}', { backupFile }))
   verifyBackup(backupFile)
 
   let safetyBackup: string | null = null
@@ -53,14 +53,14 @@ export function restoreDatabase(options: RestoreOptions): RestoreResult {
         target.exec('COMMIT')
       } catch (error) {
         if ((error as { code?: string }).code === 'SQLITE_BUSY') {
-          throw new ConflictError('Veritabanı kullanımda: geri yüklemeden önce uygulamayı (http/worker) durdurun.', { cause: error })
+          throw new ConflictError(__('Veritabanı kullanımda: geri yüklemeden önce uygulamayı (http/worker) durdurun.'), { cause: error })
         }
         throw error
       }
       mkdirSync(options.safetyBackupDir, { recursive: true, mode: 0o700 })
       const stamp = options.now.toISOString().replace(/[:.]/g, '-')
       safetyBackup = join(options.safetyBackupDir, `${basename(targetFile, '.db')}-pre-restore-${stamp}.db`)
-      if (existsSync(safetyBackup)) throw new ConflictError(`Güvenlik yedeği hedefi zaten var: ${safetyBackup}`)
+      if (existsSync(safetyBackup)) throw new ConflictError(__('Güvenlik yedeği hedefi zaten var: {safetyBackup}', { safetyBackup }))
       target.prepare('VACUUM INTO ?').run(safetyBackup)
       if (process.platform !== 'win32') chmodSync(safetyBackup, 0o600)
       target.pragma('wal_checkpoint(TRUNCATE)')
@@ -94,18 +94,18 @@ function verifyBackup(file: string): void {
   try {
     db = openSqlite(file, { readonly: true, fileMustExist: true })
   } catch (error) {
-    throw new ValidationError(`Yedek açılamadı: ${(error as Error).message}`, [], { cause: error })
+    throw new ValidationError(__('Yedek açılamadı: {message}', { message: (error as Error).message }), [], { cause: error })
   }
   try {
     let integrity: string
     try {
       integrity = String(db.pragma('integrity_check', { simple: true }))
     } catch (error) {
-      throw new ValidationError(`Yedek geçerli bir SQLite veritabanı değil: ${(error as Error).message}`, [], { cause: error })
+      throw new ValidationError(__('Yedek geçerli bir SQLite veritabanı değil: {message}', { message: (error as Error).message }), [], { cause: error })
     }
-    if (integrity !== 'ok') throw new ValidationError(`Yedek bütünlük denetiminden geçmedi: ${integrity}`)
+    if (integrity !== 'ok') throw new ValidationError(__('Yedek bütünlük denetiminden geçmedi: {integrity}', { integrity }))
     const schema = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'core_schema'").get()
-    if (!schema) throw new ValidationError('Yedek bir Atlas veritabanı değil (core_schema yok).')
+    if (!schema) throw new ValidationError(__('Yedek bir Atlas veritabanı değil (core_schema yok).'))
   } finally {
     db.close()
   }

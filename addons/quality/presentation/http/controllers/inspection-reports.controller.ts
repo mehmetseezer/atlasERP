@@ -1,5 +1,5 @@
 /** Kalite · Muayeneler: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportInspections,
@@ -23,8 +23,8 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -68,30 +68,30 @@ interface Column {
   readonly text: (d: InspectionDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Muayene no', listed: true, text: (d) => d.number },
-  { label: 'Kontrol planı', listed: true, text: (d) => labelOf(o.planId, d.planId) },
-  { label: 'Ürün', listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
-  { label: 'Lot no', listed: true, text: (d) => d.lotNo },
-  { label: 'Parti miktarı', listed: true, digits: 0, text: (d) => d.qtyReceived },
-  { label: 'Tedarikçi', listed: true, text: (d) => labelOf(o.supplierId, d.supplierId) },
-  { label: 'Depo', listed: false, text: (d) => d.warehouseId },
-  { label: 'Kontrolcü', listed: false, text: (d) => labelOf(o.inspectorId, d.inspectorId) },
-  { label: 'Not', listed: false, text: (d) => d.notes },
-  { label: 'Kontrol noktası', listed: false, text: (d) => labelOf(o.trigger, d.trigger) },
-  { label: 'Kaynak türü', listed: false, text: (d) => d.sourceType },
-  { label: 'Kaynak kayıt', listed: false, text: (d) => d.sourceId },
-  { label: 'Kaynak belge', listed: false, text: (d) => d.sourceNo },
-  { label: 'Sevkiyatı bekletir', listed: false, text: (d) => labelOf(o.blocksShipment, String(d.blocksShipment)) },
-  { label: 'Karantinada', listed: false, text: (d) => labelOf(o.held, String(d.held)) },
-  { label: 'Seri numaraları', listed: false, text: (d) => d.serials },
-  { label: 'Numune', listed: false, digits: 0, text: (d) => String(d.sampleSize ?? '') },
-  { label: 'Kabul sayısı', listed: false, digits: 0, text: (d) => String(d.acceptNumber ?? '') },
-  { label: 'Kabul edilen', listed: false, digits: 0, text: (d) => d.qtyAccepted ?? '' },
-  { label: 'Reddedilen', listed: false, digits: 0, text: (d) => d.qtyRejected ?? '' },
-  { label: 'Reddedilen seri numaraları', listed: false, text: (d) => d.rejectedSerials },
-  { label: 'Karar tarihi', listed: false, text: (d) => dmy(d.decidedOn) },
-  { label: 'Karar notu', listed: false, text: (d) => d.decisionNote },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Muayene no'), listed: true, text: (d) => d.number },
+  { label: __('Kontrol planı'), listed: true, text: (d) => labelOf(o.planId, d.planId) },
+  { label: __('Ürün'), listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
+  { label: __('Lot no'), listed: true, text: (d) => d.lotNo },
+  { label: __('Parti miktarı'), listed: true, digits: 0, text: (d) => d.qtyReceived },
+  { label: __('Tedarikçi'), listed: true, text: (d) => labelOf(o.supplierId, d.supplierId) },
+  { label: __('Depo'), listed: false, text: (d) => d.warehouseId },
+  { label: __('Kontrolcü'), listed: false, text: (d) => labelOf(o.inspectorId, d.inspectorId) },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
+  { label: __('Kontrol noktası'), listed: false, text: (d) => labelOf(o.trigger, d.trigger) },
+  { label: __('Kaynak türü'), listed: false, text: (d) => d.sourceType },
+  { label: __('Kaynak kayıt'), listed: false, text: (d) => d.sourceId },
+  { label: __('Kaynak belge'), listed: false, text: (d) => d.sourceNo },
+  { label: __('Sevkiyatı bekletir'), listed: false, text: (d) => labelOf(o.blocksShipment, String(d.blocksShipment)) },
+  { label: __('Karantinada'), listed: false, text: (d) => labelOf(o.held, String(d.held)) },
+  { label: __('Seri numaraları'), listed: false, text: (d) => d.serials },
+  { label: __('Numune'), listed: false, digits: 0, text: (d) => String(d.sampleSize ?? '') },
+  { label: __('Kabul sayısı'), listed: false, digits: 0, text: (d) => String(d.acceptNumber ?? '') },
+  { label: __('Kabul edilen'), listed: false, digits: 0, text: (d) => d.qtyAccepted ?? '' },
+  { label: __('Reddedilen'), listed: false, digits: 0, text: (d) => d.qtyRejected ?? '' },
+  { label: __('Reddedilen seri numaraları'), listed: false, text: (d) => d.rejectedSerials },
+  { label: __('Karar tarihi'), listed: false, text: (d) => dmy(d.decidedOn) },
+  { label: __('Karar notu'), listed: false, text: (d) => d.decisionNote },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')
@@ -131,7 +131,7 @@ function criteria(ctx: HttpRequestContext, id: InspectionReportId): InspectionRe
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
+  if (!key) return __('Belirtilmemiş')
   if (group === 'month') return key.split('-').reverse().join('.')
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
@@ -160,7 +160,7 @@ export const report = (id: InspectionReportId) => async (ctx: HttpRequestContext
   return respond.view('quality::inspections/report', {
     title: meta.label,
     tabs: [
-      { label: 'Muayeneler', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Muayeneler'), href: ctx.url(`${PREFIX}.index`) },
       ...InspectionReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -171,7 +171,7 @@ export const report = (id: InspectionReportId) => async (ctx: HttpRequestContext
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -191,7 +191,7 @@ export const exportReport = (id: InspectionReportId) => async (ctx: HttpRequestC
     const { groups, totals } = reportOf(id)
     return download(
       `inspections-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

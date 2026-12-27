@@ -1,5 +1,5 @@
 /** Proje · Hakedişler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateProgressBill,
@@ -42,7 +42,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -71,7 +71,7 @@ async function process(ctx: HttpRequestContext, record: ProgressBillDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -80,7 +80,7 @@ async function process(ctx: HttpRequestContext, record: ProgressBillDto) {
 /** Onay bandı: bekleyen talebin bağlantısı ya da son reddin nedeni. */
 const approvalState = (d: ProgressBillDto) =>
   d.approvalRequestId
-    ? { variant: 'info', text: 'Kayıt onay bekliyor.', href: `/base/approvals/${d.approvalRequestId}` }
+    ? { variant: 'info', text: __('Kayıt onay bekliyor.'), href: `/base/approvals/${d.approvalRequestId}` }
     : d.approvalNote
       ? { variant: 'warning', text: d.approvalNote, href: '' }
       : null
@@ -90,7 +90,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('project.progress-bill.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -103,8 +103,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     projectOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Hakediş no' },
-    { value: 'projectId', label: 'Proje', options: projectChoices },
+    { value: 'number', label: __('Hakediş no') },
+    { value: 'projectId', label: __('Proje'), options: projectChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageProgressBills, { grid })
@@ -142,7 +142,7 @@ async function form(
     'project::progress-bills/form',
     {
       record: record ?? null,
-      title: record ? record.number : 'Yeni hakediş',
+      title: record ? record.number : __('Yeni hakediş'),
       number: record ? record.number : '',
       values,
       options: {
@@ -210,7 +210,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetProgressBill, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

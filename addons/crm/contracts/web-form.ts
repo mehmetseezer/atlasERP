@@ -1,12 +1,13 @@
 /** Web formları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Telefon alanı seçenekleri */
-export const WebFormPhoneFieldOptions = [
+export const WebFormPhoneFieldOptions = translated([
   { value: 'hidden', label: 'Sorma' },
   { value: 'optional', label: 'İsteğe bağlı' },
   { value: 'required', label: 'Zorunlu' },
-] as const
+] as const)
 export type WebFormPhoneField = (typeof WebFormPhoneFieldOptions)[number]['value']
 
 export interface WebFormDto {

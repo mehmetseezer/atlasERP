@@ -4,6 +4,7 @@
  *
  * Veri biçimleri: single (bir seri), multi (aynı eksende birkaç seri), points (x/y), boxes (beş sayı özeti).
  */
+import { __ } from '../lib/i18n.js'
 import { columnKind, isEmptyCell, parseNumber } from './cell_value.js'
 
 const SINGLE = ['single']
@@ -16,33 +17,33 @@ const SERIES = ['single', 'multi']
  * `menu: false` türü yalnızca tanımda açıkça istenince çizilir.
  */
 export const CHART_TYPES = {
-  'column': { label: 'Dikey çubuk', icon: 'chart-bar', kinds: SERIES },
-  'bar': { label: 'Yatay çubuk', icon: 'chart-bar-horizontal', kinds: SERIES },
-  'stacked': { label: 'Yığılmış çubuk', icon: 'chart-stacked', kinds: MULTI, needs: ['whole'] },
-  'stacked-bar': { label: 'Yığılmış yatay çubuk', icon: 'chart-stacked', kinds: MULTI, needs: ['whole'] },
-  'percent': { label: 'Yüzde dağılımı', icon: 'chart-percent', kinds: MULTI, needs: ['whole'] },
-  'line': { label: 'Çizgi', icon: 'chart-line', kinds: SERIES, needs: ['ordered'] },
-  'area': { label: 'Alan', icon: 'chart-area', kinds: SINGLE, needs: ['ordered'] },
-  'stacked-area': { label: 'Yığılmış alan', icon: 'chart-area', kinds: MULTI, needs: ['ordered', 'whole'] },
-  'step': { label: 'Basamak', icon: 'chart-step', kinds: SERIES, needs: ['ordered'] },
-  'cumulative': { label: 'Birikimli', icon: 'trending-up', kinds: SERIES, needs: ['ordered', 'additive'] },
-  'waterfall': { label: 'Şelale', icon: 'chart-waterfall', kinds: SINGLE, needs: ['additive'] },
-  'donut': { label: 'Halka', icon: 'chart-pie', kinds: SINGLE, needs: ['whole'] },
-  'pie': { label: 'Pasta', icon: 'chart-pie', kinds: SINGLE, needs: ['whole'] },
-  'rose': { label: 'Gül', icon: 'chart-sunburst', kinds: SINGLE, needs: ['whole'] },
-  'treemap': { label: 'Ağaç haritası', icon: 'chart-treemap', kinds: SINGLE, needs: ['whole'] },
-  'sunburst': { label: 'Güneş', icon: 'chart-sunburst', kinds: MULTI, needs: ['whole'] },
-  'sankey': { label: 'Akış', icon: 'chart-flow', kinds: MULTI, needs: ['whole'] },
-  'funnel': { label: 'Huni', icon: 'chart-funnel', kinds: SINGLE, needs: ['whole'] },
-  'pareto': { label: 'Pareto', icon: 'chart-percent', kinds: SINGLE, needs: ['whole', 'unordered'] },
-  'radar': { label: 'Radar', icon: 'chart-radar', kinds: SERIES, needs: ['whole', 'round'] },
-  'heatmap': { label: 'Isı haritası', icon: 'chart-grid', kinds: MULTI, needs: ['positive'] },
-  'calendar': { label: 'Takvim haritası', icon: 'calendar', kinds: SINGLE, needs: ['days', 'positive'] },
-  'bullet': { label: 'Hedefe göre', icon: 'target-arrow', kinds: SINGLE, needs: ['target'] },
-  'gauge': { label: 'Gösterge', icon: 'gauge', kinds: SINGLE, needs: ['max'] },
-  'histogram': { label: 'Histogram', icon: 'chart-histogram', kinds: SINGLE, menu: false },
-  'scatter': { label: 'Dağılım', icon: 'chart-dots', kinds: ['points'] },
-  'boxplot': { label: 'Kutu grafiği', icon: 'chart-box', kinds: ['boxes'] },
+  'column': { label: __('Dikey çubuk'), icon: 'chart-bar', kinds: SERIES },
+  'bar': { label: __('Yatay çubuk'), icon: 'chart-bar-horizontal', kinds: SERIES },
+  'stacked': { label: __('Yığılmış çubuk'), icon: 'chart-stacked', kinds: MULTI, needs: ['whole'] },
+  'stacked-bar': { label: __('Yığılmış yatay çubuk'), icon: 'chart-stacked', kinds: MULTI, needs: ['whole'] },
+  'percent': { label: __('Yüzde dağılımı'), icon: 'chart-percent', kinds: MULTI, needs: ['whole'] },
+  'line': { label: __('Çizgi'), icon: 'chart-line', kinds: SERIES, needs: ['ordered'] },
+  'area': { label: __('Alan'), icon: 'chart-area', kinds: SINGLE, needs: ['ordered'] },
+  'stacked-area': { label: __('Yığılmış alan'), icon: 'chart-area', kinds: MULTI, needs: ['ordered', 'whole'] },
+  'step': { label: __('Basamak'), icon: 'chart-step', kinds: SERIES, needs: ['ordered'] },
+  'cumulative': { label: __('Birikimli'), icon: 'trending-up', kinds: SERIES, needs: ['ordered', 'additive'] },
+  'waterfall': { label: __('Şelale'), icon: 'chart-waterfall', kinds: SINGLE, needs: ['additive'] },
+  'donut': { label: __('Halka'), icon: 'chart-pie', kinds: SINGLE, needs: ['whole'] },
+  'pie': { label: __('Pasta'), icon: 'chart-pie', kinds: SINGLE, needs: ['whole'] },
+  'rose': { label: __('Gül'), icon: 'chart-sunburst', kinds: SINGLE, needs: ['whole'] },
+  'treemap': { label: __('Ağaç haritası'), icon: 'chart-treemap', kinds: SINGLE, needs: ['whole'] },
+  'sunburst': { label: __('Güneş'), icon: 'chart-sunburst', kinds: MULTI, needs: ['whole'] },
+  'sankey': { label: __('Akış'), icon: 'chart-flow', kinds: MULTI, needs: ['whole'] },
+  'funnel': { label: __('Huni'), icon: 'chart-funnel', kinds: SINGLE, needs: ['whole'] },
+  'pareto': { label: __('Pareto'), icon: 'chart-percent', kinds: SINGLE, needs: ['whole', 'unordered'] },
+  'radar': { label: __('Radar'), icon: 'chart-radar', kinds: SERIES, needs: ['whole', 'round'] },
+  'heatmap': { label: __('Isı haritası'), icon: 'chart-grid', kinds: MULTI, needs: ['positive'] },
+  'calendar': { label: __('Takvim haritası'), icon: 'calendar', kinds: SINGLE, needs: ['days', 'positive'] },
+  'bullet': { label: __('Hedefe göre'), icon: 'target-arrow', kinds: SINGLE, needs: ['target'] },
+  'gauge': { label: __('Gösterge'), icon: 'gauge', kinds: SINGLE, needs: ['max'] },
+  'histogram': { label: __('Histogram'), icon: 'chart-histogram', kinds: SINGLE, menu: false },
+  'scatter': { label: __('Dağılım'), icon: 'chart-dots', kinds: ['points'] },
+  'boxplot': { label: __('Kutu grafiği'), icon: 'chart-box', kinds: ['boxes'] },
 }
 
 /** Aynı anda ayırt edilebilen renk sayısı; fazlası "Diğer" serisine iner. */
@@ -70,7 +71,7 @@ export function chartModel(spec) {
     limit: number(spec.limit) || 12,
     additive: spec.additive !== false,
     target: spec.target === undefined || spec.target === null || spec.target === '' ? undefined : number(spec.target),
-    targetLabel: spec.targetLabel || 'Hedef',
+    targetLabel: spec.targetLabel || __('Hedef'),
     max: number(spec.max) || undefined,
     axes: spec.axes || {},
   }
@@ -93,7 +94,7 @@ function foldSeries(model) {
   const ranked = model.series.toSorted((a, b) => sum(b.values) - sum(a.values))
   const rest = ranked.slice(MAX_SERIES - 1)
   const kept = new Set(ranked.slice(0, MAX_SERIES - 1))
-  const other = { name: `Diğer (${rest.length})`, values: model.labels.map((_, i) => sum(rest.map((s) => s.values[i]))), texts: [], hrefs: [], other: true }
+  const other = { name: __('Diğer ({count})', { count: rest.length }), values: model.labels.map((_, i) => sum(rest.map((s) => s.values[i]))), texts: [], hrefs: [], other: true }
   return { ...model, series: [...model.series.filter((s) => kept.has(s)), other] }
 }
 
@@ -165,7 +166,7 @@ export function visibleItems(model, type) {
   if (ranked.length <= limit) return keep(ranked)
   if (!model.additive) return { ...keep(ranked.slice(0, limit)), hidden: ranked.length - limit }
   const rest = ranked.slice(limit - 1)
-  return keep(ranked.slice(0, limit - 1), { label: `Diğer (${rest.length})`, value: sum(rest.map((i) => s.values[i])) })
+  return keep(ranked.slice(0, limit - 1), { label: __('Diğer ({count})', { count: rest.length }), value: sum(rest.map((i) => s.values[i])) })
 }
 
 /** Çok serili grafikte sığmayan gruplar */
@@ -177,7 +178,7 @@ function visibleLabels(model) {
   const pickFrom = (list) => top.map((i) => list[i])
   return {
     ...model,
-    labels: [...pickFrom(model.labels), ...(model.additive ? [`Diğer (${rest.length})`] : [])],
+    labels: [...pickFrom(model.labels), ...(model.additive ? [__('Diğer ({count})', { count: rest.length })] : [])],
     series: model.series.map((s) => ({ ...s, values: [...pickFrom(s.values), ...(model.additive ? [sum(rest.map((i) => s.values[i]))] : [])], texts: pickFrom(s.texts), hrefs: pickFrom(s.hrefs).map((x) => x || '') })),
   }
 }
@@ -216,10 +217,10 @@ export function chartStats(model, type = '') {
   const at = (value) => model.labels[s.values.indexOf(value)]
   const [low, high] = [Math.min(...s.values), Math.max(...s.values)]
   return [
-    ...(model.additive ? [{ label: 'Toplam', value: sum(s.values) }] : []),
-    { label: 'Ortalama', value: average(s.values) },
-    { label: 'En yüksek', value: high, at: at(high) },
-    { label: 'En düşük', value: low, at: at(low) },
+    ...(model.additive ? [{ label: __('Toplam'), value: sum(s.values) }] : []),
+    { label: __('Ortalama'), value: average(s.values) },
+    { label: __('En yüksek'), value: high, at: at(high) },
+    { label: __('En düşük'), value: low, at: at(low) },
   ]
 }
 
@@ -242,14 +243,14 @@ export const textAt = (model, s, i) => s.texts[i] ?? formatValue(s.values[i], mo
 export function chartTable(model) {
   if (model.kind === 'points')
     return {
-      heads: ['Kayıt', model.axes.x || 'X', model.axes.y || 'Y'],
+      heads: [__('Kayıt'), model.axes.x || 'X', model.axes.y || 'Y'],
       rows: model.points.map((p) => [p.label || '', formatValue(p.x, model), formatValue(p.y, model)]),
     }
   if (model.kind === 'boxes')
-    return { heads: ['Grup', 'En düşük', 'Alt çeyrek', 'Ortanca', 'Üst çeyrek', 'En yüksek'], rows: model.boxes.map((b) => [b.label, ...b.values.map((v) => formatValue(v, model))]) }
+    return { heads: [__('Grup'), __('En düşük'), __('Alt çeyrek'), __('Ortanca'), __('Üst çeyrek'), __('En yüksek')], rows: model.boxes.map((b) => [b.label, ...b.values.map((v) => formatValue(v, model))]) }
   const single = model.kind === 'single'
   const rows = model.labels.map((label, i) => [label, ...model.series.map((s) => textAt(model, s, i))])
-  return { heads: ['', ...model.series.map((s) => (single ? s.name || 'Değer' : s.name))], rows }
+  return { heads: ['', ...model.series.map((s) => (single ? s.name || __('Değer') : s.name))], rows }
 }
 
 /* --- Sayfadaki tablodan grafik --- */
@@ -295,7 +296,7 @@ export function tableSpec(columns, { label, values = [] }) {
   if (!by) return { items: [] }
   const dated = by.kind === 'date'
   const months = dated && new Set(by.texts).size > 31
-  const keyOf = (text) => (isEmptyCell(text) ? 'Belirtilmemiş' : dated ? text.slice(months ? 3 : 0, 10) : text)
+  const keyOf = (text) => (isEmptyCell(text) ? __('Belirtilmemiş') : dated ? text.slice(months ? 3 : 0, 10) : text)
   const isoMonths = !dated && by.texts.every((t) => ISO_MONTH.test(t))
   const groups = Map.groupBy(by.texts.map((text, i) => ({ key: keyOf(text), i })).filter((x) => !dated || DAY.test(by.texts[x.i].slice(0, 10))), (x) => x.key)
   const sortable = (key) => key.split('.').reverse().join('')
@@ -309,7 +310,7 @@ export function tableSpec(columns, { label, values = [] }) {
   // Tek satırlık grup o satırın kaydını açar.
   const hrefOf = (key) => (groups.get(key)?.length === 1 && by.hrefs?.[groups.get(key)[0].i]) || ''
   const items = keys.map((key) => ({ label: labelOf(key), value: valueOf(key, measures[0]), href: hrefOf(key) }))
-  return { ...shared, name: measures[0]?.label ?? 'Kayıt sayısı', items: shared.ordered ? items : items.toSorted((a, b) => b.value - a.value) }
+  return { ...shared, name: measures[0]?.label ?? __('Kayıt sayısı'), items: shared.ordered ? items : items.toSorted((a, b) => b.value - a.value) }
 }
 
 export { isoDay }

@@ -1,5 +1,5 @@
 /** Bakım · Sayaçlar: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportMeters,
@@ -15,8 +15,8 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -52,13 +52,13 @@ interface Column {
   readonly text: (d: MeterDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Ekipman', listed: true, text: (d) => labelOf(o.equipmentId, d.equipmentId) },
-  { label: 'Ad', listed: true, text: (d) => d.name },
-  { label: 'Birim', listed: true, text: (d) => labelOf(o.unit, d.unit) },
-  { label: 'Son gösterge', listed: true, digits: 0, text: (d) => d.currentValue ?? '' },
-  { label: 'Toplam çalışma', listed: true, digits: 0, text: (d) => d.totalValue ?? '' },
-  { label: 'Son okuma', listed: true, text: (d) => dmy(d.lastReadOn) },
-  { label: 'Etkin', listed: false, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Ekipman'), listed: true, text: (d) => labelOf(o.equipmentId, d.equipmentId) },
+  { label: __('Ad'), listed: true, text: (d) => d.name },
+  { label: __('Birim'), listed: true, text: (d) => labelOf(o.unit, d.unit) },
+  { label: __('Son gösterge'), listed: true, digits: 0, text: (d) => d.currentValue ?? '' },
+  { label: __('Toplam çalışma'), listed: true, digits: 0, text: (d) => d.totalValue ?? '' },
+  { label: __('Son okuma'), listed: true, text: (d) => dmy(d.lastReadOn) },
+  { label: __('Etkin'), listed: false, text: (d) => labelOf(o.active, String(d.active)) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

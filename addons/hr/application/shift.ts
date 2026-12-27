@@ -2,7 +2,7 @@
  * Vardiyalar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -77,7 +77,7 @@ export function toShift(r: ShiftRow): ShiftDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readShiftInput(r: InputReader): ShiftInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const startTime = r.text('startTime', { required: true, max: 200, pattern: TEXT_FORMATS.time.pattern, patternMessage: TEXT_FORMATS.time.message }) ?? ''
   const endTime = r.text('endTime', { required: true, max: 200, pattern: TEXT_FORMATS.time.pattern, patternMessage: TEXT_FORMATS.time.message }) ?? ''
@@ -128,7 +128,7 @@ const columnsOf = (input: ShiftInput) => ({
 async function assertUnique(table: ScopedTable<ShiftRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 export function shiftQueryHandlers(table: ScopedTable<ShiftRow>) {
@@ -150,7 +150,7 @@ export function shiftQueryHandlers(table: ScopedTable<ShiftRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Vardiya bulunamadı.')
+      if (!row) throw new NotFoundError(__('Vardiya bulunamadı.'))
       return toShift(row)
     },
   }
@@ -197,7 +197,7 @@ export function shiftCommandHandlers(table: ScopedTable<ShiftRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Vardiya bulunamadı.')
+      if (!before) throw new NotFoundError(__('Vardiya bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -217,13 +217,13 @@ export function shiftCommandHandlers(table: ScopedTable<ShiftRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Vardiya bulunamadı.')
+      if (!row) throw new NotFoundError(__('Vardiya bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

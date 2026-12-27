@@ -2,7 +2,7 @@
  * Çek/senet vade uyarısı (Modül Kitapçığı finance, "Bildirimler"): her sabah, vadesine ayarlanan gün sayısı
  * (varsayılan 3) kalan evrak için sorumlusuna tek bildirim gider.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   defineJob,
@@ -28,7 +28,7 @@ export function instrumentReminderHandlers(deps: FinanceDeps) {
     access: { permission: 'finance.instrument.manage' },
     async handle(_input, ctx) {
       if (ctx.principal?.kind !== 'system')
-        throw new AuthorizationError('Bu işlem yalnızca zamanlanmış işe açıktır.')
+        throw new AuthorizationError(__('Bu işlem yalnızca zamanlanmış işe açıktır.'))
       const { instrumentNoticeDays: days, instrumentOwnerUserId: owner } = await loadSettings(deps)
       if (!days) return { sent: 0 }
       const due = new Date(Date.parse(today(ctx)) + days * DAY).toISOString().slice(0, 10)
@@ -43,10 +43,10 @@ export function instrumentReminderHandlers(deps: FinanceDeps) {
       let sent = 0
       for (const [user, list] of byUser) {
         const received = list.filter((r) => r.direction === 'received').length
-        const parts = [received ? `${received} alınan` : '', list.length - received ? `${list.length - received} verilen` : '']
+        const parts = [received ? __('{received} alınan', { received }) : '', list.length - received ? `${list.length - received} verilen` : '']
         sent += await ctx.notifications.notify([user], {
           kind: 'finance.instrument-due',
-          title: `Vadesine ${days} gün kalan çek/senet: ${parts.filter(Boolean).join(', ')}`,
+          title: sourceText('Vadesine {days} gün kalan çek/senet: {Boolean}', { days, Boolean: parts.filter(Boolean).join(', ') }),
           body: list
             .slice(0, 5)
             .map((r) => `${r.serial_no} · ${r.amount} ${r.currency_code}`)

@@ -1,4 +1,5 @@
 /** e-Belge · Kurulum · e-Belge ayarları. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetEDocumentSettings,
@@ -43,8 +44,8 @@ async function page(ctx: HttpRequestContext, extra: Extra, status?: number): Pro
       ],
       deliveries: toOptions(DELIVERY),
       sending: [
-        { value: 'true', label: 'Fatura kesinleşince hemen' },
-        { value: 'false', label: 'Elle' },
+        { value: 'true', label: __('Fatura kesinleşince hemen') },
+        { value: 'false', label: __('Elle') },
       ],
       links: { action: ctx.url('settings.update'), series: ctx.url('series.index') },
     },
@@ -52,7 +53,7 @@ async function page(ctx: HttpRequestContext, extra: Extra, status?: number): Pro
   )
 }
 export const show = (ctx: HttpRequestContext) =>
-  page(ctx, ctx.query.saved === '1' ? { saved: 'e-Belge ayarları kaydedildi.' } : {})
+  page(ctx, ctx.query.saved === '1' ? { saved: __('e-Belge ayarları kaydedildi.') } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = Object.fromEntries(KEYS.map((k) => [k, str(ctx.body[k]).trim()])) as Values

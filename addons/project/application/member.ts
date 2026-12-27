@@ -2,7 +2,7 @@
  * Ekip ve ücretler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -49,11 +49,11 @@ export function toMember(r: MemberRow): MemberDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readMemberInput(r: InputReader): MemberInput {
-  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const role = r.text('role', { max: 200 }) ?? ''
-  const billRate = r.text('billRate', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const costRate = r.text('costRate', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const billRate = r.text('billRate', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const costRate = r.text('costRate', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   return {
     projectId: projectId as string,
     userId: userId as string,
@@ -90,20 +90,20 @@ async function assertRefs(refs: MemberRefs, input: MemberInput, before?: MemberR
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Aynı kişi ekibe bir kez girer; ücretler eksi olamaz. */
 async function assertRules(t: ProjectAppTables, ctx: HandlerContext, input: MemberInput, before?: MemberRow) {
-  if (!(await visibleMember(ctx, t))({ project_id: input.projectId })) throw new ValidationError('Geçersiz girdi', [{ path: 'projectId', message: 'kayıt bulunamadı' }])
+  if (!(await visibleMember(ctx, t))({ project_id: input.projectId })) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'projectId', message: __('kayıt bulunamadı') }])
   const issues: Array<{ path: string; message: string }> = []
   const twin = await t.members.findOne({ project_id: input.projectId, user_id: input.userId })
-  if (twin && twin.id !== before?.id) issues.push({ path: 'userId', message: 'bu projenin ekibinde zaten var' })
-  if (before && (before.project_id !== input.projectId || before.user_id !== input.userId)) issues.push({ path: 'userId', message: 'proje ve kişi değişmez; yeni ekip üyesi ekleyin' })
-  for (const path of ['billRate', 'costRate'] as const) if (input[path]?.startsWith('-')) issues.push({ path, message: 'eksi olamaz' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (twin && twin.id !== before?.id) issues.push({ path: 'userId', message: __('bu projenin ekibinde zaten var') })
+  if (before && (before.project_id !== input.projectId || before.user_id !== input.userId)) issues.push({ path: 'userId', message: __('proje ve kişi değişmez; yeni ekip üyesi ekleyin') })
+  for (const path of ['billRate', 'costRate'] as const) if (input[path]?.startsWith('-')) issues.push({ path, message: __('eksi olamaz') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Fatura bekleyen zamanı olan üye çıkarılamaz: saat ücreti üyelik kaydındadır. */
@@ -111,7 +111,7 @@ async function assertRemovable(t: ProjectAppTables, row: MemberRow) {
   const waiting = (await t.timesheets.find({ project_id: row.project_id, user_id: row.user_id })).filter((r) => r.status !== 'invoiced' && (r.status !== 'approved' || r.billable === 1))
   const project = await t.projects.findOne({ id: row.project_id })
   const open = waiting.filter((r) => r.status !== 'approved' || project?.billing_type === 'time_material').length
-  if (open) throw new ValidationError(`Kişinin bu projede sonuçlanmamış ${open} zaman kaydı var; önce onaylayıp faturalayın ya da silin.`, [])
+  if (open) throw new ValidationError(__('Kişinin bu projede sonuçlanmamış {open} zaman kaydı var; önce onaylayıp faturalayın ya da silin.', { open }), [])
 }
 
 /** Saatlik maliyet yalnızca project.cost.read izniyle görülür ve değişir (kural 6). */
@@ -146,7 +146,7 @@ export function memberQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleMember(ctx, t))(row)) throw new NotFoundError('Ekip üyesi bulunamadı.')
+      if (!row || !(await visibleMember(ctx, t))(row)) throw new NotFoundError(__('Ekip üyesi bulunamadı.'))
       return (await costMask(ctx))(toMember(row))
     },
   }
@@ -197,7 +197,7 @@ export function memberCommandHandlers(t: ProjectAppTables, refs: MemberRefs) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleMember(ctx, t))(before)) throw new NotFoundError('Ekip üyesi bulunamadı.')
+      if (!before || !(await visibleMember(ctx, t))(before)) throw new NotFoundError(__('Ekip üyesi bulunamadı.'))
       await assertRules(t, ctx, input, before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), cost_rate: await costOf(ctx, input, before), updated_at: ctx.now().toISOString() }
@@ -220,14 +220,14 @@ export function memberCommandHandlers(t: ProjectAppTables, refs: MemberRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleMember(ctx, t))(row)) throw new NotFoundError('Ekip üyesi bulunamadı.')
+      if (!row || !(await visibleMember(ctx, t))(row)) throw new NotFoundError(__('Ekip üyesi bulunamadı.'))
       await assertRemovable(t, row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

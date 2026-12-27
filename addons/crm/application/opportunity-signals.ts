@@ -2,6 +2,7 @@
  * Fırsatlar: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { OpportunityStageChangedV1, OpportunityWonV1, OpportunityLostV1, type OpportunityDto } from '../contracts/index.ts'
 
@@ -28,6 +29,6 @@ export async function signalOpportunity(ctx: HandlerContext, on: OpportunitySign
     ctx.publish(OpportunityWonV1, { opportunityId: after.id, partnerId: after.partnerId, ...(after.expectedRevenue !== null ? { expectedRevenue: after.expectedRevenue } : {}) }, { aggregateId: after.id })
   if (on === 'lose')
     ctx.publish(OpportunityLostV1, { opportunityId: after.id, partnerId: after.partnerId, ...(after.expectedRevenue !== null ? { expectedRevenue: after.expectedRevenue } : {}), ...(after.lostReasonId !== null ? { lostReasonId: after.lostReasonId } : {}) }, { aggregateId: after.id })
-  if (on === 'create') await notify(ctx, [after.ownerId], 'crm.opportunity-assigned', 'Size yeni fırsat atandı', after)
-  if (before && before.ownerId !== after.ownerId) await notify(ctx, [before.ownerId, after.ownerId], 'crm.opportunity-owner-changed', 'Fırsatın sahibi değişti', after)
+  if (on === 'create') await notify(ctx, [after.ownerId], 'crm.opportunity-assigned', sourceText('Size yeni fırsat atandı'), after)
+  if (before && before.ownerId !== after.ownerId) await notify(ctx, [before.ownerId, after.ownerId], 'crm.opportunity-owner-changed', sourceText('Fırsatın sahibi değişti'), after)
 }

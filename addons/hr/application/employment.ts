@@ -2,7 +2,7 @@
  * İstihdam dönemleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -43,12 +43,12 @@ const UPDATE = { permission: 'hr.employment.update' } as const
 const DELETE = { permission: 'hr.employment.delete' } as const
 const RESOURCE = 'hr.employment'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const EmploymentSequence = {
+export const EmploymentSequence = translated({
   code: RESOURCE,
   pattern: 'IST-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'İstihdam dönemi',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toEmployment(r: EmploymentRow): EmploymentDto {
@@ -78,18 +78,18 @@ export function toEmployment(r: EmploymentRow): EmploymentDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readEmploymentInput(r: InputReader): EmploymentInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const startDate = r.text('startDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const departmentId = r.text('departmentId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const positionId = r.text('positionId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const managerId = r.text('managerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const contractType = r.text('contractType', { required: true, pattern: /^(indefinite|fixed)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const workType = r.text('workType', { required: true, pattern: /^(full|part|remote)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const probationEnd = r.text('probationEnd', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const startDate = r.text('startDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const departmentId = r.text('departmentId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const positionId = r.text('positionId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const managerId = r.text('managerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const contractType = r.text('contractType', { required: true, pattern: /^(indefinite|fixed)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const workType = r.text('workType', { required: true, pattern: /^(full|part|remote)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const probationEnd = r.text('probationEnd', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const sgkWorkplace = r.text('sgkWorkplace', { max: 200 }) ?? ''
   const sgkNo = r.text('sgkNo', { max: 200 }) ?? ''
-  const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const terminationCodeId = r.text('terminationCodeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const terminationCodeId = r.text('terminationCodeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const terminationReason = r.text('terminationReason', { max: 2000 }) ?? ''
   return {
     employeeId: employeeId as string,
@@ -129,7 +129,7 @@ function withCustom<T extends EmploymentInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -158,9 +158,9 @@ async function assertRefs(refs: EmploymentRefs, input: EmploymentInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -171,25 +171,25 @@ const statusLabel = (id: string) => EmploymentMachine.states.find((st) => st.id 
 
 function assertEditable(row: EmploymentRow) {
   if (!(EmploymentMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: EmploymentRow) {
   if (row.status !== EmploymentMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(EmploymentMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(EmploymentMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
-const REQUIRED: Partial<Record<(typeof EmploymentMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof EmploymentRow, string]>>> = {
+const REQUIRED: Partial<Record<(typeof EmploymentMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof EmploymentRow, string]>>> = translated({
   'terminate': [['end_date', 'Son çalışma günü'], ['termination_code_id', 'Çıkış nedeni']],
-}
+})
 /** Düğme için doldurulması gereken alanların adları */
 export const missingEmploymentFields = (row: EmploymentRow, id: keyof typeof REQUIRED): string[] =>
   (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
 function assertFilled(row: EmploymentRow, id: keyof typeof REQUIRED) {
   const missing = missingEmploymentFields(row, id)
-  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+  if (missing.length) throw new ValidationError(__('Önce şu alanları doldurup kaydedin: {missing}.', { missing: missing.join(', ') }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -212,9 +212,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İstihdam dönemi bulunamadı.')
+      if (!before) throw new NotFoundError(__('İstihdam dönemi bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       assertFilled(before, id)
       if (id === 'terminate') await assertTerminable(t, ctx, before)
       const remaining = id === 'terminate' ? await endEmployment(t, ctx, before) : null
@@ -261,7 +261,7 @@ export function employmentQueryHandlers(table: ScopedTable<EmploymentRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('İstihdam dönemi bulunamadı.')
+      if (!row) throw new NotFoundError(__('İstihdam dönemi bulunamadı.'))
       return toEmployment(row)
     },
   }
@@ -315,7 +315,7 @@ export function employmentCommandHandlers(t: EmploymentTables, refs: EmploymentR
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İstihdam dönemi bulunamadı.')
+      if (!before) throw new NotFoundError(__('İstihdam dönemi bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       await assertEmploymentRules(t, input, before)
@@ -340,14 +340,14 @@ export function employmentCommandHandlers(t: EmploymentTables, refs: EmploymentR
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('İstihdam dönemi bulunamadı.')
+      if (!row) throw new NotFoundError(__('İstihdam dönemi bulunamadı.'))
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

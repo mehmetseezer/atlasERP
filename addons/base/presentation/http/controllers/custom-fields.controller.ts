@@ -2,6 +2,7 @@
  * Sistem yönetimi · Kurulum · Özel alanlar (ADR-0010). Tanım listesi ve tanım formu; değerler
  * hedef kaydın kendi formunda ("Ek bilgiler") girilir.
  */
+import { __, translated } from '@atlas/kernel'
 import {
   respond,
   type CustomFieldOption,
@@ -18,7 +19,7 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
-export const TYPE_LABELS: Record<CustomFieldType, string> = {
+export const TYPE_LABELS: Record<CustomFieldType, string> = translated({
   text: 'Metin',
   longtext: 'Uzun metin',
   integer: 'Tam sayı',
@@ -28,7 +29,7 @@ export const TYPE_LABELS: Record<CustomFieldType, string> = {
   select: 'Seçim listesi',
   multiselect: 'Çoklu seçim',
   link: 'Kayıt bağlantısı',
-}
+})
 
 interface FormValues {
   resourceType: string
@@ -167,7 +168,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     fields,
     resourceType,
     typeLabels: TYPE_LABELS,
-    saved: ctx.query.saved === '1' ? 'Özel alan kaydedildi.' : undefined,
+    saved: ctx.query.saved === '1' ? __('Özel alan kaydedildi.') : undefined,
     links: {
       create: ctx.url('custom-fields.create') + (resourceType ? `?type=${encodeURIComponent(resourceType)}` : ''),
       show: (id: string) => ctx.url('custom-fields.show', { id }),
@@ -245,7 +246,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const field = await ctx.queries.ask(GetCustomField, { id: ctx.params.id! })
   const { targets } = await ctx.queries.ask(ListCustomFields, {})
-  return form(ctx, targets, valuesOf(field), field, ctx.query.saved === '1' ? { saved: 'Özel alan kaydedildi.' } : {})
+  return form(ctx, targets, valuesOf(field), field, ctx.query.saved === '1' ? { saved: __('Özel alan kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

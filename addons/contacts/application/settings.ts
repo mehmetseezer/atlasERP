@@ -2,7 +2,7 @@
  * Cari ayarları (Modül Kitapçığı contacts, "Ayarlar" ve "Bildirimler"). Şirket başına tek satır;
  * satır yoksa varsayılanlar geçerlidir.
  */
-import { Money, ValidationError } from '@atlas/kernel'
+import { Money, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -91,13 +91,13 @@ export function settingsCommandHandlers(deps: ContactsDeps) {
       const flag = (k: string) => r.bool(k) === true
       const limit = r.text('defaultCreditLimit', {
         pattern: /^\d{1,13}([.,]\d{1,4})?$/,
-        patternMessage: 'tutar (150000,00)',
+        patternMessage: __('tutar (150000,00)'),
       })
-      const currency = r.text('defaultCreditCurrency', { pattern: /^[A-Z]{3}$/, patternMessage: 'para birimi kodu' })
-      if (limit && !currency) r.issues.push({ path: 'defaultCreditCurrency', message: 'zorunlu' })
+      const currency = r.text('defaultCreditCurrency', { pattern: /^[A-Z]{3}$/, patternMessage: __('para birimi kodu') })
+      if (limit && !currency) r.issues.push({ path: 'defaultCreditCurrency', message: __('zorunlu') })
       const riskBehavior = r.text('riskBehavior') ?? 'warn'
       if (riskBehavior !== 'warn' && riskBehavior !== 'block')
-        r.issues.push({ path: 'riskBehavior', message: 'geçersiz' })
+        r.issues.push({ path: 'riskBehavior', message: __('geçersiz') })
       const riskNotifyUserIds = r.list('riskNotifyUserIds', { pattern: ID, max: 20 })
       const owner = r.text('duplicateOwnerUserId', { pattern: ID })
       const value: SettingsInput = {
@@ -118,13 +118,13 @@ export function settingsCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx: HandlerContext) {
       const issues: Array<{ path: string; message: string }> = []
       if (input.defaultCreditCurrency && !(await deps.refs.currency(input.defaultCreditCurrency)))
-        issues.push({ path: 'defaultCreditCurrency', message: 'listede yok' })
+        issues.push({ path: 'defaultCreditCurrency', message: __('listede yok') })
       for (const id of [
         ...input.riskNotifyUserIds,
         ...(input.duplicateOwnerUserId ? [input.duplicateOwnerUserId] : []),
       ])
-        if (!(await deps.refs.user(id))) issues.push({ path: 'riskNotifyUserIds', message: 'kullanıcı bulunamadı' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+        if (!(await deps.refs.user(id))) issues.push({ path: 'riskNotifyUserIds', message: __('kullanıcı bulunamadı') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 
       const existing = await deps.t.settings.findOne({})
       const patch = {
@@ -146,7 +146,7 @@ export function settingsCommandHandlers(deps: ContactsDeps) {
       if (existing) {
         version = await deps.t.settings.updateVersioned({ id: existing.id }, input.version, patch)
       } else {
-        if (input.version !== 0) throw new ValidationError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.', [])
+        if (input.version !== 0) throw new ValidationError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'), [])
         version = 1
         await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...patch, version })
       }

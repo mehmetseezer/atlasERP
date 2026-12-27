@@ -1,5 +1,5 @@
 /** Bordro · Değişken girişler: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportAdjustments,
@@ -15,7 +15,7 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -55,11 +55,11 @@ interface Column {
   readonly text: (d: AdjustmentDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Dönem', listed: true, text: (d) => labelOf(o.periodId, d.periodId) },
-  { label: 'Personel', listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
-  { label: 'Ödeme ya da kesinti türü', listed: true, text: (d) => labelOf(o.itemId, d.itemId) },
-  { label: 'Tutar (TL)', listed: true, digits: 2, text: (d) => d.amount },
-  { label: 'Açıklama', listed: true, text: (d) => d.note },
+  { label: __('Dönem'), listed: true, text: (d) => labelOf(o.periodId, d.periodId) },
+  { label: __('Personel'), listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
+  { label: __('Ödeme ya da kesinti türü'), listed: true, text: (d) => labelOf(o.itemId, d.itemId) },
+  { label: __('Tutar (TL)'), listed: true, digits: 2, text: (d) => d.amount },
+  { label: __('Açıklama'), listed: true, text: (d) => d.note },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

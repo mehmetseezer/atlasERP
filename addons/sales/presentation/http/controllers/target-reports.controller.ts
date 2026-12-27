@@ -1,5 +1,5 @@
 /** Satış ve pazarlama · Satış hedefleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportTargets,
@@ -15,7 +15,7 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -52,12 +52,12 @@ interface Column {
   readonly text: (d: TargetDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Hedef kime', listed: true, text: (d) => labelOf(o.scope, d.scope) },
-  { label: 'Ekip', listed: true, text: (d) => labelOf(o.teamId, d.teamId) },
-  { label: 'Kişi', listed: true, text: (d) => labelOf(o.userId, d.userId) },
-  { label: 'Yıl', listed: true, digits: 0, text: (d) => String(d.year ?? '') },
-  { label: 'Yıllık ciro hedefi', listed: true, digits: 2, text: (d) => d.annualRevenue ?? '' },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Hedef kime'), listed: true, text: (d) => labelOf(o.scope, d.scope) },
+  { label: __('Ekip'), listed: true, text: (d) => labelOf(o.teamId, d.teamId) },
+  { label: __('Kişi'), listed: true, text: (d) => labelOf(o.userId, d.userId) },
+  { label: __('Yıl'), listed: true, digits: 0, text: (d) => String(d.year ?? '') },
+  { label: __('Yıllık ciro hedefi'), listed: true, digits: 2, text: (d) => d.annualRevenue ?? '' },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

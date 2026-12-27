@@ -1,4 +1,5 @@
 /** Belge takibi, vardiya planı, organizasyon şeması, zimmet tutanağı ve "Bilgilerim" ekranları. */
+import { __, translated } from '@atlas/kernel'
 import { localDate, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AssetIssueCategoryOptions,
@@ -21,7 +22,7 @@ const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : 
 const addDays = (date: string, by: number) => new Date(Date.parse(date) + by * 86_400_000).toISOString().slice(0, 10)
 /** Adres çubuğundaki bozuk tarih yok sayılır; bu hafta açılır. */
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && addDays(v, 0) === v
-const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
+const DAYS = translated(['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'])
 const money = (v: string) => `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`
 const GAP_TONE = { missing: 'danger', expired: 'danger', expiring: 'warning' } as const
 const gapView = (g: DocumentGapDto) => ({ ...g, until: dmy(g.validUntil), badge: { text: DocumentStateOptions.find((o) => o.value === g.state)!.label, variant: GAP_TONE[g.state] } })
@@ -94,7 +95,7 @@ export async function organization(ctx: HttpRequestContext): Promise<HttpRespons
   return respond.view('hr::staff/organization', {
     units: units.map((u) => ({
       ...u,
-      open: u.positions.flatMap((p) => (p.headcount !== null && p.headcount > p.filled ? [`${p.title}: ${p.headcount - p.filled} açık`] : [])),
+      open: u.positions.flatMap((p) => (p.headcount !== null && p.headcount > p.filled ? [__('{title}: {filled} açık', { title: p.title, filled: p.headcount - p.filled })] : [])),
     })),
     people: units.reduce((n, u) => n + u.people.length, 0),
     links: { department: (id: string) => ctx.url('departments.show', { id }), index: ctx.url('departments.index') },
@@ -108,18 +109,18 @@ export async function handover(ctx: HttpRequestContext): Promise<HttpResponse> {
   const a = d.asset
   return respond.view('hr::staff/handover', {
     company: d.company,
-    title: a.status === 'returned' ? 'Zimmet iade tutanağı' : 'Zimmet teslim tutanağı',
+    title: a.status === 'returned' ? __('Zimmet iade tutanağı') : __('Zimmet teslim tutanağı'),
     returned: a.status === 'returned',
-    employee: facts([['Personel', d.employeeName], ['Sicil no', d.employeeNumber], ['Departman', d.department], ['Pozisyon', d.position]]),
-    record: facts([['Tutanak no', a.number], ['Teslim tarihi', dmy(a.issuedOn)], ['İade edilecek', dmy(a.dueOn)], ['İade tarihi', dmy(a.returnedOn)]]),
+    employee: facts([[__('Personel'), d.employeeName], [__('Sicil no'), d.employeeNumber], [__('Departman'), d.department], [__('Pozisyon'), d.position]]),
+    record: facts([[__('Tutanak no'), a.number], [__('Teslim tarihi'), dmy(a.issuedOn)], [__('İade edilecek'), dmy(a.dueOn)], [__('İade tarihi'), dmy(a.returnedOn)]]),
     goods: facts([
-      ['Varlık', a.item],
-      ['Tür', AssetIssueCategoryOptions.find((o) => o.value === a.category)?.label ?? ''],
-      ['Demirbaş no', a.assetRef],
-      ['Seri no', a.serialNo],
-      ['Teslim durumu', a.issueCondition],
-      ['İade durumu', a.returnCondition],
-      ['Not', a.notes],
+      [__('Varlık'), a.item],
+      [__('Tür'), AssetIssueCategoryOptions.find((o) => o.value === a.category)?.label ?? ''],
+      [__('Demirbaş no'), a.assetRef],
+      [__('Seri no'), a.serialNo],
+      [__('Teslim durumu'), a.issueCondition],
+      [__('İade durumu'), a.returnCondition],
+      [__('Not'), a.notes],
     ]),
     issuer: d.issuedBy,
     employeeName: d.employeeName,
@@ -138,17 +139,17 @@ async function mine(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
     {
       me: { name: e.name, number: e.number, version: e.version },
       card: [
-        ['Sicil no', e.number],
-        ['Departman', me.department],
-        ['Pozisyon', me.position],
-        ['Yönetici', me.manager],
-        ['İşe giriş', dmy(e.hiredOn)],
-      ].map(([label, value]) => ({ label, value: value || 'Belirtilmemiş' })),
+        [__('Sicil no'), e.number],
+        [__('Departman'), me.department],
+        [__('Pozisyon'), me.position],
+        [__('Yönetici'), me.manager],
+        [__('İşe giriş'), dmy(e.hiredOn)],
+      ].map(([label, value]) => ({ label, value: value || __('Belirtilmemiş') })),
       tiles: [
-        { title: 'Kalan yıllık izin (gün)', value: String(me.balance.remaining), icon: 'ti ti-calendar-event' },
-        { title: 'Onay bekleyen izin (gün)', value: String(me.balance.pending), icon: 'ti ti-hourglass' },
-        { title: 'Üzerimdeki zimmet', value: String(me.assets.length), icon: 'ti ti-device-laptop' },
-        { title: 'Eksik ya da süresi dolan belge', value: String(me.gaps.length), icon: 'ti ti-file-alert', color: 'warning' },
+        { title: __('Kalan yıllık izin (gün)'), value: String(me.balance.remaining), icon: 'ti ti-calendar-event' },
+        { title: __('Onay bekleyen izin (gün)'), value: String(me.balance.pending), icon: 'ti ti-hourglass' },
+        { title: __('Üzerimdeki zimmet'), value: String(me.assets.length), icon: 'ti ti-device-laptop' },
+        { title: __('Eksik ya da süresi dolan belge'), value: String(me.gaps.length), icon: 'ti ti-file-alert', color: 'warning' },
       ],
       values: extra.values ?? { phone: e.phone, address: e.address, emergencyName: e.emergencyName, emergencyPhone: e.emergencyPhone },
       week: me.week.map((c, i) => ({ day: DAYS[i], date: dmy(c.date), ...cellView(c) })),
@@ -164,7 +165,7 @@ async function mine(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
         cells: [x.subject, money(x.amountTotal)],
         badge: { text: stateLabel(ExpenseMachine, x.status), variant: stateTone(ExpenseMachine, x.status) },
       })),
-      documents: me.documents.map((d) => ({ name: d.typeName, issued: dmy(d.issuedOn), until: dmy(d.validUntil) || 'Süresiz' })),
+      documents: me.documents.map((d) => ({ name: d.typeName, issued: dmy(d.issuedOn), until: dmy(d.validUntil) || __('Süresiz') })),
       gaps: me.gaps.map(gapView),
       assets: me.assets.map((a) => ({ number: a.number, item: a.item, serial: a.serialNo || a.assetRef, issued: dmy(a.issuedOn), due: dmy(a.dueOn) })),
       ...extra,
@@ -178,7 +179,7 @@ async function mine(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
   )
 }
 
-export const me = (ctx: HttpRequestContext) => mine(ctx, ctx.query.saved === '1' ? { saved: 'İletişim bilgileriniz güncellendi.' } : {})
+export const me = (ctx: HttpRequestContext) => mine(ctx, ctx.query.saved === '1' ? { saved: __('İletişim bilgileriniz güncellendi.') } : {})
 
 export async function updateMe(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = { phone: str(ctx.body.phone), address: str(ctx.body.address), emergencyName: str(ctx.body.emergencyName), emergencyPhone: str(ctx.body.emergencyPhone) }

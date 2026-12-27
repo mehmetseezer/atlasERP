@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 import { columnKind, compareCells } from '../lib/cell_value.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
 
@@ -121,7 +122,7 @@ export function registerDataGrid(Alpine) {
       },
 
       sortLabel(dir) {
-        const labels = { number: ['Küçükten büyüğe', 'Büyükten küçüğe'], date: ['Eskiden yeniye', 'Yeniden eskiye'], text: ['A → Z', 'Z → A'] }
+        const labels = { number: [__('Küçükten büyüğe'), __('Büyükten küçüğe')], date: [__('Eskiden yeniye'), __('Yeniden eskiye')], text: ['A → Z', 'Z → A'] }
         return labels[this.activeColumn?.kind ?? 'text'][dir === 'asc' ? 0 : 1]
       },
 
@@ -240,7 +241,7 @@ export function registerDataGrid(Alpine) {
               key: `sort_${col.idx}`,
               colIdx: col.idx,
               type: 'sort',
-              label: `${col.label}: ${this.sortDir === 'asc' ? 'Artan ↑' : 'Azalan ↓'}`,
+              label: `${col.label}: ${this.sortDir === 'asc' ? __('Artan ↑') : __('Azalan ↓')}`,
             })
           }
         }
@@ -364,7 +365,7 @@ export function registerDataGrid(Alpine) {
           td.colSpan = Math.max(1, this.columns.length)
           td.className = 'ax-grid__empty'
           td.innerHTML =
-            '<i class="ti ti-filter-off" aria-hidden="true"></i><span>Seçili filtrelere uyan satır yok.</span>'
+            `<i class="ti ti-filter-off" aria-hidden="true"></i><span>${__('Seçili filtrelere uyan satır yok.')}</span>`
           tr.appendChild(td)
           tbody.appendChild(tr)
           this._emptyFilterRow = tr

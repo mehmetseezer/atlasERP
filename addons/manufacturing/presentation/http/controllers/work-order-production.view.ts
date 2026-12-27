@@ -1,4 +1,5 @@
 /** İş emri ekranının üretim bölümleri: malzemeler, operasyonlar, üretim bildirimi, tüketim ve maliyet. */
+import { __, translated } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import { GetWorkOrderProduction, type OperationStatus, type WorkOrderDto } from '../../../contracts/index.ts'
 
@@ -8,13 +9,13 @@ const money = (v: string, digits = 2) => Number(v).toLocaleString('tr-TR', { min
 const dmy = (iso: string) => iso.split('-').reverse().join('.')
 const minutes = (v: string) => `${num(v, 1)} dk`
 
-export const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = {
+export const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = translated({
   pending: { text: 'Sırada', variant: 'neutral' },
   ready: { text: 'Hazır', variant: 'info' },
   in_progress: { text: 'Sürüyor', variant: 'info' },
   paused: { text: 'Duraklatıldı', variant: 'warning' },
   done: { text: 'Bitti', variant: 'success' },
-}
+})
 
 /** Formların hatadan sonra dolu kalan değerleri */
 export interface ProductionValues {
@@ -47,8 +48,8 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
     missing,
     consumptionHint:
       p.consumption === 'backflush'
-        ? 'Malzeme reçeteye göre kendiliğinden düşer. Buradan yalnızca reçeteden fazla ya da farklı kullanılan malzemeyi girin.'
-        : 'Kullanılan malzemeyi buradan girin.',
+        ? __('Malzeme reçeteye göre kendiliğinden düşer. Buradan yalnızca reçeteden fazla ya da farklı kullanılan malzemeyi girin.')
+        : __('Kullanılan malzemeyi buradan girin.'),
     materials: p.materials.map((m) => ({
       id: m.id,
       label: [m.variantCode, m.variantName].filter(Boolean).join(' · '),
@@ -74,12 +75,12 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
           id: o.id,
           title: `${o.sequence}. ${o.name}`,
           items: [
-            { label: 'Fasoncu', value: o.workcenterName },
-            { label: 'Durum', value: o.status === 'done' ? 'Teslim alındı' : !o.subcontract.sent ? 'Gönderilmedi' : shipping ? 'Sevk emri depoda doğrulanmayı bekliyor' : 'Fasoncuda' },
-            { label: 'Dönen / fire', value: `${num(o.qtyDone)} / ${num(o.qtyScrap)}` },
-            { label: 'Hizmet siparişi', value: o.subcontract.serviceOrderNo || 'Yok' },
+            { label: __('Fasoncu'), value: o.workcenterName },
+            { label: __('Durum'), value: o.status === 'done' ? __('Teslim alındı') : !o.subcontract.sent ? __('Gönderilmedi') : shipping ? __('Sevk emri depoda doğrulanmayı bekliyor') : __('Fasoncuda') },
+            { label: __('Dönen / fire'), value: `${num(o.qtyDone)} / ${num(o.qtyScrap)}` },
+            { label: __('Hizmet siparişi'), value: o.subcontract.serviceOrderNo || __('Yok') },
           ],
-          hint: own.length ? '' : 'Reçetede bu operasyona bağlı malzeme yok; gönderince yalnızca iş gönderilmiş sayılır. Malzeme sevki için reçete satırında operasyon numarasını girin.',
+          hint: own.length ? '' : __('Reçetede bu operasyona bağlı malzeme yok; gönderince yalnızca iş gönderilmiş sayılır. Malzeme sevki için reçete satırında operasyon numarasını girin.'),
           canSend: active && (!o.subcontract.sent || unsent),
           canReceive: active,
           canTakeBack: canSubcontract && running && (shipping || atVendor),
@@ -103,13 +104,13 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
     cost: p.cost && {
       final: p.cost.final,
       items: [
-        { label: 'Malzeme', value: money(p.cost.materialCost) },
-        { label: 'İşçilik ve makine', value: money(p.cost.operationCost) },
-        { label: 'Genel üretim gideri', value: money(p.cost.overheadCost) },
-        ...(Number(p.cost.subcontractCost) > 0 || p.operations.some((o) => o.subcontract) ? [{ label: 'Fason hizmet', value: money(p.cost.subcontractCost) }] : []),
-        { label: 'Toplam', value: money(p.cost.totalCost) },
-        { label: 'Standart birim maliyet', value: money(p.cost.standardUnitCost, 4) },
-        { label: 'Gerçekleşen birim maliyet', value: p.cost.actualUnitCost ? money(p.cost.actualUnitCost, 4) : 'İş emri kapanınca hesaplanır' },
+        { label: __('Malzeme'), value: money(p.cost.materialCost) },
+        { label: __('İşçilik ve makine'), value: money(p.cost.operationCost) },
+        { label: __('Genel üretim gideri'), value: money(p.cost.overheadCost) },
+        ...(Number(p.cost.subcontractCost) > 0 || p.operations.some((o) => o.subcontract) ? [{ label: __('Fason hizmet'), value: money(p.cost.subcontractCost) }] : []),
+        { label: __('Toplam'), value: money(p.cost.totalCost) },
+        { label: __('Standart birim maliyet'), value: money(p.cost.standardUnitCost, 4) },
+        { label: __('Gerçekleşen birim maliyet'), value: p.cost.actualUnitCost ? money(p.cost.actualUnitCost, 4) : __('İş emri kapanınca hesaplanır') },
       ],
     },
     form: {

@@ -2,7 +2,7 @@
  * Zaman kayıtları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -72,14 +72,14 @@ export function toTimesheet(r: TimesheetRow): TimesheetDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTimesheetInput(r: InputReader): TimesheetInput {
-  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const taskId = r.text('taskId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const workDate = r.text('workDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const hours = r.text('hours', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const taskId = r.text('taskId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const workDate = r.text('workDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const hours = r.text('hours', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const billable = r.bool('billable') ?? true
   const description = r.text('description', { max: 200 }) ?? ''
-  const source = r.text('source', { pattern: /^(manual|helpdesk)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const source = r.text('source', { pattern: /^(manual|helpdesk)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   return {
     projectId: projectId as string,
     ...(taskId !== undefined ? { taskId } : {}),
@@ -107,7 +107,7 @@ function withCustom<T extends TimesheetInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -132,15 +132,15 @@ async function assertRefs(refs: TimesheetRefs, input: TimesheetInput, before?: T
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Kişi zamanı kendine yazar; başkasının zamanını yalnızca projenin yöneticisi yazar. */
 async function assertPerson(ctx: HandlerContext, t: ProjectAppTables, input: Pick<TimesheetInput, 'userId' | 'projectId'>) {
   if (input.userId === ctx.principal?.userId || (await managedTime(ctx, t))({ project_id: input.projectId })) return
-  throw new ValidationError('Geçersiz girdi', [{ path: 'userId', message: 'başkasının zamanını yalnızca proje yöneticisi girer' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'userId', message: __('başkasının zamanını yalnızca proje yöneticisi girer') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -153,7 +153,7 @@ export const statusLabel = (id: string) => TimesheetMachine.states.find((st) => 
 function assertEditable(row: TimesheetRow) {
   if (row.status !== TimesheetMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(TimesheetMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(TimesheetMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -177,7 +177,7 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await t.timesheets.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleTimesheet(ctx, t))(before)) throw new NotFoundError('Zaman kaydı bulunamadı.')
+      if (!before || !(await visibleTimesheet(ctx, t))(before)) throw new NotFoundError(__('Zaman kaydı bulunamadı.'))
       const [after] = await stepTimesheets(t, ctx, id, [{ row: before, version: input.version }], input.rejectReason)
       return toTimesheet(after!)
     },
@@ -249,7 +249,7 @@ export function timesheetQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleTimesheet(ctx, t))(row)) throw new NotFoundError('Zaman kaydı bulunamadı.')
+      if (!row || !(await visibleTimesheet(ctx, t))(row)) throw new NotFoundError(__('Zaman kaydı bulunamadı.'))
       return toTimesheet(row)
     },
   }
@@ -290,7 +290,7 @@ export function timesheetCommandHandlers(t: ProjectAppTables, refs: TimesheetRef
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleTimesheet(ctx, t))(before)) throw new NotFoundError('Zaman kaydı bulunamadı.')
+      if (!before || !(await visibleTimesheet(ctx, t))(before)) throw new NotFoundError(__('Zaman kaydı bulunamadı.'))
       assertEditable(before)
       await assertPerson(ctx, t, input)
       await assertRefs(refs, input, before, ctx.principal?.userId)
@@ -316,14 +316,14 @@ export function timesheetCommandHandlers(t: ProjectAppTables, refs: TimesheetRef
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleTimesheet(ctx, t))(row)) throw new NotFoundError('Zaman kaydı bulunamadı.')
+      if (!row || !(await visibleTimesheet(ctx, t))(row)) throw new NotFoundError(__('Zaman kaydı bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

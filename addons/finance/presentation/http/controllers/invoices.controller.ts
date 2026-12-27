@@ -4,6 +4,7 @@
  * cari bakiye ve kaynak belge) ve süreç düğmeleri. Satış ve satın alma tarafı aynı denetleyiciyi
  * paylaşır; iade faturası, tarafının kayıt ekranını kullanır ve ortak "İade faturaları" listesindedir.
  */
+import { __, translated, currentLocale } from '@atlas/kernel'
 import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInvoice,
@@ -45,40 +46,40 @@ import {
 import { settlementRows } from '../settlements.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-export const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
+export const INVOICE_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   pending_approval: { text: 'Onayda', variant: 'warning' },
   posted: { text: 'Kesinleşti', variant: 'info' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const PAYMENT: Record<string, { text: string; variant: string }> = {
+})
+const PAYMENT: Record<string, { text: string; variant: string }> = translated({
   unpaid: { text: 'Açık', variant: 'warning' },
   partial: { text: 'Kısmi kapandı', variant: 'info' },
   paid: { text: 'Kapandı', variant: 'success' },
-}
-const TAX_TYPE: Record<string, string> = {
+})
+const TAX_TYPE: Record<string, string> = translated({
   vat: 'KDV',
   communication: 'ÖİV',
   accommodation: 'Konaklama vergisi',
   special_consumption: 'ÖTV',
   stamp: 'Damga vergisi',
   income_withholding: 'Stopaj',
-}
+})
 
-export const RETURN_TYPES = {
+export const RETURN_TYPES = translated({
   sale_return: { text: 'Satış iadesi', single: 'Satış iade faturası', route: 'invoices' },
   purchase_return: { text: 'Alış iadesi', single: 'Alış iade faturası', route: 'bills' },
-} as const
+} as const)
 
 /** Alış tarafında elle açılan özel belgeler: stopaj satırda ayrı seçilir. */
-const DOCUMENTS = {
+const DOCUMENTS = translated({
   freelance: { single: 'Serbest meslek makbuzu', numberLabel: 'Makbuz no', stopaj: true, vat: true },
   expense_slip: { single: 'Gider pusulası', numberLabel: '', stopaj: true, vat: false },
-} as const
+} as const)
 const documentOf = (type: string | undefined) => DOCUMENTS[type as keyof typeof DOCUMENTS] as (typeof DOCUMENTS)[keyof typeof DOCUMENTS] | undefined
 
 /** Tarafa göre komutlar, izinler, rotalar ve metinler. */
-const KINDS = {
+const KINDS = translated({
   sales: {
     type: 'sale',
     returnType: 'sale_return',
@@ -139,7 +140,7 @@ const KINDS = {
     },
     file: 'alis-faturalari',
   },
-} as const
+} as const)
 
 type Kind = (typeof KINDS)[keyof typeof KINDS]
 type Values = Record<string, string>
@@ -219,13 +220,13 @@ function screenOf(k: Kind, returning: boolean, type?: string) {
     returning,
     partner: k.partner,
     single: returning ? RETURN_TYPES[k.returnType].single : (document?.single ?? k.single),
-    plural: returning ? 'İade faturaları' : k.plural,
+    plural: returning ? __('İade faturaları') : k.plural,
     // Bize gelen faturada (alış, satış iadesi) karşı tarafın belge numarası girilir.
-    numberLabel: direction === 'out' ? '' : returning ? 'Müşterinin iade faturası no' : (document?.numberLabel ?? 'Tedarikçi fatura no'),
+    numberLabel: direction === 'out' ? '' : returning ? __('Müşterinin iade faturası no') : (document?.numberLabel ?? __('Tedarikçi fatura no')),
     stopaj: !!document,
     vat: document?.vat ?? true,
     // Alacağımız olan belge tahsil edilir, borcumuz olan ödenir.
-    payLabel: direction === 'out' ? 'Tahsil edilecek' : 'Ödenecek',
+    payLabel: direction === 'out' ? __('Tahsil edilecek') : __('Ödenecek'),
   }
 }
 
@@ -240,12 +241,12 @@ const listStatus = (ctx: HttpRequestContext) => {
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'partner', label: 'Cari' },
   { value: 'partnerCode', label: 'Cari kodu' },
   { value: 'supplierNo', label: 'Tedarikçi fatura no' },
-]
+])
 export function invoiceController(side: 'sales' | 'purchase') {
   const k: Kind = KINDS[side]
   const url = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
@@ -277,7 +278,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
       canExport,
       ...pageGrid(grid, page, FIELDS, (d) => ({
         id: d.id,
-        number: d.number || 'Taslak',
+        number: d.number || __('Taslak'),
         partner: d.partnerName || d.partnerId,
         partnerCode: d.partnerCode,
         supplierNo: d.supplierInvoiceNo,
@@ -358,16 +359,16 @@ export function invoiceController(side: 'sales' | 'purchase') {
     const actions: Array<{ text: string; icon: string; form?: string; href?: string }> = []
     if (doc) {
       if (s === 'draft' && canPost && doc.lines.length)
-        actions.push({ text: 'Kesinleştir', icon: 'ti ti-circle-check', form: 'act-post' })
+        actions.push({ text: __('Kesinleştir'), icon: 'ti ti-circle-check', form: 'act-post' })
       if (s === 'posted' && canPay && Number(doc.residual) > 0)
         actions.push({
-          text: direction === 'out' ? 'Tahsil et' : 'Öde',
+          text: direction === 'out' ? __('Tahsil et') : __('Öde'),
           icon: 'ti ti-cash',
           href: `${ctx.url(direction === 'out' ? 'receipts.new' : 'payments.new')}?invoice=${doc.id}&side=${side}`,
         })
       if (s === 'posted' && doc.type === k.type && canCreate)
-        actions.push({ text: 'İade faturası aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
-      if (s === 'posted' && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+        actions.push({ text: __('İade faturası aç'), icon: 'ti ti-arrow-back-up', form: 'act-return' })
+      if (s === 'posted' && canCancel) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', href: '#cancel' })
     }
     const panels = doc ? await ctx.panels(InvoicePanel, { invoiceId: doc.id, type: doc.type, status: s }) : []
     const taxName = new Map(lookups.taxes.map((t) => [t.id, t.name]))
@@ -392,7 +393,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
             }
           : null,
         returns: (doc?.returns ?? []).map((r) => ({
-          number: r.number || 'Taslak iade',
+          number: r.number || __('Taslak iade'),
           amount: `${trMoney(r.payable)} ${doc!.currencyCode}`,
           href: url(ctx, 'show', { id: r.id }),
           badge: INVOICE_STATUS[r.status],
@@ -417,7 +418,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
           ? {
               value: `${trMoney(balance.balance)} TRY`,
               overdue: Number(balance.overdue) > 0 ? `${trMoney(balance.overdue)} TRY` : '',
-              side: Number(balance.balance) > 0 ? 'Borçlu' : Number(balance.balance) < 0 ? 'Alacaklı' : 'Kapalı',
+              side: Number(balance.balance) > 0 ? __('Borçlu') : Number(balance.balance) < 0 ? __('Alacaklı') : __('Kapalı'),
               href: `/finance/partners/${doc!.partnerId}`,
             }
           : null,
@@ -425,24 +426,24 @@ export function invoiceController(side: 'sales' | 'purchase') {
           s === 'pending_approval'
             ? {
                 variant: 'info',
-                message: 'Fatura onay bekliyor; onaylanınca numara verilip kesinleşir.',
+                message: __('Fatura onay bekliyor; onaylanınca numara verilip kesinleşir.'),
                 ...(doc?.approvalRequestId ? { href: `/base/approvals/${doc.approvalRequestId}` } : {}),
               }
             : s === 'cancelled'
-              ? { variant: 'neutral', message: `Fatura iptal edildi. Gerekçe: ${doc!.cancelReason}` }
+              ? { variant: 'neutral', message: __('Fatura iptal edildi. Gerekçe: {cancelReason}', { cancelReason: doc!.cancelReason }) }
               : s === 'posted'
                 ? {
                     variant: 'neutral',
                     message: returning
-                      ? 'Kesinleşmiş iade faturası değiştirilemez; düzeltme için iptal edilir.'
+                      ? __('Kesinleşmiş iade faturası değiştirilemez; düzeltme için iptal edilir.')
                       : screen.stopaj
-                        ? 'Kesinleşmiş belge değiştirilemez; düzeltme için iptal edilir.'
-                        : 'Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.',
+                        ? __('Kesinleşmiş belge değiştirilemez; düzeltme için iptal edilir.')
+                        : __('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.'),
                   }
                 : doc?.withholdingBelowLimit
                   ? {
                       variant: 'warning',
-                      message: `${doc.withholdingBelowLimit.codes.join(', ')} kodlu satırların KDV dahil toplamı ${trMoney(doc.withholdingBelowLimit.limit)} TL tevkifat sınırını aşmıyor; bu tutarda kısmi tevkifat yapılmaz. Aynı işin başka faturası yoksa satırdaki tevkifatı kaldırın.`,
+                      message: __('{codes} kodlu satırların KDV dahil toplamı {limit} TL tevkifat sınırını aşmıyor; bu tutarda kısmi tevkifat yapılmaz. Aynı işin başka faturası yoksa satırdaki tevkifatı kaldırın.', { codes: doc.withholdingBelowLimit.codes.join(', '), limit: trMoney(doc.withholdingBelowLimit.limit) }),
                     }
                   : null,
         lines: lines.map((l) => ({
@@ -452,7 +453,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
           discountText: Number(l.discountRate) > 0 ? `%${trQty(l.discountRate)}` : '',
           netText: trMoney(l.netAmount),
           taxLabel: [
-            l.taxText || 'Vergisiz',
+            l.taxText || __('Vergisiz'),
             ...(l.withholdingCode ? [`tevkifat ${l.withholdingCode}`] : []),
             ...(l.exemptionCode ? [`istisna ${l.exemptionCode}`] : []),
           ].join(' · '),
@@ -476,12 +477,12 @@ export function invoiceController(side: 'sales' | 'purchase') {
         totals: doc
           ? {
               rows: [
-                { label: 'İskonto', value: trMoney(doc.totals.discount) },
-                { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
-                { label: 'Vergiler', value: trMoney(doc.totals.tax) },
-                { label: 'Belge toplamı', value: trMoney(doc.totals.total) },
+                { label: __('İskonto'), value: trMoney(doc.totals.discount) },
+                { label: __('Matrah'), value: trMoney(doc.totals.subtotal) },
+                { label: __('Vergiler'), value: trMoney(doc.totals.tax) },
+                { label: __('Belge toplamı'), value: trMoney(doc.totals.total) },
                 ...(Number(doc.totals.withholding) > 0
-                  ? [{ label: 'Tevkifat ve stopaj', value: `−${trMoney(doc.totals.withholding)}` }]
+                  ? [{ label: __('Tevkifat ve stopaj'), value: `−${trMoney(doc.totals.withholding)}` }]
                   : []),
               ],
               grand: {
@@ -549,19 +550,19 @@ export function invoiceController(side: 'sales' | 'purchase') {
   }
 
   const SAVED: Record<string, string> = {
-    created: 'Taslak açıldı. Şimdi satırları ekleyin.',
-    header: 'Fatura kaydedildi.',
-    lines: 'Satırlar güncellendi; vergi dökümü yeniden hesaplandı.',
-    cancel: 'Fatura iptal edildi; cari hesaba ters kayıt yazıldı.',
-    return: 'İade taslağı açıldı. İade miktarlarını kontrol edip kesinleştirin.',
-    quantities: 'İade miktarları güncellendi; vergi dökümü yeniden hesaplandı.',
+    created: __('Taslak açıldı. Şimdi satırları ekleyin.'),
+    header: __('Fatura kaydedildi.'),
+    lines: __('Satırlar güncellendi; vergi dökümü yeniden hesaplandı.'),
+    cancel: __('Fatura iptal edildi; cari hesaba ters kayıt yazıldı.'),
+    return: __('İade taslağı açıldı. İade miktarlarını kontrol edip kesinleştirin.'),
+    quantities: __('İade miktarları güncellendi; vergi dökümü yeniden hesaplandı.'),
   }
 
   async function showPage(ctx: HttpRequestContext): Promise<HttpResponse> {
     const doc = await load(ctx)
     const key = typeof ctx.query.saved === 'string' ? ctx.query.saved : ''
     const saved =
-      key === 'post' ? (doc.status === 'posted' ? `Fatura kesinleşti: ${doc.number}.` : '') : (SAVED[key] ?? '')
+      key === 'post' ? (doc.status === 'posted' ? __('Fatura kesinleşti: {number}.', { number: doc.number }) : '') : (SAVED[key] ?? '')
     return form(ctx, doc, valuesOf(doc), saved ? { saved } : {})
   }
 
@@ -631,7 +632,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
       for (const [path, message] of Object.entries(failure.fields)) {
         const m = /^lines\.(\d+)\.(.+)$/.exec(path)
         if (m && Number(m[1]) === index) fields[m[2] === 'taxIds' ? 'taxId' : m[2]!] = message
-        else if (m) fields._other = `${Number(m[1]) + 1}. satır ${m[2]}: ${message}`
+        else if (m) fields._other = __('{value}. satır {value2}: {message}', { value: Number(m[1]) + 1, value2: m[2], message })
         else fields[path] = message
       }
       return form(ctx, doc, valuesOf(doc), { line: { values: v, failure: { ...failure, fields } } }, 422)
@@ -675,7 +676,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
     return respond.view('finance::invoices/delete', {
       doc,
       k: screenOf(k, doc.type === k.returnType, doc.type),
-      title: `${screenOf(k, doc.type === k.returnType, doc.type).single} taslağı silinsin mi?`,
+      title: __('{single} taslağı silinsin mi?', { single: screenOf(k, doc.type === k.returnType, doc.type).single }),
       links: { show: url(ctx, 'show', { id: doc.id }), destroy: url(ctx, 'destroy', { id: doc.id }) },
     })
   }
@@ -734,7 +735,7 @@ export async function returnsIndex(ctx: HttpRequestContext): Promise<HttpRespons
     .sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate) || b.createdAt.localeCompare(a.createdAt))
   const all = ctx.url('returns.index')
   const views = [
-    { label: 'Tümü', href: all, active: !type && !status },
+    { label: __('Tümü'), href: all, active: !type && !status },
     ...sides.map((k) => ({
       label: RETURN_TYPES[k.returnType].text,
       href: `${all}?type=${k.returnType}`,
@@ -748,17 +749,17 @@ export async function returnsIndex(ctx: HttpRequestContext): Promise<HttpRespons
   ]
   return respond.view('finance::invoices/returns', {
     views,
-    active: views.find((v) => v.active)?.label ?? 'Tümü',
+    active: views.find((v) => v.active)?.label ?? __('Tümü'),
     filtered: !!type || !!status,
     create: creatable.map((k) => ({
-      text: `Elle ${RETURN_TYPES[k.returnType].text.toLocaleLowerCase('tr')}`,
+      text: __('Elle {text}', { text: RETURN_TYPES[k.returnType].text.toLocaleLowerCase(currentLocale()) }),
       href: `${ctx.url(`${k.route}.new`)}?return=1`,
     })),
     canExport: exportable.length > 0,
     rows: docs.map((d) => {
       const t = RETURN_TYPES[d.type as keyof typeof RETURN_TYPES]
       return {
-        number: d.number || 'Taslak',
+        number: d.number || __('Taslak'),
         href: ctx.url(`${t.route}.show`, { id: d.id }),
         type: t.text,
         partner: d.partnerName || d.partnerId,

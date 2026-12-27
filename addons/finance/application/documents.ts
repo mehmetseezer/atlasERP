@@ -1,5 +1,5 @@
 /** Tahsilat/ödeme ve kasa-banka fişinin ortak girdi okuyucuları. */
-import { Money, ValidationError, convertMoney } from '@atlas/kernel'
+import { Money, ValidationError, convertMoney, __ } from '@atlas/kernel'
 import { ID, InputReader, type InputIssue } from '@atlas/sdk'
 import { DATE, LOCAL_CURRENCY, type FinanceDeps } from './deps.ts'
 
@@ -10,13 +10,13 @@ export function readAmount(r: InputReader, path: string, required = true): strin
   const v = r.text(path, {
     required,
     pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/,
-    patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+    patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar'),
   })
   return (v ?? '').replace(',', '.')
 }
 
 export const readDate = (r: InputReader, path: string) =>
-  r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' }) || undefined
+  r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') }) || undefined
 export const readId = (r: InputReader, path: string) => r.text(path, { pattern: ID }) || undefined
 
 export function readRef(r: InputReader): Ref {
@@ -37,7 +37,7 @@ export const validator =
   }
 
 export function failOn(issues: readonly InputIssue[]): void {
-  if (issues.length) throw new ValidationError('Geçersiz girdi', [...issues])
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), [...issues])
 }
 
 /** Tutarı belge tarihindeki kurla yerel paraya çevirir. */
@@ -49,8 +49,8 @@ export async function localAmount(
   if (amount.currency === LOCAL_CURRENCY) return { rate: '1', local: amount.toDecimalString() }
   const rate = await deps.refs.rate(amount.currency, date)
   if (!rate)
-    throw new ValidationError('Geçersiz girdi', [
-      { path: 'date', message: `${date} için ${amount.currency} kuru yok; önce kuru girin` },
+    throw new ValidationError(__('Geçersiz girdi'), [
+      { path: 'date', message: __('{date} için {currency} kuru yok; önce kuru girin', { date, currency: amount.currency }) },
     ])
   return { rate, local: convertMoney(amount, rate, LOCAL_CURRENCY).toDecimalString() }
 }

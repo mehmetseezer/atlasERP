@@ -1,5 +1,5 @@
 /** Filo kayıtlarının iş kuralları (Modül Kitapçığı fleet, iş kuralları 1-3, 7); her kural kaydın transaction'ında çalışır. */
-import { AuthorizationError, ConflictError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, __, sourceText, translated } from '@atlas/kernel'
 import { compareDecimals, type HandlerContext } from '@atlas/sdk'
 import type { AssignmentInput, ComplianceInput, DriverInput, FuelLogInput, IncidentInput, OdometerLogInput, OutsideSource, ServiceInput, VehicleInput } from '../contracts/index.ts'
 import { defaultValidTo } from '../domain/compliance.ts'
@@ -22,22 +22,22 @@ import type { VehicleRow } from './vehicle.ts'
 async function checkOutside({ s }: FleetDeps, source: OutsideSource, path: string, value: string | undefined, old: string | undefined): Promise<void> {
   if (!value || value === old) return
   const load = s.choices(source)
-  if (!load) throw invalid(path, 'ilgili modül kurulu değil')
+  if (!load) throw invalid(path, __('ilgili modül kurulu değil'))
   const options = await load().catch((error: unknown) => {
-    if (error instanceof AuthorizationError) throw invalid(path, 'bu kayıtları görme izniniz yok')
+    if (error instanceof AuthorizationError) throw invalid(path, __('bu kayıtları görme izniniz yok'))
     throw error
   })
-  if (!options.some((o) => o.value === value)) throw invalid(path, 'kayıt bulunamadı')
+  if (!options.some((o) => o.value === value)) throw invalid(path, __('kayıt bulunamadı'))
 }
 
 /** Faturası açılmış kaydın tutarı faturayla birlikte değişir; önce finanstaki taslak silinir ya da fatura iptal edilir. */
 async function requireUnbilled({ s }: FleetDeps, billId: string): Promise<void> {
-  if (billId && (await s.bills()?.exists(billId))) throw new ConflictError('Kaydın satıcı faturası var. Önce faturayı finansta silin ya da iptal edin.')
+  if (billId && (await s.bills()?.exists(billId))) throw new ConflictError(__('Kaydın satıcı faturası var. Önce faturayı finansta silin ya da iptal edin.'))
 }
 
 export const vehicleRules = (deps: FleetDeps): RecordRules<VehicleInput, VehicleRow> => ({
   async write(input, _ctx, before) {
-    if (input.contractStart && input.contractEnd && input.contractEnd < input.contractStart) throw invalid('contractEnd', 'başlangıçtan önce olamaz')
+    if (input.contractStart && input.contractEnd && input.contractEnd < input.contractStart) throw invalid('contractEnd', __('başlangıçtan önce olamaz'))
     await checkOutside(deps, 'partner', 'lessorId', input.lessorId, before?.lessor_id)
     await checkOutside(deps, 'asset', 'assetId', input.assetId, before?.asset_id)
     await checkOutside(deps, 'department', 'departmentId', input.departmentId, before?.department_id)
@@ -48,7 +48,7 @@ export const vehicleRules = (deps: FleetDeps): RecordRules<VehicleInput, Vehicle
 export const assertSellable = ({ t }: FleetDeps) => async (ctx: HandlerContext, vehicle: VehicleRow, { sold_on: soldOn }: Partial<VehicleRow>): Promise<void> => {
   if (soldOn) refuseFuture(ctx, 'soldOn', soldOn)
   const open = (await assignmentsOf(t, vehicle.id)).find((a) => !a.ends_on || (soldOn && a.ends_on > soldOn))
-  if (open) throw new ConflictError('Aracın süren sürücü ataması var; önce atamayı bitirin.')
+  if (open) throw new ConflictError(__('Aracın süren sürücü ataması var; önce atamayı bitirin.'))
 }
 
 export const driverRules = (deps: FleetDeps): RecordRules<DriverInput, DriverRow> => {
@@ -57,8 +57,8 @@ export const driverRules = (deps: FleetDeps): RecordRules<DriverInput, DriverRow
     async write(input, _ctx, before) {
       await checkOutside(deps, 'employee', 'employeeId', input.employeeId, before?.employee_id)
       const same = input.userId ? (await t.drivers.find({ user_id: input.userId })).find((d) => d.id !== before?.id) : undefined
-      if (same) throw invalid('userId', `bu kullanıcı ${same.name} sürücüsüne bağlı`)
-      if (before && input.active === false && (await t.vehicles.count({ driver_id: before.id }))) throw invalid('active', 'araca atanmış sürücü kapatılamaz; önce atamayı bitirin')
+      if (same) throw invalid('userId', __('bu kullanıcı {name} sürücüsüne bağlı', { name: same.name }))
+      if (before && input.active === false && (await t.vehicles.count({ driver_id: before.id }))) throw invalid('active', __('araca atanmış sürücü kapatılamaz; önce atamayı bitirin'))
       return {}
     },
     async saved(row, _ctx, before) {
@@ -79,20 +79,20 @@ export const assignmentRules = ({ t }: FleetDeps): RecordRules<AssignmentInput, 
     async write(input, ctx, before) {
       await requireVehicle(t, ctx, input.vehicleId, before)
       const driver = (await t.drivers.findOne({ id: input.driverId }))!
-      if (before && before.driver_id !== input.driverId) throw invalid('driverId', 'atamanın sürücüsü değiştirilemez; yeni atama açın')
-      if (!before && driver.active !== 1) throw invalid('driverId', 'sürücü etkin değil')
-      if (!before && driver.license_valid_to && driver.license_valid_to < input.startsOn) throw invalid('driverId', `ehliyetinin süresi ${dmy(driver.license_valid_to)} tarihinde dolmuş`)
+      if (before && before.driver_id !== input.driverId) throw invalid('driverId', __('atamanın sürücüsü değiştirilemez; yeni atama açın'))
+      if (!before && driver.active !== 1) throw invalid('driverId', __('sürücü etkin değil'))
+      if (!before && driver.license_valid_to && driver.license_valid_to < input.startsOn) throw invalid('driverId', __('ehliyetinin süresi {license_valid_to} tarihinde dolmuş', { license_valid_to: dmy(driver.license_valid_to) }))
       refuseFuture(ctx, 'startsOn', input.startsOn)
-      if (input.endsOn && input.endsOn < input.startsOn) throw invalid('endsOn', 'başlangıçtan önce olamaz')
+      if (input.endsOn && input.endsOn < input.startsOn) throw invalid('endsOn', __('başlangıçtan önce olamaz'))
       if (input.endKm !== undefined) {
-        if (!input.endsOn) throw invalid('endsOn', 'bitiş km girilince zorunlu')
+        if (!input.endsOn) throw invalid('endsOn', __('bitiş km girilince zorunlu'))
         refuseFuture(ctx, 'endsOn', input.endsOn)
-        if (input.endKm < input.startKm) throw invalid('endKm', 'başlangıç km\'sinden küçük olamaz')
+        if (input.endKm < input.startKm) throw invalid('endKm', __('başlangıç km\'sinden küçük olamaz'))
       }
       const all = await assignmentsOf(t, input.vehicleId)
-      if (before && all[0]?.id !== before.id) throw new ConflictError('Yalnızca aracın son ataması düzenlenebilir.')
+      if (before && all[0]?.id !== before.id) throw new ConflictError(__('Yalnızca aracın son ataması düzenlenebilir.'))
       const previous = before ? all[1] : all[0]
-      if (previous && input.startsOn < (previous.ends_on ?? previous.starts_on)) throw invalid('startsOn', `araç o tarihte başka sürücüde (${dmy(previous.starts_on)} ataması)`)
+      if (previous && input.startsOn < (previous.ends_on ?? previous.starts_on)) throw invalid('startsOn', __('araç o tarihte başka sürücüde ({starts_on} ataması)', { starts_on: dmy(previous.starts_on) }))
       await assertReading(t, ctx, 'startKm', input.vehicleId, { readOn: input.startsOn, value: input.startKm }, (r) => r.source_id === before?.id)
       if (input.endKm !== undefined) await assertReading(t, ctx, 'endKm', input.vehicleId, { readOn: input.endsOn!, value: input.endKm }, (r) => !!before && r.source_id === end(before.id))
       return { driver_user_id: driver.user_id }
@@ -108,7 +108,7 @@ export const assignmentRules = ({ t }: FleetDeps): RecordRules<AssignmentInput, 
       return {}
     },
     async remove(row) {
-      if ((await assignmentsOf(t, row.vehicle_id))[0]?.id !== row.id) throw new ConflictError('Yalnızca aracın son ataması silinebilir.')
+      if ((await assignmentsOf(t, row.vehicle_id))[0]?.id !== row.id) throw new ConflictError(__('Yalnızca aracın son ataması silinebilir.'))
     },
     async removed(row, ctx) {
       for (const source of [row.id, end(row.id)]) await t.odometerLogs.delete({ source_id: source })
@@ -118,10 +118,10 @@ export const assignmentRules = ({ t }: FleetDeps): RecordRules<AssignmentInput, 
   }
 }
 
-const SOURCE_LABEL: Readonly<Record<string, string>> = { fuel: 'yakıt', service: 'servis', assignment: 'sürücü ataması' }
+const SOURCE_LABEL: Readonly<Record<string, string>> = translated({ fuel: 'yakıt', service: 'servis', assignment: 'sürücü ataması' })
 export const odometerRules = ({ t }: FleetDeps): RecordRules<OdometerLogInput, OdometerLogRow> => {
   const requireManual = (row: OdometerLogRow) => {
-    if (row.source !== 'manual') throw new ConflictError(`Bu okuma bir ${SOURCE_LABEL[row.source ?? ''] ?? ''} kaydından geliyor; oradan düzeltin.`)
+    if (row.source !== 'manual') throw new ConflictError(__('Bu okuma bir {source} kaydından geliyor; oradan düzeltin.', { source: SOURCE_LABEL[row.source ?? ''] ?? '' }))
   }
   return {
     async write(input, ctx, before) {
@@ -152,8 +152,8 @@ export const fuelRules = (deps: FleetDeps): RecordRules<FuelLogInput, FuelLogRow
     if (vehicle.manager_id)
       await ctx.notifications.notify([vehicle.manager_id], {
         kind: 'fleet.fuel-abnormal',
-        title: 'Anormal yakıt tüketimi',
-        body: `${vehicle.plate}: ${row.consumption.replace('.', ',')} / 100 km, önceki ortalama ${before!.replace('.', ',')}`,
+        title: sourceText('Anormal yakıt tüketimi'),
+        body: sourceText('{plate}: {replace} / 100 km, önceki ortalama {replace2}', { plate: vehicle.plate, replace: row.consumption.replace('.', ','), replace2: before!.replace('.', ',') }),
         link: `/fleet/fuel-logs/${row.id}`,
         resource: { type: 'fleet.fuel-log', id: row.id },
       })
@@ -163,7 +163,7 @@ export const fuelRules = (deps: FleetDeps): RecordRules<FuelLogInput, FuelLogRow
       await requireVehicle(t, ctx, input.vehicleId, before)
       refuseFuture(ctx, 'fueledOn', input.fueledOn)
       if (before && (before.fueled_on !== input.fueledOn || compareDecimals(before.amount, input.amount) !== 0 || before.vendor_id !== (input.vendorId ?? ''))) await requireUnbilled(deps, before.bill_id)
-      if (input.fullTank === false && (await loadSettings(t.settings)).requireFullTank) throw invalid('fullTank', 'filo ayarlarında yalnızca tam dolum kabul ediliyor')
+      if (input.fullTank === false && (await loadSettings(t.settings)).requireFullTank) throw invalid('fullTank', __('filo ayarlarında yalnızca tam dolum kabul ediliyor'))
       await checkOutside(deps, 'partner', 'vendorId', input.vendorId, before?.vendor_id)
       if (input.odometer !== undefined) await assertReading(t, ctx, 'odometer', input.vehicleId, { readOn: input.fueledOn, value: input.odometer }, (r) => !!before && r.source_id === before.id)
       const driver = await driverAt(t, input.vehicleId, input.fueledOn)
@@ -195,8 +195,8 @@ export const serviceRules = (deps: FleetDeps): RecordRules<ServiceInput, Service
       refuseFuture(ctx, 'doneOn', input.doneOn)
       if (before && (before.done_on !== input.doneOn || compareDecimals(before.cost ?? '0', input.cost ?? '0') !== 0 || before.vendor_id !== (input.vendorId ?? ''))) await requireUnbilled(deps, before.bill_id)
       const type = (await t.serviceTypes.findOne({ id: input.typeId }))!
-      if (type.active !== 1 && before?.type_id !== type.id) throw invalid('typeId', 'etkin değil')
-      if (input.nextDueOn && input.nextDueOn <= input.doneOn) throw invalid('nextDueOn', 'servis tarihinden sonra olmalı')
+      if (type.active !== 1 && before?.type_id !== type.id) throw invalid('typeId', __('etkin değil'))
+      if (input.nextDueOn && input.nextDueOn <= input.doneOn) throw invalid('nextDueOn', __('servis tarihinden sonra olmalı'))
       await checkOutside(deps, 'partner', 'vendorId', input.vendorId, before?.vendor_id)
       if (input.odometer !== undefined) await assertReading(t, ctx, 'odometer', input.vehicleId, { readOn: input.doneOn, value: input.odometer }, (r) => !!before && r.source_id === before.id)
       const next = input.nextDueOn ?? (!before && type.interval_months ? addMonths(input.doneOn, type.interval_months) : null)
@@ -226,8 +226,8 @@ export const complianceRules = ({ t }: FleetDeps): RecordRules<ComplianceInput, 
     const vehicle = await requireVehicle(t, ctx, input.vehicleId, before)
     const model = (await t.vehicleModels.findOne({ id: vehicle.model_id }))!
     const validTo = input.validTo ?? defaultValidTo(input.type, input.validFrom, { usage: vehicle.usage, body: model.body, registeredOn: vehicle.registered_on })
-    if (!validTo) throw invalid('validTo', 'MTV taksitinin son ödeme günü zorunlu')
-    if (validTo < input.validFrom) throw invalid('validTo', 'başlangıçtan önce olamaz')
+    if (!validTo) throw invalid('validTo', __('MTV taksitinin son ödeme günü zorunlu'))
+    if (validTo < input.validFrom) throw invalid('validTo', __('başlangıçtan önce olamaz'))
     if (input.paidOn) refuseFuture(ctx, 'paidOn', input.paidOn)
     return { driver_user_id: vehicle.driver_user_id, valid_to: validTo, reminded_days: before?.valid_to === validTo ? before.reminded_days : null }
   },
@@ -240,8 +240,8 @@ export const incidentRules = ({ t }: FleetDeps): RecordRules<IncidentInput, Inci
     // Sürücü seçilmediyse o gün aracı kullanan yazılır.
     const driver = input.driverId ? await t.drivers.findOne({ id: input.driverId }) : undefined
     const found = driver ? { driver_id: driver.id, driver_user_id: driver.user_id } : await driverAt(t, input.vehicleId, input.occurredOn)
-    if (input.chargedToDriver && !found) throw invalid('driverId', 'sürücüye yansıtılacak kayıtta zorunlu')
-    if (input.chargedToDriver && !input.amount) throw invalid('amount', 'sürücüye yansıtılacak kayıtta zorunlu')
+    if (input.chargedToDriver && !found) throw invalid('driverId', __('sürücüye yansıtılacak kayıtta zorunlu'))
+    if (input.chargedToDriver && !input.amount) throw invalid('amount', __('sürücüye yansıtılacak kayıtta zorunlu'))
     return { driver_id: found?.driver_id ?? null, driver_user_id: found?.driver_user_id ?? null }
   },
 })

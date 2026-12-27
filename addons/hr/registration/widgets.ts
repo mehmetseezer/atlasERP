@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetDate, type WidgetRegistry } from '@atlas/sdk'
 import { ListEmployees, ListLeaveRequests } from '../contracts/index.ts'
 
@@ -26,8 +27,8 @@ export function registerWidgets(widgets: WidgetRegistry): void {
       return {
         items: requests
           .filter((r) => r.status === 'approved' && r.startDate <= ctx.today && r.endDate >= ctx.today && names.has(r.employeeId))
-          .map((r) => ({ title: names.get(r.employeeId)!, detail: r.halfDay ? 'Yarım gün' : `${widgetDate(r.endDate)} dahil`, href: ctx.url('leave-requests.show', { id: r.id }) })),
-        empty: 'Bugün izinde olan yok.',
+          .map((r) => ({ title: names.get(r.employeeId)!, detail: r.halfDay ? __('Yarım gün') : __('{endDate} dahil', { endDate: widgetDate(r.endDate) }), href: ctx.url('leave-requests.show', { id: r.id }) })),
+        empty: __('Bugün izinde olan yok.'),
         href: ctx.url('leave-requests.calendar'),
       }
     },
@@ -48,7 +49,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
           .filter((r) => r.status === 'submitted' && r.approverUserId === ctx.userId)
           .sort((a, b) => a.startDate.localeCompare(b.startDate))
           .map((r) => ({ title: names.get(r.employeeId) ?? r.number, detail: r.number, href: ctx.url('leave-requests.show', { id: r.id }), note: `${widgetDate(r.startDate)} – ${widgetDate(r.endDate)}` })),
-        empty: 'Onayınızı bekleyen izin yok.',
+        empty: __('Onayınızı bekleyen izin yok.'),
         href: `${ctx.url('leave-requests.index')}?mine=1`,
       }
     },

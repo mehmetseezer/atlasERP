@@ -1,4 +1,5 @@
 /** Üretim · Rotalar: dışa aktarma (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportRoutings,
@@ -11,8 +12,8 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Seçenekli alanların etiketleri */
 async function optionsOf(_ctx: HttpRequestContext) {
@@ -31,10 +32,10 @@ interface Column {
   readonly text: (d: RoutingDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Kod', listed: true, text: (d) => d.code },
-  { label: 'Ad', listed: true, text: (d) => d.name },
-  { label: 'Etkin', listed: true, text: (d) => labelOf(o.active, String(d.active)) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Kod'), listed: true, text: (d) => d.code },
+  { label: __('Ad'), listed: true, text: (d) => d.name },
+  { label: __('Etkin'), listed: true, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

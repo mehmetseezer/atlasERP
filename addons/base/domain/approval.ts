@@ -6,24 +6,25 @@
  * - Adımlar sıralı; aynı adımdaki onaylayıcılar paralel.
  * - Belgeyi oluşturan kişi kendi belgesini onaylayamaz.
  */
+import { translated } from '@atlas/kernel'
 
 export type ApproverType = 'user' | 'role_any' | 'role_all'
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn'
 
 export const APPROVER_TYPES: readonly ApproverType[] = ['user', 'role_any', 'role_all']
 
-export const APPROVER_TYPE_LABELS: Readonly<Record<ApproverType, string>> = {
+export const APPROVER_TYPE_LABELS: Readonly<Record<ApproverType, string>> = translated({
   user: 'Tek kişi',
   role_any: 'Roldeki herhangi biri',
   role_all: 'Roldeki herkes',
-}
+})
 
-export const APPROVAL_STATUS_LABELS: Readonly<Record<ApprovalStatus, string>> = {
+export const APPROVAL_STATUS_LABELS: Readonly<Record<ApprovalStatus, string>> = translated({
   pending: 'Onay bekliyor',
   approved: 'Onaylandı',
   rejected: 'Reddedildi',
   withdrawn: 'Geri çekildi',
-}
+})
 
 /** `sales.order` gibi: modül kimliği, nokta, belge adı. */
 export const DOCUMENT_TYPE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
@@ -96,12 +97,12 @@ export function stepComplete(step: StepState): boolean {
 
 export type ActDenial = 'not-pending' | 'own-document' | 'not-approver' | 'already-acted'
 
-export const ACT_DENIAL_MESSAGES: Readonly<Record<ActDenial, string>> = {
+export const ACT_DENIAL_MESSAGES: Readonly<Record<ActDenial, string>> = translated({
   'not-pending': 'Talep artık onay beklemiyor.',
   'own-document': 'Kendi belgenizi onaylayamazsınız.',
   'not-approver': 'Bu adımın onaylayıcısı değilsiniz.',
   'already-acted': 'Bu adımda zaten işlem yaptınız.',
-}
+})
 
 /** Kullanıcı bu talebin şu anki adımında işlem yapabilir mi? */
 export function canAct(input: {

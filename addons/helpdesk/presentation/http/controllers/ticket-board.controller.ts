@@ -1,5 +1,5 @@
 /** Destek · Biletler: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListTickets,
@@ -85,7 +85,7 @@ export async function move(ctx: HttpRequestContext): Promise<HttpResponse> {
     const record = await ctx.queries.ask(GetTicket, { id: ctx.params.id! })
     // Sütun değiştirmek, iki durum arasındaki düğmeye basmaktır.
     const step = TicketMachine.transitions.find((t) => t.to === ctx.body.status && (t.from as readonly string[]).includes(record.status))
-    if (!step) return refused({ message: 'Kayıt bu iki durum arasında doğrudan taşınamaz.', fields: {} })
+    if (!step) return refused({ message: __('Kayıt bu iki durum arasında doğrudan taşınamaz.'), fields: {} })
     const moved = await ctx.commands.dispatch(TRANSITIONS[step.id], { id: record.id, version: record.version })
     return respond.json({ ok: true, column: moved.status })
   } catch (error) {

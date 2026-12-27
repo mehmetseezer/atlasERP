@@ -4,7 +4,7 @@
     tabs: [{ label: 'SKT raporu', active: true }],
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
-  @!component('ui::components/page_header', { title: 'Son kullanma tarihi yaklaşan lotlar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'SKT raporu' }], meta: [{ text: days + ' gün içinde' }, { text: rows.length + ' satır' }] })
+  @!component('ui::components/page_header', { title: 'Son kullanma tarihi yaklaşan lotlar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'SKT raporu' }], meta: [{ text: `${days} gün içinde` }, { text: rows.length + ' satır' }] })
   @if(rows.length)
     @!component('ui::components/chart', { title: 'Son kullanma tarihine göre miktar', type: 'column', table: { label: 'SKT', values: ['Miktar'] } })
     <div style="height: 12px"></div>
@@ -29,6 +29,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Yaklaşan SKT yok', description: days + ' gün içinde son kullanma tarihi dolan lot yok.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Yaklaşan SKT yok', description: `${days} gün içinde son kullanma tarihi dolan lot yok.` })
   @end
 @end

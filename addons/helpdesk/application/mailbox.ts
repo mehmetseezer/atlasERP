@@ -2,7 +2,7 @@
  * E-posta adresleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -64,10 +64,10 @@ export function toMailbox(r: MailboxRow): MailboxDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readMailboxInput(r: InputReader): MailboxInput {
-  const address = (r.text('address', { required: true, max: 200, pattern: EMAIL, patternMessage: 'geçerli bir e-posta adresi değil' }) ?? '').toLowerCase()
+  const address = (r.text('address', { required: true, max: 200, pattern: EMAIL, patternMessage: __('geçerli bir e-posta adresi değil') }) ?? '').toLowerCase()
   const displayName = r.text('displayName', { max: 200 }) ?? ''
-  const teamId = r.text('teamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const imapHost = r.text('imapHost', { required: true, max: 200, pattern: /^[A-Za-z0-9.-]+$/, patternMessage: 'yalnızca sunucu adı (ör. imap.ornek.com)' }) ?? ''
+  const teamId = r.text('teamId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const imapHost = r.text('imapHost', { required: true, max: 200, pattern: /^[A-Za-z0-9.-]+$/, patternMessage: __('yalnızca sunucu adı (ör. imap.ornek.com)') }) ?? ''
   const imapPort = r.int('imapPort', { required: true, min: 1, max: 65535 })
   const imapUser = r.text('imapUser', { required: true, max: 200 }) ?? ''
   const signature = r.text('signature', { max: 2000 }) ?? ''
@@ -112,9 +112,9 @@ async function assertRefs(refs: MailboxRefs, input: MailboxInput, before?: Mailb
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function mailboxQueryHandlers(table: ScopedTable<MailboxRow>) {
@@ -136,7 +136,7 @@ export function mailboxQueryHandlers(table: ScopedTable<MailboxRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('E-posta adresi bulunamadı.')
+      if (!row) throw new NotFoundError(__('E-posta adresi bulunamadı.'))
       return toMailbox(row)
     },
   }
@@ -146,7 +146,7 @@ export function mailboxQueryHandlers(table: ScopedTable<MailboxRow>) {
 /** Aynı adres iki kez tanımlanırsa her ileti iki kez okunur. */
 async function assertUnique(table: ScopedTable<MailboxRow>, address: string, id?: string) {
   const same = await table.findOne({ address })
-  if (same && same.id !== id) throw new ValidationError('Geçersiz girdi', [{ path: 'address', message: 'bu adres zaten tanımlı' }])
+  if (same && same.id !== id) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'address', message: __('bu adres zaten tanımlı') }])
 }
 
 export function mailboxCommandHandlers(table: ScopedTable<MailboxRow>, refs: MailboxRefs, forget: (ctx: HandlerContext, id: string) => Promise<void>) {
@@ -190,7 +190,7 @@ export function mailboxCommandHandlers(table: ScopedTable<MailboxRow>, refs: Mai
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('E-posta adresi bulunamadı.')
+      if (!before) throw new NotFoundError(__('E-posta adresi bulunamadı.'))
       await assertRefs(refs, input, before)
       await assertUnique(table, input.address, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -211,13 +211,13 @@ export function mailboxCommandHandlers(table: ScopedTable<MailboxRow>, refs: Mai
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('E-posta adresi bulunamadı.')
+      if (!row) throw new NotFoundError(__('E-posta adresi bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await forget(ctx, row.id)

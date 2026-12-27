@@ -2,7 +2,7 @@
  * Zaman kaydının süreci (Modül Kitapçığı project, kural 2): onaya gönderme, onay, ret ve geri çekme. Tek kayıt,
  * haftalık çizelge ve toplu onay aynı adımı çalıştırır; faturalama billing.ts içindedir.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, sourceText } from '@atlas/kernel'
 import { auditDiff, sumDecimals, type HandlerContext } from '@atlas/sdk'
 import { TimesheetApprovedV1, TimesheetMachine } from '../contracts/index.ts'
 import { managedTime } from './access.ts'
@@ -18,7 +18,7 @@ const labelOf = (status: string) => TimesheetMachine.states.find((s) => s.id ===
 export function assertStep(row: TimesheetRow, id: TimesheetStepId) {
   const step = TimesheetMachine.transitions.find((s) => s.id === id)!
   if (!(step.from as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${labelOf(row.status)}).`, [])
+    throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: labelOf(row.status) }), [])
   return step
 }
 
@@ -70,7 +70,7 @@ export async function stepTimesheets(
   const projectIds = [...new Set(items.map(({ row }) => row.project_id))]
   for (const { row } of items)
     if (!manages(row) && (id === 'approve' || id === 'reject' || (id === 'withdraw' && row.status === 'approved')))
-      throw new ValidationError(id === 'withdraw' ? 'Onaylı zamanı yalnızca proje yöneticisi geri alır.' : 'Zamanı projenin yöneticisi onaylar ya da reddeder.', [])
+      throw new ValidationError(id === 'withdraw' ? __('Onaylı zamanı yalnızca proje yöneticisi geri alır.') : __('Zamanı projenin yöneticisi onaylar ya da reddeder.'), [])
   if (id === 'submit')
     for (const project of await Promise.all(projectIds.map((projectId) => t.projects.findOne({ id: projectId }))))
       if (project && isClosed(project)) throw new ValidationError(`${project.code}: ${closedIssue(project).message}.`, [])
@@ -96,10 +96,10 @@ export async function stepTimesheets(
   if (id === 'submit' && !approves)
     await notify(t, ctx, out, async (r) => (await t.projects.findOne({ id: r.project_id }))!.manager_user_id, {
       kind: 'project.timesheet-submitted',
-      title: 'Onayınızı bekleyen zaman kayıtları',
+      title: sourceText('Onayınızı bekleyen zaman kayıtları'),
       link: '/project/timesheets/approvals',
     })
   if (id === 'reject')
-    await notify(t, ctx, out, async (r) => r.user_id, { kind: 'project.timesheet-rejected', title: 'Zaman kaydınız reddedildi', link: '/project/timesheets?mine=1', note: rejectReason })
+    await notify(t, ctx, out, async (r) => r.user_id, { kind: 'project.timesheet-rejected', title: sourceText('Zaman kaydınız reddedildi'), link: '/project/timesheets?mine=1', note: rejectReason })
   return out
 }

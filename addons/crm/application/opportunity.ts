@@ -2,7 +2,7 @@
  * Fırsatlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -83,12 +83,12 @@ const UPDATE = { permission: 'crm.opportunity.update' } as const
 const DELETE = { permission: 'crm.opportunity.delete' } as const
 const RESOURCE = 'crm.opportunity'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const OpportunitySequence = {
+export const OpportunitySequence = translated({
   code: RESOURCE,
   pattern: 'FR-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Fırsat',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -120,15 +120,15 @@ export function toOpportunity(r: OpportunityRow): OpportunityDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readOpportunityInput(r: InputReader): OpportunityInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const partnerId = r.text('partnerId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const stageId = r.text('stageId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const expectedRevenue = r.text('expectedRevenue', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const expectedClose = r.text('expectedClose', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const partnerId = r.text('partnerId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const stageId = r.text('stageId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const expectedRevenue = r.text('expectedRevenue', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const expectedClose = r.text('expectedClose', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const probability = r.int('probability', { min: 0 })
-  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const campaignId = r.text('campaignId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const quotationId = r.text('quotationId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const lostReasonId = r.text('lostReasonId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const campaignId = r.text('campaignId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const quotationId = r.text('quotationId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const lostReasonId = r.text('lostReasonId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const lostNote = r.text('lostNote', { max: 2000 }) ?? ''
   return {
     name,
@@ -164,7 +164,7 @@ function withCustom<T extends OpportunityInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -203,9 +203,9 @@ async function assertRefs(refs: OpportunityRefs, input: OpportunityInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'crm.opportunity.read-all'
@@ -231,7 +231,7 @@ async function assignOwner<T extends Pick<OpportunityInput, 'ownerId'>>(ctx: Han
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
   if ((await teams.ledBy(me)).includes(input.ownerId)) return input
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'ownerId', message: __('kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir') }])
 }
 
 /**
@@ -248,14 +248,14 @@ async function applyLinks<T extends Pick<OpportunityInput, 'stageId' | 'probabil
       if (out.probability === undefined || out.probability === before?.probability) out = { ...out, probability: source.probability }
     }
     if (source?.requiresRevenue && out.expectedRevenue === undefined) {
-      issues.push({ path: 'expectedRevenue', message: `"${source.label}" için zorunlu` })
-      missing.push('Beklenen gelir')
+      issues.push({ path: 'expectedRevenue', message: __('"{label}" için zorunlu', { label: source.label }) })
+      missing.push(__('Beklenen gelir'))
     }
     if (source?.requiresClose && out.expectedClose === undefined) {
-      issues.push({ path: 'expectedClose', message: `"${source.label}" için zorunlu` })
-      missing.push('Beklenen kapanış')
+      issues.push({ path: 'expectedClose', message: __('"{label}" için zorunlu', { label: source.label }) })
+      missing.push(__('Beklenen kapanış'))
     }
-    if (issues.length) throw new ValidationError(`"${source?.label}" için önce şu alanları doldurun: ${missing.join(', ')}.`, issues)
+    if (issues.length) throw new ValidationError(__('"{label}" için önce şu alanları doldurun: {missing}.', { label: source?.label, missing: missing.join(', ') }), issues)
   }
   return out
 }
@@ -286,25 +286,25 @@ const statusLabel = (id: string) => OpportunityMachine.states.find((st) => st.id
 
 function assertEditable(row: OpportunityRow) {
   if (!(OpportunityMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: OpportunityRow) {
   if (row.status !== OpportunityMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(OpportunityMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(OpportunityMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
-const REQUIRED: Partial<Record<(typeof OpportunityMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof OpportunityRow, string]>>> = {
+const REQUIRED: Partial<Record<(typeof OpportunityMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof OpportunityRow, string]>>> = translated({
   'lose': [['lost_reason_id', 'Kayıp nedeni']],
-}
+})
 /** Düğme için doldurulması gereken alanların adları */
 export const missingOpportunityFields = (row: OpportunityRow, id: keyof typeof REQUIRED): string[] =>
   (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
 function assertFilled(row: OpportunityRow, id: keyof typeof REQUIRED) {
   const missing = missingOpportunityFields(row, id)
-  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+  if (missing.length) throw new ValidationError(__('Önce şu alanları doldurup kaydedin: {missing}.', { missing: missing.join(', ') }), [])
 }
 
 export type OpportunityTransitionId = (typeof OpportunityMachine.transitions)[number]['id']
@@ -373,9 +373,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError(__('Fırsat bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const after = await applyOpportunityStep({ table, lines, actions }, ctx, before, id, { version: input.version })
       ctx.audit.resource(RESOURCE, before.id, opportunityChanges(before, after))
       return detail(lines, after)
@@ -416,7 +416,7 @@ export function opportunityQueryHandlers(teams: TeamDirectory, table: ScopedTabl
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError(__('Fırsat bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -473,7 +473,7 @@ export function opportunityCommandHandlers(teams: TeamDirectory, table: ScopedTa
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError(__('Fırsat bulunamadı.'))
       assertEditable(before)
       const owned = await assignOwner(ctx, teams, given, before)
       const input = await applyLinks(refs, owned, before)
@@ -501,7 +501,7 @@ export function opportunityCommandHandlers(teams: TeamDirectory, table: ScopedTa
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError(__('Fırsat bulunamadı.'))
       assertDeletable(row)
       try {
         await lines.delete({ opportunity_id: row.id })
@@ -509,7 +509,7 @@ export function opportunityCommandHandlers(teams: TeamDirectory, table: ScopedTa
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)
@@ -523,16 +523,16 @@ export function opportunityCommandHandlers(teams: TeamDirectory, table: ScopedTa
     validate(input) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      const stageId = r.text('stageId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
+      const stageId = r.text('stageId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
       r.done()
       return { id, stageId }
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError(__('Fırsat bulunamadı.'))
       assertEditable(before)
       if (before.stage_id === input.stageId) return detail(lines, before)
-      if (!(await refs.stageId(input.stageId))) throw new ValidationError('Geçersiz girdi', [{ path: 'stageId', message: 'kayıt bulunamadı' }])
+      if (!(await refs.stageId(input.stageId))) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'stageId', message: __('kayıt bulunamadı') }])
       const next = await applyLinks(refs, { stageId: input.stageId, ...(before.probability !== null ? { probability: before.probability } : {}), ...(before.expected_revenue !== null ? { expectedRevenue: before.expected_revenue } : {}), ...(before.expected_close !== null ? { expectedClose: before.expected_close } : {}) }, before)
       const patch = { stage_id: input.stageId, probability: next.probability ?? null, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, before.version, patch)

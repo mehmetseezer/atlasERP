@@ -1,4 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
+import { translated } from '@atlas/kernel'
 import { localDate } from '@atlas/sdk'
 import type { Approvals, Bills, Modules, Partners, Products, References, Warehouses } from './ports/catalog.ts'
 import type { PurchaseTables } from './tables.ts'
@@ -34,12 +35,12 @@ export const SETTINGS = p('purchase.settings.manage')
 /** Kayıt kuralı "kendi siparişleri": bu izin yoksa yalnızca alıcısı olduğu ve alıcısız siparişler görünür. */
 export const READ_ALL = 'purchase.order.read-all'
 
-export const ORDER_SEQUENCE = {
+export const ORDER_SEQUENCE = translated({
   code: 'purchase.order',
   pattern: 'SA-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Satın alma siparişi',
-} as const
+} as const)
 
 export const ORDER_RESOURCE = 'purchase.order'
 export const SUPPLIER_PRICE_RESOURCE = 'purchase.supplier-price'

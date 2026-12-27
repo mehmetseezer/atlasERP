@@ -9,6 +9,7 @@
  *
  * Kutu, kullanıcının o işi yapıp yapamayacağını gösterir; rolden farklıysa kaynağı "kişiye özel" yazılır.
  */
+import { __ } from '../lib/i18n.js'
 const boxesOf = (el) => [...el.querySelectorAll('input[type=checkbox]')]
 
 const PRESETS = {
@@ -31,8 +32,8 @@ export function includeViewing(box) {
 
 export function sourceText(box, roles) {
   const fromRole = box.dataset.role === '1'
-  if (box.checked !== fromRole) return box.checked ? 'Kişiye özel verildi' : 'Kişiye özel kapatıldı'
-  return fromRole ? `Rolden: ${roles}` : ''
+  if (box.checked !== fromRole) return box.checked ? __('Kişiye özel verildi') : __('Kişiye özel kapatıldı')
+  return fromRole ? __('Rolden: {roles}', { roles }) : ''
 }
 
 export function syncModule(module) {
@@ -45,9 +46,9 @@ export function syncModule(module) {
   const [level, count] = module.closest('.ax-section')?.querySelectorAll('.ax-section__summary b') ?? []
   if (!count) return
   count.textContent = `${granted.length} / ${boxes.length}`
-  if (!granted.length) level.textContent = 'Erişim yok'
-  else if (granted.length === boxes.length) level.textContent = 'Tam yetki'
-  else level.textContent = granted.every((b) => /\.(read|read-all|report|export)$/.test(b.value)) ? 'Görüntüleme' : 'Kısmi'
+  if (!granted.length) level.textContent = __('Erişim yok')
+  else if (granted.length === boxes.length) level.textContent = __('Tam yetki')
+  else level.textContent = granted.every((b) => /\.(read|read-all|report|export)$/.test(b.value)) ? __('Görüntüleme') : __('Kısmi')
 }
 
 export function installAccessEditor() {

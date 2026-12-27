@@ -1,4 +1,4 @@
-import { InfrastructureError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { InfrastructureError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AdminSequence, SequenceDefinitionInput, SequenceOptions, SequenceReset } from '@atlas/sdk'
@@ -29,12 +29,12 @@ interface Period {
 /** Şablonu doğrular: tam olarak bir {SEQ} belirteci ve yalnızca bilinen belirteçler. */
 export function validatePattern(pattern: string): void {
   if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > 64) {
-    throw new ValidationError('Numara şablonu 1-64 karakter olmalı.')
+    throw new ValidationError(__('Numara şablonu 1-64 karakter olmalı.'))
   }
   const unknown = pattern.replace(TOKEN, '').match(/\{[^}]*\}/)
-  if (unknown) throw new ValidationError(`Numara şablonunda bilinmeyen belirteç: ${unknown[0]}`)
+  if (unknown) throw new ValidationError(__('Numara şablonunda bilinmeyen belirteç: {unknown}', { unknown: unknown[0] }))
   const seqCount = [...pattern.matchAll(TOKEN)].filter((m) => m[1]!.startsWith('SEQ')).length
-  if (seqCount !== 1) throw new ValidationError('Numara şablonu tam olarak bir {SEQ} belirteci içermeli.')
+  if (seqCount !== 1) throw new ValidationError(__('Numara şablonu tam olarak bir {SEQ} belirteci içermeli.'))
 }
 
 export function formatSequence(pattern: string, period: Period, value: number): string {
@@ -113,14 +113,14 @@ export class SequenceService {
 
   define(owner: string, input: SequenceDefinitionInput): void {
     if (!input.code?.startsWith(`${owner}.`)) {
-      throw new ValidationError(`Numara serisi modül önekiyle başlamalı: "${input.code}" (${owner})`)
+      throw new ValidationError(__('Numara serisi modül önekiyle başlamalı: "{code}" ({owner})', { code: input.code, owner }))
     }
     validatePattern(input.pattern)
     const reset = input.reset ?? 'yearly'
-    if (!RESETS.includes(reset)) throw new ValidationError(`Geçersiz sıfırlama dönemi: ${reset}`)
+    if (!RESETS.includes(reset)) throw new ValidationError(__('Geçersiz sıfırlama dönemi: {reset}', { reset }))
     const existing = this.#defs.get(input.code)
     if (existing)
-      throw new ValidationError(`Numara serisi "${input.code}" zaten "${existing.owner}" tarafından tanımlı.`)
+      throw new ValidationError(__('Numara serisi "{code}" zaten "{owner}" tarafından tanımlı.', { code: input.code, owner: existing.owner }))
     this.#defs.set(input.code, {
       owner,
       code: input.code,
@@ -173,9 +173,9 @@ export class SequenceService {
 
   /** Şirkete özel şablon (base modülünün ayar ekranı için). Yazma transaction'ı gerektirir. */
   async setOverride(companyId: string, code: string, pattern: string, reset: SequenceReset): Promise<void> {
-    if (!this.#defs.has(code)) throw new NotFoundError(`Numara serisi "${code}" tanımlı değil.`)
+    if (!this.#defs.has(code)) throw new NotFoundError(__('Numara serisi "{code}" tanımlı değil.', { code }))
     validatePattern(pattern)
-    if (!RESETS.includes(reset)) throw new ValidationError(`Geçersiz sıfırlama dönemi: ${reset}`)
+    if (!RESETS.includes(reset)) throw new ValidationError(__('Geçersiz sıfırlama dönemi: {reset}', { reset }))
     const uow = this.#tx.requireWritable()
     await uow.connection.run(
       `INSERT INTO core_sequence_overrides (company_id, code, pattern, reset, updated_at) VALUES (?, ?, ?, ?, ?)
@@ -203,7 +203,7 @@ export class SequenceService {
     period: Period
   ): Promise<{ pattern: string; reset: SequenceReset }> {
     const def = this.#defs.get(code)
-    if (!def) throw new NotFoundError(`Numara serisi "${code}" tanımlı değil.`)
+    if (!def) throw new NotFoundError(__('Numara serisi "{code}" tanımlı değil.', { code }))
     return resolveTemplate(def, await this.#override(companyId, code), period)
   }
 
@@ -230,7 +230,7 @@ export class SequenceService {
       out.push({
         code: def.code,
         owner: def.owner,
-        ...(def.label ? { label: def.label } : {}),
+        ...(def.label ? { label: __(def.label) } : {}),
         defaultPattern: def.pattern,
         defaultReset: def.reset,
         pattern,
@@ -265,9 +265,9 @@ export class SequenceService {
     date?: Date | string
   ): Promise<{ appliesFrom: string | null }> {
     const def = this.#defs.get(code)
-    if (!def) throw new NotFoundError(`Numara serisi "${code}" tanımlı değil.`)
+    if (!def) throw new NotFoundError(__('Numara serisi "{code}" tanımlı değil.', { code }))
     validatePattern(pattern)
-    if (!RESETS.includes(reset)) throw new ValidationError(`Geçersiz sıfırlama dönemi: ${reset}`)
+    if (!RESETS.includes(reset)) throw new ValidationError(__('Geçersiz sıfırlama dönemi: {reset}', { reset }))
     const uow = this.#tx.requireWritable()
     const period = this.#period(date)
     const override = await this.#override(companyId, code)
@@ -284,7 +284,7 @@ export class SequenceService {
       return { appliesFrom: null }
     }
     if (current.reset === 'never') {
-      throw new ValidationError('Bu seri hiç sıfırlanmıyor ve kullanılmaya başlandı; şablonu artık değiştirilemez.')
+      throw new ValidationError(__('Bu seri hiç sıfırlanmıyor ve kullanılmaya başlandı; şablonu artık değiştirilemez.'))
     }
     const from = nextPeriodStart(current.reset, period)
     await uow.connection.run(
@@ -303,7 +303,7 @@ export class SequenceService {
       const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(date)
       if (m) return { year: m[1]!, month: m[2]! }
       const parsed = new Date(date)
-      if (Number.isNaN(parsed.getTime())) throw new ValidationError(`Geçersiz belge tarihi: ${date}`)
+      if (Number.isNaN(parsed.getTime())) throw new ValidationError(__('Geçersiz belge tarihi: {date}', { date }))
       date = parsed
     }
     const parts = this.#parts.formatToParts(date ?? this.#context.now())

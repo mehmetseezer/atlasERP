@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
+import { NotFoundError, ValidationError, type IdGenerator, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AuditService } from './audit.ts'
@@ -101,21 +101,21 @@ export class ApiTokenStore {
   async issue(input: IssueTokenInput): Promise<{ token: string; info: ApiTokenInfo }> {
     const name = String(input.name ?? '').trim()
     if (name.length < 1 || name.length > 100)
-      throw new ValidationError('Token adı 1-100 karakter olmalı.', [{ path: 'name', message: '1-100 karakter' }])
+      throw new ValidationError(__('Token adı 1-100 karakter olmalı.'), [{ path: 'name', message: __('1-100 karakter') }])
     const abilities = [...new Set((input.abilities ?? []).map((a) => String(a).trim()).filter(Boolean))].sort()
     if (abilities.length === 0)
-      throw new ValidationError('En az bir kapsam (izin) seçilmeli.', [{ path: 'abilities', message: 'zorunlu' }])
+      throw new ValidationError(__('En az bir kapsam (izin) seçilmeli.'), [{ path: 'abilities', message: __('zorunlu') }])
     if (abilities.length > 500)
-      throw new ValidationError('En fazla 500 kapsam seçilebilir.', [{ path: 'abilities', message: 'çok fazla' }])
+      throw new ValidationError(__('En fazla 500 kapsam seçilebilir.'), [{ path: 'abilities', message: __('çok fazla') }])
     const unknown = this.#o.permissions ? abilities.filter((a) => !this.#o.permissions!.has(a)) : []
     if (unknown.length)
-      throw new ValidationError(`Tanımsız izin: ${unknown.slice(0, 5).join(', ')}`, [
-        { path: 'abilities', message: 'tanımsız izin' },
+      throw new ValidationError(__('Tanımsız izin: {unknown}', { unknown: unknown.slice(0, 5).join(', ') }), [
+        { path: 'abilities', message: __('tanımsız izin') },
       ])
     const days = input.expiresInDays ?? 90
     if (!Number.isInteger(days) || days < 1 || days > 730)
-      throw new ValidationError('Geçerlilik 1-730 gün olmalı.', [{ path: 'expiresInDays', message: '1-730' }])
-    if (!input.userId || !input.companyId) throw new ValidationError('Token kullanıcıya ve şirkete bağlı olmalı.')
+      throw new ValidationError(__('Geçerlilik 1-730 gün olmalı.'), [{ path: 'expiresInDays', message: '1-730' }])
+    if (!input.userId || !input.companyId) throw new ValidationError(__('Token kullanıcıya ve şirkete bağlı olmalı.'))
 
     const token = API_TOKEN_PREFIX + randomBytes(32).toString('base64url')
     const now = this.#o.context.now()
@@ -218,7 +218,7 @@ export class ApiTokenStore {
         `UPDATE core_api_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL ${ownerId ? 'AND user_id = ?' : ''}`,
         ownerId ? [now, id, ownerId] : [now, id]
       )
-      if (result.changes === 0) throw new NotFoundError('Token bulunamadı ya da zaten iptal edilmiş.')
+      if (result.changes === 0) throw new NotFoundError(__('Token bulunamadı ya da zaten iptal edilmiş.'))
       await this.#o.audit?.record({
         action: 'core.api-token.revoke',
         outcome: 'success',

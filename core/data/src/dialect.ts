@@ -1,4 +1,4 @@
-import { ConflictError, InfrastructureError, type AtlasError } from '@atlas/kernel'
+import { ConflictError, InfrastructureError, type AtlasError, __ } from '@atlas/kernel'
 
 /** PDF 7.4: modül kodu veritabanı adını bilmez, yalnızca capability sorar. */
 export interface DialectCapabilities {
@@ -69,10 +69,10 @@ export const sqliteDialect: Dialect = {
     const code = typeof error === 'object' && error !== null ? String((error as { code?: unknown }).code ?? '') : ''
     const message = error instanceof Error ? error.message : String(error)
     if (code === 'SQLITE_CONSTRAINT_UNIQUE' || code === 'SQLITE_CONSTRAINT_PRIMARYKEY') {
-      return new ConflictError('Benzersizlik kısıtı ihlal edildi.', { cause: error, details: { driverCode: code } })
+      return new ConflictError(__('Benzersizlik kısıtı ihlal edildi.'), { cause: error, details: { driverCode: code } })
     }
     if (code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
-      return new ConflictError('Referans bütünlüğü ihlal edildi.', { cause: error, details: { driverCode: code } })
+      return new ConflictError(__('Referans bütünlüğü ihlal edildi.'), { cause: error, details: { driverCode: code } })
     }
     if (code === 'SQLITE_BUSY' || code === 'SQLITE_LOCKED') {
       return new InfrastructureError('Veritabanı meşgul; yazma kilidi alınamadı.', {

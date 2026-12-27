@@ -1,7 +1,8 @@
 /** Memnuniyet anketi: müşteri anket e-postasını puanıyla yanıtlar (Modül Kitapçığı helpdesk, kural 9). */
+import { __ } from '@atlas/kernel'
 
 export const surveyText = (number: string): string =>
-  `${number} numaralı talebinizde aldığınız hizmeti 1 ile 5 arasında puanlar mısınız? Bu e-postayı, ilk satıra yalnızca puanınızı yazarak yanıtlayın (1: çok kötü, 5: çok iyi). İsterseniz alt satırlara yorumunuzu ekleyin.`
+  __('{number} numaralı talebinizde aldığınız hizmeti 1 ile 5 arasında puanlar mısınız? Bu e-postayı, ilk satıra yalnızca puanınızı yazarak yanıtlayın (1: çok kötü, 5: çok iyi). İsterseniz alt satırlara yorumunuzu ekleyin.', { number })
 
 const SCORE = /^(?:puan(?:ım)?\s*:?\s*)?([1-5])(?:\s*\/\s*5)?(?:\s*(?:puan|yıldız))?\s*[.!]?$/iu
 /** Alıntılanan eski iletinin başladığı satır */

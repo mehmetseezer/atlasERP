@@ -3,14 +3,15 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 
 export function registerLoadingStore(Alpine) {
   Alpine.store('loading', {
     stage: 'idle', // 'idle' | 'spinner' | 'progress'
-    message: 'Yükleniyor…',
+    message: __('Yükleniyor…'),
     _spinnerTimer: null,
     _progressTimer: null,
-    start(message = 'Sayfa yükleniyor…') {
+    start(message = __('Sayfa yükleniyor…')) {
       this.stop()
       this.message = message
       this._spinnerTimer = setTimeout(() => {

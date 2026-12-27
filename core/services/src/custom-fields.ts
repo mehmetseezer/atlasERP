@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError, type IdGenerator, type ValidationIssue } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, type IdGenerator, type ValidationIssue, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import {
@@ -123,47 +123,47 @@ export function normalizeCustomValue(def: CustomFieldDefinition, raw: unknown): 
   switch (def.type) {
     case 'text':
     case 'longtext': {
-      if (typeof raw !== 'string' && typeof raw !== 'number') return 'metin olmalı'
+      if (typeof raw !== 'string' && typeof raw !== 'number') return __('metin olmalı')
       const text = def.type === 'text' ? String(raw).trim() : String(raw).replace(/\r\n/g, '\n').trim()
-      if (def.type === 'text' && text.includes('\n')) return 'tek satır olmalı'
+      if (def.type === 'text' && text.includes('\n')) return __('tek satır olmalı')
       const max = def.maxLength ?? DEFAULT_MAX_LENGTH[def.type]!
-      if (text.length > max) return `en çok ${max} karakter olmalı`
+      if (text.length > max) return __('en çok {max} karakter olmalı', { max })
       return [{ text, int: null, date: null }]
     }
     case 'integer': {
       const n = typeof raw === 'string' ? Number(raw.trim()) : raw
-      if (typeof n !== 'number' || !Number.isSafeInteger(n)) return 'tam sayı olmalı'
-      if (def.min !== null && n < def.min) return `en az ${def.min} olmalı`
-      if (def.max !== null && n > def.max) return `en çok ${def.max} olmalı`
+      if (typeof n !== 'number' || !Number.isSafeInteger(n)) return __('tam sayı olmalı')
+      if (def.min !== null && n < def.min) return __('en az {min} olmalı', { min: def.min })
+      if (def.max !== null && n > def.max) return __('en çok {max} olmalı', { max: def.max })
       return [{ text: null, int: n, date: null }]
     }
     case 'decimal': {
       const scale = def.scale ?? DEFAULT_SCALE
       const minor = parseDecimal(raw, scale)
-      if (minor === undefined) return `en çok ${scale} ondalık basamaklı sayı olmalı`
-      if (def.min !== null && minor < def.min) return `en az ${formatDecimal(def.min, scale)} olmalı`
-      if (def.max !== null && minor > def.max) return `en çok ${formatDecimal(def.max, scale)} olmalı`
+      if (minor === undefined) return __('en çok {scale} ondalık basamaklı sayı olmalı', { scale })
+      if (def.min !== null && minor < def.min) return __('en az {scale} olmalı', { scale: formatDecimal(def.min, scale) })
+      if (def.max !== null && minor > def.max) return __('en çok {scale} olmalı', { scale: formatDecimal(def.max, scale) })
       return [{ text: null, int: minor, date: null }]
     }
     case 'date': {
-      if (typeof raw !== 'string' || !validDate(raw.trim())) return 'YYYY-AA-GG biçiminde geçerli bir tarih olmalı'
+      if (typeof raw !== 'string' || !validDate(raw.trim())) return __('YYYY-AA-GG biçiminde geçerli bir tarih olmalı')
       return [{ text: null, int: null, date: raw.trim() }]
     }
     case 'boolean': {
       const b = toBoolean(raw)
-      if (b === undefined) return 'evet veya hayır olmalı'
+      if (b === undefined) return __('evet veya hayır olmalı')
       return [{ text: null, int: b ? 1 : 0, date: null }]
     }
     case 'select': {
       const v = typeof raw === 'string' ? raw.trim() : raw
-      if (typeof v !== 'string' || !def.options.some((o) => o.value === v)) return 'listedeki seçeneklerden biri olmalı'
+      if (typeof v !== 'string' || !def.options.some((o) => o.value === v)) return __('listedeki seçeneklerden biri olmalı')
       return [{ text: v, int: null, date: null }]
     }
     case 'multiselect': {
       const list = (Array.isArray(raw) ? raw : [raw]).filter((v) => !isEmpty(v))
       const values: string[] = []
       for (const v of list) {
-        if (typeof v !== 'string' || !def.options.some((o) => o.value === v)) return 'listedeki seçeneklerden olmalı'
+        if (typeof v !== 'string' || !def.options.some((o) => o.value === v)) return __('listedeki seçeneklerden olmalı')
         if (!values.includes(v)) values.push(v)
       }
       // Seçenek sırasıyla saklanır; okumada aynı sırada döner.
@@ -172,7 +172,7 @@ export function normalizeCustomValue(def: CustomFieldDefinition, raw: unknown): 
     }
     case 'link': {
       if (typeof raw !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(raw.trim()))
-        return 'geçerli bir kayıt kimliği olmalı'
+        return __('geçerli bir kayıt kimliği olmalı')
       return [{ text: raw.trim(), int: null, date: null }]
     }
   }
@@ -221,12 +221,12 @@ export class CustomFieldService {
   declareTarget(owner: string, target: CustomFieldTarget): void {
     if (!RESOURCE.test(target.type) || !target.type.startsWith(`${owner}.`)) {
       throw new ValidationError(
-        `Özel alan hedefi modül önekiyle "<modül>.<kayıt>" biçiminde olmalı: "${target.type}" (${owner})`
+        __('Özel alan hedefi modül önekiyle "<modül>.<kayıt>" biçiminde olmalı: "{type}" ({owner})', { type: target.type, owner })
       )
     }
-    if (!target.label.trim()) throw new ValidationError(`Özel alan hedefi "${target.type}" için etiket gerekli.`)
+    if (!target.label.trim()) throw new ValidationError(__('Özel alan hedefi "{type}" için etiket gerekli.', { type: target.type }))
     if (this.#targets.has(target.type))
-      throw new ValidationError(`Özel alan hedefi "${target.type}" zaten bildirilmiş.`)
+      throw new ValidationError(__('Özel alan hedefi "{type}" zaten bildirilmiş.', { type: target.type }))
     this.#targets.set(target.type, { owner, type: target.type, label: target.label })
   }
 
@@ -236,7 +236,7 @@ export class CustomFieldService {
 
   targets(): CustomFieldTarget[] {
     return [...this.#targets.values()]
-      .map(({ type, label }) => ({ type, label }))
+      .map(({ type, label }) => ({ type, label: __(label) }))
       .sort((a, b) => a.label.localeCompare(b.label, 'tr'))
   }
 
@@ -267,7 +267,7 @@ export class CustomFieldService {
     const row = await this.#o.tx
       .connectionForRead()
       .get<DefinitionRow>('SELECT * FROM core_custom_fields WHERE id = ? AND company_id = ?', [id, companyId])
-    if (!row) throw new NotFoundError('Özel alan bulunamadı.')
+    if (!row) throw new NotFoundError(__('Özel alan bulunamadı.'))
     return toDefinition(row)
   }
 
@@ -285,13 +285,13 @@ export class CustomFieldService {
     const issues: ValidationIssue[] = []
     const fail = (path: string, message: string) => issues.push({ path, message })
     const resourceType = input.resourceType
-    if (!this.#targets.has(resourceType)) fail('resourceType', 'özel alan eklenebilen bir kayıt türü seçin')
+    if (!this.#targets.has(resourceType)) fail('resourceType', __('özel alan eklenebilen bir kayıt türü seçin'))
     const code = (input.code ?? '').trim()
-    if (!CODE.test(code)) fail('code', 'küçük harfle başlayan, en çok 40 karakter (a-z, 0-9, _) olmalı')
+    if (!CODE.test(code)) fail('code', __('küçük harfle başlayan, en çok 40 karakter (a-z, 0-9, _) olmalı'))
     const label = (input.label ?? '').trim()
-    if (!label || label.length > 80) fail('label', 'zorunlu, en çok 80 karakter')
+    if (!label || label.length > 80) fail('label', __('zorunlu, en çok 80 karakter'))
     const type = input.type
-    if (!CUSTOM_FIELD_TYPES.includes(type)) fail('type', 'geçerli bir alan türü seçin')
+    if (!CUSTOM_FIELD_TYPES.includes(type)) fail('type', __('geçerli bir alan türü seçin'))
 
     const options = this.#options(type, input.options ?? [], fail)
     let maxLength: number | null = null
@@ -299,35 +299,35 @@ export class CustomFieldService {
       maxLength = input.maxLength ?? DEFAULT_MAX_LENGTH[type]!
       const limit = LENGTH_LIMIT[type]!
       if (!Number.isSafeInteger(maxLength) || maxLength < 1 || maxLength > limit)
-        fail('maxLength', `1 ile ${limit} arasında olmalı`)
+        fail('maxLength', __('1 ile {limit} arasında olmalı', { limit }))
     }
     let scale: number | null = null
     if (type === 'decimal') {
       scale = input.scale ?? DEFAULT_SCALE
-      if (!Number.isSafeInteger(scale) || scale < 0 || scale > 6) fail('scale', '0 ile 6 arasında olmalı')
+      if (!Number.isSafeInteger(scale) || scale < 0 || scale > 6) fail('scale', __('0 ile 6 arasında olmalı'))
     }
     let min: number | null = null
     let max: number | null = null
     if (type === 'integer' || type === 'decimal') {
       min = input.min ?? null
       max = input.max ?? null
-      if (min !== null && !Number.isSafeInteger(min)) fail('min', 'geçerli bir sayı olmalı')
-      if (max !== null && !Number.isSafeInteger(max)) fail('max', 'geçerli bir sayı olmalı')
-      if (min !== null && max !== null && min > max) fail('max', 'en az değerden küçük olamaz')
+      if (min !== null && !Number.isSafeInteger(min)) fail('min', __('geçerli bir sayı olmalı'))
+      if (max !== null && !Number.isSafeInteger(max)) fail('max', __('geçerli bir sayı olmalı'))
+      if (min !== null && max !== null && min > max) fail('max', __('en az değerden küçük olamaz'))
     }
     let linkType: string | null = null
     if (type === 'link') {
       linkType = (input.linkType ?? '').trim()
-      if (!RESOURCE.test(linkType)) fail('linkType', 'hedef kayıt türünü "<modül>.<kayıt>" biçiminde girin')
+      if (!RESOURCE.test(linkType)) fail('linkType', __('hedef kayıt türünü "<modül>.<kayıt>" biçiminde girin'))
     }
     const help = input.help?.trim() || null
-    if (help && help.length > 200) fail('help', 'en çok 200 karakter')
+    if (help && help.length > 200) fail('help', __('en çok 200 karakter'))
     const sequence = input.sequence ?? 0
     if (!Number.isSafeInteger(sequence) || sequence < 0 || sequence > 9999)
-      fail('sequence', '0 ile 9999 arasında olmalı')
+      fail('sequence', __('0 ile 9999 arasında olmalı'))
     if (type === 'boolean' && input.required)
-      fail('required', 'evet/hayır alanı zorunlu olamaz; boş değer "hayır" sayılır')
-    if (input.filterable && type === 'longtext') fail('filterable', 'uzun metin alanı filtrelenemez')
+      fail('required', __('evet/hayır alanı zorunlu olamaz; boş değer "hayır" sayılır'))
+    if (input.filterable && type === 'longtext') fail('filterable', __('uzun metin alanı filtrelenemez'))
 
     return this.#o.tx.transaction(async (uow) => {
       const now = this.#o.context.now().toISOString()
@@ -337,12 +337,12 @@ export class CustomFieldService {
             companyId,
           ])
         : undefined
-      if (input.id && !existing) throw new NotFoundError('Özel alan bulunamadı.')
+      if (input.id && !existing) throw new NotFoundError(__('Özel alan bulunamadı.'))
       if (existing) {
-        if (existing.code !== code) fail('code', 'alan kodu sonradan değiştirilemez')
-        if (existing.resource_type !== resourceType) fail('resourceType', 'kayıt türü sonradan değiştirilemez')
+        if (existing.code !== code) fail('code', __('alan kodu sonradan değiştirilemez'))
+        if (existing.resource_type !== resourceType) fail('resourceType', __('kayıt türü sonradan değiştirilemez'))
         const used = await this.usage(companyId, existing.id)
-        if (used > 0 && existing.type !== type) fail('type', `${used} kayıtta değeri olan alanın türü değiştirilemez`)
+        if (used > 0 && existing.type !== type) fail('type', __('{used} kayıtta değeri olan alanın türü değiştirilemez', { used }))
         if (used > 0 && (type === 'select' || type === 'multiselect')) {
           const kept = new Set(options.map((o) => o.value))
           const inUse = await uow.connection.all<{ value_text: string }>(
@@ -350,16 +350,16 @@ export class CustomFieldService {
             [companyId, existing.id]
           )
           const removed = inUse.map((r) => r.value_text).filter((v) => !kept.has(v))
-          if (removed.length) fail('options', `kullanımda olan seçenekler kaldırılamaz: ${removed.join(', ')}`)
+          if (removed.length) fail('options', __('kullanımda olan seçenekler kaldırılamaz: {removed}', { removed: removed.join(', ') }))
         }
       } else if (code && CODE.test(code)) {
         const clash = await uow.connection.get<{ id: string }>(
           'SELECT id FROM core_custom_fields WHERE company_id = ? AND resource_type = ? AND code = ?',
           [companyId, resourceType, code]
         )
-        if (clash) fail('code', 'bu kayıt türünde aynı kodlu alan var')
+        if (clash) fail('code', __('bu kayıt türünde aynı kodlu alan var'))
       }
-      if (issues.length) throw new ValidationError('Özel alan tanımı geçersiz.', issues)
+      if (issues.length) throw new ValidationError(__('Özel alan tanımı geçersiz.'), issues)
 
       const values = [
         label,
@@ -378,7 +378,7 @@ export class CustomFieldService {
       ]
       if (existing) {
         if (input.version !== undefined && input.version !== existing.version) {
-          throw new ConflictError('Özel alan başka biri tarafından değiştirildi; sayfayı yenileyip tekrar deneyin.')
+          throw new ConflictError(__('Özel alan başka biri tarafından değiştirildi; sayfayı yenileyip tekrar deneyin.'))
         }
         await uow.connection.run(
           `UPDATE core_custom_fields SET label = ?, type = ?, required = ?, filterable = ?, options = ?, min_value = ?, max_value = ?,
@@ -409,11 +409,11 @@ export class CustomFieldService {
       .map((o) => ({ value: String(o.value ?? '').trim(), label: String(o.label ?? '').trim() }))
       .filter((o) => o.value || o.label)
       .map((o) => ({ value: o.value || o.label, label: o.label || o.value }))
-    if (options.length === 0) fail('options', 'en az bir seçenek girin')
-    if (options.length > MAX_OPTIONS) fail('options', `en çok ${MAX_OPTIONS} seçenek olabilir`)
+    if (options.length === 0) fail('options', __('en az bir seçenek girin'))
+    if (options.length > MAX_OPTIONS) fail('options', __('en çok {MAX_OPTIONS} seçenek olabilir', { MAX_OPTIONS }))
     if (options.some((o) => o.value.length > 80 || o.label.length > 80))
-      fail('options', 'seçenek en çok 80 karakter olmalı')
-    if (new Set(options.map((o) => o.value)).size !== options.length) fail('options', 'aynı seçenek iki kez girilmiş')
+      fail('options', __('seçenek en çok 80 karakter olmalı'))
+    if (new Set(options.map((o) => o.value)).size !== options.length) fail('options', __('aynı seçenek iki kez girilmiş'))
     return options
   }
 
@@ -456,20 +456,20 @@ export class CustomFieldService {
     options: { readonly complete?: boolean } = {}
   ): Promise<CustomFieldValues> {
     const companyId = this.#o.context.requireCompanyId()
-    if (!this.#targets.has(resourceType)) throw new ValidationError(`"${resourceType}" özel alan hedefi değil.`)
+    if (!this.#targets.has(resourceType)) throw new ValidationError(__('"{resourceType}" özel alan hedefi değil.', { resourceType }))
     const defs = await this.list(companyId, resourceType, { activeOnly: true })
     const byCode = new Map(defs.map((d) => [d.code, d]))
     const issues: ValidationIssue[] = []
     const writes: Array<{ def: CustomFieldDefinition; stored: Stored }> = []
     for (const code of Object.keys(input)) {
-      if (!byCode.has(code)) issues.push({ path: `custom.${code}`, message: 'tanımlı bir özel alan değil' })
+      if (!byCode.has(code)) issues.push({ path: `custom.${code}`, message: __('tanımlı bir özel alan değil') })
     }
     for (const def of defs) {
       const present = Object.prototype.hasOwnProperty.call(input, def.code)
       if (!present && !options.complete) continue
       const raw = input[def.code]
       if (isEmpty(raw)) {
-        if (def.required) issues.push({ path: `custom.${def.code}`, message: 'zorunlu' })
+        if (def.required) issues.push({ path: `custom.${def.code}`, message: __('zorunlu') })
         else if (present) writes.push({ def, stored: [] })
         continue
       }
@@ -477,7 +477,7 @@ export class CustomFieldService {
       if (typeof result === 'string') issues.push({ path: `custom.${def.code}`, message: result })
       else writes.push({ def, stored: result })
     }
-    if (issues.length) throw new ValidationError('Özel alanlar geçersiz.', issues)
+    if (issues.length) throw new ValidationError(__('Özel alanlar geçersiz.'), issues)
     if (writes.length) {
       await this.#o.tx.transaction(async (uow) => {
         const now = this.#o.context.now().toISOString()
@@ -512,10 +512,10 @@ export class CustomFieldService {
   async search(resourceType: string, code: string, value: unknown): Promise<string[]> {
     const companyId = this.#o.context.requireCompanyId()
     const def = (await this.list(companyId, resourceType, { activeOnly: true })).find((d) => d.code === code)
-    if (!def) throw new NotFoundError(`"${code}" özel alanı bulunamadı.`)
-    if (!def.filterable) throw new ValidationError(`"${def.label}" alanı filtrelenebilir değil.`)
+    if (!def) throw new NotFoundError(__('"{code}" özel alanı bulunamadı.', { code }))
+    if (!def.filterable) throw new ValidationError(__('"{label}" alanı filtrelenebilir değil.', { label: def.label }))
     const result = normalizeCustomValue(def, value)
-    if (typeof result === 'string') throw new ValidationError(`"${def.label}" araması geçersiz: ${result}`)
+    if (typeof result === 'string') throw new ValidationError(__('"{label}" araması geçersiz: {result}', { label: def.label, result }))
     const target = result[0]
     if (!target) return []
     const column = target.date !== null ? 'value_date' : target.int !== null ? 'value_int' : 'value_text'

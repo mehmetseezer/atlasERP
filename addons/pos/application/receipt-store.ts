@@ -1,5 +1,5 @@
 /** Fişin satır ve ödemeleriyle okunup yazılması; satış, askı ve iade aynı yoldan geçer. */
-import { ConflictError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __ } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { ReceiptPaidV1, type ReceiptKind } from '../contracts/index.ts'
 import type { Station } from './access.ts'
@@ -19,8 +19,8 @@ export const clock = (at: Date) => CLOCK.format(at)
 /** Kasanın açık vardiyası (iş kuralı 1); başkasının vardiyasında yalnızca mağaza yöneticisi işlem yapar. */
 export async function openShiftOf(t: PosTables, ctx: Pick<HandlerContext, 'principal'>, station: Station): Promise<ShiftRow> {
   const shift = await t.shifts.findOne({ register_id: station.register.id, status: 'open' })
-  if (!shift) throw new ConflictError('Bu kasada açık vardiya yok. Satıştan önce vardiya açın.')
-  if (shift.cashier_id !== ctx.principal?.userId && station.member.role !== 'manager') throw new ConflictError(`Kasada ${shift.number} numaralı başka bir kasiyerin vardiyası açık; önce o vardiya kapanmalı.`)
+  if (!shift) throw new ConflictError(__('Bu kasada açık vardiya yok. Satıştan önce vardiya açın.'))
+  if (shift.cashier_id !== ctx.principal?.userId && station.member.role !== 'manager') throw new ConflictError(__('Kasada {number} numaralı başka bir kasiyerin vardiyası açık; önce o vardiya kapanmalı.', { number: shift.number }))
   return shift
 }
 
@@ -29,7 +29,7 @@ export const paymentsOf = (t: PosTables, receiptId: string) => t.payments.find({
 
 export async function requireReceipt(t: PosTables, id: string): Promise<ReceiptRow> {
   const row = await t.receipts.lockForUpdate({ id })
-  if (!row) throw new NotFoundError('Fiş bulunamadı.')
+  if (!row) throw new NotFoundError(__('Fiş bulunamadı.'))
   return row
 }
 
@@ -46,7 +46,7 @@ interface Header {
 /** Fişi taslak açar ya da aynı kimlikli taslağın içeriğini değiştirir. Ödeme ve belge bilgisi `settle` ile yazılır. */
 export async function writeDraft(t: PosTables, ctx: HandlerContext, h: Header, lines: readonly LineDraft[], payments: readonly PaymentDraft[], extra: Partial<ReceiptRow> = {}): Promise<ReceiptRow> {
   const before = await t.receipts.lockForUpdate({ offline_uuid: h.uuid })
-  if (before && before.status !== 'draft') throw new ConflictError(`Bu satış ${before.number} numarasıyla zaten kaydedildi.`)
+  if (before && before.status !== 'draft') throw new ConflictError(__('Bu satış {number} numarasıyla zaten kaydedildi.', { number: before.number }))
   const now = ctx.now().toISOString()
   const totals = receiptTotals(lines)
   const values = {

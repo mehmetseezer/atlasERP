@@ -1,5 +1,5 @@
 /** Genel muhasebe · Fişler · Eşlenemeyen olaylar: gerekçe, yeniden işleme ve kapsam dışı bırakma. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPostingEvent,
@@ -16,10 +16,10 @@ const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'document', label: 'Belge' },
   { value: 'event', label: 'Olay', options: Object.entries(EVENT_TYPE).map(([value, label]) => ({ value, label })) },
-]
+])
 
 async function listPage(
   ctx: HttpRequestContext,
@@ -67,7 +67,7 @@ export function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return listPage(
     ctx,
     done
-      ? { saved: `${posted} olayın fişi oluştu${failed ? `, ${failed} olay hâlâ eşlenemiyor` : ''}.` }
+      ? { saved: __('{posted} olayın fişi oluştu{failed}.', { posted, failed: failed ? __(', {failed} olay hâlâ eşlenemiyor', { failed }) : '' }) }
       : {}
   )
 }
@@ -111,11 +111,11 @@ async function page(
 }
 const load = (ctx: HttpRequestContext) => ctx.queries.ask(GetPostingEvent, { id: ctx.params.id! })
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   posted: 'Olay yeniden işlendi; fişi oluştu.',
   failed: 'Olay yeniden işlendi; fiş yine oluşmadı. Gerekçe aşağıda.',
   skipped: 'Olay kapsam dışı.',
-}
+})
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const saved = SAVED[str(ctx.query.saved)]
   return page(ctx, await load(ctx), saved ? { saved } : {})

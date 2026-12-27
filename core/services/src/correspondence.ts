@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, type IdGenerator, __, sourceText } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import { defineJob, EMAIL, InputReader, type CorrespondenceDraft, type JobDefinition } from '@atlas/sdk'
@@ -58,7 +58,7 @@ interface Row {
 const SEND_ATTEMPTS = 5
 const MAX_ATTACHMENTS = 10
 const fileIds = (row: Row) => JSON.parse(row.attachments) as string[]
-const MAIL_OFF = 'Bu kurulumda e-posta gönderimi kapalı (ATLAS_MAIL_TRANSPORT).'
+const MAIL_OFF = sourceText('Bu kurulumda e-posta gönderimi kapalı (ATLAS_MAIL_TRANSPORT).')
 /** Başlıkta satır sonu ve denetim karakteri olmaz (e-posta başlığına ek satır yazılamasın). */
 const ONE_LINE = /^[^\p{Cc}\u2028\u2029]*$/u
 
@@ -127,23 +127,23 @@ export class CorrespondenceService {
         resourceType,
         resourceId,
       ])
-    if (!row || !fileIds(row).includes(fileId)) throw new NotFoundError('Ek bulunamadı.')
+    if (!row || !fileIds(row).includes(fileId)) throw new NotFoundError(__('Ek bulunamadı.'))
     return this.#o.files.read(fileId)
   }
 
   /** İletiyi yazar ve gönderim kuyruğuna alır. */
   async write(resourceType: string, resourceId: string, input: unknown, attachments: CorrespondenceDraft['attachments'] = []): Promise<string> {
     const r = new InputReader(input)
-    const recipient = r.text('recipient', { required: true, max: 254, pattern: EMAIL, patternMessage: 'geçerli bir e-posta adresi yazın' }) ?? ''
-    const subject = r.text('subject', { required: true, max: 200, pattern: ONE_LINE, patternMessage: 'tek satır olmalı' }) ?? ''
+    const recipient = r.text('recipient', { required: true, max: 254, pattern: EMAIL, patternMessage: __('geçerli bir e-posta adresi yazın') }) ?? ''
+    const subject = r.text('subject', { required: true, max: 200, pattern: ONE_LINE, patternMessage: __('tek satır olmalı') }) ?? ''
     const body = r.text('body', { required: true, max: 20_000 }) ?? ''
     r.done()
-    if (!this.canSend) throw new ValidationError(MAIL_OFF)
-    if (attachments.length > MAX_ATTACHMENTS) throw new ValidationError(`En çok ${MAX_ATTACHMENTS} dosya eklenebilir.`)
+    if (!this.canSend) throw new ValidationError(__(MAIL_OFF))
+    if (attachments.length > MAX_ATTACHMENTS) throw new ValidationError(__('En çok {MAX_ATTACHMENTS} dosya eklenebilir.', { MAX_ATTACHMENTS }))
     const companyId = this.#o.context.requireCompanyId()
     const principal = this.#o.context.current()?.principal
     const author = principal?.onBehalfOf ?? principal?.id
-    if (!author) throw new ValidationError('İletiyi yazan kullanıcı belli değil.')
+    if (!author) throw new ValidationError(__('İletiyi yazan kullanıcı belli değil.'))
     const id = this.#o.ids.next()
     await this.#o.tx.transaction(async () => {
       const stored: string[] = []
@@ -161,7 +161,7 @@ export class CorrespondenceService {
 
   /** Gönderilemeyen iletiyi yeniden kuyruğa alır. */
   async resend(resourceType: string, resourceId: string, messageId: string): Promise<void> {
-    if (!this.canSend) throw new ValidationError(MAIL_OFF)
+    if (!this.canSend) throw new ValidationError(__(MAIL_OFF))
     const key = [messageId, this.#o.context.requireCompanyId(), resourceType, resourceId]
     const where = 'id = ? AND company_id = ? AND resource_type = ? AND resource_id = ?'
     await this.#o.tx.transaction(async () => {
@@ -169,8 +169,8 @@ export class CorrespondenceService {
       // Koşullu güncelleme: iki kez basılan düğme iletiyi iki kez göndermez.
       const { changes } = await connection.run(`UPDATE core_messages SET status = 'queued', error = NULL WHERE ${where} AND status = 'failed'`, key)
       if (!changes) {
-        if (await connection.get(`SELECT id FROM core_messages WHERE ${where}`, key)) throw new ConflictError('Yalnızca gönderilemeyen ileti yeniden gönderilir.')
-        throw new NotFoundError('İleti bulunamadı.')
+        if (await connection.get(`SELECT id FROM core_messages WHERE ${where}`, key)) throw new ConflictError(__('Yalnızca gönderilemeyen ileti yeniden gönderilir.'))
+        throw new NotFoundError(__('İleti bulunamadı.'))
       }
       await this.#o.queue.enqueue(CorrespondenceJob, { messageId })
       await this.#o.audit?.record({ action: 'core.resend-message', outcome: 'success', resourceType, resourceId })

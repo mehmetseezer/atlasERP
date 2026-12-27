@@ -1,5 +1,5 @@
 /** Sabit kıymet ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -49,11 +49,11 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Ass
 type Input = Partial<{ [K in keyof AssetsSettingsDto]: NonNullable<AssetsSettingsDto[K]> }> & { version: number }
 
 export function readSettingsInput(r: InputReader) {
-  const decliningMaxRate = r.text('decliningMaxRate', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const directExpenseLimit = r.text('directExpenseLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const decliningMaxRate = r.text('decliningMaxRate', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const directExpenseLimit = r.text('directExpenseLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   if (decliningMaxRate && !/^(100(\.0+)?|[1-9]\d?(\.\d{1,2})?)$/.test(decliningMaxRate))
-    r.issues.push({ path: 'decliningMaxRate', message: '1 ile 100 arasında, en çok 2 ondalıklı yüzde' })
-  if (directExpenseLimit?.startsWith('-')) r.issues.push({ path: 'directExpenseLimit', message: 'eksi olamaz' })
+    r.issues.push({ path: 'decliningMaxRate', message: __('1 ile 100 arasında, en çok 2 ondalıklı yüzde') })
+  if (directExpenseLimit?.startsWith('-')) r.issues.push({ path: 'directExpenseLimit', message: __('eksi olamaz') })
   const prorataAll = r.bool('prorataAll') ?? false
   return {
     decliningMaxRate: decliningMaxRate as string,
@@ -85,7 +85,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         declining_max_rate: input.decliningMaxRate,
         direct_expense_limit: input.directExpenseLimit,

@@ -2,7 +2,7 @@
  * Arıza bildirimleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -48,12 +48,12 @@ const UPDATE = { permission: 'maintenance.request.update' } as const
 const DELETE = { permission: 'maintenance.request.delete' } as const
 const RESOURCE = 'maintenance.request'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const RequestSequence = {
+export const RequestSequence = translated({
   code: RESOURCE,
   pattern: 'ARZ-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Arıza bildirimi',
-} as const
+} as const)
 
 
 export function toRequest(r: RequestRow): RequestDto {
@@ -77,12 +77,12 @@ export function toRequest(r: RequestRow): RequestDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readRequestInput(r: InputReader): RequestInput {
-  const equipmentId = r.text('equipmentId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const equipmentId = r.text('equipmentId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const description = r.text('description', { required: true, max: 2000 }) ?? ''
   const equipmentStopped = r.bool('equipmentStopped') ?? false
-  const priority = r.text('priority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const failureCodeId = r.text('failureCodeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const reportedById = r.text('reportedById', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const priority = r.text('priority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const failureCodeId = r.text('failureCodeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const reportedById = r.text('reportedById', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     equipmentId: equipmentId as string,
     description,
@@ -123,9 +123,9 @@ async function assertRefs(refs: RequestRefs, input: RequestInput, before?: Reque
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
@@ -133,7 +133,7 @@ async function assignOwner<T extends Pick<RequestInput, 'reportedById'>>(ctx: Ha
   const me = ctx.principal?.userId
   if (!me || ctx.principal?.kind === 'system' || input.reportedById === me || (await ctx.can(READ_ALL_REQUESTS))) return input
   if (!input.reportedById) return before && !before.reported_by_id ? input : { ...input, reportedById: me }
-  throw new ValidationError('Geçersiz girdi', [{ path: 'reportedById', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'reportedById', message: __('kaydı başkasına vermek için tümünü görme izni gerekir') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -146,7 +146,7 @@ const statusLabel = (id: string) => RequestMachine.states.find((st) => st.id ===
 function assertEditable(row: RequestRow) {
   if (row.status !== RequestMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(RequestMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(RequestMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -189,15 +189,15 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleRequest(ctx, t))(before)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!before || !(await visibleRequest(ctx, t))(before)) throw new NotFoundError(sourceText('Arıza bildirimi bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const opened = id === 'accept' ? { work_order_id: await acceptedOrder(deps, ctx, before) } : {}
       const patch = { ...input.asked, ...opened, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: RequestRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, requestChanges(before, after))
-      if (id === 'reject') await notifyReporter(ctx, after, 'maintenance.request-rejected', 'Arıza bildiriminiz reddedildi', after.reject_reason)
+      if (id === 'reject') await notifyReporter(ctx, after, 'maintenance.request-rejected', sourceText('Arıza bildiriminiz reddedildi'), after.reject_reason)
       return toRequest(after)
     },
   }
@@ -206,7 +206,7 @@ function transition(
 /** Kabul edilen bildirim düzeltici iş emri açar. Ekipman çalışmıyorsa duruş bildirim anından sayılır. */
 async function acceptedOrder(deps: MaintenanceDeps, ctx: HandlerContext, request: RequestRow): Promise<string> {
   const order = await openWorkOrder(deps, ctx, {
-    subject: (request.description.split('\n')[0] || 'Arıza').slice(0, 120),
+    subject: (request.description.split('\n')[0] || sourceText('Arıza')).slice(0, 120),
     equipmentId: request.equipment_id,
     type: 'corrective',
     priority: request.priority as RequestPriority,
@@ -216,7 +216,7 @@ async function acceptedOrder(deps: MaintenanceDeps, ctx: HandlerContext, request
     stopsEquipment: true,
     description: request.description,
   })
-  await noteOrigin(ctx, order, `${request.number} numaralı arıza bildiriminden açıldı.`)
+  await noteOrigin(ctx, order, __('{number} numaralı arıza bildiriminden açıldı.', { number: request.number }))
   if (request.equipment_stopped === 1) await stopFor(deps, ctx, order, request.created_at)
   return order.id
 }
@@ -233,7 +233,7 @@ async function notifyTeam(deps: MaintenanceDeps, ctx: HandlerContext, request: R
   if (all.length)
     await ctx.notifications.notify(all, {
       kind: 'maintenance.request-created',
-      title: request.equipment_stopped === 1 ? 'Arıza bildirildi, ekipman çalışmıyor' : 'Arıza bildirildi',
+      title: request.equipment_stopped === 1 ? sourceText('Arıza bildirildi, ekipman çalışmıyor') : sourceText('Arıza bildirildi'),
       body: `${request.number} · ${equipment?.code ?? ''}: ${request.description}`.slice(0, 200),
       link: `/maintenance/requests/${request.id}`,
       resource: { type: RESOURCE, id: request.id },
@@ -274,7 +274,7 @@ export function requestQueryHandlers(t: MaintenanceTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError(sourceText('Arıza bildirimi bulunamadı.'))
       return toRequest(row)
     },
   }
@@ -329,7 +329,7 @@ export function requestCommandHandlers(deps: MaintenanceDeps, refs: RequestRefs)
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleRequest(ctx, t))(before)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!before || !(await visibleRequest(ctx, t))(before)) throw new NotFoundError(sourceText('Arıza bildirimi bulunamadı.'))
       assertEditable(before)
       const input = await withPriority(deps, await assignOwner(ctx, given, before))
       await assertRefs(refs, input, before, ctx.principal?.userId)
@@ -352,14 +352,14 @@ export function requestCommandHandlers(deps: MaintenanceDeps, refs: RequestRefs)
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError(sourceText('Arıza bildirimi bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

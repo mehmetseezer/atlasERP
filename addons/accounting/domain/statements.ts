@@ -3,6 +3,7 @@
  * yansıtılmamış 7. sınıf giderler fonksiyonunun hesabında gösterilir; kapanış fişi de aynı eşlemeyi kullanır.
  * Saf TypeScript: I/O yok.
  */
+import { __, translated } from '@atlas/kernel'
 import type { Money } from '@atlas/kernel'
 import { ZERO, mainCodeOf } from './ledger.ts'
 
@@ -67,7 +68,7 @@ const codesOf = (columns: readonly StatementAmounts[], prefix: string) =>
     .filter((code) => code.startsWith(prefix) && columns.some((c) => !(c.accounts.get(code) ?? ZERO).isZero()))
     .sort()
 
-const INCOME_LINES: ReadonlyArray<readonly [prefix: string, label: string, subtotal?: string]> = [
+const INCOME_LINES: ReadonlyArray<readonly [prefix: string, label: string, subtotal?: string]> = translated([
   ['60', 'Brüt satışlar'],
   ['61', 'Satış indirimleri (-)', 'Net satışlar'],
   ['62', 'Satışların maliyeti (-)', 'Brüt satış kârı veya zararı'],
@@ -78,7 +79,7 @@ const INCOME_LINES: ReadonlyArray<readonly [prefix: string, label: string, subto
   ['67', 'Olağandışı gelir ve kârlar'],
   ['68', 'Olağandışı gider ve zararlar (-)', 'Dönem kârı veya zararı'],
   [TAX_EXPENSE, 'Dönem kârı vergi ve diğer yasal yükümlülük karşılıkları (-)', 'Dönem net kârı veya zararı'],
-]
+])
 
 /** Gelir artı, gider eksi; ara toplamlar yürüyen toplamdır. */
 export function incomeRows(columns: readonly StatementAmounts[], nameOf: (code: string) => string): StatementRow[] {
@@ -138,7 +139,7 @@ export function balanceSheetRows(columns: readonly StatementAmounts[], nameOf: (
     rows.push({ kind: 'total', code: '', label: title, amounts: amounts((c) => classes.includes(c[0]!)) })
     return rows
   }
-  return { assets: side(['1', '2'], 1, 'Aktif toplamı'), liabilities: side(['3', '4', '5'], -1, 'Pasif toplamı') }
+  return { assets: side(['1', '2'], 1, __('Aktif toplamı')), liabilities: side(['3', '4', '5'], -1, __('Pasif toplamı')) }
 }
 
 /** Bir yıl öncesinin aynı günü; 29 Şubat 28'e iner. */

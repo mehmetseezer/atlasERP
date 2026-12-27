@@ -1,3 +1,4 @@
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ApproveRequest,
@@ -17,30 +18,30 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
-const APPROVER_TYPE_LABELS: Record<ApproverTypeDto, string> = {
+const APPROVER_TYPE_LABELS: Record<ApproverTypeDto, string> = translated({
   user: 'Tek kişi',
   role_any: 'Roldeki herhangi biri',
   role_all: 'Roldeki herkes',
-}
-const APPROVAL_STATUS_LABELS: Record<ApprovalStatusDto, string> = {
+})
+const APPROVAL_STATUS_LABELS: Record<ApprovalStatusDto, string> = translated({
   pending: 'Onay bekliyor',
   approved: 'Onaylandı',
   rejected: 'Reddedildi',
   withdrawn: 'Geri çekildi',
-}
+})
 
 const READ_ALL = 'base.approval.read-all'
 const RULE_MANAGE = 'base.approval-rule.manage'
 const STEP_SLOTS = 5
 
 export const STATUS_BADGES: Record<ApprovalStatusDto, { text: string; variant: string }> = {
-  pending: { text: APPROVAL_STATUS_LABELS.pending, variant: 'warning' },
-  approved: { text: APPROVAL_STATUS_LABELS.approved, variant: 'success' },
-  rejected: { text: APPROVAL_STATUS_LABELS.rejected, variant: 'danger' },
-  withdrawn: { text: APPROVAL_STATUS_LABELS.withdrawn, variant: 'neutral' },
+  pending: { get text() { return APPROVAL_STATUS_LABELS.pending }, variant: 'warning' },
+  approved: { get text() { return APPROVAL_STATUS_LABELS.approved }, variant: 'success' },
+  rejected: { get text() { return APPROVAL_STATUS_LABELS.rejected }, variant: 'danger' },
+  withdrawn: { get text() { return APPROVAL_STATUS_LABELS.withdrawn }, variant: 'neutral' },
 }
 
-const ACTION_LABELS: Record<string, string> = { approve: 'Onayladı', reject: 'Reddetti', withdraw: 'Geri çekti' }
+const ACTION_LABELS: Record<string, string> = translated({ approve: 'Onayladı', reject: 'Reddetti', withdraw: 'Geri çekti' })
 
 const localTime = (iso: string | null) =>
   iso
@@ -62,11 +63,11 @@ export const money = (amount: string | null, currency: string | null) => {
   return `${amount.startsWith('-') ? '-' : ''}${grouped},${(frac + '00').slice(0, 2)}${currency ? ' ' + currency : ''}`
 }
 
-const SCOPES = [
+const SCOPES = translated([
   { scope: 'to-me', label: 'Onayımı bekleyenler' },
   { scope: 'mine', label: 'Taleplerim' },
   { scope: 'all', label: 'Tüm talepler' },
-] as const
+] as const)
 
 // --- Talepler --------------------------------------------------------------------------------
 
@@ -93,12 +94,12 @@ export async function requests(ctx: HttpRequestContext): Promise<HttpResponse> {
         title: r.title,
         href: ctx.url('approvals.show', { id: r.id }),
         items: [
-          { label: 'Talep no', value: r.no },
-          { label: 'Belge', value: r.documentNo },
-          { label: 'Tutar', value: money(r.amount, r.currency) },
-          { label: 'Kural', value: r.ruleName },
-          { label: 'Adım', value: `${r.step}/${r.stepCount}` },
-          { label: 'Talep eden', value: r.requestedByName },
+          { label: __('Talep no'), value: r.no },
+          { label: __('Belge'), value: r.documentNo },
+          { label: __('Tutar'), value: money(r.amount, r.currency) },
+          { label: __('Kural'), value: r.ruleName },
+          { label: __('Adım'), value: `${r.step}/${r.stepCount}` },
+          { label: __('Talep eden'), value: r.requestedByName },
         ],
       }),
     })),
@@ -146,9 +147,9 @@ async function requestView(
 export async function requestShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   const saved = typeof ctx.query.saved === 'string' ? ctx.query.saved : ''
   const messages: Record<string, string> = {
-    approve: 'Onayınız kaydedildi.',
-    reject: 'Talep reddedildi.',
-    withdraw: 'Talep geri çekildi.',
+    approve: __('Onayınız kaydedildi.'),
+    reject: __('Talep reddedildi.'),
+    withdraw: __('Talep geri çekildi.'),
   }
   return requestView(ctx, ctx.params.id!, messages[saved] ? { saved: messages[saved] } : {})
 }
@@ -168,7 +169,7 @@ function decision(kind: 'approve' | 'reject' | 'withdraw') {
         return requestView(
           ctx,
           id,
-          { failure: { message: 'Ret için gerekçe yazın.', fields: failure.fields }, comment },
+          { failure: { message: __('Ret için gerekçe yazın.'), fields: failure.fields }, comment },
           422
         )
       }
@@ -197,10 +198,10 @@ export async function rules(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 
 function conditionText(r: Pick<ApprovalRuleDto, 'minAmount' | 'maxAmount' | 'currency'>): string {
-  if (r.minAmount && r.maxAmount) return `${money(r.minAmount, r.currency)} – ${money(r.maxAmount, r.currency)} altı`
-  if (r.minAmount) return `${money(r.minAmount, r.currency)} ve üstü`
-  if (r.maxAmount) return `${money(r.maxAmount, r.currency)} altı`
-  return r.currency ? `Her tutar (${r.currency})` : 'Her belge'
+  if (r.minAmount && r.maxAmount) return __('{currency} – {currency2} altı', { currency: money(r.minAmount, r.currency), currency2: money(r.maxAmount, r.currency) })
+  if (r.minAmount) return __('{currency} ve üstü', { currency: money(r.minAmount, r.currency) })
+  if (r.maxAmount) return __('{currency} altı', { currency: money(r.maxAmount, r.currency) })
+  return r.currency ? __('Her tutar ({currency})', { currency: r.currency }) : __('Her belge')
 }
 
 type StepValue = { approver: string; mode: string }
@@ -287,8 +288,8 @@ async function ruleForm(
   const [users, roles] = await Promise.all([ctx.queries.ask(ListUsers, {}), ctx.queries.ask(ListRoles, {})])
   const approverOptions = [
     { value: '', label: '—' },
-    ...roles.map((r) => ({ value: `r:${r.id}`, label: `Rol · ${r.name}` })),
-    ...users.map((u) => ({ value: `u:${u.id}`, label: `Kullanıcı · ${u.name}` })),
+    ...roles.map((r) => ({ value: `r:${r.id}`, label: __('Rol · {name}', { name: r.name }) })),
+    ...users.map((u) => ({ value: `u:${u.id}`, label: __('Kullanıcı · {name}', { name: u.name }) })),
   ]
   return respond.view(
     'base::approvals/rules/form',
@@ -351,7 +352,7 @@ export async function ruleShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rule = await ctx.queries.ask(GetApprovalRule, { id: ctx.params.id! })
   return ruleForm(ctx, ruleValues(rule), {
     rule,
-    ...(ctx.query.saved === '1' ? { saved: 'Onay kuralı kaydedildi.' } : {}),
+    ...(ctx.query.saved === '1' ? { saved: __('Onay kuralı kaydedildi.') } : {}),
   })
 }
 

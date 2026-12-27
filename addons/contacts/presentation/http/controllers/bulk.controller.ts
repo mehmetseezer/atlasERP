@@ -1,4 +1,5 @@
 /** Cari listelerinde toplu güncelleme (ADR-0023): seçilen her cari kendi işleminde, tekli komutla değişir. */
+import { translated } from '@atlas/kernel'
 import { bulkPicks, listState, respond, runBulk, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPartner, PatchPartner, type PartnerChanges } from '../../../contracts/index.ts'
 import { formFailure, str } from '../form-errors.ts'
@@ -7,14 +8,14 @@ import { formFailure, str } from '../form-errors.ts'
 export const CLEAR = 'clear'
 const FIELDS = ['groupId', 'salesRepUserId', 'paymentTermCustomerId', 'paymentTermSupplierId'] as const
 const LISTS = { customer: 'partners.customers', supplier: 'partners.suppliers', prospect: 'partners.prospects' } as const
-const LABELS = {
+const LABELS = translated({
   changes: 'Değişiklik',
   groupId: 'Cari grubu',
   salesRepUserId: 'Satış temsilcisi',
   paymentTermCustomerId: 'Satışta ödeme koşulu',
   paymentTermSupplierId: 'Alışta ödeme koşulu',
   segmentIds: 'Segment',
-}
+})
 
 /** Listenin süzgeci: ortak anahtarlar, cari rolü, pasifler, segment ve grup. */
 export function partnerListState(query: Readonly<Record<string, unknown>>, role?: string): string {

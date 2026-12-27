@@ -1,4 +1,4 @@
-import { ConflictError, InfrastructureError, NotFoundError, Token } from '@atlas/kernel'
+import { ConflictError, InfrastructureError, NotFoundError, Token, __ } from '@atlas/kernel'
 
 export { Token }
 
@@ -49,7 +49,7 @@ export class Container implements Resolver {
     const existing = this.#registrations.get(token.id)
     if (existing) {
       throw new ConflictError(
-        `${token} zaten "${existing.owner}" tarafından kayıtlı; "${owner}" yeniden kaydedemez.`
+        __('{token} zaten "{owner}" tarafından kayıtlı; "{owner2}" yeniden kaydedemez.', { token, owner: existing.owner, owner2: owner })
       )
     }
     this.#registrations.set(token.id, { provider, owner })
@@ -81,7 +81,7 @@ export class Container implements Resolver {
     const registration = this.#registrations.get(token.id) as Registration<T> | undefined
     if (!registration) {
       if (this.#parent) return this.#parent.resolve(token)
-      throw new NotFoundError(`${token} için kayıt bulunamadı.`)
+      throw new NotFoundError(__('{token} için kayıt bulunamadı.', { token }))
     }
     return this.#instantiate(token, registration)
   }

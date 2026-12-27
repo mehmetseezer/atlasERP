@@ -3,6 +3,7 @@
  * şirket bunları düzenleyebilir. Yalnızca base izinlerini içerir; iş modüllerinin rolleri aşağıdaki
  * `businessRoles` ile, modüller kurulduktan sonra eklenir.
  */
+import { translated } from '@atlas/kernel'
 export interface RoleTemplate {
   readonly key: string
   readonly name: string
@@ -19,7 +20,7 @@ const READ = [
   'base.tax.read',
 ] as const
 
-export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
+export const ROLE_TEMPLATES: readonly RoleTemplate[] = translated([
   {
     key: 'company_admin',
     name: 'Şirket yöneticisi',
@@ -54,7 +55,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     description: 'Temel kayıtları görüntüler, değişiklik yapamaz.',
     permissions: [...READ, 'base.approval.read'],
   },
-]
+])
 
 /**
  * İş rolleri (Modül Kitapçığı 03, "Rol şablonları"). Kurulu modüllerin izinlerinden üretilir ve Roller ekranındaki
@@ -77,7 +78,7 @@ const STOCK_READ = ['stock.workspace.read', 'stock.move.read']
 /** Yalnızca sistemin çağırdığı ya da modül yöneticisine kalan izinler */
 const INTERNAL = ['*.settings.manage', 'edocument.provider.manage', '*.*.record', 'sales.order.record-fulfilment']
 
-const BUSINESS_ROLES: readonly BusinessRole[] = [
+const BUSINESS_ROLES: readonly BusinessRole[] = translated([
   {
     name: 'Satış temsilcisi',
     description: 'Kendi aday, fırsat, teklif ve siparişleri; cari ve ürün okuma, stok uygunluğu.',
@@ -382,7 +383,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
     modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality', 'payroll', 'fleet', 'pos'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
-]
+])
 
 const matches = (pattern: string, permission: string) => {
   const [a, b] = [pattern.split('.'), permission.split('.')]

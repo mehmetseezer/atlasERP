@@ -1,5 +1,5 @@
 /** Genel muhasebe · Kurulum · Masraf merkezleri. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCostCenter,
@@ -28,7 +28,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('accounting::cost-centers/index', {
     canManage,
-    saved: ctx.query.deleted === '1' ? 'Masraf merkezi silindi.' : undefined,
+    saved: ctx.query.deleted === '1' ? __('Masraf merkezi silindi.') : undefined,
     rows: tree(all).map((c) => ({
       code: c.code,
       name: c.name,
@@ -82,7 +82,7 @@ const valuesOf = (c: CostCenterDto): Values => ({
 })
 async function load(ctx: HttpRequestContext): Promise<CostCenterDto> {
   const doc = (await ctx.queries.ask(ListCostCenters, {})).find((c) => c.id === ctx.params.id)
-  if (!doc) throw new NotFoundError('Masraf merkezi bulunamadı.')
+  if (!doc) throw new NotFoundError(__('Masraf merkezi bulunamadı.'))
   return doc
 }
 
@@ -90,7 +90,7 @@ export const create = (ctx: HttpRequestContext) =>
   form(ctx, undefined, { code: '', name: '', type: 'admin', parentId: '', isActive: true }, {})
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
-  return form(ctx, doc, valuesOf(doc), ctx.query.saved === '1' ? { saved: 'Masraf merkezi kaydedildi.' } : {})
+  return form(ctx, doc, valuesOf(doc), ctx.query.saved === '1' ? { saved: __('Masraf merkezi kaydedildi.') } : {})
 }
 
 async function save(ctx: HttpRequestContext, id?: string): Promise<HttpResponse> {

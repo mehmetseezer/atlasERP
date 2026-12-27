@@ -1,4 +1,5 @@
 /** Proje · Zaman ve masraf faturalama: onaylı kayıtlardan satış faturası taslağı (Modül Kitapçığı project, kabul 1). */
+import { __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CanInvoiceTime, InvoiceTimesheets, ListBillableExpenses, ListBillableTime, ListProjects } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -29,7 +30,7 @@ async function page(ctx: HttpRequestContext, projectId: string, failure: FormFai
         href: ctx.url('timesheets.show', { id: r.id }),
         rated: r.rate !== null,
         checked: failure ? chosen.has(r.id) : r.rate !== null,
-        cells: [dmy(r.workDate), person(r.userId), task(r.taskId), r.description, hourText(r.hours), r.rate === null ? 'Ücret yok' : moneyText(r.rate, r.currencyCode), moneyText(r.amount, r.currencyCode)],
+        cells: [dmy(r.workDate), person(r.userId), task(r.taskId), r.description, hourText(r.hours), r.rate === null ? __('Ücret yok') : moneyText(r.rate, r.currencyCode), moneyText(r.amount, r.currencyCode)],
       })),
       expenses: costs.filter((r) => r.projectId === project?.id).map((r) => ({
         id: r.id,
@@ -38,10 +39,10 @@ async function page(ctx: HttpRequestContext, projectId: string, failure: FormFai
         cells: [dmy(r.spentOn), r.description, r.documentNo, moneyText(r.amount, r.currencyCode)],
       })),
       warnings: [
-        ...(ready ? [] : ['Fatura açmak için Finans modülü kurulu ve etkin olmalı.']),
-        ...(ready && !canDraft ? ['Fatura taslağı açmak için Finans modülünde fatura oluşturma izni gerekir.'] : []),
-        ...(rows.some((r) => r.rate === null) ? ['Saat ücreti olmayan kayıtlar seçilemez. Projeye ya da "Ekip ve ücretler" ekranında kişiye ücret girin.'] : []),
-        ...(project && !project.taxId ? ['Projede fatura vergisi seçilmemiş; taslak vergisiz açılır. Vergiyi projede ya da taslakta seçebilirsiniz.'] : []),
+        ...(ready ? [] : [__('Fatura açmak için Finans modülü kurulu ve etkin olmalı.')]),
+        ...(ready && !canDraft ? [__('Fatura taslağı açmak için Finans modülünde fatura oluşturma izni gerekir.')] : []),
+        ...(rows.some((r) => r.rate === null) ? [__('Saat ücreti olmayan kayıtlar seçilemez. Projeye ya da "Ekip ve ücretler" ekranında kişiye ücret girin.')] : []),
+        ...(project && !project.taxId ? [__('Projede fatura vergisi seçilmemiş; taslak vergisiz açılır. Vergiyi projede ya da taslakta seçebilirsiniz.')] : []),
       ],
       ready: ready && canDraft,
       invoiceDate: str(ctx.body.invoiceDate) || localDate(new Date()),
@@ -63,6 +64,6 @@ export async function invoice(ctx: HttpRequestContext): Promise<HttpResponse> {
     return respond.redirect(`/finance/invoices/${invoiceId}`)
   } catch (error) {
     const failure = formFailure(error)
-    return page(ctx, projectId, failure.fields.ids ? { ...failure, message: 'Faturalanacak en az bir kayıt seçin.' } : failure, 422)
+    return page(ctx, projectId, failure.fields.ids ? { ...failure, message: __('Faturalanacak en az bir kayıt seçin.') } : failure, 422)
   }
 }

@@ -1,4 +1,5 @@
 /** Başka modüllerin seçim listeleri. Modül kurulu değilse ya da kullanıcı göremiyorsa alan ekranda görünmez. */
+import { __ } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
 import { ListOutsideChoices, type OutsideSource } from '../../contracts/index.ts'
 
@@ -13,7 +14,7 @@ const load = async (ctx: HttpRequestContext, source: OutsideSource) => ((await c
 export async function outsideOptions(ctx: HttpRequestContext, source: OutsideSource, current?: string): Promise<Option[] | null> {
   const { options } = await load(ctx, source)
   if (!options.length) return null
-  return !current || options.some((o) => o.value === current) ? [...options] : [...options, { value: current, label: 'Listede olmayan kayıt' }]
+  return !current || options.some((o) => o.value === current) ? [...options] : [...options, { value: current, label: __('Listede olmayan kayıt') }]
 }
 
 /** Liste ve CSV'de kimliği ada çevirmek için; modül yoksa boş. */

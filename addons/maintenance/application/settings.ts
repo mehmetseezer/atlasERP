@@ -1,5 +1,5 @@
 /** Bakım ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -55,9 +55,9 @@ type Input = Partial<{ [K in keyof MaintenanceSettingsDto]: NonNullable<Maintena
 
 export function readSettingsInput(r: InputReader) {
   const leadDays = r.int('leadDays', { required: true, min: 0, max: 365 })
-  const dueBasis = r.text('dueBasis', { required: true, pattern: /^(completion|plan)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const dueBasis = r.text('dueBasis', { required: true, pattern: /^(completion|plan)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const verifyStep = r.bool('verifyStep') ?? false
-  const hourlyCost = r.text('hourlyCost', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const hourlyCost = r.text('hourlyCost', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('hourlyCost', hourlyCost, { min: '0' })
   return {
     leadDays: leadDays as number,
@@ -96,7 +96,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         lead_days: input.leadDays,
         due_basis: input.dueBasis,

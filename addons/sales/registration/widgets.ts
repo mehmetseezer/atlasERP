@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { shiftMonth, widgetAlarm, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetSalesSummary, GetSalesWorkspace } from '../contracts/index.ts'
 
@@ -18,7 +19,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     suggest: 10,
     async load(ctx) {
       const d = await overview(ctx)
-      return { value: widgetMoney(d.monthTotalLocal), note: `${d.monthOrderCount} sipariş`, href: ctx.url('orders.index') }
+      return { value: widgetMoney(d.monthTotalLocal), note: __('{monthOrderCount} sipariş', { monthOrderCount: d.monthOrderCount }), href: ctx.url('orders.index') }
     },
   })
   widgets.define({
@@ -72,7 +73,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
       return {
         look: 'column',
         items: rows.length ? months.map((m) => ({ label: m.split('-').reverse().join('.'), value: Number(total.get(m) ?? 0), text: widgetMoney(total.get(m) ?? '0') })) : [],
-        empty: 'Son altı ayda satış yok.',
+        empty: __('Son altı ayda satış yok.'),
         href: ctx.url('reports.summary'),
       }
     },
@@ -87,7 +88,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     load: async (ctx) => ({
       look: 'bar',
       items: (await overview(ctx)).topCustomers.map((c) => ({ label: c.name, value: Number(c.totalLocal), text: widgetMoney(c.totalLocal) })),
-      empty: 'Bu ay satış yok.',
+      empty: __('Bu ay satış yok.'),
     }),
   })
   widgets.define({
@@ -106,7 +107,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         note: widgetDate(q.validUntil),
         late: q.expiresSoon,
       })),
-      empty: 'Açık teklif yok.',
+      empty: __('Açık teklif yok.'),
       href: ctx.url('quotations.index'),
     }),
   })

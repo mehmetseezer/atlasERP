@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import type { Principal } from '@atlas/kernel'
 import type { Authorizer } from '@atlas/core-security'
 import type { RegisteredNavigation } from '@atlas/core-runtime'
@@ -30,26 +31,27 @@ const builderPage = (id: string, name: string, icon: string, path: string, seque
   module: 'dev',
   children: [],
 })
-export const BUILDER_MENU: ShellMenu = {
+/** Menü her istekte kurulur: adlar isteğin dilindedir. */
+export const builderMenu = (): ShellMenu => ({
   id: 'dev.builder',
-  name: 'Modül Oluşturucu',
+  name: __('Modül Oluşturucu'),
   icon: `${BUILDER}/icons/knot-slate.svg`,
   route: BUILDER,
   sequence: 9999,
   module: 'dev',
   children: [
-    builderPage('home', 'Başlangıç', 'home', '', 1),
-    builderPage('programs', 'Hazır programlar', 'apps', '/programs', 2),
-    builderPage('modules', 'Modüller', 'puzzle', '/modules', 3),
-    builderPage('entities', 'Kayıt türleri', 'table', '/entities', 4),
-    builderPage('flows', 'Süreçler', 'timeline', '/flows', 5),
-    builderPage('pages', 'Sayfalar', 'layout-dashboard', '/pages', 6),
-    builderPage('queries', 'Sorgular', 'table-options', '/queries', 7),
-    builderPage('map', 'İlişki haritası', 'sitemap', '/map', 8),
-    builderPage('check', 'Denetim', 'shield-check', '/check', 9),
-    builderPage('guide', 'Rehber', 'book', '/guide', 10),
+    builderPage('home', __('Başlangıç'), 'home', '', 1),
+    builderPage('programs', __('Hazır programlar'), 'apps', '/programs', 2),
+    builderPage('modules', __('Modüller'), 'puzzle', '/modules', 3),
+    builderPage('entities', __('Kayıt türleri'), 'table', '/entities', 4),
+    builderPage('flows', __('Süreçler'), 'timeline', '/flows', 5),
+    builderPage('pages', __('Sayfalar'), 'layout-dashboard', '/pages', 6),
+    builderPage('queries', __('Sorgular'), 'table-options', '/queries', 7),
+    builderPage('map', __('İlişki haritası'), 'sitemap', '/map', 8),
+    builderPage('check', __('Denetim'), 'shield-check', '/check', 9),
+    builderPage('guide', __('Rehber'), 'book', '/guide', 10),
   ],
-}
+})
 
 /** Yedekleme (http/backup_routes.ts) platform sayfasıdır; menüde base'in "Kurulum" grubunda durur. */
 export const BACKUP_PERMISSION = 'base.backup.manage'
@@ -73,7 +75,7 @@ export async function menusFor(
     }
     return {
       id: item.id,
-      name: item.label,
+      name: __(item.label),
       icon: item.icon ?? 'ti ti-apps',
       route: item.route.path,
       sequence: item.order,
@@ -88,7 +90,7 @@ export async function menusFor(
   }
   const setup = flatten(menus).find((m) => m.id === 'base.admin.setup')
   if (setup && (await authorizer.can(principal, BACKUP_PERMISSION, companyId))) {
-    setup.children.push({ id: 'base.admin.backups', name: 'Yedekleme', icon: 'ti ti-database', route: BACKUP_ROUTE, sequence: 0, module: setup.module, children: [] })
+    setup.children.push({ id: 'base.admin.backups', name: __('Yedekleme'), icon: 'ti ti-database', route: BACKUP_ROUTE, sequence: 0, module: setup.module, children: [] })
   }
   return menus
 }

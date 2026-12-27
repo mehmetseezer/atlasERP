@@ -1,4 +1,5 @@
 /** Zaman kayıtları: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { TimesheetDto } from './timesheet.ts'
 
@@ -18,7 +19,7 @@ export const TimesheetReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'time',
     label: 'Zaman raporu',
@@ -27,7 +28,7 @@ export const TimesheetReports: ReadonlyArray<{
     groups: [{ name: 'userId', label: 'Kişi' }, { name: 'projectId', label: 'Proje' }, { name: 'billable', label: 'Faturalanabilir' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'hours', label: 'Süre (saat)' }],
   },
-]
+])
 
 export interface TimesheetReportInput {
   readonly report: TimesheetReportId

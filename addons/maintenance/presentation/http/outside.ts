@@ -1,4 +1,5 @@
 /** Başka modüllerin seçim listeleri. Modül kurulu değilse alan ekranda görünmez. */
+import { __ } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
 import { ListOutsideChoices, type OutsideSource } from '../../contracts/index.ts'
 
@@ -12,7 +13,7 @@ export async function outsideOptions(ctx: HttpRequestContext, source: OutsideSou
   if (!(await ctx.can('maintenance.equipment.read'))) return null
   const { installed, options } = await ctx.queries.ask(ListOutsideChoices, { source })
   if (!installed) return null
-  return !current || options.some((o) => o.value === current) ? [...options] : [...options, { value: current, label: 'Listede olmayan kayıt' }]
+  return !current || options.some((o) => o.value === current) ? [...options] : [...options, { value: current, label: __('Listede olmayan kayıt') }]
 }
 
 export const moment = (iso: string | null) =>

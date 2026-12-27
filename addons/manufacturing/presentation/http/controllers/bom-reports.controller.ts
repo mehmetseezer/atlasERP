@@ -1,5 +1,5 @@
 /** Üretim · Ürün reçeteleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportBoms,
@@ -17,8 +17,8 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -57,17 +57,17 @@ interface Column {
   readonly text: (d: BomDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Reçete kodu', listed: true, text: (d) => d.code },
-  { label: 'Mamul', listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
-  { label: 'Sürüm', listed: true, text: (d) => d.revision },
-  { label: 'Tür', listed: true, text: (d) => labelOf(o.kind, d.kind) },
-  { label: 'Üretilen miktar', listed: true, digits: 0, text: (d) => d.qty },
-  { label: 'Rota', listed: true, text: (d) => labelOf(o.routingId, d.routingId) },
-  { label: 'Geçerlilik başlangıcı', listed: false, text: (d) => dmy(d.validFrom) },
-  { label: 'Geçerlilik bitişi', listed: false, text: (d) => dmy(d.validTo) },
-  { label: 'Varsayılan reçete', listed: false, text: (d) => labelOf(o.isDefault, String(d.isDefault)) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Reçete kodu'), listed: true, text: (d) => d.code },
+  { label: __('Mamul'), listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
+  { label: __('Sürüm'), listed: true, text: (d) => d.revision },
+  { label: __('Tür'), listed: true, text: (d) => labelOf(o.kind, d.kind) },
+  { label: __('Üretilen miktar'), listed: true, digits: 0, text: (d) => d.qty },
+  { label: __('Rota'), listed: true, text: (d) => labelOf(o.routingId, d.routingId) },
+  { label: __('Geçerlilik başlangıcı'), listed: false, text: (d) => dmy(d.validFrom) },
+  { label: __('Geçerlilik bitişi'), listed: false, text: (d) => dmy(d.validTo) },
+  { label: __('Varsayılan reçete'), listed: false, text: (d) => labelOf(o.isDefault, String(d.isDefault)) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

@@ -1,5 +1,5 @@
 /** Filo kurallarının başka modüllerden okuduğu bilgiler ve açtığı fatura. contacts, hr, assets ve finance isteğe bağlıdır. */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import { withInputLabels, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { ListAssets } from '@atlas/addon-assets/contracts'
 import { ListTaxes } from '@atlas/addon-base/contracts'
@@ -23,7 +23,7 @@ async function draftBill({ queries, commands }: Buses, bill: BillDraft): Promise
   const tax = bill.vatRate ? taxes.find((x) => x.isActive && x.scope !== 'sale' && !x.exemptionCode && x.rate.numerator * 100 === bill.vatRate * x.rate.denominator) : undefined
   const source = { module: 'fleet', ...bill.source }
   try {
-    const created = await withInputLabels({ 'partnerId': 'Tedarikçi', 'lines[].unitPrice': 'Tutar', 'invoiceDate': 'Tarih' }, () =>
+    const created = await withInputLabels({ 'partnerId': __('Tedarikçi'), 'lines[].unitPrice': __('Tutar'), 'invoiceDate': __('Tarih') }, () =>
       commands.dispatch(CreateVendorBillDraft, {
         partnerId: bill.partnerId,
         currencyCode: CURRENCY,
@@ -36,7 +36,7 @@ async function draftBill({ queries, commands }: Buses, bill: BillDraft): Promise
     )
     return created.id
   } catch (error) {
-    if (error instanceof AuthorizationError) throw new AuthorizationError('Bunun için rolünüzde "Satıcı faturası taslağı aç" (finance.vendor-bill.create) izni de olmalı.', { cause: error })
+    if (error instanceof AuthorizationError) throw new AuthorizationError(__('Bunun için rolünüzde "Satıcı faturası taslağı aç" (finance.vendor-bill.create) izni de olmalı.'), { cause: error })
     throw error
   }
 }

@@ -1,6 +1,7 @@
 /**
  * Cari içe ve dışa aktarma ekranları (Modül Kitapçığı contacts, kabul kriteri 5).
  */
+import { __ } from '@atlas/kernel'
 import { localDate, decodeText, parseCsv, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportPartners,
@@ -52,12 +53,12 @@ export const importForm = async (ctx: HttpRequestContext): Promise<HttpResponse>
 export async function template(ctx: HttpRequestContext): Promise<HttpResponse> {
   const data = await ctx.queries.ask(ExportPartners, { role: 'prospect' })
   const sample: Record<string, string> = {
-    kind: 'Tüzel kişi',
-    name: 'Örnek Ticaret A.Ş.',
-    roles: 'Müşteri',
+    kind: __('Tüzel kişi'),
+    name: __('Örnek Ticaret A.Ş.'),
+    roles: __('Müşteri'),
     country: 'TR',
     currency: 'TRY',
-    active: 'Evet',
+    active: __('Evet'),
   }
   const csv = toCsv(
     data.columns.map((c) => c.label),
@@ -70,15 +71,15 @@ export async function importStore(ctx: HttpRequestContext): Promise<HttpResponse
   const file = ctx.files.file
   const dryRun = flag(ctx.body.dryRun)
   if (!file || file.size === 0)
-    return page(ctx, { failure: { message: 'Bir CSV dosyası seçin.', fields: { file: 'zorunlu' } }, dryRun }, 422)
+    return page(ctx, { failure: { message: __('Bir CSV dosyası seçin.'), fields: { file: 'zorunlu' } }, dryRun }, 422)
   if (!/\.(csv|txt)$/i.test(file.name))
     return page(
       ctx,
       {
         failure: {
           message:
-            'Excel dosyasını "CSV UTF-8 (virgülle ayrılmış)" ya da "CSV (noktalı virgülle ayrılmış)" olarak kaydedip yükleyin.',
-          fields: { file: 'yalnızca .csv' },
+            __('Excel dosyasını "CSV UTF-8 (virgülle ayrılmış)" ya da "CSV (noktalı virgülle ayrılmış)" olarak kaydedip yükleyin.'),
+          fields: { file: __('yalnızca .csv') },
         },
         fileName: file.name,
         dryRun,

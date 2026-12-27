@@ -2,6 +2,7 @@
  * UBL-TR 1.2.1 sevk irsaliyesi üretimi (GİB e-İrsaliye paketi, UBL-DespatchAdvice-2.1). Saf TypeScript: I/O yok.
  * Öğe sırası şemanındır, değiştirilmemelidir.
  */
+import { __ } from '@atlas/kernel'
 import { party, partyIssues, signature, splitName, taxIdNode, address, type UblParty } from './ubl-party.ts'
 import { el, opt, toXml } from './xml.ts'
 
@@ -35,23 +36,23 @@ const plateText = (plate: string) => plate.toUpperCase().replace(/[^A-Z0-9]/g, '
 
 /** GİB, malı kendi aracıyla taşıyandan plaka ve sürücü, taşıtandan taşıyıcı bilgisi ister. */
 export function despatchIssues(d: UblDespatch): string[] {
-  const out = partyIssues('Alıcı', d.customer)
-  if (!d.lines.length) out.push('Sevk edilen satır yok.')
+  const out = partyIssues(__('Alıcı'), d.customer)
+  if (!d.lines.length) out.push(__('Sevk edilen satır yok.'))
   const driver = d.driver.name.trim() !== '' || d.driver.nationalId !== ''
   const carrier = d.carrier.name.trim() !== '' || d.carrier.taxId !== ''
   const ownVehicle = plateText(d.plate) !== '' || driver
-  if (!ownVehicle && !carrier) out.push('Araç plakası ve sürücü ya da taşıyıcı firma gerekli.')
+  if (!ownVehicle && !carrier) out.push(__('Araç plakası ve sürücü ya da taşıyıcı firma gerekli.'))
   if (ownVehicle && !carrier) {
-    if (!plateText(d.plate)) out.push('Araç plakası gerekli.')
-    if (!driver) out.push('Sürücünün adı ve TCKN’si gerekli.')
+    if (!plateText(d.plate)) out.push(__('Araç plakası gerekli.'))
+    if (!driver) out.push(__('Sürücünün adı ve TCKN’si gerekli.'))
   }
   if (driver) {
-    if (!splitName(d.driver.name).first) out.push('Sürücünün adı ve soyadı gerekli.')
-    if (!/^\d{11}$/.test(d.driver.nationalId)) out.push('Sürücünün 11 haneli TCKN’si gerekli.')
+    if (!splitName(d.driver.name).first) out.push(__('Sürücünün adı ve soyadı gerekli.'))
+    if (!/^\d{11}$/.test(d.driver.nationalId)) out.push(__('Sürücünün 11 haneli TCKN’si gerekli.'))
   }
   if (carrier) {
-    if (!d.carrier.name.trim()) out.push('Taşıyıcının unvanı gerekli.')
-    if (!/^\d{10,11}$/.test(d.carrier.taxId)) out.push('Taşıyıcının VKN ya da TCKN’si gerekli.')
+    if (!d.carrier.name.trim()) out.push(__('Taşıyıcının unvanı gerekli.'))
+    if (!/^\d{10,11}$/.test(d.carrier.taxId)) out.push(__('Taşıyıcının VKN ya da TCKN’si gerekli.'))
   }
   return out
 }

@@ -1,5 +1,5 @@
 /** Kıdem, ihbar ve izin ücreti (Modül Kitapçığı payroll, iş kuralı 8). Saf TypeScript: I/O yok. */
-import { DomainError, ratio, type Money } from '@atlas/kernel'
+import { DomainError, ratio, type Money, __ } from '@atlas/kernel'
 import { addDays, addMonths, spanDays } from './calendar.ts'
 import { Legal, max, min, monthlyTax, rate, ZERO, type Bracket, type ParameterCode } from './legal.ts'
 import { contributionCodes, contributions, MONTH_DAYS, type SgkStatus } from './slip.ts'
@@ -62,9 +62,9 @@ export const severancePay = (legal: Legal, s: ReturnType<typeof seniority>, wage
 
 /** Kıdemden yalnızca damga; ihbardan gelir ve damga; izin ücretinden SGK, gelir ve damga vergisi kesilir. */
 export function calculateTermination(legal: Legal, x: TerminationInput): TerminationResult {
-  if (x.lastDay < x.hiredOn) throw new DomainError('son çalışma günü işe girişten önce olamaz')
+  if (x.lastDay < x.hiredOn) throw new DomainError(__('son çalışma günü işe girişten önce olamaz'))
   const s = seniority(x.hiredOn, x.lastDay)
-  if (x.severanceDue && s.years < 1) throw new DomainError('kıdem tazminatı için en az bir yıl çalışma gerekir')
+  if (x.severanceDue && s.years < 1) throw new DomainError(__('kıdem tazminatı için en az bir yıl çalışma gerekir'))
   const full = x.wage.add(x.benefits)
   const severance = x.severanceDue ? severancePay(legal, s, full) : ZERO
   const weeks = noticeWeeks(x.hiredOn, x.lastDay, legal.brackets('ihbar_sureleri'))

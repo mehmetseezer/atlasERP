@@ -2,6 +2,7 @@
  * Grafik verisi ve türü → ECharts ayarı. Kurallar: tek değer ekseni (çift eksen yok), seri renkleri sabit sırada,
  * büyüklük tek renk tonuyla, yazılar metin renginde. Etiketler kullanıcı verisidir; ipucuna yazılırken kaçırılır.
  */
+import { __ } from '../lib/i18n.js'
 import { average, formatValue, isoDay, running, shortNames, shortValue, textAt, trendLine, visibleItems } from './chart_model.js'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -136,7 +137,7 @@ function cartesian({ model, type, theme, view, narrow }) {
   const single = !multi && !share ? values(model.series[0]) : []
   const marks = []
   if (model.target !== undefined && !share) marks.push({ value: model.target, label: model.targetLabel, color: theme.up })
-  if (view.average && single.length) marks.push({ value: average(single), label: 'Ortalama', color: theme.ink2 })
+  if (view.average && single.length) marks.push({ value: average(single), label: __('Ortalama'), color: theme.ink2 })
   if (marks.length && series.length)
     series[0].markLine = {
       silent: true,
@@ -148,7 +149,7 @@ function cartesian({ model, type, theme, view, narrow }) {
       })),
     }
   if (view.trend && single.length > 2 && !flat)
-    series.push({ name: 'Eğilim', type: 'line', data: trendLine(single), symbol: 'none', silent: true, lineStyle: { color: theme.ink2, width: 1.5, type: 'dotted' }, itemStyle: { color: theme.ink2 } })
+    series.push({ name: __('Eğilim'), type: 'line', data: trendLine(single), symbol: 'none', silent: true, lineStyle: { color: theme.ink2, width: 1.5, type: 'dotted' }, itemStyle: { color: theme.ink2 } })
   if (type === 'bullet')
     series.push({
       name: model.targetLabel,
@@ -216,14 +217,14 @@ function cartesian({ model, type, theme, view, narrow }) {
           .filter((x) => shown.has(x.s.name))
           .map(({ s, k, v }) => {
             const text = type === 'cumulative' ? formatValue(running(s.values)[i], model) : textAt(model, s, i)
-            return row(s.other ? theme.neutral : colorOf(theme, k), multi ? s.name : s.name || 'Değer', text, stacked ? percent(v, sums[i]) : '')
+            return row(s.other ? theme.neutral : colorOf(theme, k), multi ? s.name : s.name || __('Değer'), text, stacked ? percent(v, sums[i]) : '')
           })
         const goal = type === 'bullet' ? model.series[0].targets[i] : undefined
         if (goal !== undefined) rows.push(row(theme.ink, model.targetLabel, formatValue(goal, model), percent(model.series[0].values[i], goal)))
-        if (stacked) rows.push(row('', 'Toplam', formatValue(sums[i], model)))
+        if (stacked) rows.push(row('', __('Toplam'), formatValue(sums[i], model)))
         if (!multi && model.ordered && i > 0 && !['cumulative', 'histogram'].includes(type)) {
           const [now, before] = [model.series[0].values[i], model.series[0].values[i - 1]]
-          if (before > 0) rows.push(row('', 'Öncekine göre', `${now >= before ? '+' : '−'}${percent(Math.abs(now - before), before)}`))
+          if (before > 0) rows.push(row('', __('Öncekine göre'), `${now >= before ? '+' : '−'}${percent(Math.abs(now - before), before)}`))
         }
         return tip(model.labels[i], rows)
       },
@@ -238,14 +239,14 @@ function waterfall(ctx) {
   const ends = running(s.values)
   const starts = s.values.map((v, i) => ends[i] - v)
   const sum = ends.at(-1) ?? 0
-  const labels = [...model.labels, 'Toplam']
+  const labels = [...model.labels, __('Toplam')]
   const base = cartesian({ ...ctx, type: 'column', view: { width: ctx.view.width }, model: { ...model, target: undefined, labels, series: [{ ...s, values: [...s.values, sum] }] } })
   const bars = [...s.values.map((v, i) => ({ from: starts[i], to: ends[i], color: v < 0 ? theme.down : theme.up })), { from: 0, to: sum, color: theme.series[0] }]
   const mark = (color, label) => ({ name: label, itemStyle: { color } })
   return {
     ...base,
     grid: { ...base.grid, top: 34 },
-    legend: { ...legend(ctx), selectedMode: false, data: ['Artış', 'Azalış', 'Toplam'] },
+    legend: { ...legend(ctx), selectedMode: false, data: [__('Artış'), __('Azalış'), __('Toplam')] },
     xAxis: { ...base.xAxis, axisLabel: axisLabel(theme, spread(ctx.view, labels.length)) },
     series: [
       {
@@ -261,16 +262,16 @@ function waterfall(ctx) {
         },
       },
       // Açıklama kutusu özel çizimden renk alamaz; boş seriler yalnızca onun içindir.
-      { type: 'bar', data: [], ...mark(theme.up, 'Artış') },
-      { type: 'bar', data: [], ...mark(theme.down, 'Azalış') },
-      { type: 'bar', data: [], ...mark(theme.series[0], 'Toplam') },
+      { type: 'bar', data: [], ...mark(theme.up, __('Artış')) },
+      { type: 'bar', data: [], ...mark(theme.down, __('Azalış')) },
+      { type: 'bar', data: [], ...mark(theme.series[0], __('Toplam')) },
     ],
     tooltip: {
       trigger: 'item',
       formatter: ({ dataIndex: i }) =>
         i === labels.length - 1
-          ? tip('Toplam', [row(theme.series[0], s.name || 'Değer', formatValue(sum, model))])
-          : tip(labels[i], [row(bars[i].color, s.values[i] < 0 ? 'Azalış' : 'Artış', textAt(model, s, i)), row('', 'Birikimli', formatValue(ends[i], model))]),
+          ? tip(__('Toplam'), [row(theme.series[0], s.name || __('Değer'), formatValue(sum, model))])
+          : tip(labels[i], [row(bars[i].color, s.values[i] < 0 ? __('Azalış') : __('Artış'), textAt(model, s, i)), row('', __('Birikimli'), formatValue(ends[i], model))]),
     },
   }
 }
@@ -281,7 +282,7 @@ function pareto(ctx) {
   const [s] = model.series
   const sum = total(s.values)
   const share = s.values.map((v) => (sum ? (v / sum) * 100 : 0))
-  const names = ['Pay', 'Birikimli pay']
+  const names = [__('Pay'), __('Birikimli pay')]
   const base = cartesian({ ...ctx, type: 'column', view: { width: ctx.view.width }, model: { ...model, target: undefined, unit: '%', digits: 0, series: [{ ...s, name: names[0], values: share }] } })
   return {
     ...base,
@@ -296,7 +297,7 @@ function pareto(ctx) {
       ...base.tooltip,
       formatter: (params) => {
         const i = params[0].dataIndex
-        return tip(model.labels[i], [row(theme.series[0], s.name || 'Değer', textAt(model, s, i), percent(s.values[i], sum)), row(theme.series[1], names[1], percent(running(s.values)[i], sum))])
+        return tip(model.labels[i], [row(theme.series[0], s.name || __('Değer'), textAt(model, s, i), percent(s.values[i], sum)), row(theme.series[1], names[1], percent(running(s.values)[i], sum))])
       },
     },
   }
@@ -312,7 +313,7 @@ const slices = ({ model, theme }) =>
     ...linked(model.series[0].hrefs[i]),
     itemStyle: { color: name.startsWith('Diğer (') ? theme.neutral : colorOf(theme, i) },
   }))
-const shareTip = (sum) => ({ trigger: 'item', formatter: (p) => tip(p.name, [row(p.color, 'Değer', p.data.text, percent(p.value, sum))]) })
+const shareTip = (sum) => ({ trigger: 'item', formatter: (p) => tip(p.name, [row(p.color, __('Değer'), p.data.text, percent(p.value, sum))]) })
 
 function round(ctx) {
   const { model, type, theme, view, narrow } = ctx
@@ -380,7 +381,7 @@ function funnel(ctx) {
       trigger: 'item',
       formatter: (p) => {
         const before = data[p.dataIndex - 1]?.value
-        return tip(p.name, [row(p.color, 'Değer', p.data.text), row('', 'İlk adıma göre', percent(p.value, first)), ...(before ? [row('', 'Önceki adıma göre', percent(p.value, before))] : [])])
+        return tip(p.name, [row(p.color, __('Değer'), p.data.text), row('', __('İlk adıma göre'), percent(p.value, first)), ...(before ? [row('', __('Önceki adıma göre'), percent(p.value, before))] : [])])
       },
     },
   }
@@ -444,7 +445,7 @@ function sunburst({ model, theme }) {
         label: { color: theme.ink, fontSize: 11, minAngle: 14, width: 70, overflow: 'truncate' },
       },
     ],
-    tooltip: { trigger: 'item', formatter: (p) => (p.name ? tip(p.treePathInfo.slice(1).map((x) => x.name).join(' › '), [row(p.color, 'Değer', p.data.text ?? formatValue(p.value, model), percent(p.value, sum))]) : '') },
+    tooltip: { trigger: 'item', formatter: (p) => (p.name ? tip(p.treePathInfo.slice(1).map((x) => x.name).join(' › '), [row(p.color, __('Değer'), p.data.text ?? formatValue(p.value, model), percent(p.value, sum))]) : '') },
   }
 }
 
@@ -476,7 +477,7 @@ function sankey({ model, theme, narrow }) {
     ],
     tooltip: {
       trigger: 'item',
-      formatter: (p) => (p.dataType === 'edge' ? tip(`${text(p.data.source)} → ${text(p.data.target)}`, [row('', 'Değer', formatValue(p.value, model))]) : tip(text(p.name), [row(p.color, 'Toplam', formatValue(p.value, model))])),
+      formatter: (p) => (p.dataType === 'edge' ? tip(`${text(p.data.source)} → ${text(p.data.target)}`, [row('', __('Değer'), formatValue(p.value, model))]) : tip(text(p.name), [row(p.color, __('Toplam'), formatValue(p.value, model))])),
     },
   }
 }
@@ -503,7 +504,7 @@ function radar(ctx) {
         symbolSize: 6,
         data: model.series.map((s, i) => {
           const color = s.other ? theme.neutral : colorOf(theme, i)
-          return { name: s.name || 'Değer', value: s.values, lineStyle: { width: 2, color }, itemStyle: { color }, areaStyle: { color, opacity: 0.12 } }
+          return { name: s.name || __('Değer'), value: s.values, lineStyle: { width: 2, color }, itemStyle: { color }, areaStyle: { color, opacity: 0.12 } }
         }),
       },
     ],
@@ -556,13 +557,13 @@ function heatmap(ctx) {
       trigger: 'item',
       formatter: (p) => {
         const [x, y] = p.value
-        return tip(`${model.series[y].name} · ${model.labels[x]}`, [row(p.color, 'Değer', textAt(model, model.series[y], x))])
+        return tip(`${model.series[y].name} · ${model.labels[x]}`, [row(p.color, __('Değer'), textAt(model, model.series[y], x))])
       },
     },
   }
 }
 
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+const MONTHS = [__('Oca'), __('Şub'), __('Mar'), __('Nis'), __('May'), __('Haz'), __('Tem'), __('Ağu'), __('Eyl'), __('Eki'), __('Kas'), __('Ara')]
 
 /** Her gün bir kare; en çok son on iki ay */
 function calendar({ model, theme, narrow }) {
@@ -586,11 +587,11 @@ function calendar({ model, theme, narrow }) {
       splitLine: { show: false },
       yearLabel: { show: false },
       monthLabel: { nameMap: MONTHS, color: theme.ink2, fontSize: 11 },
-      dayLabel: { firstDay: 1, nameMap: ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'], color: theme.ink2, fontSize: 10 },
+      dayLabel: { firstDay: 1, nameMap: [__('Paz'), __('Pzt'), __('Sal'), __('Çar'), __('Per'), __('Cum'), __('Cmt')], color: theme.ink2, fontSize: 10 },
     },
     visualMap: scale(theme, model, max, { bottom: 0 }),
     series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: shown }],
-    tooltip: { trigger: 'item', formatter: (p) => tip(model.labels[p.data.i], [row(p.color, s.name || 'Değer', textAt(model, s, p.data.i))]) },
+    tooltip: { trigger: 'item', formatter: (p) => tip(model.labels[p.data.i], [row(p.color, s.name || __('Değer'), textAt(model, s, p.data.i))]) },
   }
 }
 
@@ -619,7 +620,7 @@ function gauge({ model, theme }) {
         data: [{ value, name: `${percent(value, max)} · ${model.targetLabel} ${formatValue(max, model)}` }],
       },
     ],
-    tooltip: { trigger: 'item', formatter: () => tip(model.labels[0], [row(theme.series[0], s.name || 'Değer', textAt(model, s, 0)), row('', model.targetLabel, formatValue(max, model), percent(value, max))]) },
+    tooltip: { trigger: 'item', formatter: () => tip(model.labels[0], [row(theme.series[0], s.name || __('Değer'), textAt(model, s, 0)), row('', model.targetLabel, formatValue(max, model), percent(value, max))]) },
   }
 }
 
@@ -628,7 +629,7 @@ function scatter(ctx) {
   // Üst üste binen noktalarda en çok üç renk ayırt edilebilir; kalan gruplar gri çizilir.
   const names = [...new Set(model.points.map((p) => p.group || ''))]
   const shown = names.length > 3 ? names.slice(0, 2) : names
-  const sets = [...shown.map((name, i) => ({ name, color: colorOf(theme, i), points: model.points.filter((p) => (p.group || '') === name) })), ...(names.length > 3 ? [{ name: `Diğer (${names.length - 2})`, color: theme.neutral, points: model.points.filter((p) => !shown.includes(p.group || '')) }] : [])]
+  const sets = [...shown.map((name, i) => ({ name, color: colorOf(theme, i), points: model.points.filter((p) => (p.group || '') === name) })), ...(names.length > 3 ? [{ name: __('Diğer ({count})', { count: names.length - 2 }), color: theme.neutral, points: model.points.filter((p) => !shown.includes(p.group || '')) }] : [])]
   const axis = (name) => ({
     type: 'value',
     scale: true,
@@ -659,11 +660,11 @@ function scatter(ctx) {
 function boxplot(ctx) {
   const { model, theme } = ctx
   const base = cartesian({ ...ctx, type: 'column', view: { width: ctx.view.width }, model: { ...model, series: [{ name: '', values: model.boxes.map((b) => b.values[4]), texts: [], hrefs: [] }] } })
-  const names = ['En düşük', 'Alt çeyrek', 'Ortanca', 'Üst çeyrek', 'En yüksek']
+  const names = [__('En düşük'), __('Alt çeyrek'), __('Ortanca'), __('Üst çeyrek'), __('En yüksek')]
   return {
     ...base,
     series: [{ type: 'boxplot', boxWidth: [12, 44], itemStyle: { color: `${theme.series[0]}33`, borderColor: theme.series[0], borderWidth: 1.5 }, data: model.boxes.map((b) => ({ value: b.values, ...linked(b.href) })) }],
-    tooltip: { trigger: 'item', formatter: (p) => tip(model.labels[p.dataIndex], [...model.boxes[p.dataIndex].values.map((v, i) => row('', names[i], formatValue(v, model))).toReversed(), row('', 'Kayıt', String(model.boxes[p.dataIndex].count ?? ''))]) },
+    tooltip: { trigger: 'item', formatter: (p) => tip(model.labels[p.dataIndex], [...model.boxes[p.dataIndex].values.map((v, i) => row('', names[i], formatValue(v, model))).toReversed(), row('', __('Kayıt'), String(model.boxes[p.dataIndex].count ?? ''))]) },
   }
 }
 

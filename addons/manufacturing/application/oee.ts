@@ -1,5 +1,5 @@
 /** Ekipman etkinliği (OEE): iş merkezinin takvimi ve duruşları ile dönemde biten operasyonlardan hesaplanır (ADR-0050). */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { RunOee, type OeeInput, type OeeReport, type OeeRow, type WorkcenterStatus } from '../contracts/index.ts'
 import { MINUTES, QTY, format, parse } from '../domain/decimal.ts'
@@ -35,8 +35,8 @@ export function oeeQueryHandlers(deps: ProductionDeps) {
       const [from, to] = (['from', 'to'] as const).map((name) => r.text(name, { required: true, pattern: DATE }) ?? '')
       const workcenterId = r.text('workcenterId', { pattern: ID })
       r.done()
-      if (from! > to!) throw new ValidationError('Başlangıç bitişten sonra olamaz.', [])
-      if ((Date.parse(to!) - Date.parse(from!)) / 86_400_000 >= MAX_DAYS) throw new ValidationError('Dönem en çok bir yıl olabilir.', [])
+      if (from! > to!) throw new ValidationError(__('Başlangıç bitişten sonra olamaz.'), [])
+      if ((Date.parse(to!) - Date.parse(from!)) / 86_400_000 >= MAX_DAYS) throw new ValidationError(__('Dönem en çok bir yıl olabilir.'), [])
       return { from: from!, to: to!, ...(workcenterId ? { workcenterId } : {}) }
     },
     async handle(input, ctx) {

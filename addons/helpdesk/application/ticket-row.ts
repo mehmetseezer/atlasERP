@@ -1,15 +1,16 @@
 /** Bilet satırı: numara serisi, DTO dönüşümü ve geçmişteki alan farkı (ticket.ts'ten ayrıldı; kurallar da kullanır). */
+import { translated } from '@atlas/kernel'
 import { auditDiff } from '@atlas/sdk'
 import type { TicketChannel, TicketDto, TicketPriority, TicketStatus } from '../contracts/index.ts'
 import type { TicketRow } from './rows.ts'
 
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const TicketSequence = {
+export const TicketSequence = translated({
   code: 'helpdesk.ticket',
   pattern: 'DST-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Bilet',
-} as const
+} as const)
 
 
 export function toTicket(r: TicketRow): TicketDto {

@@ -1,7 +1,7 @@
 /**
  * Kurulum: kategori ağacı ve özellikler (Modül Kitapçığı product, "Varlıklar").
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -51,7 +51,7 @@ export function categoryPaths(rows: readonly CategoryRow[]): Map<string, string>
 function readCategory(r: InputReader): CategoryInput {
   const code = r.text('code', { required: true, max: 30 })?.toUpperCase() ?? ''
   if (code && !CATEGORY_CODE.test(code))
-    r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 30)' })
+    r.issues.push({ path: 'code', message: __('büyük harf, rakam, . - _ (en çok 30)') })
   return {
     code,
     name: r.text('name', { required: true, max: 120 }) ?? '',
@@ -80,19 +80,19 @@ async function toCategories(deps: ProductDeps): Promise<CategoryDto[]> {
 async function checkCategory(deps: ProductDeps, input: CategoryInput, selfId?: string): Promise<void> {
   const same = await deps.t.categories.findOne({ code: input.code })
   if (same && same.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir kategoride kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod başka bir kategoride kullanılıyor') }])
   if (input.defaultTaxGroupId && !(await deps.t.taxGroups.findOne({ id: input.defaultTaxGroupId })))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'defaultTaxGroupId', message: 'listede yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'defaultTaxGroupId', message: __('listede yok') }])
   if (!input.parentId) return
   const rows = await deps.t.categories.find({})
   const byId = new Map(rows.map((r) => [r.id, r]))
   if (!byId.has(input.parentId))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'listede yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('listede yok') }])
   // Döngü: kendisi ya da alt kategorisi üst olarak seçilemez.
   for (let at: string | null = input.parentId; at; at = byId.get(at)?.parent_id ?? null)
     if (at === selfId)
-      throw new ValidationError('Geçersiz girdi', [
-        { path: 'parentId', message: 'kategori kendisinin ya da alt kategorisinin altına taşınamaz' },
+      throw new ValidationError(__('Geçersiz girdi'), [
+        { path: 'parentId', message: __('kategori kendisinin ya da alt kategorisinin altına taşınamaz') },
       ])
 }
 
@@ -101,23 +101,23 @@ async function checkCategory(deps: ProductDeps, input: CategoryInput, selfId?: s
 function readAttribute(r: InputReader, input: unknown): AttributeInput {
   const display = r.text('display') || 'select'
   if (!ATTRIBUTE_DISPLAYS.includes(display as AttributeDisplayDto))
-    r.issues.push({ path: 'display', message: 'geçersiz değer' })
+    r.issues.push({ path: 'display', message: __('geçersiz değer') })
   const raw = input && typeof input === 'object' ? (input as { values?: unknown }).values : undefined
   const values: Array<{ id?: string; code: string; name: string; colorHex?: string }> = []
-  if (!Array.isArray(raw) || raw.length === 0) r.issues.push({ path: 'values', message: 'en az bir değer girin' })
-  else if (raw.length > 200) r.issues.push({ path: 'values', message: 'en çok 200 değer' })
+  if (!Array.isArray(raw) || raw.length === 0) r.issues.push({ path: 'values', message: __('en az bir değer girin') })
+  else if (raw.length > 200) r.issues.push({ path: 'values', message: __('en çok 200 değer') })
   else
     raw.forEach((item, i) => {
       const v = new InputReader(item)
       const code = v.text('code', { required: true, max: 20 })?.toUpperCase() ?? ''
-      if (code && !VALUE_CODE.test(code)) v.issues.push({ path: 'code', message: 'büyük harf, rakam, - _ (en çok 20)' })
+      if (code && !VALUE_CODE.test(code)) v.issues.push({ path: 'code', message: __('büyük harf, rakam, - _ (en çok 20)') })
       const value = {
         ...opt('id', v.text('id', { pattern: ID })),
         code,
         name: v.text('name', { required: true, max: 60 }) ?? '',
         ...opt('colorHex', v.text('colorHex', { pattern: HEX, patternMessage: '#RRGGBB' })),
       }
-      if (values.some((o) => o.code === code)) v.issues.push({ path: 'code', message: 'aynı kod iki kez girildi' })
+      if (values.some((o) => o.code === code)) v.issues.push({ path: 'code', message: __('aynı kod iki kez girildi') })
       r.absorb(`values[${i}]`, v)
       values.push(value)
     })
@@ -163,7 +163,7 @@ async function syncValues(
   for (const [i, v] of input.values.entries()) {
     const match = existing.find((e) => (v.id ? e.id === v.id : e.code === v.code))
     if (v.id && !match)
-      throw new ValidationError('Geçersiz girdi', [{ path: `values[${i}].id`, message: 'bu özelliğe ait değil' }])
+      throw new ValidationError(__('Geçersiz girdi'), [{ path: `values[${i}].id`, message: __('bu özelliğe ait değil') }])
     if (match) {
       kept.add(match.id)
       await deps.t.values.update(
@@ -186,7 +186,7 @@ async function syncValues(
   for (const e of existing) {
     if (kept.has(e.id)) continue
     if (used.has(e.id))
-      throw new ConflictError(`"${e.name}" değeri bir üründe kullanılıyor; listeden çıkarılamaz.`, {
+      throw new ConflictError(__('"{name}" değeri bir üründe kullanılıyor; listeden çıkarılamaz.', { name: e.name }), {
         details: { valueId: e.id },
       })
     await deps.t.values.delete({ id: e.id })
@@ -210,7 +210,7 @@ export function setupQueryHandlers(deps: ProductDeps) {
     },
     async handle({ id }) {
       const found = (await toCategories(deps)).find((c) => c.id === id)
-      if (!found) throw new NotFoundError('Kategori bulunamadı.')
+      if (!found) throw new NotFoundError(__('Kategori bulunamadı.'))
       return found
     },
   }
@@ -265,7 +265,7 @@ export function setupCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.categories.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kategori bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kategori bulunamadı.'))
       await checkCategory(deps, input, before.id)
       const patch = {
         code: input.code,
@@ -291,7 +291,7 @@ export function setupCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       if (await deps.t.attributes.findOne({ name: input.name }))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'name', message: 'bu adla bir özellik var' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'name', message: __('bu adla bir özellik var') }])
       const now = ctx.now().toISOString()
       const row: AttributeRow = {
         id: ctx.newId(),
@@ -323,10 +323,10 @@ export function setupCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.attributes.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Özellik bulunamadı.')
+      if (!before) throw new NotFoundError(__('Özellik bulunamadı.'))
       const same = await deps.t.attributes.findOne({ name: input.name })
       if (same && same.id !== before.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'name', message: 'bu adla bir özellik var' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'name', message: __('bu adla bir özellik var') }])
       await deps.t.attributes.updateVersioned({ id: before.id }, input.version, {
         name: input.name,
         display: input.display ?? before.display,

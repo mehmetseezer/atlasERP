@@ -6,10 +6,11 @@
  * lots_<id>, to_<id>, scan_<id>.
  * Alpine.data('axScanField') — tek alanlı form: kamera kodu alana yazar ve formu gönderir.
  */
+import { __ } from '../lib/i18n.js'
 import { addLot, addQty, pickRow } from '../lib/scan_rows.js'
 import { cameraSupported, scanWithCamera } from '../lib/camera_scan.js'
 
-const cameraFailed = 'Kamera açılamadı: tarayıcının kamera iznini denetleyin.'
+const cameraFailed = __('Kamera açılamadı: tarayıcının kamera iznini denetleyin.')
 
 export function registerScanInput(Alpine) {
   Alpine.data('axScanField', () => ({
@@ -76,15 +77,15 @@ export function registerScanInput(Alpine) {
       try {
         const res = await fetch(`${url}?code=${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } })
         const body = await res.json()
-        if (!res.ok) return this.say(body.error?.message ?? 'Kod çözülemedi.', true)
+        if (!res.ok) return this.say(body.error?.message ?? __('Kod çözülemedi.'), true)
         found = body
       } catch {
-        return this.say('Sunucuya ulaşılamadı; kodu yeniden okutun.', true)
+        return this.say(__('Sunucuya ulaşılamadı; kodu yeniden okutun.'), true)
       }
       if (found.kind === 'location') return this.place(found)
       const rows = this.rows()
       const hit = pickRow(rows, found.transferLines)
-      if (!hit) return this.say(`${found.variantCode}: emirdeki miktar tamam, fazlası okutulamaz.`, true)
+      if (!hit) return this.say(__('{variantCode}: emirdeki miktar tamam, fazlası okutulamaz.', { variantCode: found.variantCode }), true)
       const { el, id } = hit.row
       const tracked = el.dataset.tracking !== 'none'
       const lots = this.field('lots', id)
@@ -98,7 +99,7 @@ export function registerScanInput(Alpine) {
       this.field('scan', id).value = code
       if (tracked && !found.lotCode && el.dataset.lots === 'required') {
         lots?.focus()
-        return this.say(`${found.variantCode} okutuldu; miktarı ve lot/seri numarasını girin.`)
+        return this.say(__('{variantCode} okutuldu; miktarı ve lot/seri numarasını girin.', { variantCode: found.variantCode }))
       }
       const qty = this.field('qty', id)
       qty.value = addQty(qty.value, hit.qty)
@@ -119,10 +120,10 @@ export function registerScanInput(Alpine) {
     /** Raf okutulunca son okutulan satırın hedefi olur. */
     place(found) {
       const target = this.last && this.field('to', this.last)
-      if (!target) return this.say(`${found.path}: önce rafa konan ürünü okutun.`, true)
-      if (![...target.options].some((o) => o.value === found.locationId)) return this.say(`${found.path} bu emrin hedefinde değil.`, true)
+      if (!target) return this.say(__('{path}: önce rafa konan ürünü okutun.', { path: found.path }), true)
+      if (![...target.options].some((o) => o.value === found.locationId)) return this.say(__('{path} bu emrin hedefinde değil.', { path: found.path }), true)
       target.value = found.locationId
-      this.say(`Hedef raf ${found.path}`)
+      this.say(__('Hedef raf {path}', { path: found.path }))
     },
   }))
 }

@@ -1,15 +1,16 @@
 /** Kıymet sınıfları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
 
 /** Amortisman yöntemi seçenekleri */
-export const AssetClassDefaultMethodOptions = [
+export const AssetClassDefaultMethodOptions = translated([
   { value: 'straight', label: 'Normal' },
   { value: 'declining', label: 'Azalan bakiyeler' },
-] as const
+] as const)
 export type AssetClassDefaultMethod = (typeof AssetClassDefaultMethodOptions)[number]['value']
 
 /** Muhasebe hesap grubu seçenekleri: sınıftaki kıymetlerin Tek Düzen Hesap Planı'ndaki maliyet hesabı (ADR-0034) */
-export const AssetAccountGroupOptions = [
+export const AssetAccountGroupOptions = translated([
   { value: 'land', label: 'Arazi ve arsa (250)' },
   { value: 'building', label: 'Bina (252)' },
   { value: 'machinery', label: 'Tesis, makine ve cihaz (253)' },
@@ -19,7 +20,7 @@ export const AssetAccountGroupOptions = [
   { value: 'rights', label: 'Haklar (260)' },
   { value: 'leasehold', label: 'Özel maliyet (264)' },
   { value: 'other_intangible', label: 'Diğer maddi olmayan duran varlık (267)' },
-] as const
+] as const)
 export type AssetAccountGroup = (typeof AssetAccountGroupOptions)[number]['value']
 /** Birikmiş amortismanı 268'de izlenen gruplar; ötekilerinki 257'dedir. */
 export const INTANGIBLE_GROUPS: readonly AssetAccountGroup[] = ['rights', 'leasehold', 'other_intangible']
@@ -66,7 +67,7 @@ export const UpdateAssetClass = defineCommand<
 export const DeleteAssetClass = defineCommand<{ readonly id: string }, void>('assets.delete-asset-class.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultClasses: readonly AssetClassInput[] = [
+export const DefaultClasses: readonly AssetClassInput[] = translated([
   { code: 'BINA', name: 'İdare ve büro binaları', defaultLifeMonths: 600, defaultMethod: 'straight', accountRoleSet: 'building' },
   { code: 'FABRIKA', name: 'Fabrika ve atölye binaları', defaultLifeMonths: 480, defaultMethod: 'straight', accountRoleSet: 'building' },
   { code: 'MAKINE', name: 'Makine ve cihazlar', defaultLifeMonths: 120, defaultMethod: 'straight', accountRoleSet: 'machinery' },
@@ -76,7 +77,7 @@ export const DefaultClasses: readonly AssetClassInput[] = [
   { code: 'MOBILYA', name: 'Büro mobilyası ve demirbaş', defaultLifeMonths: 60, defaultMethod: 'straight', accountRoleSet: 'fixture' },
   { code: 'YAZILIM', name: 'Bilgisayar yazılımları', defaultLifeMonths: 36, defaultMethod: 'straight', accountRoleSet: 'rights', isIntangible: true },
   { code: 'HAKLAR', name: 'Haklar (patent, lisans, telif)', defaultLifeMonths: 180, defaultMethod: 'straight', accountRoleSet: 'rights', isIntangible: true },
-]
+])
 /** İzin: assets.asset-class.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultClasses = defineCommand<Record<string, never>, { readonly added: number }>('assets.load-default-classes.v1')
 /** İzin: assets.asset-class.read. Şirketin özel alan tanımları ve kaydın değerleri. */

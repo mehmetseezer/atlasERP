@@ -2,7 +2,7 @@
  * İcralar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -77,16 +77,16 @@ export function toGarnishment(r: GarnishmentRow): GarnishmentDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readGarnishmentInput(r: InputReader): GarnishmentInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const kind = r.text('kind', { required: true, pattern: /^(execution|alimony)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const kind = r.text('kind', { required: true, pattern: /^(execution|alimony)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const fileNo = r.text('fileNo', { required: true, max: 200 }) ?? ''
   const office = r.text('office', { required: true, max: 200 }) ?? ''
-  const receivedOn = r.text('receivedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const total = r.text('total', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const receivedOn = r.text('receivedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const total = r.text('total', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('total', total, { min: '0.01' })
-  const monthlyAmount = r.text('monthlyAmount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const monthlyAmount = r.text('monthlyAmount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('monthlyAmount', monthlyAmount, { min: '0.01' })
-  const rate = r.text('rate', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const rate = r.text('rate', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('rate', rate, { min: '0', max: '100' })
   const priority = r.int('priority', { required: true, min: 1 })
   const isActive = r.bool('isActive') ?? true
@@ -96,8 +96,8 @@ export function readGarnishmentInput(r: InputReader): GarnishmentInput {
     monthlyAmount: ['alimony'].includes(kind ?? ''),
     rate: ['execution'].includes(kind ?? ''),
   }
-  if (shown.total && !total) r.issues.push({ path: 'total', message: 'zorunlu' })
-  if (shown.monthlyAmount && !monthlyAmount) r.issues.push({ path: 'monthlyAmount', message: 'zorunlu' })
+  if (shown.total && !total) r.issues.push({ path: 'total', message: __('zorunlu') })
+  if (shown.monthlyAmount && !monthlyAmount) r.issues.push({ path: 'monthlyAmount', message: __('zorunlu') })
   return {
     employeeId: employeeId as string,
     kind: kind as GarnishmentKind,
@@ -142,9 +142,9 @@ async function assertRefs(refs: GarnishmentRefs, input: GarnishmentInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -184,7 +184,7 @@ export function garnishmentQueryHandlers(table: ScopedTable<GarnishmentRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('İcra bulunamadı.')
+      if (!row) throw new NotFoundError(__('İcra bulunamadı.'))
       return toGarnishment(row)
     },
   }
@@ -234,7 +234,7 @@ export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, r
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İcra bulunamadı.')
+      if (!before) throw new NotFoundError(__('İcra bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -255,14 +255,14 @@ export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, r
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('İcra bulunamadı.')
+      if (!row) throw new NotFoundError(__('İcra bulunamadı.'))
       await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

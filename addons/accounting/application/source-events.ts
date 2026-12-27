@@ -1,3 +1,4 @@
+// i18n:off — fiş açıklaması defter dilinde (Türkçe) kalır
 /** Kaynak belgenin fiş taslağı: başlık, belge bilgisi ve satırlar. */
 import type { SourceEventDocument } from './ports/source-documents.ts'
 import type { DraftLine } from '../domain/posting.ts'

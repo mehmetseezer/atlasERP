@@ -2,7 +2,7 @@
  * Gizli alan (ADR-0017): kolonda şifreli durur (`TableOptions.sealed`), sözleşmede ve ekranda maskeli görünür. Maskeli
  * değer olduğu gibi geri gönderilirse kayıttaki değer korunur; böylece kaydı düzenleyenin açık değeri görmesi gerekmez.
  */
-import { isValidIban, isValidTckn, normalizeIban, ValidationError } from '@atlas/kernel'
+import { isValidIban, isValidTckn, normalizeIban, ValidationError, __, translated } from '@atlas/kernel'
 import type { AuditChanges } from './audit.ts'
 import type { InputReader } from './input.ts'
 
@@ -16,11 +16,11 @@ interface Rule {
   readonly valid: (value: string) => boolean
   readonly message: string
 }
-const RULES: Readonly<Record<SecretFormat, Rule>> = {
+const RULES: Readonly<Record<SecretFormat, Rule>> = translated({
   tckn: { keep: 2, normalize: (v) => v.replace(/\s+/g, ''), valid: isValidTckn, message: 'geçerli bir TCKN ya da yabancı kimlik numarası değil' },
   iban: { keep: 4, normalize: normalizeIban, valid: isValidIban, message: 'geçerli bir IBAN değil' },
   text: { keep: 2, normalize: (v) => v.trim(), valid: () => true, message: '' },
-}
+})
 const MASK = '****'
 
 /** Yalnızca son haneler görünür. Serbest metnin uzunluğu, kısa değerin hiçbir hanesi belli olmaz. */
@@ -49,7 +49,7 @@ export function readSecret(r: InputReader, path: string, { format, required }: {
 export function keepSecret(path: string, format: SecretFormat, given: string, current = ''): string {
   if (!isMasked(given)) return given
   if (current && given === maskSecret(current, format)) return current
-  throw new ValidationError('Geçersiz girdi', [{ path, message: 'maskeli değer kaydedilemez; tamamını yazın' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path, message: __('maskeli değer kaydedilemez; tamamını yazın') }])
 }
 
 const HIDDEN = '[gizli]'

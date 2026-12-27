@@ -1,4 +1,5 @@
 /** DÖF aksiyonları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface CapaActionDto {
@@ -46,7 +47,7 @@ export type CapaActionStatus = 'open' | 'done'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const CapaActionMachine = {
+export const CapaActionMachine = translated({
   initial: 'open',
   states: [
     { id: 'open', label: 'Açık', tone: 'warning' },
@@ -60,7 +61,7 @@ export const CapaActionMachine = {
   initial: CapaActionStatus
   states: ReadonlyArray<{ id: CapaActionStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly CapaActionStatus[]; to: CapaActionStatus; group: string }>
-}
+})
 
 /** İzin: quality.capa-action.complete. Tamamla: open → done */
 export const CompleteCapaAction = defineCommand<{ readonly id: string; readonly version: number; readonly evidence: string }, CapaActionDto>(

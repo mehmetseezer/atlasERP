@@ -2,7 +2,7 @@
  * Olaydan muayene açma (iş kuralları 2, 5, 6). İç komutlar olay tüketicilerinden, sistem kimliğiyle çalışır:
  * mal kabul yapan kullanıcıya kalite izni gerekmez.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetInspectionStatusBySource, type SourceInspectionDto } from '../contracts/index.ts'
 import { QTY, format, parse } from '../domain/decimal.ts'
@@ -38,7 +38,7 @@ export function partiesOf(line: OpenLine, tracking: string): Array<{ readonly qt
 }
 
 function assertSystem(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
 }
 
 export function openCommandHandlers(deps: QualityDeps) {
@@ -84,7 +84,7 @@ export function openCommandHandlers(deps: QualityDeps) {
         if (row.status !== 'pending' && row.status !== 'in_progress') continue
         await deps.t.inspections.updateVersioned({ id: row.id }, row.version, { status: 'cancelled', updated_at: ctx.now().toISOString() })
         ctx.audit.resource('quality.inspection', row.id, { status: { before: row.status, after: 'cancelled' } })
-        await ctx.activity.note('quality.inspection', row.id, `${row.source_no} iptal edildiği için muayene kapandı.`)
+        await ctx.activity.note('quality.inspection', row.id, sourceText('{source_no} iptal edildiği için muayene kapandı.', { source_no: row.source_no }))
       }
     },
   }

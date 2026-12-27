@@ -2,7 +2,7 @@
  * Ödeme ve kesinti türleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -72,15 +72,15 @@ export function toItem(r: ItemRow): ItemDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readItemInput(r: InputReader): ItemInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const kind = r.text('kind', { required: true, pattern: /^(earning|deduction)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const kind = r.text('kind', { required: true, pattern: /^(earning|deduction)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const sgkSubject = r.bool('sgkSubject') ?? true
   const gvSubject = r.bool('gvSubject') ?? true
   const dvSubject = r.bool('dvSubject') ?? true
   const isMeal = r.bool('isMeal') ?? false
-  const taxRelief = r.text('taxRelief', { pattern: /^(union|insurance)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const accountRole = r.text('accountRole', { pattern: /^(union|insurance|receivable|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const taxRelief = r.text('taxRelief', { pattern: /^(union|insurance)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const accountRole = r.text('accountRole', { pattern: /^(union|insurance|receivable|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const isActive = r.bool('isActive') ?? true
   // Koşulu sağlanmayan alan formda görünmez ve boş kaydedilir.
   const shown = {
@@ -122,7 +122,7 @@ const columnsOf = (input: ItemInput) => ({
 async function assertUnique(table: ScopedTable<ItemRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 export function itemQueryHandlers(table: ScopedTable<ItemRow>) {
@@ -144,7 +144,7 @@ export function itemQueryHandlers(table: ScopedTable<ItemRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Ödeme ve kesinti türü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ödeme ve kesinti türü bulunamadı.'))
       return toItem(row)
     },
   }
@@ -191,7 +191,7 @@ export function itemCommandHandlers(table: ScopedTable<ItemRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Ödeme ve kesinti türü bulunamadı.')
+      if (!before) throw new NotFoundError(__('Ödeme ve kesinti türü bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -211,13 +211,13 @@ export function itemCommandHandlers(table: ScopedTable<ItemRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Ödeme ve kesinti türü bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ödeme ve kesinti türü bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

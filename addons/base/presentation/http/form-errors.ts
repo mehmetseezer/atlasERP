@@ -1,4 +1,4 @@
-import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 
 export interface FormFailure {
   readonly message: string
@@ -10,11 +10,11 @@ export function formFailure(error: unknown): FormFailure {
   if (error instanceof ValidationError) {
     const fields: Record<string, string> = {}
     for (const issue of error.issues) fields[issue.path.replace(/^(company|admin)\./, '')] ??= issue.message
-    return { message: 'Lütfen işaretli alanları düzeltin.', fields }
+    return { message: __('Lütfen işaretli alanları düzeltin.'), fields }
   }
   if (error instanceof ConcurrencyError) {
     return {
-      message: 'Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.',
+      message: __('Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.'),
       fields: {},
     }
   }

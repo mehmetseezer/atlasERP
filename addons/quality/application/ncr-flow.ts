@@ -1,5 +1,5 @@
 /** Uygunsuzluk düğmelerinin kuralları (iş kuralı 7): karantinadaki malın akıbeti ve DÖF bağlantısı. */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { HoldNcr, type NcrDto } from '../contracts/index.ts'
 import type { QualityDeps } from './deps.ts'
@@ -15,7 +15,7 @@ const goodsOf = (row: NcrRow) => ({ variantId: row.variant_id ?? '', warehouseId
  */
 export async function applyNcrStep(deps: QualityDeps, ctx: HandlerContext, step: 'review' | 'disposition' | 'close', row: NcrRow): Promise<Partial<NcrRow>> {
   if (step === 'disposition') {
-    if (row.disposition === 'use_as_is' && !row.disposition_note.trim()) throw new ValidationError('Geçersiz girdi', [{ path: 'dispositionNote', message: 'sapma onayının gerekçesini yazın' }])
+    if (row.disposition === 'use_as_is' && !row.disposition_note.trim()) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'dispositionNote', message: __('sapma onayının gerekçesini yazın') }])
     if (row.held !== 1 || (row.disposition !== 'scrap' && row.disposition !== 'use_as_is')) return {}
     const value = await moveGoods(deps, ctx, row.disposition === 'scrap' ? 'scrap' : 'release', sourceOf(row), goodsOf(row))
     return { held: 0, ...(value !== undefined ? { cost: value } : {}) }
@@ -31,8 +31,8 @@ export async function applyNcrStep(deps: QualityDeps, ctx: HandlerContext, step:
 export function assertSameGoods(before: NcrRow, next: Pick<NcrRow, 'variant_id' | 'lot_no' | 'qty' | 'supplier_id' | 'source_type' | 'source_ref'>): void {
   if (!before.inspection_id && before.held !== 1) return
   const labels = { variant_id: 'variantId', lot_no: 'lotNo', qty: 'qty', supplier_id: 'supplierId', source_type: 'sourceType', source_ref: 'sourceRef' } as const
-  const issues = (Object.keys(labels) as Array<keyof typeof labels>).filter((k) => next[k] !== before[k]).map((k) => ({ path: labels[k], message: before.inspection_id ? 'muayeneden gelir, değiştirilemez' : 'mal karantinadayken değiştirilemez' }))
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  const issues = (Object.keys(labels) as Array<keyof typeof labels>).filter((k) => next[k] !== before[k]).map((k) => ({ path: labels[k], message: before.inspection_id ? __('muayeneden gelir, değiştirilemez') : __('mal karantinadayken değiştirilemez') }))
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function holdNcrHandler(deps: QualityDeps, toDto: (row: NcrRow) => NcrDto): CommandHandlerRegistration<{ readonly id: string; readonly warehouseId?: string }, NcrDto> {
@@ -48,10 +48,10 @@ export function holdNcrHandler(deps: QualityDeps, toDto: (row: NcrRow) => NcrDto
     },
     async handle(input, ctx) {
       const row = await deps.t.ncrs.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Uygunsuzluk bulunamadı.')
-      if (row.held === 1) throw new ConflictError('Mal zaten karantinada.')
-      if (row.status !== 'open' && row.status !== 'under_review') throw new ConflictError('Karar verildikten sonra mal karantinaya alınmaz.')
-      if (!row.variant_id || !row.qty) throw new ConflictError('Karantina için ürün ve miktar girilmeli.')
+      if (!row) throw new NotFoundError(__('Uygunsuzluk bulunamadı.'))
+      if (row.held === 1) throw new ConflictError(__('Mal zaten karantinada.'))
+      if (row.status !== 'open' && row.status !== 'under_review') throw new ConflictError(__('Karar verildikten sonra mal karantinaya alınmaz.'))
+      if (!row.variant_id || !row.qty) throw new ConflictError(__('Karantina için ürün ve miktar girilmeli.'))
       const next = { ...row, warehouse_id: row.warehouse_id || (input.warehouseId ?? '') }
       await moveGoods(deps, ctx, 'hold', sourceOf(row), goodsOf(next))
       const patch = { held: 1, warehouse_id: next.warehouse_id, updated_at: ctx.now().toISOString() }

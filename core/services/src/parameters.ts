@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { ParameterAccess, ParameterDefinitionInput, ParameterType } from '@atlas/sdk'
@@ -32,34 +32,34 @@ function validDate(date: string): boolean {
 /** Değeri parametre türüne göre doğrular (float yasak: oran pay/payda, para küçük birim). */
 export function validateParameterValue(type: ParameterType, value: unknown, key: string): void {
   const fail = (why: string): never => {
-    throw new ValidationError(`"${key}" değeri geçersiz: ${why}`)
+    throw new ValidationError(__('"{key}" değeri geçersiz: {why}', { key, why }))
   }
   switch (type) {
     case 'integer':
-      if (!Number.isSafeInteger(value)) fail('tam sayı olmalı')
+      if (!Number.isSafeInteger(value)) fail(__('tam sayı olmalı'))
       break
     case 'ratio': {
       const r = value as { numerator?: unknown; denominator?: unknown }
       if (!r || !Number.isSafeInteger(r.numerator) || !Number.isSafeInteger(r.denominator) || (r.denominator as number) <= 0) {
-        fail('{ numerator, denominator } tam sayı oranı olmalı')
+        fail(__('{ numerator, denominator } tam sayı oranı olmalı'))
       }
       break
     }
     case 'money': {
       const m = value as { amount?: unknown; currency?: unknown }
       if (!m || !Number.isSafeInteger(m.amount) || typeof m.currency !== 'string' || !/^[A-Z]{3}$/.test(m.currency)) {
-        fail('{ amount (küçük birim), currency } olmalı')
+        fail(__('{ amount (küçük birim), currency } olmalı'))
       }
       break
     }
     case 'text':
-      if (typeof value !== 'string' || value.length > 2000) fail('en fazla 2000 karakter metin olmalı')
+      if (typeof value !== 'string' || value.length > 2000) fail(__('en fazla 2000 karakter metin olmalı'))
       break
     case 'boolean':
-      if (typeof value !== 'boolean') fail('true/false olmalı')
+      if (typeof value !== 'boolean') fail(__('true/false olmalı'))
       break
     case 'json':
-      if (JSON.stringify(value) === undefined || JSON.stringify(value).length > 64_000) fail('en fazla 64 KB JSON olmalı')
+      if (JSON.stringify(value) === undefined || JSON.stringify(value).length > 64_000) fail(__('en fazla 64 KB JSON olmalı'))
       break
   }
 }
@@ -83,16 +83,16 @@ export class ParameterStore {
 
   define(owner: string, input: ParameterDefinitionInput): void {
     if (!KEY.test(input.key) || !input.key.startsWith(`${owner}.`)) {
-      throw new ValidationError(`Parametre anahtarı modül önekiyle "<modül>.<ad>" biçiminde olmalı: "${input.key}" (${owner})`)
+      throw new ValidationError(__('Parametre anahtarı modül önekiyle "<modül>.<ad>" biçiminde olmalı: "{key}" ({owner})', { key: input.key, owner }))
     }
-    if (!TYPES.includes(input.type)) throw new ValidationError(`Geçersiz parametre türü: ${input.type}`)
-    if (this.#defs.has(input.key)) throw new ValidationError(`Parametre "${input.key}" zaten tanımlı.`)
+    if (!TYPES.includes(input.type)) throw new ValidationError(__('Geçersiz parametre türü: {type}', { type: input.type }))
+    if (this.#defs.has(input.key)) throw new ValidationError(__('Parametre "{key}" zaten tanımlı.', { key: input.key }))
     const defaults = [...(input.defaults ?? [])].sort((a, b) => (a.from < b.from ? -1 : 1))
     for (const d of defaults) {
-      if (!validDate(d.from)) throw new ValidationError(`"${input.key}" varsayılan tarihi geçersiz: ${d.from}`)
+      if (!validDate(d.from)) throw new ValidationError(__('"{key}" varsayılan tarihi geçersiz: {from}', { key: input.key, from: d.from }))
       validateParameterValue(input.type, d.value, input.key)
     }
-    if (new Set(defaults.map((d) => d.from)).size !== defaults.length) throw new ValidationError(`"${input.key}" aynı tarihte iki varsayılan içeriyor.`)
+    if (new Set(defaults.map((d) => d.from)).size !== defaults.length) throw new ValidationError(__('"{key}" aynı tarihte iki varsayılan içeriyor.', { key: input.key }))
     this.#defs.set(input.key, { owner, key: input.key, type: input.type, label: input.label, perCompany: input.perCompany ?? true, defaults })
   }
 
@@ -101,7 +101,7 @@ export class ParameterStore {
   }
 
   definitions(): ParameterDefinition[] {
-    return [...this.#defs.values()]
+    return [...this.#defs.values()].map((d) => ({ ...d, label: __(d.label) }))
   }
 
   async get<T = unknown>(key: string, date?: string): Promise<T | undefined> {
@@ -124,17 +124,17 @@ export class ParameterStore {
 
   async require<T = unknown>(key: string, date?: string): Promise<T> {
     const value = await this.get<T>(key, date)
-    if (value === undefined) throw new NotFoundError(`"${key}" parametresinin ${this.#date(date)} tarihinde geçerli değeri yok.`)
+    if (value === undefined) throw new NotFoundError(__('"{key}" parametresinin {date} tarihinde geçerli değeri yok.', { key, date: this.#date(date) }))
     return value
   }
 
   /** Yeni dönem değeri ekler (base ayar ekranı ve CLI). companyId '' platform genelidir. */
   async set(key: string, from: string, value: unknown, options: { companyId?: string; note?: string } = {}): Promise<void> {
     const def = this.#def(key)
-    if (!validDate(from)) throw new ValidationError(`Geçerlilik tarihi geçersiz: ${from}`)
+    if (!validDate(from)) throw new ValidationError(__('Geçerlilik tarihi geçersiz: {from}', { from }))
     validateParameterValue(def.type, value, key)
     const companyId = options.companyId ?? this.#context.current()?.companyId ?? ''
-    if (companyId !== '' && !def.perCompany) throw new ValidationError(`"${key}" yalnızca platform genelinde tanımlanabilir.`)
+    if (companyId !== '' && !def.perCompany) throw new ValidationError(__('"{key}" yalnızca platform genelinde tanımlanabilir.', { key }))
     await this.#tx.transaction((uow) =>
       uow.connection.run(
         `INSERT INTO core_parameters (company_id, key, valid_from, value, note, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -167,13 +167,13 @@ export class ParameterStore {
 
   #def(key: string): ParameterDefinition {
     const def = this.#defs.get(key)
-    if (!def) throw new NotFoundError(`Parametre "${key}" tanımlı değil.`)
+    if (!def) throw new NotFoundError(__('Parametre "{key}" tanımlı değil.', { key }))
     return def
   }
 
   #date(date: string | undefined): string {
     if (date === undefined) return new Intl.DateTimeFormat('en-CA', { timeZone: this.#timeZone }).format(this.#context.now())
-    if (!validDate(date)) throw new ValidationError(`Geçersiz tarih: ${date}`)
+    if (!validDate(date)) throw new ValidationError(__('Geçersiz tarih: {date}', { date }))
     return date
   }
 }

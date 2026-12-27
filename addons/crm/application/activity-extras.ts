@@ -1,5 +1,5 @@
 /** Aktiviteler: özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetActivityCustomFields } from '../contracts/index.ts'
 import { visibleActivity, type ActivityRow } from './activity.ts'
@@ -11,7 +11,7 @@ const RESOURCE = 'crm.activity'
 export function activityExtraQueryHandlers(teams: TeamDirectory, table: ScopedTable<ActivityRow>) {
   async function assertReadable(id: string, ctx: Parameters<typeof visibleActivity>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError('Aktivite bulunamadı.')
+    if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError(__('Aktivite bulunamadı.'))
   }
   const custom: QueryHandlerRegistration<{ id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }> = {
     query: GetActivityCustomFields,

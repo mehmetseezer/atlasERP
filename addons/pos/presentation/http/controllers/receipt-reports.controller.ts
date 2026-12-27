@@ -1,4 +1,5 @@
 /** Perakende satış · Fişler: dışa aktarma (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportReceipts,
@@ -15,7 +16,7 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Seçenekli alanların etiketleri */
 async function optionsOf(ctx: HttpRequestContext) {
@@ -31,24 +32,24 @@ interface Column {
   readonly text: (d: ReceiptDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Fiş no', text: (d) => d.number },
-  { label: 'Tür', text: (d) => labelOf(o.kind, d.kind) },
-  { label: 'Durum', text: (d) => labelOf(o.status, d.status) },
-  { label: 'Kasa', text: (d) => labelOf(o.registerId, d.registerId) },
-  { label: 'Mağaza', text: (d) => labelOf(o.storeId, d.storeId) },
-  { label: 'Kasiyer', text: (d) => labelOf(o.cashierId, d.cashierId) },
-  { label: 'Tarih', text: (d) => dmy(d.soldOn) },
-  { label: 'Saat', text: (d) => d.soldAt },
-  { label: 'Matrah (TL)', digits: 2, text: (d) => d.subtotal ?? '' },
-  { label: 'İskonto (TL)', digits: 2, text: (d) => d.discountTotal ?? '' },
-  { label: 'KDV (TL)', digits: 2, text: (d) => d.taxTotal ?? '' },
-  { label: 'Toplam (TL)', digits: 2, text: (d) => d.total ?? '' },
-  { label: 'ÖKC fiş no', text: (d) => d.ecrReceiptNo },
-  { label: 'e-Arşiv no', text: (d) => d.earchiveNo },
-  { label: 'Çevrim dışı satış', text: (d) => (d.offline ? 'Evet' : 'Hayır') },
-  { label: 'Fatura alıcısı', text: (d) => d.buyer },
-  { label: 'Kontrol notu', text: (d) => d.reviewNote },
-  { label: 'Not', text: (d) => d.notes },
+  { label: __('Fiş no'), text: (d) => d.number },
+  { label: __('Tür'), text: (d) => labelOf(o.kind, d.kind) },
+  { label: __('Durum'), text: (d) => labelOf(o.status, d.status) },
+  { label: __('Kasa'), text: (d) => labelOf(o.registerId, d.registerId) },
+  { label: __('Mağaza'), text: (d) => labelOf(o.storeId, d.storeId) },
+  { label: __('Kasiyer'), text: (d) => labelOf(o.cashierId, d.cashierId) },
+  { label: __('Tarih'), text: (d) => dmy(d.soldOn) },
+  { label: __('Saat'), text: (d) => d.soldAt },
+  { label: __('Matrah (TL)'), digits: 2, text: (d) => d.subtotal ?? '' },
+  { label: __('İskonto (TL)'), digits: 2, text: (d) => d.discountTotal ?? '' },
+  { label: __('KDV (TL)'), digits: 2, text: (d) => d.taxTotal ?? '' },
+  { label: __('Toplam (TL)'), digits: 2, text: (d) => d.total ?? '' },
+  { label: __('ÖKC fiş no'), text: (d) => d.ecrReceiptNo },
+  { label: __('e-Arşiv no'), text: (d) => d.earchiveNo },
+  { label: __('Çevrim dışı satış'), text: (d) => (d.offline ? __('Evet') : __('Hayır')) },
+  { label: __('Fatura alıcısı'), text: (d) => d.buyer },
+  { label: __('Kontrol notu'), text: (d) => d.reviewNote },
+  { label: __('Not'), text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

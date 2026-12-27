@@ -1,12 +1,13 @@
 /** Belge türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery } from '@atlas/sdk'
 
 /** Kimden istenir seçenekleri */
-export const DocumentTypeRequirementOptions = [
+export const DocumentTypeRequirementOptions = translated([
   { value: 'all', label: 'Bütün personelden' },
   { value: 'positions', label: 'Belirli pozisyonlardan' },
   { value: 'optional', label: 'İsteğe bağlı' },
-] as const
+] as const)
 export type DocumentTypeRequirement = (typeof DocumentTypeRequirementOptions)[number]['value']
 
 export interface DocumentTypeDto {
@@ -44,7 +45,7 @@ export const UpdateDocumentType = defineCommand<
 export const DeleteDocumentType = defineCommand<{ readonly id: string }, void>('hr.delete-document-type.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultDocumentTypes: readonly DocumentTypeInput[] = [
+export const DefaultDocumentTypes: readonly DocumentTypeInput[] = translated([
   { code: 'KIMLIK', name: 'Kimlik fotokopisi', requirement: 'all', active: true },
   { code: 'SOZLESME', name: 'İş sözleşmesi', requirement: 'all', active: true },
   { code: 'SGK-GIRIS', name: 'SGK işe giriş bildirgesi', requirement: 'all', active: true },
@@ -57,7 +58,7 @@ export const DefaultDocumentTypes: readonly DocumentTypeInput[] = [
   { code: 'SRC', name: 'SRC belgesi', requirement: 'positions', active: true },
   { code: 'PSIKOTEKNIK', name: 'Psikoteknik belgesi', requirement: 'positions', validityMonths: 60, active: true },
   { code: 'MYK', name: 'Mesleki yeterlilik belgesi', requirement: 'positions', validityMonths: 60, active: true },
-]
+])
 /** İzin: hr.document-type.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultDocumentTypes = defineCommand<Record<string, never>, { readonly added: number }>('hr.load-default-document-types.v1')
 /** Belge türü ekranında başka modüllerin paneli. */

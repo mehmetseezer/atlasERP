@@ -1,5 +1,5 @@
 /** Bakım · Bakım ekibi kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { ListTeamLinkChoices, type TeamLineDto, type TeamLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -30,7 +30,7 @@ const withCurrent = (options: Option[], ...values: string[]): Option[] => [
   ...options,
   ...[...new Set(values)]
     .filter((v) => v && !options.some((o) => o.value === v))
-    .map((value) => ({ value, label: 'Listede olmayan kayıt' })),
+    .map((value) => ({ value, label: __('Listede olmayan kayıt') })),
 ]
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTeamLinkChoices, { source: 'baseUser' }))

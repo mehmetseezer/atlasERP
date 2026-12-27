@@ -1,4 +1,5 @@
 /** Km okumalarının zinciri (iş kuralı 1). Kayıtlar sonradan da girilebildiği için sıra tarihe göre kurulur. */
+import { __ } from '@atlas/kernel'
 import { dmy } from './dates.ts'
 
 export interface Reading {
@@ -24,7 +25,7 @@ export function chain(readings: readonly Reading[]): Chain {
   let previous: Reading | undefined
   for (const r of [...readings].sort(order)) {
     if (previous && !r.replaced && r.value < previous.value)
-      return { ok: false, message: `${dmy(r.readOn)} okuması (${r.value} km), ${dmy(previous.readOn)} okumasından (${previous.value} km) küçük olamaz; gösterge değiştiyse km okuması ekranında "Sayaç değişti" ile girin` }
+      return { ok: false, message: __('{readOn} okuması ({value} km), {readOn2} okumasından ({value2} km) küçük olamaz; gösterge değiştiyse km okuması ekranında "Sayaç değişti" ile girin', { readOn: dmy(r.readOn), value: r.value, readOn2: dmy(previous.readOn), value2: previous.value }) }
     const base = previous ? totals.get(previous.id)! : 0
     totals.set(r.id, previous ? base + (r.replaced ? r.value : r.value - previous.value) : r.value)
     previous = r

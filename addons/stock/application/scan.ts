@@ -1,5 +1,5 @@
 /** Okutulan kodun karşılığı ve okutma zorunluluğu (Modül Kitapçığı stock, "Ayarlar" > barkod okutma zorunluluğu). */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ResolveScan, type ScanResultDto, type ValidateLineInput } from '../contracts/index.ts'
 import { QTY, format, parse } from '../domain/decimal.ts'
@@ -49,15 +49,15 @@ export async function requireScans(deps: StockDeps, lines: readonly TransferLine
     const path = `lines.${line.sequence - 1}.barcode`
     const product = await deps.catalog.product(line.variant_id)
     if (!v?.barcode) {
-      issues.push({ path, message: `${product?.code ?? ''}: barkod okutulmadı` })
+      issues.push({ path, message: __('{code}: barkod okutulmadı', { code: product?.code ?? '' }) })
       continue
     }
     const found = await resolveScan(deps, v.barcode)
     // Aynı lot numarası başka üründe de bulunabilir.
     const own = (found?.kind === 'product' && found.variantId === line.variant_id) || !!(await deps.t.lots.findOne({ variant_id: line.variant_id, code: v.barcode }))
-    if (!own) issues.push({ path, message: `${v.barcode} barkodu ${product?.code ?? 'bu ürün'} için tanımlı değil` })
+    if (!own) issues.push({ path, message: __('{barcode} barkodu {code} için tanımlı değil', { barcode: v.barcode, code: product?.code ?? __('bu ürün') }) })
   }
-  if (issues.length) throw new ValidationError(`Barkod okutma zorunlu: ${issues.map((i) => i.message).join('; ')}`, issues)
+  if (issues.length) throw new ValidationError(__('Barkod okutma zorunlu: {message}', { message: issues.map((i) => i.message).join('; ') }), issues)
 }
 
 export function scanQueryHandlers(deps: StockDeps) {
@@ -73,7 +73,7 @@ export function scanQueryHandlers(deps: StockDeps) {
     },
     async handle(input) {
       const found = await resolveScan(deps, input.code)
-      if (!found) throw new NotFoundError(`${input.code} tanınmadı: bu barkodla ürün, lokasyon ya da lot yok.`)
+      if (!found) throw new NotFoundError(__('{code} tanınmadı: bu barkodla ürün, lokasyon ya da lot yok.', { code: input.code }))
       if (found.kind !== 'product' || !input.transferId) return found
       const lines = await deps.t.transferLines.find({ transfer_id: input.transferId, variant_id: found.variantId }, { orderBy: [['sequence', 'asc']] })
       const transferLines = await Promise.all(

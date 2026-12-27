@@ -1,4 +1,5 @@
 /** Finans · Banka ekstreleri, satır eşleştirme ve eşleştirme kuralları. */
+import { __, translated } from '@atlas/kernel'
 import { decodeText, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateBankRule,
@@ -21,19 +22,19 @@ import {
 import { dmy, flag, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 
 const FORMAT = { csv: 'CSV', mt940: 'MT940', camt053: 'CAMT.053' } as const
-const STATEMENT = {
+const STATEMENT = translated({
   imported: { text: 'Yüklendi', variant: 'neutral' },
   reconciling: { text: 'Eşleştiriliyor', variant: 'info' },
   done: { text: 'Tamamlandı', variant: 'success' },
-} as const
-const LINE = {
+} as const)
+const LINE = translated({
   unmatched: { text: 'Eşleşmedi', variant: 'neutral' },
   suggested: { text: 'Öneri var', variant: 'info' },
   matched: { text: 'Eşleşti', variant: 'success' },
   ignored: { text: 'Yok sayıldı', variant: 'neutral' },
-} as const
-const BY = { reference: 'referans', iban: 'karşı IBAN', rule: 'kural', amount: 'tutar ve tarih' } as const
-const VIEWS = { open: 'Bekleyen', matched: 'Eşleşen', ignored: 'Yok sayılan', all: 'Tümü' } as const
+} as const)
+const BY = translated({ reference: 'referans', iban: 'karşı IBAN', rule: 'kural', amount: 'tutar ve tarih' } as const)
+const VIEWS = translated({ open: 'Bekleyen', matched: 'Eşleşen', ignored: 'Yok sayılan', all: 'Tümü' } as const)
 /** Bir sayfada gösterilen satır; kalanlar öndekiler sonuçlandıkça gelir */
 const SHOWN = 200
 const PICK = 'pick_'
@@ -45,11 +46,11 @@ function proposal(line: BankLineDto): string {
   if (!s) return ''
   const out = line.amount.startsWith('-')
   const text = {
-    move: `Defterdeki kayıt: ${s.label}`,
-    payment: `Yeni ${out ? 'ödeme' : 'tahsilat'}: ${s.label}`,
-    transfer: `Virman: ${s.label}`,
-    entry: out ? 'Yeni çıkış fişi' : 'Yeni giriş fişi',
-    ignore: 'Yok say',
+    move: __('Defterdeki kayıt: {label}', { label: s.label }),
+    payment: __('Yeni {out}: {label}', { out: out ? __('ödeme') : __('tahsilat'), label: s.label }),
+    transfer: __('Virman: {label}', { label: s.label }),
+    entry: out ? __('Yeni çıkış fişi') : __('Yeni giriş fişi'),
+    ignore: __('Yok say'),
   }[s.target.kind]
   return `${text} (${BY[s.by]})`
 }
@@ -79,7 +80,7 @@ async function list(ctx: HttpRequestContext, extra: Extra = {}, status?: number)
         href: ctx.url('bank-statements.show', { id: s.id }),
       })),
       links: { import: ctx.url('bank-statements.import'), rules: ctx.url('bank-rules.index') },
-      ...(ctx.query.deleted === '1' ? { saved: 'Ekstre silindi.' } : {}),
+      ...(ctx.query.deleted === '1' ? { saved: __('Ekstre silindi.') } : {}),
       ...extra,
     },
     status
@@ -90,9 +91,9 @@ export const index = (ctx: HttpRequestContext) => list(ctx)
 export async function importFile(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = { bankAccountId: str(ctx.body.bankAccountId) }
   const file = ctx.files.file
-  if (!file || file.size === 0) return list(ctx, { failure: { message: 'Bir ekstre dosyası seçin.', fields: { file: 'zorunlu' } }, values }, 422)
+  if (!file || file.size === 0) return list(ctx, { failure: { message: __('Bir ekstre dosyası seçin.'), fields: { file: 'zorunlu' } }, values }, 422)
   if (/\.(xlsx?|pdf)$/i.test(file.name))
-    return list(ctx, { failure: { message: 'Excel dosyasını CSV olarak kaydedip yükleyin; PDF ekstre okunamaz.', fields: { file: 'desteklenmeyen dosya' } }, values }, 422)
+    return list(ctx, { failure: { message: __('Excel dosyasını CSV olarak kaydedip yükleyin; PDF ekstre okunamaz.'), fields: { file: 'desteklenmeyen dosya' } }, values }, 422)
   try {
     const r = await ctx.commands.dispatch(ImportBankStatement, { ...values, fileName: file.name, content: decodeText(file.bytes) })
     return respond.redirect(`${ctx.url('bank-statements.show', { id: r.id })}?added=${r.added}&skipped=${r.skipped}`)
@@ -111,22 +112,22 @@ async function detail(ctx: HttpRequestContext, extra: Extra = {}, status?: numbe
   const skipped = Number(ctx.query.skipped) || 0
   const matched = Number(ctx.query.matched) || 0
   const saved = added
-    ? `${added} hareket yüklendi${skipped ? `, daha önce yüklenmiş ${skipped} hareket atlandı` : ''}. Hiçbir kayıt açılmadı; önerileri onaylayın.`
+    ? __('{added} hareket yüklendi{skipped}. Hiçbir kayıt açılmadı; önerileri onaylayın.', { added, skipped: skipped ? __(', daha önce yüklenmiş {skipped} hareket atlandı', { skipped }) : '' })
     : matched
-      ? `${matched} satır eşleşti.`
+      ? __('{matched} satır eşleşti.', { matched })
       : ''
   const differs = s.closingBalance && s.bookBalance !== null && Number(s.closingBalance) !== Number(s.bookBalance)
-  const money = (v: string | null) => (v ? `${trMoney(v)} ${s.currencyCode}` : v === null ? 'Görme izniniz yok' : 'Dosyada yok')
+  const money = (v: string | null) => (v ? `${trMoney(v)} ${s.currencyCode}` : v === null ? __('Görme izniniz yok') : __('Dosyada yok'))
   return respond.view(
     'finance::bank-statements/show',
     {
       statement: { ...s, period: `${dmy(s.periodFrom)} – ${dmy(s.periodTo)}`, format: FORMAT[s.format], badge: STATEMENT[s.status] },
       figures: [
-        { label: 'Bekleyen satır', value: String(s.openCount) },
-        { label: 'Ekstre kapanışı', value: money(s.closingBalance) },
-        { label: 'Defter bakiyesi', value: money(s.bookBalance) },
+        { label: __('Bekleyen satır'), value: String(s.openCount) },
+        { label: __('Ekstre kapanışı'), value: money(s.closingBalance) },
+        { label: __('Defter bakiyesi'), value: money(s.bookBalance) },
       ],
-      warning: differs && s.status === 'done' ? 'Bütün satırlar eşleşti ama defter bakiyesi ekstre kapanışından farklı. Ekstrede olmayan bir defter kaydı ya da eksik açılış bakiyesi olabilir.' : '',
+      warning: differs && s.status === 'done' ? __('Bütün satırlar eşleşti ama defter bakiyesi ekstre kapanışından farklı. Ekstrede olmayan bir defter kaydı ya da eksik açılış bakiyesi olabilir.') : '',
       views: Object.entries(VIEWS).map(([value, label]) => ({ label, href: `${self}?view=${value}`, active: value === view })),
       active: VIEWS[view],
       hidden: Math.max(0, lines.length - SHOWN),
@@ -164,7 +165,7 @@ export const show = (ctx: HttpRequestContext) => detail(ctx)
 export async function confirm(ctx: HttpRequestContext): Promise<HttpResponse> {
   const id = ctx.params.id!
   const picks = Object.keys(ctx.body).filter((k) => k.startsWith(PICK)).map((k) => k.slice(PICK.length))
-  if (!picks.length) return detail(ctx, { failure: { message: 'Listeden en az bir öneri seçin.', fields: {} } }, 422)
+  if (!picks.length) return detail(ctx, { failure: { message: __('Listeden en az bir öneri seçin.'), fields: {} } }, 422)
   const { lines } = await ctx.queries.ask(GetBankStatement, { id })
   const problems: string[] = []
   let matched = 0
@@ -173,7 +174,7 @@ export async function confirm(ctx: HttpRequestContext): Promise<HttpResponse> {
     // Kullanıcının gördüğü öneri onaylanır: satır bu arada değiştiyse sürüm tutmaz.
     const version = Number(ctx.body[`${PICK}${line.id}`])
     if (!line.suggestion) {
-      problems.push(`${dmy(line.date)} ${trMoney(line.amount)}: öneri artık geçerli değil`)
+      problems.push(__('{date} {amount}: öneri artık geçerli değil', { date: dmy(line.date), amount: trMoney(line.amount) }))
       continue
     }
     try {
@@ -185,8 +186,8 @@ export async function confirm(ctx: HttpRequestContext): Promise<HttpResponse> {
     }
   }
   if (!problems.length) return respond.redirect(`${ctx.url('bank-statements.show', { id })}?matched=${matched}`)
-  const more = problems.length > 5 ? ` ve ${problems.length - 5} satır daha` : ''
-  return detail(ctx, { failure: { message: `${matched} satır eşleşti, ${problems.length} satır eşleşmedi. ${problems.slice(0, 5).join('; ')}${more}.`, fields: {} } }, 422)
+  const more = problems.length > 5 ? __(' ve {count} satır daha', { count: problems.length - 5 }) : ''
+  return detail(ctx, { failure: { message: __('{matched} satır eşleşti, {count} satır eşleşmedi. {problems}{more}.', { matched, count: problems.length, problems: problems.slice(0, 5).join('; '), more }), fields: {} } }, 422)
 }
 
 export async function refresh(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -217,11 +218,11 @@ async function linePage(ctx: HttpRequestContext, extra: Extra = {}, status?: num
       line: { ...line, date: dmy(line.date), valueDate: dmy(line.valueDate), amount: trMoney(line.amount), proposal: proposal(line) },
       options: {
         kinds: [
-          { value: 'move', label: 'Defterdeki kayıtla eşleştir' },
-          { value: 'payment', label: out ? 'Yeni ödeme aç' : 'Yeni tahsilat aç' },
-          { value: 'entry', label: out ? 'Yeni çıkış fişi aç (masraf, vergi)' : 'Yeni giriş fişi aç (faiz, iade)' },
-          { value: 'transfer', label: 'Kendi hesabımıza virman' },
-          { value: 'ignore', label: 'Yok say' },
+          { value: 'move', label: __('Defterdeki kayıtla eşleştir') },
+          { value: 'payment', label: out ? __('Yeni ödeme aç') : __('Yeni tahsilat aç') },
+          { value: 'entry', label: out ? __('Yeni çıkış fişi aç (masraf, vergi)') : __('Yeni giriş fişi aç (faiz, iade)') },
+          { value: 'transfer', label: __('Kendi hesabımıza virman') },
+          { value: 'ignore', label: __('Yok say') },
         ],
         moves: c.moves.map((m) => ({ value: m.id, label: m.docNo, sublabel: `${dmy(m.date)} · ${m.description}` })),
         partners: c.partners.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })),
@@ -273,9 +274,9 @@ export async function undo(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 // --- Kurallar -----------------------------------------------------------------------------------
 
-const FIELDS = { description: 'Açıklama', name: 'Karşı taraf adı', reference: 'Referans', iban: 'Karşı IBAN' } as const
-const DIRECTIONS = { any: 'Giriş ve çıkış', in: 'Yalnızca giriş', out: 'Yalnızca çıkış' } as const
-const ACTIONS = { partner: 'Cariye tahsilat/ödeme', entry: 'Kasa/banka fişi', ignore: 'Yok say' } as const
+const FIELDS = translated({ description: 'Açıklama', name: 'Karşı taraf adı', reference: 'Referans', iban: 'Karşı IBAN' } as const)
+const DIRECTIONS = translated({ any: 'Giriş ve çıkış', in: 'Yalnızca giriş', out: 'Yalnızca çıkış' } as const)
+const ACTIONS = translated({ partner: 'Cariye tahsilat/ödeme', entry: 'Kasa/banka fişi', ignore: 'Yok say' } as const)
 const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 
 async function rulesPage(ctx: HttpRequestContext, extra: Extra = {}, status?: number): Promise<HttpResponse> {
@@ -292,15 +293,15 @@ async function rulesPage(ctx: HttpRequestContext, extra: Extra = {}, status?: nu
       options: { fields: options(FIELDS), directions: options(DIRECTIONS), actions: options(ACTIONS), partners: partners.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })) },
       rows: rules.map((r) => ({
         priority: r.priority,
-        condition: `${FIELDS[r.field]} içinde "${r.pattern}"`,
+        condition: __('{field} içinde "{pattern}"', { field: FIELDS[r.field], pattern: r.pattern }),
         direction: DIRECTIONS[r.direction],
         action: r.action === 'partner' ? `Cari: ${r.partnerName}` : ACTIONS[r.action],
-        badge: r.isActive ? { text: 'Etkin', variant: 'success' } : { text: 'Pasif', variant: 'neutral' },
+        badge: r.isActive ? { text: __('Etkin'), variant: 'success' } : { text: __('Pasif'), variant: 'neutral' },
         edit: `${base}?edit=${r.id}#rule-form`,
         remove: ctx.url('bank-rules.delete', { id: r.id }),
       })),
       links: { index: base, save: editing ? ctx.url('bank-rules.update', { id: editing.id }) : ctx.url('bank-rules.store'), statements: ctx.url('bank-statements.index') },
-      ...(ctx.query.saved === '1' ? { saved: 'Kural kaydedildi. Yüklü ekstrelerde uygulamak için ekstre sayfasında önerileri yenileyin.' } : {}),
+      ...(ctx.query.saved === '1' ? { saved: __('Kural kaydedildi. Yüklü ekstrelerde uygulamak için ekstre sayfasında önerileri yenileyin.') } : {}),
       ...extra,
     },
     status

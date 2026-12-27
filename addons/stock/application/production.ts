@@ -3,7 +3,7 @@
  * çıkışı, mamul girişi ve eksik malzemenin ikmal önerisi. Hareketler transfer emriyle aynı yoldan geçer; lot
  * seçimi, maliyet ve değerleme kuralları ortaktır.
  */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ConsumeMaterials,
@@ -40,7 +40,7 @@ export function readSource(r: InputReader, input: unknown, key: string): SourceR
 
 export const readQty = (r: InputReader) => {
   const qty = r.text('qty', { required: true }) ?? ''
-  if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+  if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalık') })
   return qty
 }
 
@@ -48,7 +48,7 @@ export function readLots(r: InputReader, input: unknown): { lots?: ProductionLot
   const raw = (input as { lots?: unknown } | null)?.lots
   if (raw === undefined) return {}
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lots', message: 'dizi olmalı' })
+    r.issues.push({ path: 'lots', message: __('dizi olmalı') })
     return {}
   }
   const lots = raw.map((x, i) => {
@@ -65,7 +65,7 @@ export function readLots(r: InputReader, input: unknown): { lots?: ProductionLot
 export function readLines<T>(r: InputReader, input: unknown, read: (lr: InputReader, raw: unknown) => T): T[] {
   const raw = (input as { lines?: unknown } | null)?.lines
   if (!Array.isArray(raw) || !raw.length) {
-    r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+    r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
     return []
   }
   return raw.map((x, i) => {
@@ -121,7 +121,7 @@ export function productionCommandHandlers(deps: StockDeps) {
       const none = skipped.map((sourceLineId) => ({ sourceLineId, value: format(0n, VALUE) }))
       if (!stocked.length) return { transferNo: null, lines: none }
       const from = input.subcontractorId ? await deps.t.locations.findOne({ warehouse_id: input.warehouseId, partner_id: input.subcontractorId }) : undefined
-      if (input.subcontractorId && !from) throw new ConflictError('Malzeme bu fasoncuya gönderilmemiş.')
+      if (input.subcontractorId && !from) throw new ConflictError(__('Malzeme bu fasoncuya gönderilmemiş.'))
       const t = await createTransfer(deps, ctx, {
         type: 'production_out',
         warehouseId: input.warehouseId,
@@ -168,7 +168,7 @@ export function productionCommandHandlers(deps: StockDeps) {
       const variantId = r.text('variantId', { required: true, pattern: ID }) ?? ''
       const qty = readQty(r)
       const unitCost = r.text('unitCost', { required: true }) ?? ''
-      if (unitCost && (!isDecimal(unitCost, COST) || parse(unitCost, COST) < 0n)) r.issues.push({ path: 'unitCost', message: 'en çok 4 ondalık, eksi olamaz' })
+      if (unitCost && (!isDecimal(unitCost, COST) || parse(unitCost, COST) < 0n)) r.issues.push({ path: 'unitCost', message: __('en çok 4 ondalık, eksi olamaz') })
       const lots = readLots(r, input)
       const reserveFor = (input as { reserveFor?: unknown } | null)?.reserveFor ? readSource(r, input, 'reserveFor') : undefined
       r.done()

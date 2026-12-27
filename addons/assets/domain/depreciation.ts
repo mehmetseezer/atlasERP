@@ -5,7 +5,7 @@
  * aylar ilk döneme yazılır, sonraki aylar eşit gider. Kıst amortismanda (iş kuralı 3, VUK 320) bu aylar yazılmaz,
  * tutarları ömrün son yılına eklenir. Değer artışı ve yeniden değerleme kalan ömre yayılır (iş kuralı 5).
  */
-import { DomainError, Money, ratio, type Ratio } from '@atlas/kernel'
+import { DomainError, Money, ratio, type Ratio, __ } from '@atlas/kernel'
 
 export type DepreciationMethod = 'straight' | 'declining'
 export const CURRENCY = 'TRY'
@@ -62,8 +62,8 @@ export function decliningRate(lifeMonths: number, maxRate: string): Ratio {
 export function planDepreciation(input: PlanInput): PlannedLine[] {
   const { cost, salvage, method, lifeMonths, start, posted } = input
   const base = cost.subtract(salvage)
-  if (lifeMonths < 1) throw new DomainError('Faydalı ömür en az bir ay olmalı.')
-  if (method === 'declining' && lifeMonths % 12) throw new DomainError('Azalan bakiyeler yönteminde faydalı ömür tam yıl olmalı (12 ayın katı).')
+  if (lifeMonths < 1) throw new DomainError(__('Faydalı ömür en az bir ay olmalı.'))
+  if (method === 'declining' && lifeMonths % 12) throw new DomainError(__('Azalan bakiyeler yönteminde faydalı ömür tam yıl olmalı (12 ayın katı).'))
   const origin = indexOf(`${start.slice(0, 4)}-01`)
   const startMonth = indexOf(start) - origin
   const last = posted.at(-1)
@@ -72,9 +72,9 @@ export function planDepreciation(input: PlanInput): PlannedLine[] {
   const elapsed = last ? Math.max(indexOf(last.period) - origin + 1, input.notBefore ? indexOf(input.notBefore) - origin : 0) : skipped
   let accumulated = posted.reduce((sum, l) => sum.add(l.amount), input.accumulatedAdjustment ?? Money.zero(CURRENCY))
   const left = base.subtract(accumulated)
-  if (left.isNegative()) throw new DomainError('Hurda değeri, kesinleşmiş amortismandan sonra kalan değerden büyük olamaz.')
+  if (left.isNegative()) throw new DomainError(__('Hurda değeri, kesinleşmiş amortismandan sonra kalan değerden büyük olamaz.'))
   if (left.isZero()) return []
-  if (last && elapsed >= lifeMonths) throw new DomainError(`Faydalı ömür, amortismanı kesinleşmiş ${elapsed} aydan uzun olmalı.`)
+  if (last && elapsed >= lifeMonths) throw new DomainError(__('Faydalı ömür, amortismanı kesinleşmiş {elapsed} aydan uzun olmalı.', { elapsed }))
 
   const lastYear = Math.floor((lifeMonths - 1) / 12)
   const rate = method === 'declining' ? decliningRate(lifeMonths, input.maxRate) : ratio(12, lifeMonths)

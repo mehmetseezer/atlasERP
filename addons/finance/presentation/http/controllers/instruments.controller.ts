@@ -2,6 +2,7 @@
  * Çek/senet ekranları (Modül Kitapçığı finance, "Ekranlar ve menü · Çek/senet"): alınan ve verilen evrak
  * listeleri, evrak kaydı, bordrolar ve vade raporu.
  */
+import { __, translated } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInstrumentSlip,
@@ -49,7 +50,7 @@ const amountOf = (i: { amount: string; currencyCode: string }) => `${trMoney(i.a
 
 // --- Evrak --------------------------------------------------------------------------------------
 
-const LISTS = {
+const LISTS = translated({
   received: {
     route: 'instruments',
     title: 'Portföy (alınan çek ve senetler)',
@@ -64,14 +65,14 @@ const LISTS = {
     entry: { text: 'Yeni veriş bordrosu', op: 'issued:issue' },
     states: ['issued', 'paid', 'bounced', 'returned'],
   },
-} as const satisfies Record<InstrumentDirectionDto, { states: readonly InstrumentStateDto[]; [key: string]: unknown }>
+} as const satisfies Record<InstrumentDirectionDto, { states: readonly InstrumentStateDto[]; [key: string]: unknown }>)
 
-const FIELDS = [
+const FIELDS = translated([
   { value: 'serialNo', label: 'Seri no' },
   { value: 'drawer', label: 'Keşideci' },
   { value: 'partner', label: 'Cari' },
   { value: 'partnerCode', label: 'Cari kodu' },
-]
+])
 
 export function instrumentController(direction: InstrumentDirectionDto) {
   const k = LISTS[direction]
@@ -94,13 +95,13 @@ export function instrumentController(direction: InstrumentDirectionDto) {
     const all = url(ctx, 'index')
     const query = filter.overdue ? '?overdue=1' : filter.state ? `?state=${filter.state}` : ''
     const views = [
-      { label: 'Tümü', href: all, active: !query },
+      { label: __('Tümü'), href: all, active: !query },
       ...k.states.map((s) => ({
         label: INSTRUMENT_STATE[s].text,
         href: `${all}?state=${s}`,
         active: filter.state === s,
       })),
-      { label: 'Vadesi geçen', href: `${all}?overdue=1`, active: !!filter.overdue },
+      { label: __('Vadesi geçen'), href: `${all}?overdue=1`, active: !!filter.overdue },
     ]
     return respond.view('finance::instruments/index', {
       title: k.title,
@@ -189,12 +190,12 @@ export function instrumentController(direction: InstrumentDirectionDto) {
 
 const slipUrl = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
   ctx.url(`instrument-slips.${name}`, params)
-const SLIP_FIELDS = [
+const SLIP_FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'partner', label: 'Cari' },
   { value: 'partnerCode', label: 'Cari kodu' },
   { value: 'account', label: 'Kasa / banka' },
-]
+])
 
 export async function slips(ctx: HttpRequestContext): Promise<HttpResponse> {
   const direction = ['received', 'issued'].includes(str(ctx.query.direction))
@@ -212,9 +213,9 @@ export async function slips(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   const all = slipUrl(ctx, 'index')
   const views = [
-    { label: 'Tümü', href: all, active: !direction && !status },
-    { label: 'Alınan', href: `${all}?direction=received`, active: direction === 'received' },
-    { label: 'Verilen', href: `${all}?direction=issued`, active: direction === 'issued' },
+    { label: __('Tümü'), href: all, active: !direction && !status },
+    { label: __('Alınan'), href: `${all}?direction=received`, active: direction === 'received' },
+    { label: __('Verilen'), href: `${all}?direction=issued`, active: direction === 'issued' },
     ...Object.entries(STATUS).map(([value, s]) => ({
       label: s.text,
       href: `${all}?status=${value}`,
@@ -228,7 +229,7 @@ export async function slips(ctx: HttpRequestContext): Promise<HttpResponse> {
     filtered: !!direction || !!status,
     ...pageGrid(grid, page, SLIP_FIELDS, (s) => ({
       id: s.id,
-      number: s.number || 'Taslak',
+      number: s.number || __('Taslak'),
       operation: operationOf(s).label,
       kind: KIND[s.kind],
       date: dmy(s.date),
@@ -418,13 +419,13 @@ export async function slipStore(ctx: HttpRequestContext): Promise<HttpResponse> 
   }
 }
 
-const SLIP_SAVED: Record<string, string> = {
+const SLIP_SAVED: Record<string, string> = translated({
   created: 'Taslak bordro açıldı. Çek ve senetleri ekleyip kesinleştirin.',
   header: 'Bordro güncellendi.',
   lines: 'Bordronun evrakı güncellendi.',
   post: 'Bordro kesinleşti; evrakın durumu, cari hesap ve kasa/banka güncellendi.',
   cancel: 'Bordro iptal edildi; evrak önceki durumuna döndü, ters kayıtlar yazıldı.',
-}
+})
 const loadSlip = (ctx: HttpRequestContext) => ctx.queries.ask(GetInstrumentSlip, { id: ctx.params.id! })
 const refOf = (ctx: HttpRequestContext) => ({ id: ctx.params.id!, version: Number(ctx.body.version) || 0 })
 const saved = (ctx: HttpRequestContext, key: string) =>
@@ -522,14 +523,14 @@ export async function slipAct(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 // --- Vade raporu --------------------------------------------------------------------------------
 
-const BUCKET = {
+const BUCKET = translated({
   overdue: 'Vadesi geçen',
   d7: '0–7 gün',
   d30: '8–30 gün',
   d60: '31–60 gün',
   d90: '61–90 gün',
   later: '90 günden sonra',
-} as const
+} as const)
 
 export async function maturity(ctx: HttpRequestContext): Promise<HttpResponse> {
   const r = await ctx.queries.ask(GetInstrumentMaturity, {})
@@ -544,7 +545,7 @@ export async function maturity(ctx: HttpRequestContext): Promise<HttpResponse> {
       payable: cell(b.payable),
     })),
     states: r.states.map((s) => ({
-      direction: s.direction === 'received' ? 'Alınan' : 'Verilen',
+      direction: s.direction === 'received' ? __('Alınan') : __('Verilen'),
       state: INSTRUMENT_STATE[s.state].text,
       ...cell(s),
       href: `${ctx.url(`${LISTS[s.direction].route}.index`)}?state=${s.state}`,

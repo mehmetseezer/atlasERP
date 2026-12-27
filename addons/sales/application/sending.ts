@@ -2,7 +2,7 @@
  * Teklif ve siparişin PDF'i ve e-postayla gönderilmesi (Modül Kitapçığı sales, "Kapsam" ve "Bildirimler"). İleti kaydın
  * yazışmasına düşer (ADR-0024); taslak teklif e-postayla gönderilince "gönderildi" olur.
  */
-import { AuthorizationError, DomainError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, DomainError, ValidationError, sourceText, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -32,25 +32,25 @@ type Kind = 'quotation' | 'order'
 type Ctx = Omit<HandlerContext, 'publish'>
 type Detail = QuotationDetailDto | SalesOrderDetailDto
 
-const TITLE: Readonly<Record<Kind, string>> = { quotation: 'Satış teklifi', order: 'Satış siparişi' }
+const TITLE: Readonly<Record<Kind, string>> = translated({ quotation: 'Satış teklifi', order: 'Satış siparişi' })
 /** Müşteriye giden sipariş belgesi onaylanmış siparişindir. */
 const CONFIRMED: readonly string[] = ['confirmed', 'done']
 
 async function open(deps: SalesDeps, ctx: Ctx, kind: Kind, id: string): Promise<Detail> {
   if (kind === 'order') return orderDetail(deps, ctx, id)
-  if (!(await ctx.can('sales.quotation.read'))) throw new AuthorizationError('Teklifleri görüntüleme yetkiniz yok.')
+  if (!(await ctx.can('sales.quotation.read'))) throw new AuthorizationError(sourceText('Teklifleri görüntüleme yetkiniz yok.'))
   return quotationDetail(deps, ctx, id)
 }
 
 function facts(doc: Detail): NonNullable<PrintDocument['facts']> {
   const more =
     'validUntil' in doc
-      ? [{ label: 'Geçerlilik', value: dmy(doc.validUntil) }]
+      ? [{ label: sourceText('Geçerlilik'), value: dmy(doc.validUntil) }]
       : [
-          { label: 'İstenen teslim', value: dmy(doc.requestedDate) },
-          { label: 'Müşteri sipariş no', value: doc.customerPoNo },
+          { label: sourceText('İstenen teslim'), value: dmy(doc.requestedDate) },
+          { label: sourceText('Müşteri sipariş no'), value: doc.customerPoNo },
         ]
-  return [{ label: 'Tarih', value: dmy(doc.documentDate) }, ...more, { label: 'Para birimi', value: doc.currencyCode }].filter((f) => f.value)
+  return [{ label: sourceText('Tarih'), value: dmy(doc.documentDate) }, ...more, { label: sourceText('Para birimi'), value: doc.currencyCode }].filter((f) => f.value)
 }
 
 async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer: CustomerRef | undefined): Promise<PrintDocument> {
@@ -67,31 +67,31 @@ async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer:
       lines: [
         company.address,
         [company.phone, company.email].filter(Boolean).join(' · '),
-        taxed && `Vergi dairesi / no: ${taxed}`,
-        company.mersisNo && `MERSİS no: ${company.mersisNo}`,
+        taxed && sourceText('Vergi dairesi / no: {taxed}', { taxed }),
+        company.mersisNo && sourceText('MERSİS no: {mersisNo}', { mersisNo: company.mersisNo }),
       ],
     },
     parties: [
       {
-        title: 'Müşteri',
+        title: sourceText('Müşteri'),
         name: customer?.name ?? doc.customerName,
         lines: [
           customer?.people.find((p) => p.id === doc.contactPersonId)?.name ?? '',
           address(doc.invoiceAddressId),
-          customer?.taxNumber ? `Vergi no: ${customer.taxNumber}` : '',
-          doc.deliveryAddressId && doc.deliveryAddressId !== doc.invoiceAddressId ? `Teslimat: ${address(doc.deliveryAddressId)}` : '',
+          customer?.taxNumber ? sourceText('Vergi no: {taxNumber}', { taxNumber: customer.taxNumber }) : '',
+          doc.deliveryAddressId && doc.deliveryAddressId !== doc.invoiceAddressId ? sourceText('Teslimat: {deliveryAddressId}', { deliveryAddressId: address(doc.deliveryAddressId) }) : '',
         ],
       },
     ],
     facts: facts(doc),
     table: {
       columns: [
-        { label: 'Kod' },
-        { label: 'Açıklama', fill: true },
-        { label: 'Miktar', align: 'right' },
-        { label: 'Birim fiyat', align: 'right' },
-        ...(discounted ? [{ label: 'İskonto', align: 'right' as const }] : []),
-        { label: 'Tutar', align: 'right' },
+        { label: sourceText('Kod') },
+        { label: sourceText('Açıklama'), fill: true },
+        { label: sourceText('Miktar'), align: 'right' },
+        { label: sourceText('Birim fiyat'), align: 'right' },
+        ...(discounted ? [{ label: sourceText('İskonto'), align: 'right' as const }] : []),
+        { label: sourceText('Tutar'), align: 'right' },
       ],
       rows: doc.lines.map((l) =>
         l.type === 'product'
@@ -109,18 +109,18 @@ async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer:
       ),
     },
     totals: [
-      ...(Number(t.discount) > 0 ? [{ label: 'İskonto', value: trMoney(t.discount) }] : []),
-      { label: 'Matrah', value: trMoney(t.subtotal) },
-      { label: 'KDV', value: trMoney(t.tax) },
-      ...(Number(t.withholding) > 0 ? [{ label: 'KDV tevkifatı', value: `−${trMoney(t.withholding)}` }] : []),
-      { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(t.total), strong: true },
+      ...(Number(t.discount) > 0 ? [{ label: sourceText('İskonto'), value: trMoney(t.discount) }] : []),
+      { label: sourceText('Matrah'), value: trMoney(t.subtotal) },
+      { label: sourceText('KDV'), value: trMoney(t.tax) },
+      ...(Number(t.withholding) > 0 ? [{ label: sourceText('KDV tevkifatı'), value: `−${trMoney(t.withholding)}` }] : []),
+      { label: sourceText('Genel toplam ({currencyCode})', { currencyCode: doc.currencyCode }), value: trMoney(t.total), strong: true },
     ],
-    ...(doc.notesCustomer ? { notes: [{ title: 'Not', text: doc.notesCustomer }] } : {}),
+    ...(doc.notesCustomer ? { notes: [{ title: sourceText('Not'), text: doc.notesCustomer }] } : {}),
   }
 }
 
 async function pdfOf(deps: SalesDeps, ctx: Ctx, kind: Kind, doc: Detail): Promise<DocumentPdfDto> {
-  if (!doc.lines.some((l) => l.type === 'product')) throw new DomainError('Ürün satırı olmayan belgenin PDF çıktısı alınmaz.')
+  if (!doc.lines.some((l) => l.type === 'product')) throw new DomainError(sourceText('Ürün satırı olmayan belgenin PDF çıktısı alınmaz.'))
   const customer = await deps.partners.get(doc.customerId)
   return {
     filename: `${documentNo(doc).replaceAll(' / ', '-')}.pdf`,
@@ -160,13 +160,13 @@ export function sendingQueryHandlers(deps: SalesDeps) {
         recipient: person?.email || customer?.email || '',
         subject: `${TITLE[kind]}${no} · ${issuer}`,
         body: [
-          person ? `Sayın ${person.name},` : 'Merhaba,',
+          person ? sourceText('Sayın {name},', { name: person.name }) : sourceText('Merhaba,'),
           '',
           kind === 'quotation'
-            ? `${total} tutarındaki teklifimiz ektedir.${'validUntil' in doc && doc.validUntil ? ` Teklifimiz ${dmy(doc.validUntil)} tarihine kadar geçerlidir.` : ''}`
-            : `${total} tutarındaki siparişiniz onaylandı; sipariş belgesi ektedir.`,
+            ? sourceText('{total} tutarındaki teklifimiz ektedir.{validUntil}', { total, validUntil: 'validUntil' in doc && doc.validUntil ? sourceText(' Teklifimiz {validUntil} tarihine kadar geçerlidir.', { validUntil: dmy(doc.validUntil) }) : '' })
+            : sourceText('{total} tutarındaki siparişiniz onaylandı; sipariş belgesi ektedir.', { total }),
           '',
-          'İyi çalışmalar dileriz.',
+          sourceText('İyi çalışmalar dileriz.'),
           issuer,
         ].join('\n'),
       }
@@ -194,15 +194,15 @@ export function sendingCommandHandlers(deps: SalesDeps) {
     validate: readEmail,
     async handle({ id, version, ...message }, ctx) {
       let doc = await quotationDetail(deps, ctx, id)
-      if (doc.status !== 'draft' && doc.status !== 'sent') throw new DomainError('Yalnızca açık teklif müşteriye gönderilir.')
-      if (doc.version !== version) throw new ValidationError('Teklif siz düzenlerken değişti; sayfayı yenileyin.', [])
+      if (doc.status !== 'draft' && doc.status !== 'sent') throw new DomainError(sourceText('Yalnızca açık teklif müşteriye gönderilir.'))
+      if (doc.version !== version) throw new ValidationError(sourceText('Teklif siz düzenlerken değişti; sayfayı yenileyin.'), [])
       if (doc.status === 'draft') {
-        if (!(await ctx.can('sales.quotation.send'))) throw new AuthorizationError('Taslak teklifi müşteriye gönderme yetkiniz yok.')
+        if (!(await ctx.can('sales.quotation.send'))) throw new AuthorizationError(sourceText('Taslak teklifi müşteriye gönderme yetkiniz yok.'))
         doc = await markSent(deps, ctx, id, version)
       }
       const { filename, data } = await pdfOf(deps, ctx, 'quotation', doc)
       await ctx.correspondence.send(QUOTATION_RESOURCE, id, { ...message, attachments: [{ name: filename, data }] })
-      await ctx.activity.note(QUOTATION_RESOURCE, id, `Teklif ${message.recipient} adresine e-postayla gönderildi.`)
+      await ctx.activity.note(QUOTATION_RESOURCE, id, sourceText('Teklif {recipient} adresine e-postayla gönderildi.', { recipient: message.recipient }))
       ctx.audit.resource(QUOTATION_RESOURCE, id)
       return doc
     },
@@ -213,11 +213,11 @@ export function sendingCommandHandlers(deps: SalesDeps) {
     validate: readEmail,
     async handle({ id, version, ...message }, ctx) {
       const doc = await orderDetail(deps, ctx, id)
-      if (!CONFIRMED.includes(doc.status)) throw new DomainError('Yalnızca onaylanmış sipariş müşteriye gönderilir.')
-      if (doc.version !== version) throw new ValidationError('Sipariş siz düzenlerken değişti; sayfayı yenileyin.', [])
+      if (!CONFIRMED.includes(doc.status)) throw new DomainError(sourceText('Yalnızca onaylanmış sipariş müşteriye gönderilir.'))
+      if (doc.version !== version) throw new ValidationError(sourceText('Sipariş siz düzenlerken değişti; sayfayı yenileyin.'), [])
       const { filename, data } = await pdfOf(deps, ctx, 'order', doc)
       await ctx.correspondence.send(ORDER_RESOURCE, id, { ...message, attachments: [{ name: filename, data }] })
-      await ctx.activity.note(ORDER_RESOURCE, id, `Sipariş ${message.recipient} adresine e-postayla gönderildi.`)
+      await ctx.activity.note(ORDER_RESOURCE, id, sourceText('Sipariş {recipient} adresine e-postayla gönderildi.', { recipient: message.recipient }))
       ctx.audit.resource(ORDER_RESOURCE, id)
       return doc
     },

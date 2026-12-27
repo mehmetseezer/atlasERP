@@ -1,5 +1,5 @@
 /** Perakende satış · Kasalar ve ÖKC: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateRegister,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const storeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -45,12 +45,12 @@ const storeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate], storeChoices, lookups] = await Promise.all([can(ctx), storeOptions(ctx), ctx.queries.ask(ListRegisterLookups, {})])
   const fields = [
-    { value: 'code', label: 'Kod' },
-    { value: 'name', label: 'Ad' },
-    { value: 'storeId', label: 'Mağaza', options: storeChoices },
-    { value: 'cashboxId', label: 'Nakit kasası', options: [...lookups.cashboxes] },
-    { value: 'cardAccountId', label: 'POS banka hesabı', options: [...lookups.cardAccounts] },
-    { value: 'ecrProvider', label: 'Yazar kasa bağlantısı', options: [...lookups.ecrProviders] },
+    { value: 'code', label: __('Kod') },
+    { value: 'name', label: __('Ad') },
+    { value: 'storeId', label: __('Mağaza'), options: storeChoices },
+    { value: 'cashboxId', label: __('Nakit kasası'), options: [...lookups.cashboxes] },
+    { value: 'cardAccountId', label: __('POS banka hesabı'), options: [...lookups.cardAccounts] },
+    { value: 'ecrProvider', label: __('Yazar kasa bağlantısı'), options: [...lookups.ecrProviders] },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageRegisters, { grid })
@@ -89,7 +89,7 @@ async function form(
     'pos::registers/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni kasa',
+      title: record ? record.name : __('Yeni kasa'),
       number: record ? record.code : '',
       values,
       options: {
@@ -171,7 +171,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetRegister, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

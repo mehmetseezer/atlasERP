@@ -1,7 +1,8 @@
 /** Perakende raporları ve çalışma alanı. */
+import { translated } from '@atlas/kernel'
 import { defineQuery } from '@atlas/sdk'
 
-export const PosReportOptions = [
+export const PosReportOptions = translated([
   { value: 'registers', label: 'Mağaza ve kasa satış özeti' },
   { value: 'hours', label: 'Saatlik satış' },
   { value: 'payments', label: 'Ödeme yöntemi dağılımı' },
@@ -9,7 +10,7 @@ export const PosReportOptions = [
   { value: 'differences', label: 'Kasa farkları' },
   { value: 'returns', label: 'İade raporu' },
   { value: 'products', label: 'En çok satan ürünler' },
-] as const
+] as const)
 export type PosReportKind = (typeof PosReportOptions)[number]['value']
 
 export interface PosReportDto {

@@ -1,0 +1,9 @@
+{{-- Oturum açılmadan dil seçimi (ADR-0064): seçim tarayıcıda tutulur. --}}
+@if(typeof localeChoices !== 'undefined' && localeChoices && localeChoices.length > 1)
+  <form method="POST" action="/account/locale" data-turbo="false" role="group" aria-label="Dil" style="display: flex; justify-content: center; gap: 4px; margin-top: 12px" data-testid="guest-locale">
+    {{ csrfField() }}
+    @each(l in localeChoices)
+      <button type="submit" name="locale" value="{{ l.code }}" lang="{{ l.code }}" class="ax-btn ax-btn--transparent ax-btn--sm" aria-pressed="{{ locale() === l.code ? 'true' : 'false' }}" style="{{ locale() === l.code ? 'font-weight: 600' : '' }}">{{ l.name }}</button>
+    @end
+  </form>
+@end

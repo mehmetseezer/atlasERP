@@ -16,6 +16,9 @@ import {
   NotFoundError,
   ValidationError,
   convertMoney,
+  __,
+  sourceText,
+  translated,
 } from '@atlas/kernel'
 import {
   defineCommand,
@@ -151,14 +154,14 @@ export const invoiceLink = (row: Pick<InvoiceRow, 'id' | 'type'>) => `/finance/$
 
 // --- Taraf yapılandırması -----------------------------------------------------------------------
 
-const TYPE_LABEL: Record<InvoiceType, string> = {
+const TYPE_LABEL: Record<InvoiceType, string> = translated({
   sale: 'Satış faturası',
   sale_return: 'Satış iade faturası',
   purchase: 'Alış faturası',
   purchase_return: 'Alış iade faturası',
   freelance: 'Serbest meslek makbuzu',
   expense_slip: 'Gider pusulası',
-}
+})
 
 export interface Side {
   readonly path: 'invoices' | 'bills'
@@ -321,7 +324,7 @@ async function variantNames(deps: FinanceDeps): Promise<Names> {
   return new Map((await deps.products.variants()).map((v) => [v.id, { code: v.code, name: v.name }]))
 }
 
-const notFound = (side: Side) => new NotFoundError(`${TYPE_LABEL[side.type]} bulunamadı.`)
+const notFound = (side: Side) => new NotFoundError(__('{type} bulunamadı.', { type: TYPE_LABEL[side.type] }))
 const typesOf = (side: Side): InvoiceType[] => [side.type, ...side.documents, side.returnType]
 const inSide = (side: Side, r: Pick<InvoiceRow, 'type'>) => typesOf(side).includes(r.type)
 
@@ -390,14 +393,14 @@ async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): Promise
 function readDispatchRefs(r: InputReader, raw: unknown): DispatchRefDto[] | undefined {
   if (raw === undefined || raw === null) return undefined
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'dispatchRefs', message: 'liste olmalı' })
+    r.issues.push({ path: 'dispatchRefs', message: __('liste olmalı') })
     return undefined
   }
   return raw.slice(0, 50).map((item, i) => {
     const d = new InputReader(item)
     const out = {
       no: d.text('no', { required: true, max: 40 }) ?? '',
-      date: d.text('date', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? '',
+      date: d.text('date', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? '',
     }
     r.absorb(`dispatchRefs.${i}`, d)
     return out
@@ -405,7 +408,7 @@ function readDispatchRefs(r: InputReader, raw: unknown): DispatchRefDto[] | unde
 }
 
 function readHeader(r: InputReader, input: unknown, withLines: boolean): InvoiceInput {
-  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const value: Record<string, unknown> = { partnerId: r.text('partnerId', { required: true, pattern: ID }) ?? '' }
   const put = (k: string, v: unknown) => {
     if (v !== undefined && v !== '') value[k] = v
@@ -476,32 +479,32 @@ async function resolveHeader(
   const issues: InputIssue[] = []
   const info = TYPE_INFO[type]
   const partner = await deps.partners.get(input.partnerId)
-  if (!partner) throw new ValidationError('Geçersiz girdi', [{ path: 'partnerId', message: 'cari bulunamadı' }])
-  if (!partner.isActive) issues.push({ path: 'partnerId', message: 'pasif cari seçilemez' })
+  if (!partner) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'partnerId', message: __('cari bulunamadı') }])
+  if (!partner.isActive) issues.push({ path: 'partnerId', message: __('pasif cari seçilemez') })
   // Kur farkı farkın yönüne göre kesilir: yalnızca müşteri olan cari de bize kur farkı faturası kesebilir.
   if (!fx && !partner.roles.includes(info.role))
     issues.push({
       path: 'partnerId',
-      message: info.role === 'customer' ? 'cari müşteri rolünde değil' : 'cari tedarikçi rolünde değil',
+      message: info.role === 'customer' ? __('cari müşteri rolünde değil') : __('cari tedarikçi rolünde değil'),
     })
   const date = input.invoiceDate ?? today(ctx)
   const currency = input.currencyCode ?? partner.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
   let rate = '1'
   if (currency !== LOCAL_CURRENCY) {
     const found = await deps.refs.rate(currency, date)
     if (found) rate = found
-    else issues.push({ path: 'currencyCode', message: `${date} için ${currency} kuru yok; önce kuru girin` })
+    else issues.push({ path: 'currencyCode', message: __('{date} için {currency} kuru yok; önce kuru girin', { date, currency }) })
   }
   const term =
     input.paymentTermId ??
     (info.role === 'customer' ? partner.paymentTermCustomerId : partner.paymentTermSupplierId) ??
     null
   if (input.paymentTermId && !(await deps.refs.paymentTerms()).some((t) => t.id === input.paymentTermId))
-    issues.push({ path: 'paymentTermId', message: 'ödeme koşulu bulunamadı' })
-  if (input.dueDate && input.dueDate < date) issues.push({ path: 'dueDate', message: 'fatura tarihinden önce olamaz' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    issues.push({ path: 'paymentTermId', message: __('ödeme koşulu bulunamadı') })
+  if (input.dueDate && input.dueDate < date) issues.push({ path: 'dueDate', message: __('fatura tarihinden önce olamaz') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return {
     partner,
     explicitDue: !!input.dueDate,
@@ -535,14 +538,14 @@ async function resolveReturnHeader(
   const issues: InputIssue[] = []
   const partner = await deps.partners.get(original.partner_id)
   if (!partner || input.partnerId !== original.partner_id)
-    issues.push({ path: 'partnerId', message: 'asıl faturanın carisi olmalı' })
+    issues.push({ path: 'partnerId', message: __('asıl faturanın carisi olmalı') })
   if (input.currencyCode && input.currencyCode !== original.currency_code)
-    issues.push({ path: 'currencyCode', message: 'asıl faturanın para birimi olmalı' })
+    issues.push({ path: 'currencyCode', message: __('asıl faturanın para birimi olmalı') })
   const date = input.invoiceDate ?? today(ctx)
   if (date < original.invoice_date)
-    issues.push({ path: 'invoiceDate', message: `asıl fatura tarihinden (${original.invoice_date}) önce olamaz` })
-  if (input.dueDate && input.dueDate < date) issues.push({ path: 'dueDate', message: 'fatura tarihinden önce olamaz' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    issues.push({ path: 'invoiceDate', message: __('asıl fatura tarihinden ({invoice_date}) önce olamaz', { invoice_date: original.invoice_date }) })
+  if (input.dueDate && input.dueDate < date) issues.push({ path: 'dueDate', message: __('fatura tarihinden önce olamaz') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return {
     partner: partner!,
     explicitDue: !!input.dueDate,
@@ -578,7 +581,7 @@ async function computeLines(
     { type, currency: header.currency_code, rate: header.rate, date, partner, copied: !!original },
     lines
   )
-  if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+  if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
   return built
 }
 
@@ -710,8 +713,8 @@ async function assertPartnerNumberFree(deps: FinanceDeps, r: InvoiceRow) {
   )
   if (same)
     throw new ValidationError(
-      `Bu carinin ${no} numaralı belgesi zaten kayıtlı (${same.number ?? 'onayda'}, ${same.invoice_date}).`,
-      [{ path: 'supplierInvoiceNo', message: 'bu numara bu cari için kayıtlı' }]
+      __('Bu carinin {no} numaralı belgesi zaten kayıtlı ({number}, {invoice_date}).', { no, number: same.number ?? 'onayda', invoice_date: same.invoice_date }),
+      [{ path: 'supplierInvoiceNo', message: __('bu numara bu cari için kayıtlı') }]
     )
 }
 
@@ -724,8 +727,8 @@ async function issuedAddress(deps: FinanceDeps, r: InvoiceRow): Promise<string |
   const partner = await deps.partners.get(r.partner_id)
   if (!partner?.hasInvoiceAddress)
     throw new ValidationError(
-      `${partner?.name ?? 'Cari'}: fatura adresi yok. Cari kartının Adresler bölümünden fatura adresi ekleyin.`,
-      [{ path: 'partnerId', message: 'carinin fatura adresi yok' }]
+      __('{name}: fatura adresi yok. Cari kartının Adresler bölümünden fatura adresi ekleyin.', { name: partner?.name ?? __('Cari') }),
+      [{ path: 'partnerId', message: __('carinin fatura adresi yok') }]
     )
   return JSON.stringify(partner.invoiceAddress)
 }
@@ -778,7 +781,7 @@ async function assertPostable(ctx: Ctx, r: InvoiceRow, side: Side) {
  */
 async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
   const r = await deps.t.invoices.lockForUpdate({ id })
-  if (!r) throw new NotFoundError('Fatura bulunamadı.')
+  if (!r) throw new NotFoundError(__('Fatura bulunamadı.'))
   const side = sideOf(r.type)
   const label = TYPE_LABEL[r.type]
   await assertPostable(ctx, r, side)
@@ -889,9 +892,9 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     status: { before: r.status, after: 'posted' },
     number: { after: number },
   })
-  await ctx.activity.note(INVOICE_RESOURCE, r.id, `${label} kesinleşti: ${number}.`)
+  await ctx.activity.note(INVOICE_RESOURCE, r.id, sourceText('{label} kesinleşti: {number}.', { label, number }))
   if (r.return_of_invoice_id)
-    await ctx.activity.note(INVOICE_RESOURCE, r.return_of_invoice_id, `İade faturası kesinleşti: ${number}.`)
+    await ctx.activity.note(INVOICE_RESOURCE, r.return_of_invoice_id, sourceText('İade faturası kesinleşti: {number}.', { number }))
 }
 
 /** İskonto sonrası birim fiyat (ölçek 4): satır matrahı / miktar, yarıma yuvarlı. */
@@ -921,13 +924,13 @@ async function notifyCreator(ctx: Ctx, r: InvoiceRow, title: string, body?: stri
 
 // --- Sorgular -----------------------------------------------------------------------------------
 
-const STATUS: Record<string, string> = {
+const STATUS: Record<string, string> = translated({
   draft: 'Taslak',
   pending_approval: 'Onayda',
   posted: 'Kesinleşti',
   cancelled: 'İptal',
-}
-const PAYMENT: Record<string, string> = { unpaid: 'Ödenmedi', partial: 'Kısmi', paid: 'Kapandı' }
+})
+const PAYMENT: Record<string, string> = translated({ unpaid: 'Ödenmedi', partial: 'Kısmi', paid: 'Kapandı' })
 
 async function listOf(deps: FinanceDeps, side: Side, input: InvoiceFilter | undefined) {
   const where = {
@@ -1022,23 +1025,23 @@ function sideQueries(
       const received = side.path === 'bills' || input?.type === side.returnType
       return {
         columns: [
-          { key: 'number', label: 'Fatura no' },
-          { key: 'type', label: 'Tür' },
-          { key: 'date', label: 'Tarih' },
-          { key: 'due', label: 'Vade' },
-          { key: 'partner_code', label: 'Cari kodu' },
-          { key: 'partner', label: 'Cari' },
-          ...(received ? [{ key: 'supplier_no', label: 'Karşı taraf fatura no' }] : []),
-          { key: 'status', label: 'Durum' },
-          { key: 'payment', label: 'Ödeme' },
-          { key: 'currency', label: 'Para birimi' },
-          { key: 'subtotal', label: 'Matrah' },
-          { key: 'tax', label: 'Vergi' },
-          { key: 'withholding', label: 'Tevkifat' },
-          { key: 'total', label: 'Toplam' },
-          { key: 'payable', label: 'Ödenecek' },
-          { key: 'payable_local', label: 'Ödenecek (yerel)' },
-          { key: 'residual', label: 'Kalan' },
+          { key: 'number', label: __('Fatura no') },
+          { key: 'type', label: __('Tür') },
+          { key: 'date', label: __('Tarih') },
+          { key: 'due', label: __('Vade') },
+          { key: 'partner_code', label: __('Cari kodu') },
+          { key: 'partner', label: __('Cari') },
+          ...(received ? [{ key: 'supplier_no', label: __('Karşı taraf fatura no') }] : []),
+          { key: 'status', label: __('Durum') },
+          { key: 'payment', label: __('Ödeme') },
+          { key: 'currency', label: __('Para birimi') },
+          { key: 'subtotal', label: __('Matrah') },
+          { key: 'tax', label: __('Vergi') },
+          { key: 'withholding', label: __('Tevkifat') },
+          { key: 'total', label: __('Toplam') },
+          { key: 'payable', label: __('Ödenecek') },
+          { key: 'payable_local', label: __('Ödenecek (yerel)') },
+          { key: 'residual', label: __('Kalan') },
         ],
         rows: rows.map((r) => ({
           number: r.number,
@@ -1072,7 +1075,7 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
     validate(input) {
       const r = new InputReader(input)
       const direction = r.text('direction', { required: true })
-      if (direction !== 'out' && direction !== 'in') r.issues.push({ path: 'direction', message: 'out veya in' })
+      if (direction !== 'out' && direction !== 'in') r.issues.push({ path: 'direction', message: __('out veya in') })
       r.done()
       return { direction: direction as Direction }
     },
@@ -1139,7 +1142,7 @@ async function replaceLines(
   original?: InvoiceRow
 ) {
   const partner = await deps.partners.get(r.partner_id)
-  if (!partner) throw new ValidationError('Faturanın carisi bulunamadı.', [])
+  if (!partner) throw new ValidationError(__('Faturanın carisi bulunamadı.'), [])
   const built = await computeLines(deps, r.type, r, partner, lines, original)
   await deps.t.invoices.updateVersioned({ id: r.id }, version, {
     due_date: await dueOf(deps, r, built, r.due_date_manual === 1),
@@ -1185,7 +1188,7 @@ async function openReturn(
     },
     { type: side.returnType, returnOf: { invoice: original, lines }, ...(source ? { source } : {}) }
   )
-  await ctx.activity.note(INVOICE_RESOURCE, id, `${original.number} faturasından iade taslağı açıldı.`)
+  await ctx.activity.note(INVOICE_RESOURCE, id, sourceText('{number} faturasından iade taslağı açıldı.', { number: original.number }))
   return id
 }
 
@@ -1231,10 +1234,10 @@ function sourceReturnCommand(
       const plan = await planSourceReturn(deps, side, input, true)
       const open = plan.invoices.filter(isOpen)
       if (open.length) return { invoiceIds: open.map((r) => r.id), created: false }
-      if (!plan.pending) throw new DomainError('İade miktarının tamamı için iade faturası zaten açılmış.')
+      if (!plan.pending) throw new DomainError(__('İade miktarının tamamı için iade faturası zaten açılmış.'))
       if (!plan.parts.length)
         throw new DomainError(
-          'İade edilecek kesinleşmiş fatura yok: iade edilen miktar henüz faturalanmamış, faturası kesinleşmemiş ya da faturadaki birim farklı.'
+          __('İade edilecek kesinleşmiş fatura yok: iade edilen miktar henüz faturalanmamış, faturası kesinleşmemiş ya da faturadaki birim farklı.')
         )
       const invoiceIds: string[] = []
       for (const { origin, lines } of plan.parts)
@@ -1276,8 +1279,8 @@ function sideCommands(
       const isReturn = r.bool('isReturn') ?? false
       const text = side.documents.length ? r.text('document') : undefined
       const document = side.documents.find((d) => d === text)
-      if (text && !document) r.issues.push({ path: 'document', message: 'freelance veya expense_slip' })
-      if (document && isReturn) r.issues.push({ path: 'document', message: 'iade ile birlikte seçilemez' })
+      if (text && !document) r.issues.push({ path: 'document', message: __('freelance veya expense_slip') })
+      if (document && isReturn) r.issues.push({ path: 'document', message: __('iade ile birlikte seçilemez') })
       r.done()
       return { ...v, isReturn, ...(document ? { document } : {}) }
     },
@@ -1294,7 +1297,7 @@ function sideCommands(
     validate(input) {
       const r = new InputReader(input)
       const invoiceId = r.text('invoiceId', { required: true, pattern: ID }) ?? ''
-      const invoiceDate = r.text('invoiceDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const invoiceDate = r.text('invoiceDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       const lines = readReturnLines(r, (input as { lines?: unknown } | null)?.lines)
       r.done()
       return { invoiceId, ...(invoiceDate ? { invoiceDate } : {}), ...(lines ? { lines } : {}) }
@@ -1302,9 +1305,9 @@ function sideCommands(
     async handle(input, ctx) {
       const original = await loadInvoice(deps, side, input.invoiceId, true)
       if (side.documents.some((d) => d === original.type))
-        throw new DomainError(`${TYPE_LABEL[original.type]} için iade faturası açılmaz; belgeyi iptal edin.`)
-      if (original.type !== side.type) throw new DomainError('İade faturasından iade açılamaz; iadeyi iptal edin.')
-      if (original.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş faturadan iade açılır.')
+        throw new DomainError(__('{type} için iade faturası açılmaz; belgeyi iptal edin.', { type: TYPE_LABEL[original.type] }))
+      if (original.type !== side.type) throw new DomainError(__('İade faturasından iade açılamaz; iadeyi iptal edin.'))
+      if (original.status !== 'posted') throw new ConflictError(__('Yalnızca kesinleşmiş faturadan iade açılır.'))
       const origin = await loadOrigin(deps, original.id)
       const id = await openReturn(deps, ctx, side, origin, input)
       return invoiceDetail(deps, side, id)
@@ -1320,8 +1323,8 @@ function sideCommands(
       })) as Ref & { lines: readonly ReturnLineInput[] },
     async handle(input, ctx) {
       const r = await loadInvoice(deps, side, input.id, true)
-      if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak iadenin miktarları değiştirilebilir.')
-      if (!r.return_of_invoice_id) throw new DomainError('Bu iade bir faturaya bağlı değil; satırlarını elle girin.')
+      if (r.status !== 'draft') throw new ConflictError(__('Yalnızca taslak iadenin miktarları değiştirilebilir.'))
+      if (!r.return_of_invoice_id) throw new DomainError(__('Bu iade bir faturaya bağlı değil; satırlarını elle girin.'))
       const origin = await loadOrigin(deps, r.return_of_invoice_id, true)
       const lines = await buildReturnLines(deps, origin, input.lines, r.id)
       await replaceLines(deps, ctx, r, input.version, lines, origin.invoice)
@@ -1343,7 +1346,7 @@ function sideCommands(
     async handle(input, ctx) {
       const before = await loadInvoice(deps, side, input.id, true)
       if (!INVOICE_ACTIONS.edit.includes(before.status as 'draft'))
-        throw new ConflictError('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanın.')
+        throw new ConflictError(__('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanın.'))
       const original = before.return_of_invoice_id
         ? (await loadOrigin(deps, before.return_of_invoice_id)).invoice
         : undefined
@@ -1354,7 +1357,7 @@ function sideCommands(
       const built = await computeLines(deps, before.type, header, partner, current.map(lineInput), original).catch(
         (error: unknown) => {
           if (error instanceof ValidationError)
-            throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', error.issues)
+            throw new ValidationError(__('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.'), error.issues)
           throw error
         }
       )
@@ -1382,9 +1385,9 @@ function sideCommands(
     async handle(input, ctx) {
       const r = await loadInvoice(deps, side, input.id, true)
       if (r.status !== 'draft')
-        throw new ConflictError('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanın.')
+        throw new ConflictError(__('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanın.'))
       if (r.return_of_invoice_id)
-        throw new DomainError('Asıl faturaya bağlı iadede satır eklenmez; yalnızca iade miktarları değiştirilir.')
+        throw new DomainError(__('Asıl faturaya bağlı iadede satır eklenmez; yalnızca iade miktarları değiştirilir.'))
       await replaceLines(deps, ctx, r, input.version, input.lines)
       return invoiceDetail(deps, side, r.id)
     },
@@ -1396,15 +1399,15 @@ function sideCommands(
     validate: (input) => ref(input),
     async handle(input, ctx) {
       const r = await loadInvoice(deps, side, input.id, true)
-      if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak fatura kesinleştirilebilir.')
+      if (r.status !== 'draft') throw new ConflictError(__('Yalnızca taslak fatura kesinleştirilebilir.'))
       if ((await deps.t.invoiceLines.count({ invoice_id: r.id })) === 0)
-        throw new ValidationError('Satırı olmayan fatura kesinleştirilemez.', [])
-      if (Number(r.total) <= 0) throw new ValidationError('Tutarı sıfır olan fatura kesinleştirilemez.', [])
+        throw new ValidationError(__('Satırı olmayan fatura kesinleştirilemez.'), [])
+      if (Number(r.total) <= 0) throw new ValidationError(__('Tutarı sıfır olan fatura kesinleştirilemez.'), [])
       if (needsPartnerNumber(r) && !r.supplier_invoice_no)
-        throw new ValidationError('Geçersiz girdi', [
+        throw new ValidationError(__('Geçersiz girdi'), [
           {
             path: 'supplierInvoiceNo',
-            message: `${r.type === 'freelance' ? 'makbuz' : r.type === 'purchase' ? 'tedarikçinin fatura' : 'müşterinin iade fatura'} numarası zorunlu`,
+            message: __('{type} numarası zorunlu', { type: r.type === 'freelance' ? 'makbuz' : r.type === 'purchase' ? __('tedarikçinin fatura') : __('müşterinin iade fatura') }),
           },
         ])
       await assertPostable(ctx, r, side)
@@ -1417,7 +1420,7 @@ function sideCommands(
         ? await deps.approvals.request({
             documentType: side.approval,
             documentId: r.id,
-            documentNo: `${TYPE_LABEL[r.type]} taslağı`,
+            documentNo: __('{type} taslağı', { type: TYPE_LABEL[r.type] }),
             title: `${TYPE_LABEL[r.type]}: ${r.total} ${r.currency_code}`,
             amount: r.total_local,
             currency: LOCAL_CURRENCY,
@@ -1434,7 +1437,7 @@ function sideCommands(
             updated_at: ctx.now().toISOString(),
           }
         )
-        await ctx.activity.note(INVOICE_RESOURCE, r.id, `Fatura onaya gönderildi (${opened.no}).`)
+        await ctx.activity.note(INVOICE_RESOURCE, r.id, sourceText('Fatura onaya gönderildi ({no}).', { no: opened.no }))
         ctx.audit.resource(INVOICE_RESOURCE, r.id, { status: { before: r.status, after: 'pending_approval' } })
       } else {
         await markPosted(deps, ctx, r.id)
@@ -1450,7 +1453,7 @@ function sideCommands(
       ref(input, (r) => ({ reason: r.text('reason', { required: true, max: 500 }) ?? '' })) as Ref & { reason: string },
     async handle(input, ctx) {
       const r = await loadInvoice(deps, side, input.id, true)
-      if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fatura iptal edilebilir.')
+      if (r.status !== 'posted') throw new ConflictError(__('Yalnızca kesinleşmiş fatura iptal edilebilir.'))
       await requireCancelDates(ctx, {
         date: r.invoice_date,
         type: side.path === 'invoices' ? 'invoice' : 'vendor_bill',
@@ -1462,7 +1465,7 @@ function sideCommands(
       const returns = isReturn(r.type) ? [] : await activeReturns(deps, r.id)
       if (returns.length)
         throw new DomainError(
-          `Faturanın iadesi var (${returns.map((x) => x.number ?? 'taslak').join(', ')}); önce iadeyi iptal edin veya silin.`
+          __('Faturanın iadesi var ({number}); önce iadeyi iptal edin veya silin.', { number: returns.map((x) => x.number ?? 'taslak').join(', ') })
         )
       await ctx.extensions.require(CanCancelInvoice, { invoiceId: r.id, invoiceNo: r.number ?? '', type: r.type })
       const now = ctx.now().toISOString()
@@ -1528,7 +1531,7 @@ function sideCommands(
     async handle(input, ctx) {
       const r = await loadInvoice(deps, side, input.id, true)
       if (r.status !== 'draft')
-        throw new ConflictError('Yalnızca taslak fatura silinebilir; kesinleşmiş fatura iptal edilir.')
+        throw new ConflictError(__('Yalnızca taslak fatura silinebilir; kesinleşmiş fatura iptal edilir.'))
       await deps.t.invoiceLines.delete({ invoice_id: r.id })
       await deps.t.invoiceTaxes.delete({ invoice_id: r.id })
       await deps.t.installments.delete({ invoice_id: r.id })
@@ -1560,7 +1563,7 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
       const idempotencyKey = r.text('idempotencyKey', { required: true, pattern: /^[\w.:-]{1,120}$/ }) ?? ''
       const edocumentPolicy = r.text('edocumentPolicy', { pattern: /^(auto|skip)$/ })
       const isReturn = r.bool('isReturn') ?? false
-      if (!head.lines?.length) r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+      if (!head.lines?.length) r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
       r.done()
       return { ...head, source, idempotencyKey, ...(edocumentPolicy ? { edocumentPolicy } : {}), ...(isReturn ? { isReturn } : {}) } as unknown as I
     },
@@ -1568,7 +1571,7 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
       const existing = await deps.t.invoices.findOne({ idempotency_key: input.idempotencyKey })
       if (existing) {
         if (!inSide(side, existing) || existing.source_id !== input.source.id)
-          throw new ConflictError('Bu idempotency anahtarı başka bir belge için kullanılmış.')
+          throw new ConflictError(__('Bu idempotency anahtarı başka bir belge için kullanılmış.'))
         return invoiceDetail(deps, side, existing.id)
       }
       const id = await createInvoice(deps, ctx, side, input as InvoiceInput, {
@@ -1577,7 +1580,7 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
         ...('edocumentPolicy' in input && input.edocumentPolicy ? { edocumentPolicy: input.edocumentPolicy } : {}),
         ...('isReturn' in input && input.isReturn ? { type: side.returnType } : {}),
       })
-      await ctx.activity.note(INVOICE_RESOURCE, id, `${input.source.type} belgesinden taslak açıldı.`)
+      await ctx.activity.note(INVOICE_RESOURCE, id, sourceText('{type} belgesinden taslak açıldı.', { type: input.source.type }))
       return invoiceDetail(deps, side, id)
     },
   }
@@ -1603,10 +1606,10 @@ export function invoiceCommandHandlers(deps: FinanceDeps) {
         await ctx.activity.note(
           INVOICE_RESOURCE,
           r.id,
-          `${withdrawn ? 'Onay talebi geri çekildi; fatura taslağa döndü.' : 'Onay reddedildi:'} ${input.reason ?? ''}`.trim()
+          `${withdrawn ? sourceText('Onay talebi geri çekildi; fatura taslağa döndü.') : sourceText('Onay reddedildi:')} ${input.reason ?? ''}`.trim()
         )
         ctx.audit.resource(INVOICE_RESOURCE, r.id, { status: { before: r.status, after: 'draft' } })
-        if (!withdrawn) await notifyCreator(ctx, r, 'Fatura onayı reddedildi', input.reason)
+        if (!withdrawn) await notifyCreator(ctx, r, sourceText('Fatura onayı reddedildi'), input.reason)
         return
       }
       try {
@@ -1615,11 +1618,11 @@ export function invoiceCommandHandlers(deps: FinanceDeps) {
         if (!(error instanceof DomainError || error instanceof ValidationError || error instanceof AuthorizationError))
           throw error
         await deps.t.invoices.update({ id: r.id }, { status: 'draft', approval_request_id: null })
-        await ctx.activity.note(INVOICE_RESOURCE, r.id, `${error.message} Fatura taslağa döndü.`)
-        await notifyCreator(ctx, r, 'Fatura kesinleştirilemedi', error.message)
+        await ctx.activity.note(INVOICE_RESOURCE, r.id, sourceText('{message} Fatura taslağa döndü.', { message: error.message }))
+        await notifyCreator(ctx, r, sourceText('Fatura kesinleştirilemedi'), error.message)
         return
       }
-      await notifyCreator(ctx, r, 'Fatura onaylandı ve kesinleşti')
+      await notifyCreator(ctx, r, sourceText('Fatura onaylandı ve kesinleşti'))
     },
   }
   return [

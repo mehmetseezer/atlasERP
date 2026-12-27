@@ -1,5 +1,5 @@
 /** Filo · Yasal takip: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCompliance,
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -50,7 +50,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('fleet.compliance.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -60,12 +60,12 @@ export function complianceViews(ctx: HttpRequestContext, current: 'index' | 'boa
   const mine = ctx.query.mine === '1'
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-    { name: 'calendar', text: 'Yasal takip takvimi', icon: 'ti ti-calendar' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'calendar', text: __('Yasal takip takvimi'), icon: 'ti ti-calendar' },
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
+    ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Yalnızca benimkiler'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -81,9 +81,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Kayıt no' },
-    { value: 'vehicleId', label: 'Araç', options: vehicleChoices },
-    { value: 'driverUserId', label: 'Sürücünün kullanıcısı', options: baseUserChoices },
+    { value: 'number', label: __('Kayıt no') },
+    { value: 'vehicleId', label: __('Araç'), options: vehicleChoices },
+    { value: 'driverUserId', label: __('Sürücünün kullanıcısı'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageCompliances, { grid })
@@ -124,7 +124,7 @@ async function form(
     'fleet::compliances/form',
     {
       record: record ?? null,
-      title: record ? [optionLabel(vehicleChoices, record.vehicleId), optionLabel(ComplianceTypeOptions, record.type)].join(' ') : 'Yeni yasal takip',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), optionLabel(ComplianceTypeOptions, record.type)].join(' ') : __('Yeni yasal takip'),
       number: record ? record.number : '',
       values,
       options: {
@@ -206,7 +206,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCompliance, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

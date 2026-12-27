@@ -2,7 +2,7 @@
  * Yeniden sipariş kuralları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -68,16 +68,16 @@ export function toReorderRule(r: ReorderRuleRow): ReorderRuleDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readReorderRuleInput(r: InputReader): ReorderRuleInput {
-  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const minQty = r.text('minQty', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const minQty = r.text('minQty', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('minQty', minQty, { min: '0' })
-  const maxQty = r.text('maxQty', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const maxQty = r.text('maxQty', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('maxQty', maxQty, { min: '0' })
-  const multipleQty = r.text('multipleQty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const multipleQty = r.text('multipleQty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('multipleQty', multipleQty, { min: '0' })
-  if (minQty && maxQty && Number(maxQty) < Number(minQty)) r.issues.push({ path: 'maxQty', message: 'en az miktardan küçük olamaz' })
-  const route = r.text('route', { required: true, pattern: /^(buy|manufacture)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  if (minQty && maxQty && Number(maxQty) < Number(minQty)) r.issues.push({ path: 'maxQty', message: __('en az miktardan küçük olamaz') })
+  const route = r.text('route', { required: true, pattern: /^(buy|manufacture)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const leadDays = r.int('leadDays', { min: 0, max: 365 })
   const active = r.bool('active') ?? true
   return {
@@ -106,12 +106,12 @@ const columnsOf = (input: ReorderRuleInput) => ({
 /** Birlikte benzersiz alanlar; biri boşsa kayıt kurala girmez. Eşzamanlı kaydı tablodaki benzersiz indeks durdurur. */
 async function assertUniqueSets(table: ScopedTable<ReorderRuleRow>, input: ReorderRuleInput, selfId?: string) {
   const sets: ReadonlyArray<{ where: Partial<ReorderRuleRow>; paths: readonly string[]; message: string }> = [
-    { where: { variant_id: input.variantId, warehouse_id: input.warehouseId }, paths: ['variantId', 'warehouseId'], message: 'aynı Ürün + Depo ile kayıt var' },
+    { where: { variant_id: input.variantId, warehouse_id: input.warehouseId }, paths: ['variantId', 'warehouseId'], message: __('aynı Ürün + Depo ile kayıt var') },
   ]
   for (const { where, paths, message } of sets) {
     if (Object.values(where).some((v) => v === null || v === '')) continue
     const clash = await table.findOne(where)
-    if (clash && clash.id !== selfId) throw new ValidationError('Geçersiz girdi', paths.map((path) => ({ path, message })))
+    if (clash && clash.id !== selfId) throw new ValidationError(__('Geçersiz girdi'), paths.map((path) => ({ path, message })))
   }
 }
 
@@ -134,9 +134,9 @@ async function assertRefs(refs: ReorderRuleRefs, input: ReorderRuleInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function reorderRuleQueryHandlers(table: ScopedTable<ReorderRuleRow>) {
@@ -172,7 +172,7 @@ export function reorderRuleQueryHandlers(table: ScopedTable<ReorderRuleRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Yeniden sipariş kuralı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yeniden sipariş kuralı bulunamadı.'))
       return toReorderRule(row)
     },
   }
@@ -220,7 +220,7 @@ export function reorderRuleCommandHandlers(table: ScopedTable<ReorderRuleRow>, r
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yeniden sipariş kuralı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yeniden sipariş kuralı bulunamadı.'))
       await assertUniqueSets(table, input, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -241,13 +241,13 @@ export function reorderRuleCommandHandlers(table: ScopedTable<ReorderRuleRow>, r
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Yeniden sipariş kuralı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yeniden sipariş kuralı bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

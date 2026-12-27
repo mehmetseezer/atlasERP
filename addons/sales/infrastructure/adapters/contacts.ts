@@ -1,5 +1,5 @@
 /** Cari sözleşmeleri (Bölüm 4.4: yalnızca adapters/ içinden). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   GetContactsSettings,
@@ -61,7 +61,7 @@ const OPEN_QUOTATION = new Set(['draft', 'sent'])
 const OPEN_ORDER = new Set(['draft', 'pending_approval', 'on_hold', 'confirmed'])
 
 const listOf = (numbers: string[]) =>
-  numbers.length > 3 ? `${numbers.slice(0, 3).join(', ')} ve ${numbers.length - 3} belge daha` : numbers.join(', ')
+  numbers.length > 3 ? __('{numbers} ve {count} belge daha', { numbers: numbers.slice(0, 3).join(', '), count: numbers.length - 3 }) : numbers.join(', ')
 
 /**
  * Satış belgesi olan cari silinemez (geçmiş belgeler kimliğini korur); açık teklif, sipariş veya
@@ -73,7 +73,7 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: SalesTab
       (await t.quotations.count({ customer_id: partnerId })) +
       (await t.orders.count({ customer_id: partnerId })) +
       (await t.returns.count({ customer_id: partnerId }))
-    return used > 0 ? deny('Carinin satış belgeleri var; silmek yerine pasife alın.') : allow
+    return used > 0 ? deny(__('Carinin satış belgeleri var; silmek yerine pasife alın.')) : allow
   })
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
     const open = [
@@ -82,7 +82,7 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: SalesTab
       ...(await t.returns.find({ customer_id: partnerId })).filter((r) => r.status === 'draft'),
     ].map((d) => d.number)
     return open.length
-      ? deny(`Birleşecek carinin açık satış belgeleri var: ${listOf(open)}. Önce kapatın veya iptal edin.`)
+      ? deny(__('Birleşecek carinin açık satış belgeleri var: {open}. Önce kapatın veya iptal edin.', { open: listOf(open) }))
       : allow
   })
 }

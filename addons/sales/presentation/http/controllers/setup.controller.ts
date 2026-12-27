@@ -1,4 +1,5 @@
 /** Ana veriler ve kurulum: müşteri ticari ayarları, kayıp ve iade nedenleri, satış ayarları. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetSalesLookups,
@@ -15,7 +16,7 @@ import {
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 import { trQty } from '../../../application/format.ts'
 
-const POLICY: Record<string, string> = { ordered: 'Sipariş miktarı', delivered: 'Sevk edilen miktar' }
+const POLICY: Record<string, string> = translated({ ordered: 'Sipariş miktarı', delivered: 'Sevk edilen miktar' })
 
 // --- Müşteri ticari ayarları -----------------------------------------------------------------
 
@@ -40,9 +41,9 @@ async function termsPage(
         ...t,
         customerCode: customer.get(t.customerId)?.code ?? '',
         customerName: customer.get(t.customerId)?.name ?? t.customerId,
-        pricelistName: t.pricelistId ? (pricelist.get(t.pricelistId) ?? '–') : 'Belgedeki liste',
+        pricelistName: t.pricelistId ? (pricelist.get(t.pricelistId) ?? '–') : __('Belgedeki liste'),
         discountText: t.maxDiscount ? `%${trQty(t.maxDiscount)}` : '–',
-        policyText: t.invoicePolicy ? POLICY[t.invoicePolicy] : 'Satış ayarındaki',
+        policyText: t.invoicePolicy ? POLICY[t.invoicePolicy] : __('Satış ayarındaki'),
         editUrl: `${ctx.url('terms.index')}?customer=${t.customerId}#terms-form`,
       })),
       values: extra.values ?? {
@@ -65,7 +66,7 @@ async function termsPage(
 }
 
 export const termsIndex = (ctx: HttpRequestContext) =>
-  termsPage(ctx, ctx.query.saved === '1' ? { saved: 'Müşteri ticari ayarı kaydedildi.' } : {})
+  termsPage(ctx, ctx.query.saved === '1' ? { saved: __('Müşteri ticari ayarı kaydedildi.') } : {})
 
 export async function termsStore(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = {
@@ -92,7 +93,7 @@ export async function termsStore(ctx: HttpRequestContext): Promise<HttpResponse>
 // --- Kayıp ve iade nedenleri ----------------------------------------------------------------
 
 type ReasonKind = 'lost' | 'return'
-const REASON = {
+const REASON = translated({
   lost: {
     route: 'lost-reasons',
     title: 'Kayıp nedenleri',
@@ -109,7 +110,7 @@ const REASON = {
     example: 'HASARLI',
     empty: 'Hasarlı teslim, yanlış ürün, cayma hakkı gibi nedenler tanımlayın; iadeler bu nedenlerle raporlanır.',
   },
-} as const
+} as const)
 
 async function reasonsPage(
   kind: ReasonKind,
@@ -190,14 +191,14 @@ async function settingsPage(
       saved: extra.saved,
       policyOptions: Object.entries(POLICY).map(([value, label]) => ({ value, label })),
       levelOptions: [
-        { value: '1', label: 'Tek iskonto' },
-        { value: '2', label: 'İki zincir iskonto' },
-        { value: '3', label: 'Üç zincir iskonto' },
+        { value: '1', label: __('Tek iskonto') },
+        { value: '2', label: __('İki zincir iskonto') },
+        { value: '3', label: __('Üç zincir iskonto') },
       ],
       creditOptions: [
-        { value: 'off', label: 'Kapalı' },
-        { value: 'warn', label: 'Uyar' },
-        { value: 'block', label: 'Blokeye al' },
+        { value: 'off', label: __('Kapalı') },
+        { value: 'warn', label: __('Uyar') },
+        { value: 'block', label: __('Blokeye al') },
       ],
       links: { action: ctx.url('settings.update') },
     },
@@ -206,7 +207,7 @@ async function settingsPage(
 }
 
 export const settingsShow = (ctx: HttpRequestContext) =>
-  settingsPage(ctx, ctx.query.saved === '1' ? { saved: 'Satış ayarları kaydedildi.' } : {})
+  settingsPage(ctx, ctx.query.saved === '1' ? { saved: __('Satış ayarları kaydedildi.') } : {})
 
 export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = {

@@ -1,4 +1,5 @@
 /** Bordro · Bordro dönemleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePeriod,
@@ -59,7 +60,7 @@ async function process(ctx: HttpRequestContext, record: PeriodDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -68,17 +69,17 @@ async function process(ctx: HttpRequestContext, record: PeriodDto) {
 /** Onay bandı: bekleyen talebin bağlantısı ya da son reddin nedeni. */
 const approvalState = (d: PeriodDto) =>
   d.approvalRequestId
-    ? { variant: 'info', text: 'Kayıt onay bekliyor.', href: `/base/approvals/${d.approvalRequestId}` }
+    ? { variant: 'info', text: __('Kayıt onay bekliyor.'), href: `/base/approvals/${d.approvalRequestId}` }
     : d.approvalNote
       ? { variant: 'warning', text: d.approvalNote, href: '' }
       : null
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Bordro no' },
   { value: 'month', label: 'Dönem (YYYY-AA)' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate]] = await Promise.all([
@@ -117,7 +118,7 @@ async function form(
     'payroll::periods/form',
     {
       record: record ?? null,
-      title: record ? record.month : 'Yeni bordro dönemi',
+      title: record ? record.month : __('Yeni bordro dönemi'),
       number: record ? record.number : '',
       values,
       editable: record ? canUpdate && open : canCreate,
@@ -178,11 +179,11 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 /** Kayıttan ya da puantaj yenilemeden sonra gösterilen sonuç */
 function notice(ctx: HttpRequestContext): { failure?: FormFailure; saved?: string } {
-  if (ctx.query.saved === '1') return { saved: 'Kaydedildi.' }
+  if (ctx.query.saved === '1') return { saved: __('Kaydedildi.') }
   if (ctx.query.failed) return { failure: { message: str(ctx.query.failed).slice(0, 500), fields: {} } }
   if (ctx.query.filled === undefined) return {}
   const kept = Number(ctx.query.kept) || 0
-  return { saved: `${Number(ctx.query.filled) || 0} puantaj güncellendi.${kept ? ` Elle düzeltilmiş ${kept} puantaj değiştirilmedi.` : ''}` }
+  return { saved: __('{filled} puantaj güncellendi.{kept}', { filled: Number(ctx.query.filled) || 0, kept: kept ? __(' Elle düzeltilmiş {kept} puantaj değiştirilmedi.', { kept }) : '' }) }
 }
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {

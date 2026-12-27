@@ -1,4 +1,5 @@
 /** Vardiyalar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface ShiftDto {
@@ -52,10 +53,10 @@ export const UpdateShift = defineCommand<
 export const DeleteShift = defineCommand<{ readonly id: string }, void>('hr.delete-shift.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultShifts: readonly ShiftInput[] = [
+export const DefaultShifts: readonly ShiftInput[] = translated([
   { code: 'GUNDUZ', name: 'Gündüz', startTime: '08:00', endTime: '16:00', breakMinutes: 60, monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, active: true },
   { code: 'AKSAM', name: 'Akşam', startTime: '16:00', endTime: '00:00', breakMinutes: 60, monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, active: true },
   { code: 'GECE', name: 'Gece', startTime: '00:00', endTime: '08:00', breakMinutes: 60, monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, active: true },
-]
+])
 /** İzin: hr.shift.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultShifts = defineCommand<Record<string, never>, { readonly added: number }>('hr.load-default-shifts.v1')

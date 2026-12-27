@@ -1,4 +1,4 @@
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, sourceText } from '@atlas/kernel'
 import { auditDiff, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import {
   CreateUser,
@@ -41,7 +41,7 @@ export function createUserHandler(deps: BaseDeps): CommandHandlerRegistration<Cr
           required: true,
           max: 254,
           pattern: EMAIL,
-          patternMessage: 'geçerli bir e-posta değil',
+          patternMessage: __('geçerli bir e-posta değil'),
         }) ?? ''
       const phone = r.text('phone', { max: 30 })
       const password = r.text('password', { max: 256 })
@@ -84,7 +84,7 @@ export function updateUserHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       const name = r.text('name', { max: 120 })
       const phone = r.text('phone', { max: 30 })
       const isActive = r.bool('isActive')
-      if (name === '') r.issues.push({ path: 'name', message: 'boş olamaz' })
+      if (name === '') r.issues.push({ path: 'name', message: __('boş olamaz') })
       r.done()
       return {
         id,
@@ -99,8 +99,8 @@ export function updateUserHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       if (!before) throw userNotFound(input.id)
       await assertCanManageUser(deps, ctx, input.id)
       if (input.isActive === false && ctx.principal?.userId === input.id) {
-        throw new ValidationError('Kendi hesabınızı pasife alamazsınız.', [
-          { path: 'isActive', message: 'kendi hesabınız' },
+        throw new ValidationError(__('Kendi hesabınızı pasife alamazsınız.'), [
+          { path: 'isActive', message: __('kendi hesabınız') },
         ])
       }
       const patch = {
@@ -133,7 +133,7 @@ export function setUserPasswordHandler(
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const v = (input ?? {}) as { password?: unknown }
-      if (typeof v.password !== 'string' || v.password === '') r.issues.push({ path: 'password', message: 'zorunlu' })
+      if (typeof v.password !== 'string' || v.password === '') r.issues.push({ path: 'password', message: __('zorunlu') })
       const mustChange = r.bool('mustChange')
       r.done()
       return {
@@ -151,7 +151,7 @@ export function setUserPasswordHandler(
       // Parola değişince açık oturumlar kapanır (PDF 8.5).
       await deps.credentials.revokeSessions(input.id)
       ctx.audit.resource('user', input.id, {
-        credentials: { after: 'parola değişti' },
+        credentials: { after: sourceText('parola değişti') },
       })
     },
   }
@@ -209,7 +209,7 @@ async function assignRoles(
     })
     if (!role) throw roleNotFound(roleId)
     if (role.is_system_admin === 1 && !admin) {
-      throw new AuthorizationError('Sistem yöneticisi rolünü yalnızca bir sistem yöneticisi verebilir.')
+      throw new AuthorizationError(__('Sistem yöneticisi rolünü yalnızca bir sistem yöneticisi verebilir.'))
     }
   }
   const before = (await deps.t.userRoles.find({ user_id: userId, company_id: companyId })).map((r) => r.role_id).sort()

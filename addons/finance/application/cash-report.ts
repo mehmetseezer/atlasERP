@@ -3,7 +3,7 @@
  * kilitlemez ve farkı kendiliğinden kaydetmez: fark, kasa fişiyle elle düzeltilir. Sayımdan sonra
  * o güne hareket eklenirse kayıt "sayımdan sonra değişti" olarak işaretlenir.
  */
-import { Money, NotFoundError } from '@atlas/kernel'
+import { Money, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CloseCashDay,
@@ -41,7 +41,7 @@ export function cashReportQueryHandlers(deps: FinanceDeps) {
       const boxes = (
         await deps.t.cashboxes.find(input.cashboxId ? { id: input.cashboxId } : {}, { orderBy: [['code', 'asc']] })
       ).filter(visible)
-      if (input.cashboxId && !boxes.length) throw new NotFoundError('Kasa bulunamadı.')
+      if (input.cashboxId && !boxes.length) throw new NotFoundError(__('Kasa bulunamadı.'))
       const cashboxes = await Promise.all(
         boxes.map(async (box) => {
           const [moves, closings] = await Promise.all([
@@ -109,21 +109,21 @@ export function cashReportCommandHandlers(deps: FinanceDeps) {
       const cashboxId = readId(r, 'cashboxId') ?? ''
       const date = readDate(r, 'date') ?? ''
       const note = r.text('note', { max: 500 })
-      if (!cashboxId) r.issues.push({ path: 'cashboxId', message: 'zorunlu' })
-      if (!date) r.issues.push({ path: 'date', message: 'zorunlu' })
+      if (!cashboxId) r.issues.push({ path: 'cashboxId', message: __('zorunlu') })
+      if (!date) r.issues.push({ path: 'date', message: __('zorunlu') })
       return { cashboxId, date, counted: readAmount(r, 'counted'), ...(note ? { note } : {}) }
     }),
     async handle(input, ctx) {
       // Kasa kilidi, sayım sırasında aynı kasaya hareket yazılmasını ve çift kaydı önler.
       const box = await deps.t.cashboxes.lockForUpdate({ id: input.cashboxId })
-      if (!box || !(await cashboxFilter(ctx))(box)) throw new NotFoundError('Kasa bulunamadı.')
-      if (input.date > today(ctx)) failOn([{ path: 'date', message: 'ileri tarihli gün sonu alınamaz' }])
+      if (!box || !(await cashboxFilter(ctx))(box)) throw new NotFoundError(__('Kasa bulunamadı.'))
+      if (input.date > today(ctx)) failOn([{ path: 'date', message: __('ileri tarihli gün sonu alınamaz') }])
       const moves = (await movesOf(deps, 'cashbox', box.id)).filter((m) => m.date <= input.date)
       const expected = sumMoves(moves, box.currency_code)
       const counted = Money.parse(input.counted, box.currency_code)
       const difference = counted.subtract(expected)
       if (!difference.isZero() && !input.note)
-        failOn([{ path: 'note', message: `sayım farkı ${difference.toDecimalString()}; açıklama zorunlu` }])
+        failOn([{ path: 'note', message: __('sayım farkı {toDecimalString}; açıklama zorunlu', { toDecimalString: difference.toDecimalString() }) }])
       const patch = {
         expected: expected.toDecimalString(),
         counted: counted.toDecimalString(),

@@ -1,4 +1,5 @@
 /** Aday ekranındaki mükerrer uyarısı ve "Bu cariye bağla" düğmesi. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { FindLeadDuplicates, LeadMachine, LinkLeadPartner, type LeadDto } from '../../../contracts/index.ts'
 
@@ -11,8 +12,8 @@ export async function leadDuplicates(ctx: HttpRequestContext, record: LeadDto) {
   if (!matches.length && !hidden) return null
   return {
     items: matches.slice(0, VISIBLE).map((m) => ({
-      text: `${m.type === 'partner' ? 'Cari' : 'Aday'}: ${[m.code, m.name].filter(Boolean).join(' · ')}`,
-      reasons: `aynı ${m.reasons.join(', ')}`,
+      text: `${m.type === 'partner' ? __('Cari') : __('Aday')}: ${[m.code, m.name].filter(Boolean).join(' · ')}`,
+      reasons: __('aynı {reasons}', { reasons: m.reasons.join(', ') }),
       href: m.type === 'partner' ? `/contacts/partners/${m.id}` : ctx.url('leads.show', { id: m.id }),
       partnerId: m.type === 'partner' && canUpdate && !record.partnerId ? m.id : '',
     })),

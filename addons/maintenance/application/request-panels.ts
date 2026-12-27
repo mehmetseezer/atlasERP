@@ -2,6 +2,7 @@
  * Arıza bildirimleri: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/request-panels.ts, görünüm resources/views/requests/_panel.edge içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { RequestMachine, RequestPriorityOptions } from '../contracts/index.ts'
 import { visibleRequest } from './access.ts'
@@ -39,7 +40,7 @@ export function requestPanelQueryHandlers(t: MaintenanceTables) {
       const found = ((await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']] })).filter(await visibleRequest(ctx, t))).slice(0, LIMIT)
       return (found).map(toRequest).map((d) => ({
         id: d.id,
-        cells: [d.number, d.equipmentStopped ? 'Evet' : 'Hayır', RequestPriorityOptions.find((o) => o.value === d.priority)?.label ?? '', d.rejectReason, RequestMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
+        cells: [d.number, d.equipmentStopped ? __('Evet') : __('Hayır'), RequestPriorityOptions.find((o) => o.value === d.priority)?.label ?? '', d.rejectReason, RequestMachine.states.find((s) => s.id === d.status)?.label ?? d.status],
       }))
     },
   }

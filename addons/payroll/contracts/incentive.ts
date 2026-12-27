@@ -1,18 +1,19 @@
 /** SGK teşvikleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Hesap seçenekleri */
-export const IncentiveMethodOptions = [
+export const IncentiveMethodOptions = translated([
   { value: 'points', label: 'Matrahın yüzdesi kadar indirim' },
   { value: 'share', label: 'İşveren payının yüzdesi kadar indirim' },
-] as const
+] as const)
 export type IncentiveMethod = (typeof IncentiveMethodOptions)[number]['value']
 
 /** Matrah seçenekleri */
-export const IncentiveBaseOptions = [
+export const IncentiveBaseOptions = translated([
   { value: 'actual', label: 'Prime esas kazanç' },
   { value: 'minimum', label: 'Prime esas kazanç alt sınırı' },
-] as const
+] as const)
 export type IncentiveBase = (typeof IncentiveBaseOptions)[number]['value']
 
 export interface IncentiveDto {

@@ -1,4 +1,5 @@
 /** Kaynak belge ekranlarındaki "Muhasebe kaydı" panelinin verisi. */
+import { __ } from '@atlas/kernel'
 import type { JournalEntryDetailDto, PostingEventDto } from '../contracts/index.ts'
 import { dmy, trMoney } from './http/form-errors.ts'
 import { ENTRY_STATUS, EVENT_TYPE, POSTING_STATUS } from './http/labels.ts'
@@ -12,7 +13,7 @@ export const entryPanel = (entries: readonly JournalEntryDetailDto[], events: re
     date: dmy(e.date),
     description: e.description,
     href: `/accounting/entries/${e.id}`,
-    badge: e.reversalOf ? { text: 'Ters kayıt', variant: 'neutral' } : ENTRY_STATUS[e.status],
+    badge: e.reversalOf ? { text: __('Ters kayıt'), variant: 'neutral' } : ENTRY_STATUS[e.status],
     lines: e.lines.map((l) => ({
       account: l.accountCode,
       name: l.accountName,

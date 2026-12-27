@@ -2,6 +2,7 @@
  * assets sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden; isteğe bağlı bağımlılık): dönem kontrolü,
  * amortisman ve elden çıkarma ekranında muhasebe kaydı paneli, olayların çözülmesi (ADR-0034).
  */
+import { sourceText } from '@atlas/kernel'
 import { allow, deny, type EventDefinition, type ExtensionRegistry } from '@atlas/sdk'
 import {
   CanPostAssetOnDate,
@@ -26,7 +27,7 @@ export function registerAssetExtensions(extensions: ExtensionRegistry, view: Pan
     return check.open ? allow : deny(check.reason)
   })
   const panel = {
-    title: 'Muhasebe kaydı',
+    title: sourceText('Muhasebe kaydı'),
     template: 'accounting::panels/entries',
     permission: 'accounting.entry.read',
   } as const

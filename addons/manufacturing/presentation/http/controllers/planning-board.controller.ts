@@ -1,14 +1,14 @@
 /** Üretim · Planlama tahtası: iş merkezi × gün; kart sürüklenerek ya da formdan planlanır (ADR-0018). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateLocale } from '@atlas/kernel'
 import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPlanningBoard, ListWorkOrderLinkChoices, ScheduleOperation, WorkcenterMachine, type PlannedOperationDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const RANGES = [7, 14, 28] as const
-const WARNINGS = { late: 'Termini geçiyor', stopped: 'İş merkezi çalışmıyor', pushed: 'Sabit gün ötelendi', missing: 'Malzeme eksik' } as const
+const WARNINGS = translated({ late: 'Termini geçiyor', stopped: 'İş merkezi çalışmıyor', pushed: 'Sabit gün ötelendi', missing: 'Malzeme eksik' } as const)
 const hours = (minutes: string) => (Number(minutes) / 60).toLocaleString('tr-TR', { maximumFractionDigits: 1 })
-const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' })
+const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' })
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 const itemId = (o: PlannedOperationDto) => `${o.workOrderId}:${o.sequence}:${o.version}`
 
@@ -44,7 +44,7 @@ async function render(ctx: HttpRequestContext, failure?: FormFailure, given?: { 
       rows: board.workcenters.map((w) => ({
         id: w.id,
         label: w.name,
-        meta: w.subcontract ? 'Fason' : w.code,
+        meta: w.subcontract ? __('Fason') : w.code,
         ...(w.status === 'active' ? {} : { badge: { text: WorkcenterMachine.states.find((s) => s.id === w.status)?.label ?? w.status, variant: stateTone(WorkcenterMachine, w.status) } }),
         cells: w.days.map((d) => {
           const [load, capacity] = [Number(d.load), Number(d.capacity)]
@@ -75,7 +75,7 @@ async function render(ctx: HttpRequestContext, failure?: FormFailure, given?: { 
       undated: board.undated.map((o) => ({ number: o.number, product: names.get(o.variantId) ?? '', href: ctx.url('work-orders.show', { id: o.id }) })),
       holidaysKnown: board.holidaysKnown,
       failure,
-      saved: ctx.query.saved === '1' ? 'Plan kaydedildi.' : '',
+      saved: ctx.query.saved === '1' ? __('Plan kaydedildi.') : '',
       plan: selected && {
         title: `${selected.number}: ${selected.sequence} ${selected.name}`,
         item: itemId(selected),
@@ -93,7 +93,7 @@ async function render(ctx: HttpRequestContext, failure?: FormFailure, given?: { 
         next: href({ from: shift(first, view.days) }),
         today: href({ from: board.today }),
         close: href({}),
-        ranges: RANGES.map((d) => ({ text: `${d / 7} hafta`, href: href({ days: d }), active: d === view.days })),
+        ranges: RANGES.map((d) => ({ text: __('{value} hafta', { value: d / 7 }), href: href({ days: d }), active: d === view.days })),
       },
     },
     failure ? 422 : 200

@@ -1,5 +1,5 @@
 /** Üretim · İş emirleri: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListWorkOrders,
@@ -49,7 +49,7 @@ export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
     code: d.number || ' ',
     title: labelOf(productVariant, d.variantId),
     href: ctx.url(`${PREFIX}.show`, { id: d.id }),
-    subtitle: `Planlanan: ${num(d.qtyPlanned)}${d.sourceNo ? ` · ${d.sourceNo}` : ''}`,
+    subtitle: __('Planlanan: {qtyPlanned}{sourceNo}', { qtyPlanned: num(d.qtyPlanned), sourceNo: d.sourceNo ? ` · ${d.sourceNo}` : '' }),
     dateLabel: dmy(d.plannedEnd),
     isOverdue: !!d.plannedEnd && d.plannedEnd < today,
   })
@@ -76,7 +76,7 @@ export async function move(ctx: HttpRequestContext): Promise<HttpResponse> {
     const record = await ctx.queries.ask(GetWorkOrder, { id: ctx.params.id! })
     // Sütun değiştirmek, iki durum arasındaki düğmeye basmaktır.
     const step = WorkOrderMachine.transitions.find((t) => t.to === ctx.body.status && (t.from as readonly string[]).includes(record.status))
-    if (!step) return refused({ message: 'Kayıt bu iki durum arasında doğrudan taşınamaz.', fields: {} })
+    if (!step) return refused({ message: __('Kayıt bu iki durum arasında doğrudan taşınamaz.'), fields: {} })
     const moved = await ctx.commands.dispatch(TRANSITIONS[step.id], { id: record.id, version: record.version })
     return respond.json({ ok: true, column: moved.status })
   } catch (error) {

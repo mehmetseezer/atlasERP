@@ -1,5 +1,5 @@
 /** Belge serileri (iş kuralı 4): 3 karakterli önek, yıl başında 1'den başlayan sıra. */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __, translated } from '@atlas/kernel'
 import { localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateSeries,
@@ -14,7 +14,7 @@ import { SERIES_RESOURCE, failOn, readId, validator, type EDocumentDeps } from '
 import type { SeriesRow } from './rows.ts'
 
 const MANAGE = { permission: 'edocument.settings.manage' } as const
-const KIND_LABEL: Record<Kind, string> = { efatura: 'e-Fatura', earsiv: 'e-Arşiv', eirsaliye: 'e-İrsaliye' }
+const KIND_LABEL: Record<Kind, string> = translated({ efatura: 'e-Fatura', earsiv: 'e-Arşiv', eirsaliye: 'e-İrsaliye' })
 
 const isUsed = (s: SeriesRow) => s.next_no > s.start_no
 const toSeries = (s: SeriesRow): SeriesDto => ({
@@ -41,11 +41,11 @@ export async function nextNumber(
   const defaults = await deps.t.series.find({ kind, is_default: 1 }, { orderBy: [['year', 'desc']] })
   const prefix = defaults[0]?.prefix
   if (!prefix)
-    throw new DomainError(`${KIND_LABEL[kind]} serisi tanımlı değil; e-Belge · Kurulum · Seriler ekranından ekleyin.`)
+    throw new DomainError(__('{kind} serisi tanımlı değil; e-Belge · Kurulum · Seriler ekranından ekleyin.', { kind: KIND_LABEL[kind] }))
   const now = ctx.now().toISOString()
   const row = await deps.t.series.findOne({ prefix, year })
   const no = row?.next_no ?? 1
-  if (no > MAX_SEQUENCE) throw new DomainError(`${prefix}${year} serisinin sırası doldu; yeni bir seri açın.`)
+  if (no > MAX_SEQUENCE) throw new DomainError(__('{prefix}{year} serisinin sırası doldu; yeni bir seri açın.', { prefix, year }))
   if (row) await deps.t.series.update({ id: row.id }, { next_no: no + 1, updated_at: now })
   else
     await deps.t.series.insert({
@@ -68,7 +68,7 @@ export function seriesHandlers(deps: EDocumentDeps) {
   const { series } = deps.t
   const load = async (id: string) => {
     const row = await series.findOne({ id })
-    if (!row) throw new NotFoundError('Seri bulunamadı.')
+    if (!row) throw new NotFoundError(__('Seri bulunamadı.'))
     return row
   }
   const list: QueryHandlerRegistration<Record<string, never>, SeriesDto[]> = {
@@ -84,12 +84,12 @@ export function seriesHandlers(deps: EDocumentDeps) {
     access: MANAGE,
     validate: validator((r) => {
       const kind = r.text('kind', { required: true }) ?? ''
-      if (kind && !(kind in KIND_LABEL)) r.issues.push({ path: 'kind', message: 'geçersiz tür' })
+      if (kind && !(kind in KIND_LABEL)) r.issues.push({ path: 'kind', message: __('geçersiz tür') })
       const year = r.int('year', { min: 2020, max: 2099 })
       const nextNo = r.int('nextNo', { min: 1, max: MAX_SEQUENCE })
       return {
         kind: kind as Kind,
-        prefix: r.text('prefix', { required: true, pattern: PREFIX, patternMessage: '3 büyük harf ya da rakam (Türkçe karakter olmadan)' }) ?? '',
+        prefix: r.text('prefix', { required: true, pattern: PREFIX, patternMessage: __('3 büyük harf ya da rakam (Türkçe karakter olmadan)') }) ?? '',
         ...(year === undefined ? {} : { year }),
         ...(nextNo === undefined ? {} : { nextNo }),
       }
@@ -98,9 +98,9 @@ export function seriesHandlers(deps: EDocumentDeps) {
       const year = input.year ?? Number(localDate(ctx.now()).slice(0, 4))
       const same = await series.find({ prefix: input.prefix })
       if (same.some((s) => s.kind !== input.kind))
-        failOn([{ path: 'prefix', message: 'bu önek başka bir belge türünde kullanılıyor' }])
+        failOn([{ path: 'prefix', message: __('bu önek başka bir belge türünde kullanılıyor') }])
       if (same.some((s) => s.year === year))
-        failOn([{ path: 'prefix', message: `bu önek ${year} yılında zaten tanımlı` }])
+        failOn([{ path: 'prefix', message: __('bu önek {year} yılında zaten tanımlı', { year }) }])
       const now = ctx.now().toISOString()
       const row: SeriesRow = {
         id: ctx.newId(),
@@ -146,10 +146,10 @@ export function seriesHandlers(deps: EDocumentDeps) {
     validate: validator(readId),
     async handle({ id }, ctx) {
       const row = await load(id)
-      if (isUsed(row)) throw new ConflictError('Belgede kullanılmış seri silinemez; başka bir seriyi varsayılan yapın.')
+      if (isUsed(row)) throw new ConflictError(__('Belgede kullanılmış seri silinemez; başka bir seriyi varsayılan yapın.'))
       const others = await series.find({ kind: row.kind })
       if (row.is_default && others.some((s) => s.id !== id && !s.is_default) && !others.some((s) => s.id !== id && s.is_default))
-        throw new ConflictError('Varsayılan seri silinemez; önce başka bir seriyi varsayılan yapın.')
+        throw new ConflictError(__('Varsayılan seri silinemez; önce başka bir seriyi varsayılan yapın.'))
       await series.delete({ id })
       ctx.audit.resource(SERIES_RESOURCE, id, { prefix: { before: row.prefix }, year: { before: row.year } })
     },

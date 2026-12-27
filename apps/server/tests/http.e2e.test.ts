@@ -255,6 +255,8 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     platformSignedIn.push('views.save', 'views.delete')
     // Kullanıcının kendi tanıtım turu kaydı (tours.e2e.test.ts)
     platformSignedIn.push('tours.seen')
+    // Dil seçimi ve tarayıcı metinleri (locale.e2e.test.ts)
+    platformPublic.push('account.locale', 'i18n.catalog')
     // Kişisel ana sayfa (home.e2e.test.ts)
     platformSignedIn.push('home.edit', 'home.widget', 'home.save', 'home.reset')
     // Oturumsuz 404 verir (module-builder-pages.e2e.test.ts)

@@ -2,7 +2,7 @@
  * Rotalar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -71,7 +71,7 @@ export function toRouting(r: RoutingRow): RoutingDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readRoutingInput(r: InputReader): RoutingInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const active = r.bool('active') ?? true
   const notes = r.text('notes', { max: 2000 }) ?? ''
@@ -94,7 +94,7 @@ const columnsOf = (input: RoutingInput) => ({
 async function assertUnique(table: ScopedTable<RoutingRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Kayıt ve satırları */
@@ -141,7 +141,7 @@ export function routingQueryHandlers(table: ScopedTable<RoutingRow>, lines: Scop
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Rota bulunamadı.')
+      if (!row) throw new NotFoundError(__('Rota bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -191,7 +191,7 @@ export function routingCommandHandlers(table: ScopedTable<RoutingRow>, lines: Sc
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Rota bulunamadı.')
+      if (!before) throw new NotFoundError(__('Rota bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRoutingLineRefs(lineRefs, input.lines, await lines.find({ routing_id: before.id }))
       assertComplete(input.lines)
@@ -214,14 +214,14 @@ export function routingCommandHandlers(table: ScopedTable<RoutingRow>, lines: Sc
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Rota bulunamadı.')
+      if (!row) throw new NotFoundError(__('Rota bulunamadı.'))
       try {
         await lines.delete({ routing_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

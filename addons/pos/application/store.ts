@@ -2,7 +2,7 @@
  * Mağazalar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -71,13 +71,13 @@ export function toStore(r: StoreRow): StoreDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readStoreInput(r: InputReader): StoreInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const pricelistId = r.text('pricelistId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const customerId = r.text('customerId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const managerId = r.text('managerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const technicalUserId = r.text('technicalUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const pricelistId = r.text('pricelistId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const customerId = r.text('customerId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const managerId = r.text('managerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const technicalUserId = r.text('technicalUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const address = r.text('address', { max: 2000 }) ?? ''
   const active = r.bool('active') ?? true
   return {
@@ -109,7 +109,7 @@ const columnsOf = (input: StoreInput) => ({
 async function assertUnique(table: ScopedTable<StoreRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/store-refs.ts). */
@@ -137,9 +137,9 @@ async function assertRefs(refs: StoreRefs, input: StoreInput, before?: StoreRow)
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function storeQueryHandlers(table: ScopedTable<StoreRow>) {
@@ -175,7 +175,7 @@ export function storeQueryHandlers(table: ScopedTable<StoreRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Mağaza bulunamadı.')
+      if (!row) throw new NotFoundError(__('Mağaza bulunamadı.'))
       return toStore(row)
     },
   }
@@ -225,7 +225,7 @@ export function storeCommandHandlers(table: ScopedTable<StoreRow>, refs: StoreRe
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Mağaza bulunamadı.')
+      if (!before) throw new NotFoundError(__('Mağaza bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
@@ -246,14 +246,14 @@ export function storeCommandHandlers(table: ScopedTable<StoreRow>, refs: StoreRe
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Mağaza bulunamadı.')
+      if (!row) throw new NotFoundError(__('Mağaza bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

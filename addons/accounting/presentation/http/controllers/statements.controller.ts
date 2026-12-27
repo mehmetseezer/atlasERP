@@ -1,4 +1,5 @@
 /** Genel muhasebe · Mali tablolar · Bilanço ve gelir tablosu (ekran ve CSV). */
+import { __, translated } from '@atlas/kernel'
 import type { HttpRequestContext, HttpResponse } from '@atlas/sdk'
 import {
   GetBalanceSheet,
@@ -27,17 +28,17 @@ const present = (rows: readonly StatementRowDto[], href: (code: string) => strin
   }))
 const statementLink = (ctx: HttpRequestContext, from: string, to: string) => (accountCode: string) =>
   `${ctx.url('reports.statement')}${queryText({ accountCode, from, to })}`
-const HEADER = (current: string, previous: string) => ['Kod', 'Kalem', `${current} (TRY)`, ...(previous ? [`${previous} (TRY)`] : [])]
+const HEADER = (current: string, previous: string) => [__('Kod'), __('Kalem'), `${current} (TRY)`, ...(previous ? [`${previous} (TRY)`] : [])]
 const csvRows = (rows: readonly StatementRowDto[]) =>
   rows.map((r) => [r.code, r.label, r.current, ...(r.previous === null ? [] : [r.previous])])
 
 // --- Bilanço ------------------------------------------------------------------------------------
 
-const COMPARE = [
+const COMPARE = translated([
   { value: 'year_end', label: 'Önceki yıl sonu' },
   { value: 'same_date', label: 'Geçen yılın aynı günü' },
   { value: 'none', label: 'Karşılaştırma yok' },
-] as const
+] as const)
 const balanceFilter = (ctx: HttpRequestContext) => {
   const date = str(ctx.query.date)
   return {
@@ -61,8 +62,8 @@ export function balanceSheet(ctx: HttpRequestContext): Promise<HttpResponse> {
         dateValue: r.date,
         columns: [dmy(r.date), ...(r.previousDate ? [dmy(r.previousDate)] : [])],
         sides: [
-          { title: 'Aktif (varlıklar)', rows: present(r.assets, href) },
-          { title: 'Pasif (kaynaklar)', rows: present(r.liabilities, href) },
+          { title: __('Aktif (varlıklar)'), rows: present(r.assets, href) },
+          { title: __('Pasif (kaynaklar)'), rows: present(r.liabilities, href) },
         ],
         isEmpty: r.assets.length + r.liabilities.length <= 7 && [...r.assets, ...r.liabilities].every((x) => isZero(x.current)),
         isBalanced: r.isBalanced,
@@ -103,7 +104,7 @@ export function incomeStatement(ctx: HttpRequestContext): Promise<HttpResponse> 
           title,
           value: trMoney(row.current),
           icon,
-          ...(row.previous === null ? {} : { trendLabel: `Geçen yıl ${trMoney(row.previous)}` }),
+          ...(row.previous === null ? {} : { trendLabel: __('Geçen yıl {previous}', { previous: trMoney(row.previous) }) }),
           alert: row.current.startsWith('-'),
         }
       }
@@ -116,17 +117,17 @@ export function incomeStatement(ctx: HttpRequestContext): Promise<HttpResponse> 
         isEmpty: r.rows.every((x) => isZero(x.current) && isZero(x.previous ?? '')),
         unreflected: isZero(r.unreflectedCosts) ? '' : trMoney(r.unreflectedCosts),
         tiles: [
-          tile('Net satışlar', 'Net satışlar', 'ti ti-shopping-cart'),
-          tile('Brüt satış kârı', 'Brüt satış kârı veya zararı', 'ti ti-chart-bar'),
-          tile('Faaliyet kârı', 'Faaliyet kârı veya zararı', 'ti ti-building-factory'),
-          tile('Dönem net kârı', 'Dönem net kârı veya zararı', 'ti ti-chart-line'),
+          tile(__('Net satışlar'), __('Net satışlar'), 'ti ti-shopping-cart'),
+          tile(__('Brüt satış kârı'), __('Brüt satış kârı veya zararı'), 'ti ti-chart-bar'),
+          tile(__('Faaliyet kârı'), __('Faaliyet kârı veya zararı'), 'ti ti-building-factory'),
+          tile(__('Dönem net kârı'), __('Dönem net kârı veya zararı'), 'ti ti-chart-line'),
         ],
       }
     },
     {
       compares: [
-        { value: 'year', label: 'Geçen yılın aynı dönemi' },
-        { value: 'none', label: 'Karşılaştırma yok' },
+        { value: 'year', label: __('Geçen yılın aynı dönemi') },
+        { value: 'none', label: __('Karşılaştırma yok') },
       ],
     }
   )

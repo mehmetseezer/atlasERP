@@ -1,5 +1,5 @@
 /** Posta kutusunun parolası, son okuma durumu ve kalınan yer. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { defineCommand, defineJob, defineQuery, ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type MailboxCursor, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CheckMailboxes, ListMailboxStatuses, SetMailboxPassword, type MailboxStatusDto } from '../contracts/index.ts'
 import type { MailboxRow } from './mailbox.ts'
@@ -77,7 +77,7 @@ export function mailboxReadingCommandHandlers(t: HelpdeskTables) {
       return { id, password: value }
     },
     async handle(input, ctx) {
-      if (!(await t.mailboxes.findOne({ id: input.id }))) throw new NotFoundError('E-posta adresi bulunamadı.')
+      if (!(await t.mailboxes.findOne({ id: input.id }))) throw new NotFoundError(__('E-posta adresi bulunamadı.'))
       await ctx.secrets.set(passwordKey(input.id), input.password)
       ctx.audit.resource('helpdesk.mailbox', input.id)
     },

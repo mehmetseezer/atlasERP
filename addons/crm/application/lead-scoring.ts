@@ -2,7 +2,7 @@
  * Kurallı aday puanı (Modül Kitapçığı crm, iş kuralı 2). Etkin kural varken puan aday, aktivite ya da kural değişince yeniden
  * hesaplanır; kural yoksa elle girilen puan kalır. Eşiğe ulaşan adayın sahibine bildirim gider.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetLeadScore, GetLeadScoring, LeadMachine, type LeadScoreDto, type LeadScoringDto } from '../contracts/index.ts'
 import { scoreLead, type ScoreRule } from '../domain/scoring.ts'
@@ -52,7 +52,7 @@ export function leadScorer(t: ScoringTables): LeadScorer {
     if (lead.owner_id && isHot(after, hotScore) && !isHot(lead, hotScore))
       await ctx.notifications.notify([lead.owner_id], {
         kind: 'crm.lead-hot',
-        title: 'Aday sıcak oldu',
+        title: sourceText('Aday sıcak oldu'),
         body: [lead.number, lead.title, `${score} puan`].join(' · '),
         link: `/crm/leads/${lead.id}`,
         resource: { type: RESOURCE, id: lead.id },
@@ -97,7 +97,7 @@ export function leadScoringQueryHandlers(t: ScoringTables, teams: TeamDirectory)
     },
     async handle({ id }, ctx) {
       const lead = await t.leads.findOne({ id })
-      if (!lead || !(await visibleLead(ctx, teams))(lead)) throw new NotFoundError('Aday bulunamadı.')
+      if (!lead || !(await visibleLead(ctx, teams))(lead)) throw new NotFoundError(__('Aday bulunamadı.'))
       const [rules, { hotLeadScore: hotScore }] = [await activeRules(t), await loadSettings(t.settings)]
       return { automatic: rules.length > 0, hotScore, hot: isHot(lead, hotScore), parts: rules.length ? (await evaluate(t, rules, lead)).parts : [] }
     },

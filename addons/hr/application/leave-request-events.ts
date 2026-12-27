@@ -3,7 +3,7 @@
  * çalıştırır; tüketiciler infrastructure/adapters/leave-request-events.ts içindedir. Hata olayı geri alır ve
  * yeniden denetir; tükenen olay outbox:dead-letter listesine düşer.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { LeaveRequestMachine } from '../contracts/index.ts'
 import { applyLeaveRequestStep, LeaveRequestApprovals, type LeaveRequestActions } from './leave-request.ts'
@@ -13,7 +13,7 @@ const UPDATE = { permission: 'hr.leave-request.update' } as const
 const RESOURCE = 'hr.leave-request'
 
 function assertSystem(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
 }
 
 export interface LeaveRequestApprovalInput {
@@ -38,7 +38,7 @@ export function leaveRequestEventCommandHandlers(t: LeaveTables, actions: LeaveR
       if (!row || !step || row.status !== 'pending_approval' || row.approval_request_id !== input.requestId) return
       if (input.decision === 'granted') await applyLeaveRequestStep({ t, actions }, ctx, row, step.id, { approved: true })
       else {
-        const text = input.decision === 'rejected' ? 'Onay reddedildi' : 'Onay talebi geri çekildi'
+        const text = input.decision === 'rejected' ? sourceText('Onay reddedildi') : sourceText('Onay talebi geri çekildi')
         const note = input.reason ? `${text}: ${input.reason}` : `${text}.`
         await table.updateVersioned({ id: row.id }, row.version, {
           status: step.from[0],

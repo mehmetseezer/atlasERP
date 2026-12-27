@@ -2,7 +2,7 @@
  * Kâr marjı (Modül Kitapçığı sales, "Ayarlar": yalnızca `product.cost.read` olanlara). Taslakta güncel maliyetle
  * hesaplanır; sipariş onaylanınca satır maliyeti `cost_snapshot` olarak saklanır, sonraki maliyet değişmez.
  */
-import { AuthorizationError, Money, NotFoundError, convertMoney } from '@atlas/kernel'
+import { AuthorizationError, Money, NotFoundError, convertMoney, __ } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetDocumentMargin, type DocumentMarginDto, type MarginDto } from '../contracts/index.ts'
 import { marginOf } from '../domain/commercial.ts'
@@ -42,11 +42,11 @@ export function marginQueryHandlers(deps: SalesDeps) {
     },
     async handle({ kind, id }, ctx) {
       if (kind === 'quotation' && !(await ctx.can('sales.quotation.read')))
-        throw new AuthorizationError('Teklifleri görüntüleme yetkiniz yok.')
+        throw new AuthorizationError(__('Teklifleri görüntüleme yetkiniz yok.'))
       const isOrder = kind === 'order'
       const header = await (isOrder ? deps.t.orders.findOne({ id }) : deps.t.quotations.findOne({ id }))
-      if (!header) throw new NotFoundError(isOrder ? 'Sipariş bulunamadı.' : 'Teklif bulunamadı.')
-      await assertVisible(ctx, deps.t, header, isOrder ? 'sipariş' : 'teklif')
+      if (!header) throw new NotFoundError(isOrder ? __('Sipariş bulunamadı.') : __('Teklif bulunamadı.'))
+      await assertVisible(ctx, deps.t, header, isOrder ? __('sipariş') : __('teklif'))
       if (!(await showsMargin(deps, ctx))) return null
       const rows: ReadonlyArray<LineRow & { cost_snapshot?: string | null }> = await (isOrder
         ? deps.t.orderLines.find({ document_id: id })

@@ -1,5 +1,5 @@
 /** Destek · Makaleler: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportArticles,
@@ -14,8 +14,8 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -51,13 +51,13 @@ interface Column {
   readonly text: (d: ArticleDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Makale no', listed: true, text: (d) => d.number },
-  { label: 'Başlık', listed: true, text: (d) => d.title },
-  { label: 'Kategori', listed: true, text: (d) => labelOf(o.categoryId, d.categoryId) },
-  { label: 'Metin', listed: false, text: (d) => d.body },
-  { label: 'Müşteriyle paylaşılabilir', listed: true, text: (d) => labelOf(o.isPublic, String(d.isPublic)) },
-  { label: 'Yanıtta kullanım', listed: true, digits: 0, text: (d) => String(d.helpfulCount) },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Makale no'), listed: true, text: (d) => d.number },
+  { label: __('Başlık'), listed: true, text: (d) => d.title },
+  { label: __('Kategori'), listed: true, text: (d) => labelOf(o.categoryId, d.categoryId) },
+  { label: __('Metin'), listed: false, text: (d) => d.body },
+  { label: __('Müşteriyle paylaşılabilir'), listed: true, text: (d) => labelOf(o.isPublic, String(d.isPublic)) },
+  { label: __('Yanıtta kullanım'), listed: true, digits: 0, text: (d) => String(d.helpfulCount) },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

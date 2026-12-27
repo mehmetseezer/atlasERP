@@ -2,6 +2,7 @@
  * İhtiyaç planlaması için stok verisi: eldeki miktar, açık emirlerdeki tarihli giriş ve çıkışlar, satın almanın henüz mal
  * kabul emri açılmamış belgeleri (ExpectedSupply katkısı) ve kabul edilen satın alma ihtiyacının yayımlanması.
  */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ExpectedSupply,
@@ -149,12 +150,12 @@ export function planningCommandHandlers() {
       const source = { type: s.text('type', { required: true, max: 60, pattern: /^[a-z]+\.[a-z-]+$/ }) ?? '', id: s.text('id', { required: true, max: 64 }) ?? '', no: s.text('no', { max: 60 }) ?? '' }
       for (const i of s.issues) r.issues.push({ path: `source.${i.path}`, message: i.message })
       const warehouseId = r.text('warehouseId', { required: true, pattern: ID }) ?? ''
-      if (!Array.isArray(raw.lines) || !raw.lines.length) r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+      if (!Array.isArray(raw.lines) || !raw.lines.length) r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
       const lines = (Array.isArray(raw.lines) ? raw.lines : []).map((x: unknown, i) => {
         const l = new InputReader(x ?? {})
         const variantId = l.text('variantId', { required: true, pattern: ID }) ?? ''
         const qty = l.text('qty', { required: true }) ?? ''
-        if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) l.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+        if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) l.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalık') })
         const neededBy = l.text('neededBy', { pattern: DATE })
         for (const issue of l.issues) r.issues.push({ path: `lines.${i}.${issue.path}`, message: issue.message })
         return { variantId, qty, ...(neededBy ? { neededBy } : {}) }

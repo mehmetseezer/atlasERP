@@ -1,4 +1,5 @@
 /** Perakende satış · Hediye çekleri: liste ve kayıt ekranı (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetGiftCard,
@@ -13,15 +14,15 @@ import { dmy, money } from '../format.ts'
 const PREFIX = 'gift-cards'
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'code', label: 'Kod' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const grid = pageRequest(ctx.query, FIELDS)
   const page = await ctx.queries.ask(PageGiftCards, { grid })
   return respond.view('pos::gift-cards/index', {
-    ...pageGrid(grid, page, FIELDS, (d) => ({ id: d.id, active: d.active, cells: [d.code, money(d.amount), money(d.balance), dmy(d.issuedOn), dmy(d.validTo) || 'Süresiz'] })),
+    ...pageGrid(grid, page, FIELDS, (d) => ({ id: d.id, active: d.active, cells: [d.code, money(d.amount), money(d.balance), dmy(d.issuedOn), dmy(d.validTo) || __('Süresiz')] })),
     links: { show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
@@ -40,10 +41,10 @@ async function form(ctx: HttpRequestContext, record: GiftCardDto, values: Values
       values,
       editable,
       facts: [
-        { label: 'Kod', value: record.code },
-        { label: 'Tutar (TL)', value: money(record.amount) },
-        { label: 'Kalan (TL)', value: money(record.balance) },
-        { label: 'Satış tarihi', value: dmy(record.issuedOn) },
+        { label: __('Kod'), value: record.code },
+        { label: __('Tutar (TL)'), value: money(record.amount) },
+        { label: __('Kalan (TL)'), value: money(record.balance) },
+        { label: __('Satış tarihi'), value: dmy(record.issuedOn) },
       ],
       ...extra,
       links: { index: ctx.url(`${PREFIX}.index`), action: ctx.url(`${PREFIX}.update`, { id: record.id }), receipt: canReceipt && record.receiptId ? ctx.url('receipts.show', { id: record.receiptId }) : '' },
@@ -58,7 +59,7 @@ const inputOf = (v: Values): GiftCardInput => ({ ...(v.validTo ? { validTo: v.va
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetGiftCard, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

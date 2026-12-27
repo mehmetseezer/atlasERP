@@ -3,6 +3,7 @@
  * bekleyen onaylar, kur güncelleme durumu ve kurulu modüller. Kullanıcı yalnızca izni olan
  * kutucukları görür; izin denetimi sorguların kendisinde de yapılır.
  */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListApprovalRequests,
@@ -59,7 +60,7 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
   const today = istanbulToday(new Date())
   const lastTcmb = (usd ?? []).filter((r) => r.source === 'tcmb').reduce((max, r) => (r.date > max ? r.date : max), '')
   const ratesFresh = lastTcmb !== '' && lastTcmb >= previousBusinessDay(today)
-  const ratesText = lastTcmb ? longDate(lastTcmb) : 'Alınmadı'
+  const ratesText = lastTcmb ? longDate(lastTcmb) : __('Alınmadı')
 
   const row = (r: ApprovalRequestDto) => ({
     ...r,
@@ -76,7 +77,7 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
       ...(toMe
         ? [
             {
-              title: 'Onayımı bekleyenler',
+              title: __('Onayımı bekleyenler'),
               value: String(toMe.length),
               icon: 'ti ti-clipboard-check',
               highlight: toMe.length > 0,
@@ -87,7 +88,7 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
       ...(allPending
         ? [
             {
-              title: 'Bekleyen onaylar (tümü)',
+              title: __('Bekleyen onaylar (tümü)'),
               value: String(allPending.length),
               icon: 'ti ti-clock',
               href: `${ctx.url('approvals.index')}?scope=all`,
@@ -95,10 +96,10 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
           ]
         : []),
       ...(users
-        ? [{ title: 'Etkin kullanıcı', value: String(users.length), icon: 'ti ti-users', href: ctx.url('users.index') }]
+        ? [{ title: __('Etkin kullanıcı'), value: String(users.length), icon: 'ti ti-users', href: ctx.url('users.index') }]
         : []),
       {
-        title: 'Son TCMB kuru',
+        title: __('Son TCMB kuru'),
         value: ratesText,
         icon: 'ti ti-arrows-exchange',
         alert: !ratesFresh,
@@ -107,7 +108,7 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
       ...(modules
         ? [
             {
-              title: 'Çalışan modül',
+              title: __('Çalışan modül'),
               value: `${ready}/${enabled.length}`,
               icon: 'ti ti-puzzle',
               alert: ready < enabled.length,
@@ -119,39 +120,39 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
     ratesWarning: ratesFresh
       ? null
       : lastTcmb
-        ? `TCMB kuru en son ${ratesText} tarihinde alındı. Kur alma işi hata vermiş olabilir; Döviz kurları ekranından elle alabilirsiniz.`
-        : 'Henüz TCMB kuru alınmadı. Döviz kurları ekranından ilk kuru alın.',
+        ? __('TCMB kuru en son {ratesText} tarihinde alındı. Kur alma işi hata vermiş olabilir; Döviz kurları ekranından elle alabilirsiniz.', { ratesText })
+        : __('Henüz TCMB kuru alınmadı. Döviz kurları ekranından ilk kuru alın.'),
     pending: (toMe ?? []).slice(0, 10).map(row),
     canApprovals,
     links: {
       approvals: ctx.url('approvals.index'),
       groups: [
         {
-          title: 'Kullanıcılar ve yetki',
+          title: __('Kullanıcılar ve yetki'),
           links: [
-            ...(canUsers ? [{ label: 'Kullanıcılar', href: ctx.url('users.index') }] : []),
-            ...(canRoles ? [{ label: 'Roller', href: ctx.url('roles.index') }] : []),
-            ...((await ctx.can('base.access.manage')) ? [{ label: 'Yetki yönetimi', href: ctx.url('access.index') }] : []),
+            ...(canUsers ? [{ label: __('Kullanıcılar'), href: ctx.url('users.index') }] : []),
+            ...(canRoles ? [{ label: __('Roller'), href: ctx.url('roles.index') }] : []),
+            ...((await ctx.can('base.access.manage')) ? [{ label: __('Yetki yönetimi'), href: ctx.url('access.index') }] : []),
           ],
         },
         {
-          title: 'Onay',
+          title: __('Onay'),
           links: [
-            ...(canApprovals ? [{ label: 'Onay talepleri', href: ctx.url('approvals.index') }] : []),
-            ...(canRules ? [{ label: 'Onay kuralları', href: ctx.url('approval-rules.index') }] : []),
+            ...(canApprovals ? [{ label: __('Onay talepleri'), href: ctx.url('approvals.index') }] : []),
+            ...(canRules ? [{ label: __('Onay kuralları'), href: ctx.url('approval-rules.index') }] : []),
           ],
         },
         {
-          title: 'Kurulum',
+          title: __('Kurulum'),
           links: [
-            ...(canSequences ? [{ label: 'Numara serileri', href: ctx.url('sequences.index') }] : []),
+            ...(canSequences ? [{ label: __('Numara serileri'), href: ctx.url('sequences.index') }] : []),
             ...(canSettings
               ? [
-                  { label: 'Şirket ayarları', href: ctx.url('settings.index') },
-                  { label: 'Modüller', href: ctx.url('modules.index') },
+                  { label: __('Şirket ayarları'), href: ctx.url('settings.index') },
+                  { label: __('Modüller'), href: ctx.url('modules.index') },
                 ]
               : []),
-            ...(canAudit ? [{ label: 'Denetim kaydı', href: ctx.url('audit.index') }] : []),
+            ...(canAudit ? [{ label: __('Denetim kaydı'), href: ctx.url('audit.index') }] : []),
           ],
         },
       ].filter((g) => g.links.length > 0),

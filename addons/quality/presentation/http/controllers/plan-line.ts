@@ -1,4 +1,5 @@
 /** Kalite · Kontrol planı kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { PlanLineKindOptions, type PlanLineDto, type PlanLineInput } from '../../../contracts/index.ts'
 import { flag, str } from '../form-errors.ts'
@@ -106,7 +107,7 @@ export async function lineScreen(
   return {
     blank,
     rows: rows.map((l) => ({ ...l, amountText: '' })),
-    cells: saved.map((l) => [l.name, optionLabel(PlanLineKindOptions, l.kind), l.unit, num(l.nominal), num(l.lowerLimit), num(l.upperLimit), l.choices, l.accepted, l.critical ? 'Evet' : 'Hayır']),
+    cells: saved.map((l) => [l.name, optionLabel(PlanLineKindOptions, l.kind), l.unit, num(l.nominal), num(l.lowerLimit), num(l.upperLimit), l.choices, l.accepted, l.critical ? __('Evet') : __('Hayır')]),
     options: {
       kind: PlanLineKindOptions,
     },

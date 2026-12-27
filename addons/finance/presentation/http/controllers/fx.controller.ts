@@ -1,4 +1,5 @@
 /** Finans · Kur farkları raporu, kur farkı faturası ve dönem sonu değerleme. */
+import { __, translated } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelFxRevaluation,
@@ -13,16 +14,16 @@ import {
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-const KIND = { customer: 'Alıcı', supplier: 'Satıcı', cashbox: 'Kasa', bank: 'Banka' } as const
-const DIFFERENCE = {
+const KIND = translated({ customer: 'Alıcı', supplier: 'Satıcı', cashbox: 'Kasa', bank: 'Banka' } as const)
+const DIFFERENCE = translated({
   posted: { text: 'Kaydedildi', variant: 'info' },
   invoiced: { text: 'Faturalandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-} as const
-const REVALUATION = {
+} as const)
+const REVALUATION = translated({
   posted: { text: 'Kaydedildi', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-} as const
+} as const)
 type Extra = { failure?: FormFailure; reason?: string }
 
 const invoicePath = (type: 'sale' | 'purchase') => (type === 'sale' ? 'invoices.show' : 'bills.show')
@@ -55,7 +56,7 @@ async function report(ctx: HttpRequestContext, extra: Extra = {}, status?: numbe
         currency: `${trMoney(d.amountCurrency)} ${d.currencyCode}`,
         amount: trMoney(d.amount),
         badge: DIFFERENCE[d.status],
-        invoice: d.invoice ? { text: d.invoice.number || 'Taslak', href: ctx.url(invoicePath(d.invoice.type), { id: d.invoice.id }) } : null,
+        invoice: d.invoice ? { text: d.invoice.number || __('Taslak'), href: ctx.url(invoicePath(d.invoice.type), { id: d.invoice.id }) } : null,
         create: canManage && d.canInvoice ? ctx.url('reports.fx-invoice', { id: d.id }) : '',
       })),
       links: {
@@ -77,7 +78,7 @@ export async function differencesExport(ctx: HttpRequestContext): Promise<HttpRe
     filename: `kur-farklari-${r.from}-${r.to}.csv`,
     contentType: 'text/csv; charset=utf-8',
     body: toCsv(
-      ['Tarih', 'Kayıt no', 'Cari', 'Kapanan belgeler', 'Döviz tutarı', 'Para birimi', 'Kur farkı (TRY)', 'Durum', 'Fatura'],
+      [__('Tarih'), __('Kayıt no'), __('Cari'), __('Kapanan belgeler'), __('Döviz tutarı'), __('Para birimi'), __('Kur farkı (TRY)'), __('Durum'), __('Fatura')],
       r.rows.map((d) => [d.date, d.number, d.partnerName, d.description, d.amountCurrency, d.currencyCode, d.amount, DIFFERENCE[d.status].text, d.invoice?.number ?? ''])
     ),
   }
@@ -114,7 +115,7 @@ async function list(ctx: HttpRequestContext, date: string, extra: Extra = {}, st
       date,
       preview: preview?.currencies.map((c) => ({
         currency: c.currencyCode,
-        title: c.rate ? `${c.currencyCode} · kur ${rateText(c.rate)}` : c.currencyCode,
+        title: c.rate ? __('{currencyCode} · kur {rate}', { currencyCode: c.currencyCode, rate: rateText(c.rate) }) : c.currencyCode,
         problem: c.problem,
         gain: trMoney(c.gain),
         loss: trMoney(c.loss),
@@ -132,7 +133,7 @@ async function list(ctx: HttpRequestContext, date: string, extra: Extra = {}, st
         href: ctx.url('fx-revaluations.show', { id: r.id }),
       })),
       links: { self: ctx.url('fx-revaluations.index'), post: ctx.url('fx-revaluations.store'), report: ctx.url('reports.fx') },
-      ...(ctx.query.saved ? { saved: 'Değerleme kaydedildi.' } : {}),
+      ...(ctx.query.saved ? { saved: __('Değerleme kaydedildi.') } : {}),
       ...extra,
     },
     status

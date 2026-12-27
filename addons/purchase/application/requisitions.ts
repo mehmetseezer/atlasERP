@@ -4,7 +4,7 @@
  * Onay base onay motoruyla; kural yoksa gönderenin onay izni varsa doğrudan onaylanır, değilse
  * talep onaylayıcıyı bekler. Onaylı talebin satırları tedarikçiye göre taslak siparişlere aktarılır.
  */
-import { AuthorizationError, DomainError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, DomainError, Money, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
 import {
   defineCommand,
   ID,
@@ -53,12 +53,12 @@ import { resolvePrice, supplierNames, variantNames } from './supplier-prices.ts'
 type Ctx = Omit<HandlerContext, 'publish'>
 type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
 
-export const REQUISITION_SEQUENCE = {
+export const REQUISITION_SEQUENCE = translated({
   code: 'purchase.requisition',
   pattern: 'ST-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Satın alma talebi',
-} as const
+} as const)
 export const REQUISITION_RESOURCE = 'purchase.requisition'
 export const APPROVAL_REQUISITION = 'purchase.requisition'
 export const requisitionLink = (id: string) => `/purchase/requisitions/${id}`
@@ -102,9 +102,9 @@ async function loadRequisition(
   lock = false
 ): Promise<RequisitionRow> {
   const row = lock ? await deps.t.requisitions.lockForUpdate({ id }) : await deps.t.requisitions.findOne({ id })
-  if (!row) throw new NotFoundError('Satın alma talebi bulunamadı.')
+  if (!row) throw new NotFoundError(__('Satın alma talebi bulunamadı.'))
   if (ctx && !(await requisitionScope(ctx))(row))
-    throw new AuthorizationError('Bu talep başka bir kullanıcıya ait; görme yetkiniz yok.')
+    throw new AuthorizationError(__('Bu talep başka bir kullanıcıya ait; görme yetkiniz yok.'))
   return row
 }
 
@@ -202,17 +202,17 @@ function readInput(input: unknown, withRef: boolean): PurchaseRequisitionInput &
   }
   const source = r.text('source')
   if (source && !(SOURCES as readonly string[]).includes(source))
-    r.issues.push({ path: 'source', message: 'manual, reorder veya api' })
+    r.issues.push({ path: 'source', message: __('manual, reorder veya api') })
   else put('source', source)
   put('originRef', r.text('originRef', { max: 120 }))
   put('department', r.text('department', { max: 80 }))
   put('costCenterId', r.text('costCenterId', { max: 40 }))
   put('warehouseId', r.text('warehouseId', { pattern: ID }))
-  put('neededBy', r.text('neededBy', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }))
+  put('neededBy', r.text('neededBy', { pattern: DATE, patternMessage: __('YYYY-AA-GG') }))
   put('reason', r.text('reason', { max: 1000 }))
   const raw = (input as { lines?: unknown } | null)?.lines
   const lines: PurchaseRequisitionLineInput[] = []
-  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'dizi olmalı' })
+  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
   else
     for (const [i, item] of raw.entries()) {
       const l = new InputReader(item)
@@ -223,11 +223,11 @@ function readInput(input: unknown, withRef: boolean): PurchaseRequisitionInput &
       lp('variantId', l.text('variantId', { pattern: ID }))
       lp('description', l.text('description', { max: 300 }))
       line.qty =
-        l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
+        l.text('qty', { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') }) ?? ''
       lp('uomCode', l.text('uomCode', { max: 10 }))
-      lp('estimatedPrice', l.text('estimatedPrice', { pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' }))
+      lp('estimatedPrice', l.text('estimatedPrice', { pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') }))
       lp('suggestedSupplierId', l.text('suggestedSupplierId', { pattern: ID }))
-      lp('neededBy', l.text('neededBy', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }))
+      lp('neededBy', l.text('neededBy', { pattern: DATE, patternMessage: __('YYYY-AA-GG') }))
       r.absorb(`lines.${i}`, l)
       lines.push(line as unknown as PurchaseRequisitionLineInput)
     }
@@ -259,26 +259,26 @@ async function buildLines(deps: PurchaseDeps, inputs: readonly PurchaseRequisiti
   for (const [i, l] of inputs.entries()) {
     const at = (field: string, message: string) => issues.push({ path: `lines.${i}.${field}`, message })
     const q = dot(l.qty)
-    if (qty(q).isZero()) at('qty', 'sıfırdan büyük olmalı')
+    if (qty(q).isZero()) at('qty', __('sıfırdan büyük olmalı'))
     let description = l.description ?? ''
     let uom = l.uomCode ?? ''
     if (l.variantId) {
       const v = variants.get(l.variantId)
       if (!v) {
-        at('variantId', 'ürün bulunamadı')
+        at('variantId', __('ürün bulunamadı'))
         continue
       }
       const purchasable = await deps.products.purchasable(v.id)
-      if (!purchasable.purchasable) at('variantId', purchasable.reason || 'ürün satın almaya kapalı')
+      if (!purchasable.purchasable) at('variantId', purchasable.reason || __('ürün satın almaya kapalı'))
       description ||= v.name
       uom ||= purchasable.purchaseUomCode
     } else {
-      if (!description) at('description', 'katalog dışı satırda açıklama zorunlu')
+      if (!description) at('description', __('katalog dışı satırda açıklama zorunlu'))
       uom ||= 'C62'
     }
-    if (!units.has(uom)) at('uomCode', 'birim bulunamadı')
+    if (!units.has(uom)) at('uomCode', __('birim bulunamadı'))
     if (l.suggestedSupplierId && !suppliers.has(l.suggestedSupplierId))
-      at('suggestedSupplierId', 'tedarikçi bulunamadı')
+      at('suggestedSupplierId', __('tedarikçi bulunamadı'))
     const price = l.estimatedPrice ? dot(l.estimatedPrice) : ''
     if (price && !qty(q).isZero())
       total = total.add(
@@ -305,8 +305,8 @@ async function buildLines(deps: PurchaseDeps, inputs: readonly PurchaseRequisiti
       order_line_id: null,
     })
   }
-  if (!inputs.length) issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (!inputs.length) issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return { lines: out, total: total.toDecimalString() }
 }
 
@@ -365,8 +365,8 @@ async function markApproved(deps: PurchaseDeps, ctx: HandlerContext, r: Requisit
     })),
   })
   ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'approved' } })
-  await ctx.activity.note(REQUISITION_RESOURCE, r.id, note ? `Talep onaylandı: ${note}` : 'Talep onaylandı.')
-  await notifyRequester(ctx, r, 'talep onaylandı', note || undefined)
+  await ctx.activity.note(REQUISITION_RESOURCE, r.id, note ? sourceText('Talep onaylandı: {note}', { note }) : sourceText('Talep onaylandı.'))
+  await notifyRequester(ctx, r, sourceText('talep onaylandı'), note || undefined)
 }
 
 async function markRejected(deps: PurchaseDeps, ctx: Ctx, r: RequisitionRow, note: string) {
@@ -375,7 +375,7 @@ async function markRejected(deps: PurchaseDeps, ctx: Ctx, r: RequisitionRow, not
     { status: 'rejected', decision_note: note, approval_request_id: null, updated_at: ctx.now().toISOString() }
   )
   ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'rejected' } })
-  await ctx.activity.note(REQUISITION_RESOURCE, r.id, `Talep reddedildi: ${note}`.trim())
+  await ctx.activity.note(REQUISITION_RESOURCE, r.id, sourceText('Talep reddedildi: {note}', { note }).trim())
   await notifyRequester(ctx, r, 'talep reddedildi', note || undefined)
 }
 
@@ -403,7 +403,7 @@ export function requisitionHooks(): OrderHooks {
       await ctx.activity.note(
         REQUISITION_RESOURCE,
         rid,
-        `${o.number} siparişi iptal edildi veya silindi; satırlar yeniden aktarılabilir.`
+        sourceText('{number} siparişi iptal edildi veya silindi; satırlar yeniden aktarılabilir.', { number: o.number })
       )
     }
   }
@@ -537,7 +537,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
     validate: (input) => readInput(input, true) as PurchaseRequisitionInput & { id: string; version: number },
     async handle(input, ctx) {
       const r = await loadRequisition(deps, ctx, input.id, true)
-      if (!EDITABLE.includes(r.status)) throw new DomainError('Yalnızca taslak veya reddedilmiş talep düzenlenebilir.')
+      if (!EDITABLE.includes(r.status)) throw new DomainError(__('Yalnızca taslak veya reddedilmiş talep düzenlenebilir.'))
       const built = await buildLines(deps, input.lines)
       await deps.t.requisitions.updateVersioned({ id: r.id }, input.version, {
         ...header(input),
@@ -562,9 +562,9 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await loadRequisition(deps, ctx, input.id, true)
       if (!EDITABLE.includes(r.status))
-        throw new DomainError('Yalnızca taslak veya reddedilmiş talep onaya gönderilebilir.')
+        throw new DomainError(__('Yalnızca taslak veya reddedilmiş talep onaya gönderilebilir.'))
       if ((await deps.t.requisitionLines.count({ requisition_id: r.id })) === 0)
-        throw new ValidationError('Satırı olmayan talep gönderilemez.', [])
+        throw new ValidationError(__('Satırı olmayan talep gönderilemez.'), [])
       const now = ctx.now().toISOString()
       await deps.t.requisitions.updateVersioned({ id: r.id }, input.version, {
         status: 'submitted',
@@ -578,7 +578,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
             documentType: APPROVAL_REQUISITION,
             documentId: r.id,
             documentNo: r.number,
-            title: `Satın alma talebi ${r.number}`,
+            title: sourceText('Satın alma talebi {number}', { number: r.number }),
             amount: r.estimated_total,
             currency: LOCAL_CURRENCY,
             link: requisitionLink(r.id),
@@ -587,12 +587,12 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
       const submitted = { ...r, status: 'submitted' as const }
       if (opened) {
         await deps.t.requisitions.update({ id: r.id }, { approval_request_id: opened.id })
-        await ctx.activity.note(REQUISITION_RESOURCE, r.id, `Talep onaya gönderildi (${opened.no}).`)
+        await ctx.activity.note(REQUISITION_RESOURCE, r.id, sourceText('Talep onaya gönderildi ({no}).', { no: opened.no }))
         ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'submitted' } })
       } else if (ctx.principal?.kind === 'system' || (await ctx.can(RQ_APPROVE.permission))) {
         await markApproved(deps, ctx, submitted, '')
       } else {
-        await ctx.activity.note(REQUISITION_RESOURCE, r.id, 'Talep gönderildi; onaylayıcıyı bekliyor.')
+        await ctx.activity.note(REQUISITION_RESOURCE, r.id, sourceText('Talep gönderildi; onaylayıcıyı bekliyor.'))
         ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'submitted' } })
       }
       return detail(deps, ctx, r.id)
@@ -607,11 +607,11 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
     validate: (input) => ref(input, decision === 'approve' ? 'optional' : 'required'),
     async handle(input, ctx) {
       const r = await loadRequisition(deps, null, input.id, true)
-      if (r.status !== 'submitted') throw new DomainError('Yalnızca gönderilmiş talep onaylanır veya reddedilir.')
+      if (r.status !== 'submitted') throw new DomainError(__('Yalnızca gönderilmiş talep onaylanır veya reddedilir.'))
       if (r.approval_request_id)
-        throw new DomainError('Bu talep onay kuralına takıldı; kararı onay talebi üzerinden verin.')
+        throw new DomainError(__('Bu talep onay kuralına takıldı; kararı onay talebi üzerinden verin.'))
       if (r.requested_by && r.requested_by === ctx.principal?.userId)
-        throw new DomainError('Kendi talebinizi onaylayamaz veya reddedemezsiniz; başka bir onaylayıcı karar vermeli.')
+        throw new DomainError(__('Kendi talebinizi onaylayamaz veya reddedemezsiniz; başka bir onaylayıcı karar vermeli.'))
       await deps.t.requisitions.updateVersioned({ id: r.id }, input.version, { updated_at: ctx.now().toISOString() })
       if (decision === 'approve') await markApproved(deps, ctx, r, input.note ?? '')
       else await markRejected(deps, ctx, r, input.note ?? '')
@@ -639,7 +639,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
         await ctx.activity.note(
           REQUISITION_RESOURCE,
           r.id,
-          `Onay talebi geri çekildi; talep taslağa döndü. ${input.reason ?? ''}`.trim()
+          sourceText('Onay talebi geri çekildi; talep taslağa döndü. {reason}', { reason: input.reason ?? '' }).trim()
         )
       } else await markRejected(deps, ctx, r, input.reason ?? '')
     },
@@ -652,7 +652,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await loadRequisition(deps, ctx, input.id, true)
       if (!['draft', 'submitted', 'approved', 'rejected'].includes(r.status))
-        throw new DomainError('Siparişe aktarılmış veya kapanmış talep iptal edilemez.')
+        throw new DomainError(__('Siparişe aktarılmış veya kapanmış talep iptal edilemez.'))
       await deps.t.requisitions.updateVersioned({ id: r.id }, input.version, {
         status: 'cancelled',
         approval_request_id: null,
@@ -662,7 +662,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
         await deps.approvals.cancel({
           requestId: r.approval_request_id,
           documentId: r.id,
-          comment: 'Talep iptal edildi.',
+          comment: __('Talep iptal edildi.'),
         })
       ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'cancelled' } })
       return detail(deps, ctx, r.id)
@@ -681,7 +681,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await loadRequisition(deps, ctx, input.id, true)
       if (r.status !== 'draft' && r.status !== 'cancelled')
-        throw new DomainError('Yalnızca taslak veya iptal edilmiş talep silinebilir.')
+        throw new DomainError(__('Yalnızca taslak veya iptal edilmiş talep silinebilir.'))
       await deps.t.requisitionLines.delete({ requisition_id: r.id })
       await deps.t.requisitions.delete({ id: r.id })
       ctx.audit.resource(REQUISITION_RESOURCE, r.id, { number: { before: r.number } })
@@ -699,7 +699,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
       let lines: Array<{ lineId: string; supplierId?: string; variantId?: string }> | undefined
       if (raw !== undefined) {
         lines = []
-        if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'dizi olmalı' })
+        if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
         else
           for (const [i, item] of raw.entries()) {
             const l = new InputReader(item)
@@ -716,7 +716,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       // Talebi aktaran alıcı talep sahibi olmayabilir: kayıt kuralı yerine sipariş açma izni yeter.
       const r = await loadRequisition(deps, null, input.id, true)
-      if (!CONVERTIBLE.includes(r.status)) throw new DomainError('Yalnızca onaylı talep siparişe aktarılır.')
+      if (!CONVERTIBLE.includes(r.status)) throw new DomainError(__('Yalnızca onaylı talep siparişe aktarılır.'))
       await deps.t.requisitions.updateVersioned({ id: r.id }, input.version, { updated_at: ctx.now().toISOString() })
       const lines = (await requisitionLines(deps, r.id)).filter((l) => !l.order_line_id)
       type Choice = { readonly lineId: string; readonly supplierId?: string; readonly variantId?: string }
@@ -729,23 +729,23 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
       const groups = new Map<string, Array<{ line: RequisitionLineRow; variantId: string }>>()
       for (const [i, { choice, line }] of chosen.entries()) {
         if (!line) {
-          issues.push({ path: `lines.${i}.lineId`, message: 'açık talep satırı bulunamadı (aktarılmış olabilir)' })
+          issues.push({ path: `lines.${i}.lineId`, message: __('açık talep satırı bulunamadı (aktarılmış olabilir)') })
           continue
         }
         const supplierId = choice.supplierId ?? line.suggested_supplier_id
         const variantId = line.variant_id ?? choice.variantId
         if (!supplierId)
-          issues.push({ path: `lines.${i}.supplierId`, message: `satır ${line.sequence}: tedarikçi seçin` })
+          issues.push({ path: `lines.${i}.supplierId`, message: __('satır {sequence}: tedarikçi seçin', { sequence: line.sequence }) })
         if (!variantId)
           issues.push({
             path: `lines.${i}.variantId`,
-            message: `satır ${line.sequence}: katalog dışı satır için ürün seçin`,
+            message: __('satır {sequence}: katalog dışı satır için ürün seçin', { sequence: line.sequence }),
           })
         if (!supplierId || !variantId) continue
         groups.set(supplierId, [...(groups.get(supplierId) ?? []), { line, variantId }])
       }
-      if (!groups.size && !issues.length) issues.push({ path: 'lines', message: 'aktarılacak satır yok' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (!groups.size && !issues.length) issues.push({ path: 'lines', message: __('aktarılacak satır yok') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const date = today(ctx)
       const created: Array<{ id: string; number: string; supplierId: string }> = []
       for (const [supplierId, items] of groups) {
@@ -771,12 +771,12 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
           orderDate: date,
           ...(r.warehouse_id ? { warehouseId: r.warehouse_id } : {}),
           ...(ctx.principal?.userId ? { buyerUserId: ctx.principal.userId } : {}),
-          notesInternal: `Talep ${r.number}`,
+          notesInternal: sourceText('Talep {number}', { number: r.number }),
           lines: orderLines,
         }).catch((error: unknown) => {
           if (error instanceof ValidationError)
             throw new ValidationError(
-              `${supplier?.name ?? 'Tedarikçi'} için sipariş açılamadı: ${error.issues.map((x) => x.message).join('; ') || error.message}`,
+              __('{name} için sipariş açılamadı: {message}', { name: supplier?.name ?? __('Tedarikçi'), message: error.issues.map((x) => x.message).join('; ') || error.message }),
               error.issues
             )
           throw error
@@ -794,7 +794,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
       await ctx.activity.note(
         REQUISITION_RESOURCE,
         r.id,
-        `Siparişe aktarıldı: ${created.map((o) => o.number).join(', ')}.`
+        sourceText('Siparişe aktarıldı: {number}.', { number: created.map((o) => o.number).join(', ') })
       )
       return { orders: created, requisition: await detail(deps, null, r.id) }
     },

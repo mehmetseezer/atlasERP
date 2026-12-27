@@ -1,4 +1,5 @@
 /** Proje · Zaman onayı: yönetici bekleyen kayıtları birlikte onaylar ya da nedeniyle reddeder. */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ApproveTimesheets, ListPendingTimesheets, RejectTimesheets } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -16,12 +17,12 @@ async function page(ctx: HttpRequestContext, failure: FormFailure | null, status
         id: r.id,
         href: ctx.url('timesheets.show', { id: r.id }),
         checked: chosen.has(r.id),
-        cells: [dmy(r.workDate), person(r.userId), project(r.projectId), task(r.taskId), r.description, hourText(r.hours), r.billable ? 'Evet' : 'Hayır'],
+        cells: [dmy(r.workDate), person(r.userId), project(r.projectId), task(r.taskId), r.description, hourText(r.hours), r.billable ? __('Evet') : __('Hayır')],
       })),
       canReject,
       rejectReason: str(ctx.body.rejectReason),
       failure,
-      saved: done ? `${done} kayıt ${ctx.query.saved === 'reject' ? 'reddedildi' : 'onaylandı'}.` : null,
+      saved: done ? __('{done} kayıt {saved}.', { done, saved: ctx.query.saved === 'reject' ? __('reddedildi') : __('onaylandı') }) : null,
       links: { index: ctx.url('timesheets.index'), approve: ctx.url('timesheets.approve-selected'), reject: ctx.url('timesheets.reject-selected') },
     },
     status
@@ -39,7 +40,7 @@ export function decide(id: 'approve' | 'reject') {
       return respond.redirect(`${ctx.url('timesheets.approvals')}?saved=${id}&count=${count}`)
     } catch (error) {
       const failure = formFailure(error)
-      return page(ctx, failure.fields.ids ? { ...failure, message: 'En az bir kayıt seçin.' } : failure, 422)
+      return page(ctx, failure.fields.ids ? { ...failure, message: __('En az bir kayıt seçin.') } : failure, 422)
     }
   }
 }

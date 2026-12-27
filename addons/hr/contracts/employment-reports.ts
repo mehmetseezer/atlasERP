@@ -1,4 +1,5 @@
 /** İstihdam dönemleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { EmploymentDto } from './employment.ts'
 
@@ -18,7 +19,7 @@ export const EmploymentReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'turnover',
     label: 'Giriş ve çıkış raporu',
@@ -27,7 +28,7 @@ export const EmploymentReports: ReadonlyArray<{
     groups: [{ name: 'departmentId', label: 'Departman' }, { name: 'positionId', label: 'Pozisyon' }, { name: 'terminationCodeId', label: 'Çıkış nedeni' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [],
   },
-]
+])
 
 export interface EmploymentReportInput {
   readonly report: EmploymentReportId

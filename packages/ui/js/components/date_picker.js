@@ -7,13 +7,14 @@
  * başlığındaki ay ve yıl kendi listesini açar. Klavye düzeni D365'teki gibidir: aşağı ok takvime geçer,
  * oklar günü, Page Up/Down ayı, Shift ile yılı değiştirir; T bugünü seçer, C temizler.
  */
+import { __ } from '../lib/i18n.js'
 import { anchorStyle, isScrolledAway } from '../lib/anchor.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
-const DAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']
+const MONTHS = [__('Ocak'), __('Şubat'), __('Mart'), __('Nisan'), __('Mayıs'), __('Haziran'), __('Temmuz'), __('Ağustos'), __('Eylül'), __('Ekim'), __('Kasım'), __('Aralık')]
+const DAYS = [__('Pt'), __('Sa'), __('Ça'), __('Pe'), __('Cu'), __('Ct'), __('Pz')]
 
-const LONG_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
+const LONG_DAYS = [__('Pazar'), __('Pazartesi'), __('Salı'), __('Çarşamba'), __('Perşembe'), __('Cuma'), __('Cumartesi')]
 
 const WEEKS = 6
 /** Fluent 2: her bölme 220 px, ikisi ve kenarlık 442 px. */
@@ -137,7 +138,7 @@ export function registerDatePicker(Alpine) {
       },
 
       get pickerStep() {
-        return this.view === 'years' ? `${YEARS_PER_PAGE} yıl` : 'yıl'
+        return this.view === 'years' ? __('{YEARS_PER_PAGE} yıl', { YEARS_PER_PAGE }) : __('yıl')
       },
 
       get cells() {
@@ -280,9 +281,9 @@ export function registerDatePicker(Alpine) {
         }
         const iso = parseTyped(this.text)
         let problem = ''
-        if (this.text.trim() && !iso) problem = 'Geçerli bir tarih yazın. Örnek: 16.12.2026'
-        else if (iso && this.min && iso < this.min) problem = `Tarih ${formatIso(this.min)} veya sonrası olmalı.`
-        else if (iso && this.max && iso > this.max) problem = `Tarih ${formatIso(this.max)} veya öncesi olmalı.`
+        if (this.text.trim() && !iso) problem = __('Geçerli bir tarih yazın. Örnek: 16.12.2026')
+        else if (iso && this.min && iso < this.min) problem = __('Tarih {min} veya sonrası olmalı.', { min: formatIso(this.min) })
+        else if (iso && this.max && iso > this.max) problem = __('Tarih {max} veya öncesi olmalı.', { max: formatIso(this.max) })
         this.value = problem ? '' : iso
         this.$refs.input?.setCustomValidity(problem)
         return problem

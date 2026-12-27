@@ -1,5 +1,5 @@
 /** Uygulama katmanının bağımlılıkları, kaynak adları ve ortak girdi okuyucuları. */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { Invoices, Receivers, References } from './ports/sources.ts'
 import type { Bills, Catalog, InboxPartners, InboxReferences, StockDocuments } from './ports/targets.ts'
@@ -53,8 +53,8 @@ export const readRef = (r: InputReader): Ref => ({
   version: r.int('version', { required: true, min: 1 }) ?? 0,
 })
 export const readVkn = (r: InputReader): { vkn: string } => ({
-  vkn: r.text('vkn', { required: true, pattern: /^\d{10,11}$/, patternMessage: 'VKN (10 hane) ya da TCKN (11 hane)' }) ?? '',
+  vkn: r.text('vkn', { required: true, pattern: /^\d{10,11}$/, patternMessage: __('VKN (10 hane) ya da TCKN (11 hane)') }) ?? '',
 })
 export function failOn(issues: readonly InputIssue[]): void {
-  if (issues.length) throw new ValidationError('Geçersiz girdi', [...issues])
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), [...issues])
 }

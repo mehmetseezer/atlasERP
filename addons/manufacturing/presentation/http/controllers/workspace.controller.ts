@@ -1,5 +1,5 @@
 /** Üretim · Çalışma alanı: bugünkü, geciken ve eksik malzemeli iş emirleri, iş merkezi doluluğu. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CountMrpSuggestions, GetMrpRun, GetProductionOverview, ListWorkOrderLinkChoices, WorkOrderMachine, WorkcenterMachine, type WorkOrderDto } from '../../../contracts/index.ts'
 // atlas:imports
@@ -12,7 +12,7 @@ interface Tile {
   href: string
   color?: string
 }
-const LINKS = [
+const LINKS = translated([
   {
     title: 'Planlama',
     links: [
@@ -26,7 +26,7 @@ const LINKS = [
   },
   { title: 'Uygulama', links: [['Atölye ekranı', 'shopfloor.show', 'shopfloor.operate'], ['İş emirleri', 'work-orders.index', 'work-order.read'], ['Fason işler', 'subcontract-jobs.index', 'work-order.read'], ['İş emri panosu', 'work-orders.board', 'work-order.read'], ['Üretim takvimi', 'work-orders.calendar', 'work-order.read']] },
   { title: 'Ana veriler', links: [['Ürün reçeteleri', 'boms.index', 'bom.read'], ['Rotalar', 'routings.index', 'routing.read'], ['İş merkezleri', 'workcenters.index', 'workcenter.read'], ['Operatörler', 'operators.index', 'operator.read']] },
-] as const
+] as const)
 
 async function productNames(ctx: HttpRequestContext): Promise<ReadonlyMap<string, string>> {
   try {
@@ -43,8 +43,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('manufacturing.mrp.read')) {
     const [run, counts] = await Promise.all([ctx.queries.ask(GetMrpRun, {}), ctx.queries.ask(CountMrpSuggestions, {})])
     const href = ctx.url('mrp-suggestions.index')
-    tiles.push({ title: 'Bekleyen planlama önerisi', value: String(counts.planned + counts.actions), icon: 'ti ti-bulb', href })
-    if (run?.lateCount) tiles.push({ title: 'Planda geciken sipariş', value: String(run.lateCount), icon: 'ti ti-alert-triangle', href: ctx.url('mrp-runs.show', { id: run.id }), color: 'danger' })
+    tiles.push({ title: __('Bekleyen planlama önerisi'), value: String(counts.planned + counts.actions), icon: 'ti ti-bulb', href })
+    if (run?.lateCount) tiles.push({ title: __('Planda geciken sipariş'), value: String(run.lateCount), icon: 'ti ti-alert-triangle', href: ctx.url('mrp-runs.show', { id: run.id }), color: 'danger' })
   }
   // atlas:tiles
   const groups = (
@@ -55,7 +55,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       }))
     )
   )
-  const sideLinks = [...groups, { title: 'Kayıtlar', links }].filter((g) => g.links.length)
+  const sideLinks = [...groups, { title: __('Kayıtlar'), links }].filter((g) => g.links.length)
   if (!(await ctx.can('manufacturing.work-order.read'))) return respond.view('manufacturing::workspace', { tiles, sections: [], load: [], sideLinks })
 
   const [overview, names] = await Promise.all([ctx.queries.ask(GetProductionOverview, {}), productNames(ctx)])
@@ -72,15 +72,15 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('manufacturing::workspace', {
     charts: (await ctx.can('manufacturing.work-order.report')) ? ctx.url('work-orders.report-summary') : '',
     tiles: [
-      { title: 'Bugünkü iş emirleri', value: String(today.length), icon: 'ti ti-clipboard-check', href },
-      { title: 'Geciken iş emirleri', value: String(late.length), icon: 'ti ti-clock', href, ...(late.length ? { color: 'danger' } : {}) },
-      { title: 'Eksik malzemeli', value: String(missing.length), icon: 'ti ti-package', href, ...(missing.length ? { color: 'warning' } : {}) },
+      { title: __('Bugünkü iş emirleri'), value: String(today.length), icon: 'ti ti-clipboard-check', href },
+      { title: __('Geciken iş emirleri'), value: String(late.length), icon: 'ti ti-clock', href, ...(late.length ? { color: 'danger' } : {}) },
+      { title: __('Eksik malzemeli'), value: String(missing.length), icon: 'ti ti-package', href, ...(missing.length ? { color: 'warning' } : {}) },
       ...tiles,
     ],
     sections: [
-      { title: 'Eksik malzemeli iş emirleri', rows: missing.slice(0, MAX_ROWS).map(row) },
-      { title: 'Geciken iş emirleri', rows: late.slice(0, MAX_ROWS).map(row) },
-      { title: 'Bugünkü iş emirleri', rows: today.slice(0, MAX_ROWS).map(row) },
+      { title: __('Eksik malzemeli iş emirleri'), rows: missing.slice(0, MAX_ROWS).map(row) },
+      { title: __('Geciken iş emirleri'), rows: late.slice(0, MAX_ROWS).map(row) },
+      { title: __('Bugünkü iş emirleri'), rows: today.slice(0, MAX_ROWS).map(row) },
     ].filter((s) => s.rows.length),
     load: load.map((w) => ({
       name: w.name,

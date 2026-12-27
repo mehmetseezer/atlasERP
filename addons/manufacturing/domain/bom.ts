@@ -2,6 +2,7 @@
  * Ürün reçeteleri: satır ve belge kuralları (üreten: atlas make:entity). Saf TypeScript, I/O yok.
  * İskonto, vergi, maliyet ve denge kuralı buraya yazılır; kaydetme ve durum geçişi bu işlevleri çağırır.
  */
+import { __ } from '@atlas/kernel'
 
 /** Kuralların gördüğü satır alanları */
 export interface BomLineValues {
@@ -18,6 +19,6 @@ export interface BomLineValues {
  */
 export function bomProblems(lines: readonly BomLineValues[]): string[] {
   const problems: string[] = []
-  if (!lines.length) problems.push('En az bir malzeme girin.')
+  if (!lines.length) problems.push(__('En az bir malzeme girin.'))
   return problems
 }

@@ -1,4 +1,5 @@
 /** E-postanın bilete eşlenmesi: konu numarası ve başlık (Modül Kitapçığı helpdesk, kabul 4). */
+import { __ } from '@atlas/kernel'
 
 export const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
 
@@ -17,7 +18,7 @@ export function bareSubject(subject: string): string {
 /** Başlıktaki köşeli ayraçlı bilet numaraları: "Re: Yazıcı [DST-2026-00012]" */
 export const numbersIn = (subject: string): string[] => [...subject.matchAll(/\[([^\]\s]{3,40})\]/g)].map((m) => m[1]!)
 
-export const replySubject = (subject: string, number: string): string => `Re: ${subject} [${number}]`
+export const replySubject = (subject: string, number: string): string => __('Re: {subject} [{number}]', { subject, number })
 
 /** Şablondaki alanlar: {musteri}, {bilet}, {konu}. Bilinmeyen alan olduğu gibi kalır. */
 export function fillTemplate(body: string, values: { readonly musteri: string; readonly bilet: string; readonly konu: string }): string {

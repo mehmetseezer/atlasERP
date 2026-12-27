@@ -1,4 +1,5 @@
 /** Fırsatlar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   definePanelSlot,
@@ -85,7 +86,7 @@ export type OpportunityStatus = 'open' | 'quoted' | 'won' | 'lost'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const OpportunityMachine = {
+export const OpportunityMachine = translated({
   initial: 'open',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['open', 'quoted'],
@@ -106,7 +107,7 @@ export const OpportunityMachine = {
   editable: readonly OpportunityStatus[]
   states: ReadonlyArray<{ id: OpportunityStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly OpportunityStatus[]; to: OpportunityStatus; group: string; requireLines: boolean }>
-}
+})
 
 /** İzin: crm.opportunity.quote. Teklif hazırla: open | quoted → quoted */
 export const QuoteOpportunity = defineCommand<{ readonly id: string; readonly version: number }, OpportunityDetailDto>(

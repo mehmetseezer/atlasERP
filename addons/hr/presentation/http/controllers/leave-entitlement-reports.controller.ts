@@ -1,5 +1,5 @@
 /** İnsan kaynakları · İzin hak edişleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportLeaveEntitlements,
@@ -16,7 +16,7 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -55,13 +55,13 @@ interface Column {
   readonly text: (d: LeaveEntitlementDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Personel', listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
-  { label: 'İzin türü', listed: true, text: (d) => labelOf(o.typeId, d.typeId) },
-  { label: 'Hak ediş tarihi', listed: true, text: (d) => dmy(d.grantedOn) },
-  { label: 'Gün', listed: true, digits: 0, text: (d) => d.days },
-  { label: 'Kaynak', listed: true, text: (d) => labelOf(o.source, d.source) },
-  { label: 'Kıdem yılı', listed: true, digits: 0, text: (d) => String(d.seniorityYear ?? '') },
-  { label: 'Not', listed: false, text: (d) => d.notes },
+  { label: __('Personel'), listed: true, text: (d) => labelOf(o.employeeId, d.employeeId) },
+  { label: __('İzin türü'), listed: true, text: (d) => labelOf(o.typeId, d.typeId) },
+  { label: __('Hak ediş tarihi'), listed: true, text: (d) => dmy(d.grantedOn) },
+  { label: __('Gün'), listed: true, digits: 0, text: (d) => d.days },
+  { label: __('Kaynak'), listed: true, text: (d) => labelOf(o.source, d.source) },
+  { label: __('Kıdem yılı'), listed: true, digits: 0, text: (d) => String(d.seniorityYear ?? '') },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

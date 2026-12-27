@@ -1,4 +1,5 @@
 /** Sabit kıymetler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   definePanelSlot,
@@ -11,10 +12,10 @@ import {
 } from '@atlas/sdk'
 
 /** Amortisman yöntemi seçenekleri */
-export const AssetMethodOptions = [
+export const AssetMethodOptions = translated([
   { value: 'straight', label: 'Normal' },
   { value: 'declining', label: 'Azalan bakiyeler' },
-] as const
+] as const)
 export type AssetMethod = (typeof AssetMethodOptions)[number]['value']
 
 export interface AssetDto {
@@ -112,7 +113,7 @@ export type AssetStatus = 'draft' | 'in_service' | 'fully_depreciated' | 'dispos
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const AssetMachine = {
+export const AssetMachine = translated({
   initial: 'draft',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['draft', 'in_service', 'fully_depreciated'],
@@ -130,7 +131,7 @@ export const AssetMachine = {
   editable: readonly AssetStatus[]
   states: ReadonlyArray<{ id: AssetStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly AssetStatus[]; to: AssetStatus; group: string }>
-}
+})
 
 /** İzin: assets.asset.commission. Kullanıma al: draft → in_service */
 export const CommissionAsset = defineCommand<{ readonly id: string; readonly version: number }, AssetDto>(

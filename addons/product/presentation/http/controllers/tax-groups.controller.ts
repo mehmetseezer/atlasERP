@@ -1,4 +1,5 @@
 /** Kurulum · Vergi grupları (Modül Kitapçığı product, "Vergi"): ürünün satış ve alış vergileri. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTaxGroup,
@@ -11,13 +12,13 @@ import {
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
 const SETTINGS = 'product.settings.manage'
-export const OTV_LABELS: Record<OtvListDto, string> = {
+export const OTV_LABELS: Record<OtvListDto, string> = translated({
   '': 'ÖTV yok',
   'I': '(I) sayılı liste · akaryakıt',
   'II': '(II) sayılı liste · taşıtlar',
   'III': '(III) sayılı liste · tütün, alkol',
   'IV': '(IV) sayılı liste · dayanıklı tüketim',
-}
+})
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [groups, taxes, canManage] = await Promise.all([
@@ -31,7 +32,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     groups: groups.map((g) => ({ ...g, sale: names(g.saleTaxIds), purchase: names(g.purchaseTaxIds) })),
     otvLabels: OTV_LABELS,
     canManage,
-    saved: ctx.query.saved === '1' ? 'Vergi grubu kaydedildi.' : '',
+    saved: ctx.query.saved === '1' ? __('Vergi grubu kaydedildi.') : '',
     links: { create: ctx.url('tax-groups.new'), show: (id: string) => ctx.url('tax-groups.show', { id }) },
   })
 }
@@ -104,7 +105,7 @@ const find = async (ctx: HttpRequestContext) =>
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const group = await find(ctx)
   if (!group) return respond.redirect(ctx.url('tax-groups.index'))
-  return form(ctx, { group, values: { ...group } }, ctx.query.saved === '1' ? { saved: 'Vergi grubu kaydedildi.' } : {})
+  return form(ctx, { group, values: { ...group } }, ctx.query.saved === '1' ? { saved: __('Vergi grubu kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

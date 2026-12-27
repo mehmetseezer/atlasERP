@@ -1,5 +1,5 @@
 /** Bilet yazışması: yanıt, iç not, gelen e-posta ve gönderim durumu (Modül Kitapçığı helpdesk, kural 2, 5 ve 6). */
-import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, defineQuery, ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type OutgoingMail, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ListMyTeams,
@@ -71,7 +71,7 @@ export function messageQueryHandlers({ t }: HelpdeskDeps) {
     validate: oneId('ticketId'),
     async handle({ ticketId }, ctx) {
       const ticket = await t.tickets.findOne({ id: ticketId })
-      if (!ticket || !(await visibleTicket(ctx, t))(ticket)) throw new NotFoundError('Bilet bulunamadı.')
+      if (!ticket || !(await visibleTicket(ctx, t))(ticket)) throw new NotFoundError(__('Bilet bulunamadı.'))
       return (await t.messages.find({ ticket_id: ticketId }, { orderBy: [['created_at', 'asc'], ['id', 'asc']] })).map(toMessage)
     },
   }
@@ -145,7 +145,7 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
   const { t, s } = d
   async function locked(ctx: HandlerContext, id: string): Promise<TicketRow> {
     const ticket = await t.tickets.lockForUpdate({ id })
-    if (!ticket || !(await visibleTicket(ctx, t))(ticket)) throw new NotFoundError('Bilet bulunamadı.')
+    if (!ticket || !(await visibleTicket(ctx, t))(ticket)) throw new NotFoundError(__('Bilet bulunamadı.'))
     return ticket
   }
 
@@ -157,7 +157,7 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const body = r.text('body', { required: true, max: 20_000 }) ?? ''
       const internal = r.bool('internal') ?? false
-      const status = r.text('status', { pattern: /^(pending_customer|resolved)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+      const status = r.text('status', { pattern: /^(pending_customer|resolved)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
       const articleId = r.text('articleId', { pattern: ID }) || undefined
       r.done()
       return { id, body, internal, ...(articleId ? { articleId } : {}), ...(status ? { status: status as ReplyStatus } : {}) }
@@ -168,10 +168,10 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
       const author = { author_type: 'agent', author_id: me, author_name: me ? ((await s.colleagues()).get(me) ?? '') : '', body: input.body }
       ctx.audit.resource(RESOURCE, ticket.id)
       if (input.internal) return toMessage(await addMessage(t, ctx, ticket, { ...author, is_internal: 1 }))
-      if (FINISHED.includes(ticket.status)) throw new ValidationError('Kapalı bilete yanıt yazılmaz; iç not ekleyebilir ya da yeni bilet açabilirsiniz.', [])
+      if (FINISHED.includes(ticket.status)) throw new ValidationError(__('Kapalı bilete yanıt yazılmaz; iç not ekleyebilir ya da yeni bilet açabilirsiniz.'), [])
       const step = input.status === 'resolved' ? 'resolve' : 'wait'
-      if (input.status && input.status !== ticket.status && !(await ctx.can(`helpdesk.ticket.${step}`))) throw new AuthorizationError('Yanıtla birlikte bu duruma geçme yetkiniz yok.')
-      if (ticket.status === 'resolved' && input.status === 'pending_customer') throw new ValidationError('Çözülmüş bileti önce yeniden açın.', [])
+      if (input.status && input.status !== ticket.status && !(await ctx.can(`helpdesk.ticket.${step}`))) throw new AuthorizationError(__('Yanıtla birlikte bu duruma geçme yetkiniz yok.'))
+      if (ticket.status === 'resolved' && input.status === 'pending_customer') throw new ValidationError(__('Çözülmüş bileti önce yeniden açın.'), [])
       const message = await sendToCustomer(t, ctx, ticket, author)
       await markFirstResponse(t, ctx, ticket)
       const article = input.articleId ? await t.articles.lockForUpdate({ id: input.articleId }) : undefined
@@ -189,11 +189,11 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
     validate: oneId('messageId'),
     async handle({ messageId }, ctx) {
       const row = await t.messages.lockForUpdate({ id: messageId })
-      if (!row) throw new NotFoundError('İleti bulunamadı.')
+      if (!row) throw new NotFoundError(__('İleti bulunamadı.'))
       const ticket = await locked(ctx, row.ticket_id)
-      if (row.delivery !== 'failed') throw new ValidationError('Yalnızca gönderilemeyen yanıt yeniden gönderilir.', [])
+      if (row.delivery !== 'failed') throw new ValidationError(__('Yalnızca gönderilemeyen yanıt yeniden gönderilir.'), [])
       const mailbox = await mailboxOf(t, ticket)
-      if (!mailbox) throw new ValidationError(NO_MAILBOX, [])
+      if (!mailbox) throw new ValidationError(__(NO_MAILBOX), [])
       const patch = { delivery: 'queued', delivery_error: '', email_message_id: row.email_message_id ?? `<${ctx.newId().toLowerCase()}@${mailbox.address.split('@')[1]}>` }
       await t.messages.update({ id: row.id }, patch)
       await ctx.jobs.enqueue(SendMessageJob, { messageId: row.id }, { uniqueKey: `message:${row.id}` })
@@ -221,7 +221,7 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
       if (ticket && user)
         await ctx.notifications.notify([user], {
           kind: 'helpdesk.reply-failed',
-          title: 'Yanıt e-postası gönderilemedi',
+          title: sourceText('Yanıt e-postası gönderilemedi'),
           body: `${ticket.number} · ${ticket.subject}`,
           link: `/helpdesk/tickets/${ticket.id}`,
           resource: { type: RESOURCE, id: ticket.id },
@@ -257,7 +257,7 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
     },
     async handle(input, ctx) {
       const mailbox = await t.mailboxes.findOne({ id: input.mailboxId })
-      if (!mailbox) throw new NotFoundError('E-posta adresi bulunamadı.')
+      if (!mailbox) throw new NotFoundError(__('E-posta adresi bulunamadı.'))
       const ignored: ReceiveEmailResult = { outcome: 'ignored', ticketId: null }
       if (await t.messages.findOne({ email_message_id: input.messageId })) return ignored
       // Kendi adresimizden gelen ileti bilet açarsa iki kutu birbirine yanıt verebilir.
@@ -269,7 +269,7 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
         author_type: 'customer',
         author_name: input.fromName || contact?.personName || '',
         author_email: input.fromAddress,
-        body: input.text || '(boş ileti)',
+        body: input.text || sourceText('(boş ileti)'),
         attachments: (input.attachments ?? []).map((a) => a.replace(/\s+/g, ' ')).join('\n'),
         email_message_id: input.messageId,
       }
@@ -295,7 +295,7 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
         if (user)
           await ctx.notifications.notify([user], {
             kind: 'helpdesk.customer-replied',
-            title: 'Müşteri yanıtladı',
+            title: sourceText('Müşteri yanıtladı'),
             body: `${after.number} · ${after.subject}`,
             link: `/helpdesk/tickets/${after.id}`,
             resource: { type: RESOURCE, id: after.id },

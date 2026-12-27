@@ -3,13 +3,14 @@
  * değişmez (`contacts.partner`, `finance.create-invoice.v1`); burada yalnızca ekranda görünen ad kurulur. Oluşturucuyla
  * yapılmış kayıtların adı kendi tanımından, elle yazılmışlarınki @atlas/cli contract-names listesinden gelir; bilinmeyen ad olduğu gibi kalır.
  */
+import { __, translated } from '@atlas/kernel'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { CONTRACT_FIELDS, CONTRACT_RECORDS, describeModule, type ContractChoices, type EntitySummary, type RelationChoice } from '@atlas/cli'
 import { definitionsOf, locate, locations, manifestOf } from './builder_places.ts'
 
 /** Komut adının fiili ve olay adının sonu */
-const VERBS: Readonly<Record<string, string>> = {
+const VERBS: Readonly<Record<string, string>> = translated({
   create: 'yeni kayıt aç',
   update: 'güncelle',
   delete: 'sil',
@@ -25,8 +26,8 @@ const VERBS: Readonly<Record<string, string>> = {
   start: 'başlat',
   reopen: 'yeniden aç',
   archive: 'arşivle',
-}
-const PAST: Readonly<Record<string, string>> = {
+})
+const PAST: Readonly<Record<string, string>> = translated({
   created: 'açıldı',
   updated: 'güncellendi',
   deleted: 'silindi',
@@ -41,7 +42,7 @@ const PAST: Readonly<Record<string, string>> = {
   paid: 'ödendi',
   won: 'kazanıldı',
   lost: 'kaybedildi',
-}
+})
 
 interface Known {
   readonly name: string
@@ -107,7 +108,7 @@ function eventLabel(known: Known, local: string): string | undefined {
 }
 const slotLabel = (known: Known, local: string): string | undefined => {
   const label = known.records.get(local.replace(/-panel$/, ''))
-  return label && `${label} ekranı`
+  return label && __('{label} ekranı', { label })
 }
 
 export function contractNames(c: ContractChoices) {

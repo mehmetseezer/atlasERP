@@ -2,7 +2,7 @@
  * Masraf talepleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -61,12 +61,12 @@ const UPDATE = { permission: 'hr.expense.update' } as const
 const DELETE = { permission: 'hr.expense.delete' } as const
 const RESOURCE = 'hr.expense'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ExpenseSequence = {
+export const ExpenseSequence = translated({
   code: RESOURCE,
   pattern: 'MSR-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Masraf talebi',
-} as const
+} as const)
 
 
 export function toExpense(r: ExpenseRow): ExpenseDto {
@@ -92,7 +92,7 @@ export function toExpense(r: ExpenseRow): ExpenseDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readExpenseInput(r: InputReader): ExpenseInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -113,7 +113,7 @@ function withCustom<T extends ExpenseInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -134,9 +134,9 @@ async function assertRefs(refs: ExpenseRefs, input: ExpenseInput, before?: Expen
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'hr.expense.read-all'
@@ -160,7 +160,7 @@ export async function visibleExpense(ctx: Viewer, people: PeopleTables): Promise
 /** Kayıt yalnızca görülebilen personele açılır; başkası bulunamaz. */
 async function assertStaff(ctx: Viewer, people: PeopleTables, input: Pick<ExpenseInput, 'employeeId'>) {
   if (!(await visibleExpense(ctx, people))({ employee_id: input.employeeId, approver_user_id: null }))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'employeeId', message: 'kayıt bulunamadı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'employeeId', message: __('kayıt bulunamadı') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -189,13 +189,13 @@ const statusLabel = (id: string) => ExpenseMachine.states.find((st) => st.id ===
 
 function assertEditable(row: ExpenseRow) {
   if (!(ExpenseMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: ExpenseRow) {
   if (row.status !== ExpenseMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(ExpenseMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(ExpenseMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
@@ -293,9 +293,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleExpense(ctx, people))(before)) throw new NotFoundError('Masraf talebi bulunamadı.')
+      if (!before || !(await visibleExpense(ctx, people))(before)) throw new NotFoundError(__('Masraf talebi bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const after = await applyExpenseStep({ people, table, lines, actions }, ctx, before, id, { version: input.version, ...(input.asked ? { values: input.asked } : {}) })
       ctx.audit.resource(RESOURCE, before.id, expenseChanges(before, after))
       return detail(lines, after)
@@ -336,7 +336,7 @@ export function expenseQueryHandlers(people: PeopleTables, table: ScopedTable<Ex
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleExpense(ctx, people))(row)) throw new NotFoundError('Masraf talebi bulunamadı.')
+      if (!row || !(await visibleExpense(ctx, people))(row)) throw new NotFoundError(__('Masraf talebi bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -397,7 +397,7 @@ export function expenseCommandHandlers(people: StaffTables, table: ScopedTable<E
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleExpense(ctx, people))(before)) throw new NotFoundError('Masraf talebi bulunamadı.')
+      if (!before || !(await visibleExpense(ctx, people))(before)) throw new NotFoundError(__('Masraf talebi bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       await assertStaff(ctx, people, input)
@@ -425,7 +425,7 @@ export function expenseCommandHandlers(people: StaffTables, table: ScopedTable<E
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleExpense(ctx, people))(row)) throw new NotFoundError('Masraf talebi bulunamadı.')
+      if (!row || !(await visibleExpense(ctx, people))(row)) throw new NotFoundError(__('Masraf talebi bulunamadı.'))
       assertDeletable(row)
       try {
         await lines.delete({ expense_id: row.id })
@@ -433,7 +433,7 @@ export function expenseCommandHandlers(people: StaffTables, table: ScopedTable<E
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

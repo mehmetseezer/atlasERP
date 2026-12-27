@@ -1,5 +1,5 @@
 /** İş emirleri: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetWorkOrderCustomFields, GetWorkOrderTimeline, type WorkOrderTimelineItem } from '../contracts/index.ts'
 import { type WorkOrderRow } from './work-order.ts'
@@ -8,7 +8,7 @@ const READ = { permission: 'manufacturing.work-order.read' } as const
 const RESOURCE = 'manufacturing.work-order'
 
 /** Komutun geçmişteki adı ve simgesi */
-const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated({
   'manufacturing.create-work-order.v1': ['Kayıt açıldı', 'ti ti-plus'],
   'manufacturing.update-work-order.v1': ['Düzenlendi', 'ti ti-pencil'],
   'manufacturing.release-work-order.v1': ['Serbest bırak', 'ti ti-arrow-right'],
@@ -27,13 +27,13 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'manufacturing.receive-from-subcontractor.v1': ['Fasondan teslim alındı', 'ti ti-package'],
   'manufacturing.take-back-from-subcontractor.v1': ['Fasondaki malzeme geri alındı', 'ti ti-arrow-back-up'],
   'manufacturing.reserve-work-order-materials.v1': ['Eksik malzeme rezerve edildi', 'ti ti-refresh'],
-}
-const LABELS: Readonly<Record<string, string>> = { variantId: 'Mamul', bomId: 'Reçete', routingId: 'Rota', qtyPlanned: 'Planlanan miktar', warehouseId: 'Depo', plannedStart: 'Planlanan başlangıç', plannedEnd: 'Termin', lotNo: 'Mamul lotu', source: 'Kaynak', sourceId: 'Kaynak kayıt', sourceLineId: 'Kaynak satır', sourceNo: 'Sipariş no', qtyProduced: 'Üretilen', qtyScrapped: 'Fire', actualStart: 'Gerçekleşen başlangıç', actualEnd: 'Gerçekleşen bitiş', notes: 'Notlar' }
+})
+const LABELS: Readonly<Record<string, string>> = translated({ variantId: 'Mamul', bomId: 'Reçete', routingId: 'Rota', qtyPlanned: 'Planlanan miktar', warehouseId: 'Depo', plannedStart: 'Planlanan başlangıç', plannedEnd: 'Termin', lotNo: 'Mamul lotu', source: 'Kaynak', sourceId: 'Kaynak kayıt', sourceLineId: 'Kaynak satır', sourceNo: 'Sipariş no', qtyProduced: 'Üretilen', qtyScrapped: 'Fire', actualStart: 'Gerçekleşen başlangıç', actualEnd: 'Gerçekleşen bitiş', notes: 'Notlar' })
 
 export function workOrderExtraQueryHandlers(table: ScopedTable<WorkOrderRow>) {
   async function assertReadable(id: string, _ctx: unknown) {
     const row = await table.findOne({ id })
-    if (!row) throw new NotFoundError('İş emri bulunamadı.')
+    if (!row) throw new NotFoundError(__('İş emri bulunamadı.'))
   }
   const timeline: QueryHandlerRegistration<{ id: string }, WorkOrderTimelineItem[]> = {
     query: GetWorkOrderTimeline,
@@ -49,10 +49,10 @@ export function workOrderExtraQueryHandlers(table: ScopedTable<WorkOrderRow>) {
       return (await ctx.activity.history(RESOURCE, input.id)).map((e) => {
         const base = { by: e.actorName, at: e.at }
         if (e.kind !== 'change')
-          return { ...base, title: { comment: 'Yorum', note: 'Not', attachment: 'Dosya eklendi' }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
-        const [title, icon] = ACTIONS[e.action ?? ''] ?? ['Güncellendi', 'ti ti-refresh']
+          return { ...base, title: { comment: __('Yorum'), note: __('Not'), attachment: __('Dosya eklendi') }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
+        const [title, icon] = ACTIONS[e.action ?? ''] ?? [__('Güncellendi'), 'ti ti-refresh']
         const changed = Object.keys(e.changes ?? {}).flatMap((name) => LABELS[name] ?? [])
-        return { ...base, title, icon, text: changed.length ? `Değişen: ${changed.join(', ')}` : '' }
+        return { ...base, title, icon, text: changed.length ? __('Değişen: {changed}', { changed: changed.join(', ') }) : '' }
       })
     },
   }

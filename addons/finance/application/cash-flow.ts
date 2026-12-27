@@ -2,7 +2,7 @@
  * Nakit akış raporu (Modül Kitapçığı finance, "Raporlar"): kasa ve vadesiz hesap bakiyesinden başlar, açık
  * kalemleri vadesine göre ekler. Dağıtılmamış avanslar, teminattaki çekler, POS, kart ve kredi hesapları girmez.
  */
-import { Money, convertMoney } from '@atlas/kernel'
+import { Money, convertMoney, __ } from '@atlas/kernel'
 import type { QueryHandlerRegistration } from '@atlas/sdk'
 import { GetCashFlow, type CashFlowAmountsDto, type CashFlowDto } from '../contracts/index.ts'
 import { FLOW_KINDS, cashFlow, flowPeriods, type FlowItem, type FlowKind } from '../domain/cash-flow.ts'
@@ -24,7 +24,7 @@ export function cashFlowQueryHandlers(deps: FinanceDeps) {
     access: REPORT_READ,
     validate: validator((r) => {
       const unit = r.text('unit') || 'week'
-      if (unit !== 'week' && unit !== 'month') r.issues.push({ path: 'unit', message: 'week ya da month' })
+      if (unit !== 'week' && unit !== 'month') r.issues.push({ path: 'unit', message: __('week ya da month') })
       return { unit: unit as 'week' | 'month', withOverdue: r.bool('withOverdue') ?? true }
     }),
     async handle({ unit = 'week', withOverdue = true }, ctx) {

@@ -1,5 +1,5 @@
 /** stock sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). stock opsiyoneldir. */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   AddReceiptCost,
@@ -17,7 +17,7 @@ import type { InboundReorder } from '../../application/reorder.ts'
 const explain = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
-      'Stok modülü kurulu: mal kabul ve iade emri için rolünüzde "Satış ve satın alma belgesinden sevk/kabul emri ve rezervasyon iste" (stock.order.request) izni de olmalı.',
+      __('Stok modülü kurulu: mal kabul ve iade emri için rolünüzde "Satış ve satın alma belgesinden sevk/kabul emri ve rezervasyon iste" (stock.order.request) izni de olmalı.'),
       { cause: error }
     )
   return error

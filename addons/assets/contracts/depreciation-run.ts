@@ -1,4 +1,5 @@
 /** Amortisman çalıştırmaları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone } from '@atlas/sdk'
 
 export interface DepreciationRunDto {
@@ -39,7 +40,7 @@ export type DepreciationRunStatus = 'draft' | 'posted'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const DepreciationRunMachine = {
+export const DepreciationRunMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -52,7 +53,7 @@ export const DepreciationRunMachine = {
   initial: DepreciationRunStatus
   states: ReadonlyArray<{ id: DepreciationRunStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly DepreciationRunStatus[]; to: DepreciationRunStatus; group: string }>
-}
+})
 
 /** İzin: assets.depreciation-run.post. Kesinleştir: draft → posted */
 export const PostDepreciationRun = defineCommand<{ readonly id: string; readonly version: number }, DepreciationRunDto>(

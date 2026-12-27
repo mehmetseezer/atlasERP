@@ -1,5 +1,5 @@
 /** Satış ekipleri, aylık hedefler ve hedef gerçekleşme raporu (Modül Kitapçığı sales, "Raporlar"). */
-import { AuthenticationError, Money, ratio } from '@atlas/kernel'
+import { AuthenticationError, Money, ratio, __ } from '@atlas/kernel'
 import { InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetTargetPerformance,
@@ -38,7 +38,7 @@ export function performanceQueryHandlers(deps: SalesDeps) {
     query: ListSalesTeamMembers,
     access: { public: true },
     async handle(_input, ctx) {
-      if (!ctx.principal) throw new AuthenticationError('Kimlik doğrulaması gerekli.')
+      if (!ctx.principal) throw new AuthenticationError(__('Kimlik doğrulaması gerekli.'))
       const [teams, byUser] = await Promise.all([
         deps.t.teams.find({ active: 1 }, { orderBy: [['name', 'asc']] }),
         teamByUser(deps.t),
@@ -110,7 +110,7 @@ export function performanceQueryHandlers(deps: SalesDeps) {
         const [totalTarget, totalActual] = [sum(t ?? []), sum(a ?? [])]
         return {
           key,
-          label: names.get(key) ?? 'Pasif kayıt',
+          label: names.get(key) ?? __('Pasif kayıt'),
           months: MONTHS.map((month, i) => ({
             month,
             target: t?.[i]?.toDecimalString() ?? '0',

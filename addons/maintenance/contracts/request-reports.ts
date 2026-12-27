@@ -1,4 +1,5 @@
 /** Arıza bildirimleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { RequestDto } from './request.ts'
 
@@ -18,7 +19,7 @@ export const RequestReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Arıza analizi',
@@ -27,7 +28,7 @@ export const RequestReports: ReadonlyArray<{
     groups: [{ name: 'failureCodeId', label: 'Arıza kodu' }, { name: 'equipmentId', label: 'Ekipman' }, { name: 'priority', label: 'Öncelik' }, { name: 'status', label: 'Durum' }, { name: 'month', label: 'Ay' }],
     totals: [],
   },
-]
+])
 
 export interface RequestReportInput {
   readonly report: RequestReportId

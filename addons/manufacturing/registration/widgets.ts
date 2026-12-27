@@ -1,10 +1,11 @@
+import { __ } from '@atlas/kernel'
 import { stateTone, widgetAlarm, widgetDate, type ListWidgetItem, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetProductionOverview, WorkOrderMachine, type WorkOrderDto } from '../contracts/index.ts'
 
 const overview = (ctx: WidgetContext) => ctx.queries.ask(GetProductionOverview, {})
 const row = (ctx: WidgetContext, d: WorkOrderDto): ListWidgetItem => ({
   title: d.number,
-  detail: `${Number(d.qtyProduced ?? 0).toLocaleString('tr-TR')} / ${Number(d.qtyPlanned).toLocaleString('tr-TR')} üretildi`,
+  detail: __('{qtyProduced} / {qtyPlanned} üretildi', { qtyProduced: Number(d.qtyProduced ?? 0).toLocaleString('tr-TR'), qtyPlanned: Number(d.qtyPlanned).toLocaleString('tr-TR') }),
   href: ctx.url('work-orders.show', { id: d.id }),
   badge: { text: WorkOrderMachine.states.find((s) => s.id === d.status)?.label ?? d.status, tone: stateTone(WorkOrderMachine, d.status) },
   note: widgetDate(d.plannedEnd),
@@ -22,7 +23,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     icon: 'ti ti-clipboard-check',
     permission,
     suggest: 22,
-    load: async (ctx) => ({ items: (await overview(ctx)).today.map((d) => row(ctx, d)), empty: 'Bugün için iş emri yok.', href: ctx.url('work-orders.index') }),
+    load: async (ctx) => ({ items: (await overview(ctx)).today.map((d) => row(ctx, d)), empty: __('Bugün için iş emri yok.'), href: ctx.url('work-orders.index') }),
   })
   widgets.define({
     id: 'late',
@@ -44,7 +45,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     description: 'Malzemesi stokta yetersiz olan iş emirleri.',
     icon: 'ti ti-package',
     permission,
-    load: async (ctx) => ({ items: (await overview(ctx)).missing.map((d) => row(ctx, d)), empty: 'Eksik malzemeli iş emri yok.', href: ctx.url('work-orders.index') }),
+    load: async (ctx) => ({ items: (await overview(ctx)).missing.map((d) => row(ctx, d)), empty: __('Eksik malzemeli iş emri yok.'), href: ctx.url('work-orders.index') }),
   })
   widgets.define({
     id: 'workcenter-load',
@@ -56,7 +57,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     load: async (ctx) => ({
       look: 'bar',
       items: (await overview(ctx)).load.map((w) => ({ label: w.name, value: Number(w.hours), text: Number(w.hours).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) })),
-      empty: 'Bekleyen iş yok.',
+      empty: __('Bekleyen iş yok.'),
       href: ctx.url('planning-board.show'),
     }),
   })

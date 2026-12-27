@@ -1,5 +1,5 @@
 /** Bordro · Raporlar, yasal hazırlık listeleri, ödeme listesi ve banka dosyası. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetBankFile, GetPayrollReport, ListPeriods, PayrollReportOptions, PrepareBankFile, type PayrollReportKind, type PeriodDto } from '../../../contracts/index.ts'
 import { formFailure, str, trMoney } from '../form-errors.ts'
@@ -72,5 +72,5 @@ export async function bankFile(ctx: HttpRequestContext): Promise<HttpResponse> {
     return page({ ...ctx, query: { ...ctx.query, kind: 'odeme', period: periodId } }, 'odeme', error instanceof AuthorizationError ? error.message : formFailure(error).message)
   }
   const rows = await ctx.queries.ask(GetBankFile, { periodId })
-  return download('banka-odeme-listesi', ['Personel no', 'Ad soyad', 'IBAN', 'Tutar', 'Açıklama'], rows.map((r) => [r.employeeNo, r.employeeName, r.iban, r.amount.replace('.', ','), r.description]))
+  return download('banka-odeme-listesi', [__('Personel no'), __('Ad soyad'), 'IBAN', __('Tutar'), __('Açıklama')], rows.map((r) => [r.employeeNo, r.employeeName, r.iban, r.amount.replace('.', ','), r.description]))
 }

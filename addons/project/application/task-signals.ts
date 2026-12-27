@@ -2,6 +2,7 @@
  * Görevler: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { TaskDoneV1, type TaskDto } from '../contracts/index.ts'
 import { reachMilestone } from './milestone-steps.ts'
@@ -31,6 +32,6 @@ export async function signalTask(t: ProjectAppTables, ctx: HandlerContext, on: T
       ctx.publish(TaskDoneV1, { taskId: after.id, projectId: after.projectId, ...(after.assigneeId ? { assigneeId: after.assigneeId } : {}) }, { aggregateId: after.id })
     }
   }
-  if (on === 'create') await notify(ctx, [after.assigneeId], 'project.task-assigned', 'Size yeni görev atandı', after)
-  if (before && before.assigneeId !== after.assigneeId) await notify(ctx, [before.assigneeId, after.assigneeId], 'project.task-reassigned', 'Görevin sorumlusu değişti', after)
+  if (on === 'create') await notify(ctx, [after.assigneeId], 'project.task-assigned', sourceText('Size yeni görev atandı'), after)
+  if (before && before.assigneeId !== after.assigneeId) await notify(ctx, [before.assigneeId, after.assigneeId], 'project.task-reassigned', sourceText('Görevin sorumlusu değişti'), after)
 }

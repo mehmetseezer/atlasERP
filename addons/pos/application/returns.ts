@@ -1,5 +1,5 @@
 /** İade ve iptal (Modül Kitapçığı pos, iş kuralı 9 ve "Durum makinesi"). İade kendi fişiyle, iptal fişin kendisinde kaydedilir. */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, compareDecimals, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { FindReturnable, GetVoidRequest, RegisterReturn, VoidReceipt, type ReceiptDto, type ReturnInput, type ReturnableDto } from '../contracts/index.ts'
 import { money, sum, text } from '../domain/money.ts'
@@ -53,9 +53,9 @@ async function returnLines(deps: PosDeps, station: Station, input: ReturnInput, 
     const seen = new Set<string>()
     return input.lines.map((l, i) => {
       const found = lines.find((x) => x.line.id === l.lineId)
-      if (!found || seen.has(l.lineId!)) throw new ValidationError('Geçersiz girdi', [{ path: `lines.${i}.lineId`, message: 'fişte bu satır yok ya da iki kez seçildi' }])
+      if (!found || seen.has(l.lineId!)) throw new ValidationError(__('Geçersiz girdi'), [{ path: `lines.${i}.lineId`, message: __('fişte bu satır yok ya da iki kez seçildi') }])
       seen.add(l.lineId!)
-      if (compareDecimals(l.qty, found.left) > 0) throw new ConflictError(`${found.line.name}: en çok ${plainQty(found.left).replace('.', ',')} iade edilebilir.`)
+      if (compareDecimals(l.qty, found.left) > 0) throw new ConflictError(__('{name}: en çok {replace} iade edilebilir.', { name: found.line.name, replace: plainQty(found.left).replace('.', ',') }))
       const total = refundOf(found.line, found.before, l.qty)
       const { net, tax } = splitTax(money(total), found.line.tax_rate)
       const { id: _id, company_id: _company, receipt_id: _receipt, sequence: _sequence, ...copy } = found.line
@@ -64,7 +64,7 @@ async function returnLines(deps: PosDeps, station: Station, input: ReturnInput, 
   }
   return Promise.all(
     input.lines.map(async (l, i): Promise<LineDraft> => {
-      if (!l.variantId || !l.uomCode) throw new ValidationError('Geçersiz girdi', [{ path: `lines.${i}.variantId`, message: 'ürün seçin' }])
+      if (!l.variantId || !l.uomCode) throw new ValidationError(__('Geçersiz girdi'), [{ path: `lines.${i}.variantId`, message: __('ürün seçin') }])
       const item = await deps.s.price({ variantId: l.variantId, uomCode: l.uomCode, qty: l.qty }, station.store.pricelist_id, date)
       const totals = lineTotals({ qty: l.qty, unitPrice: item.unitPrice, discountRate: '0', taxRate: item.taxRate })
       return {
@@ -119,7 +119,7 @@ export function returnHandlers(deps: PosDeps) {
       const key = number.toUpperCase()
       const candidates = [await t.receipts.findOne({ number: key }), await t.receipts.findOne({ earchive_no: key }), ...(await t.receipts.find({ ecr_receipt_no: number, store_id: store.id }, { orderBy: [['created_at', 'desc']] }))]
       const row = candidates.find((r) => r && isReturnable(r))
-      if (!row) throw new NotFoundError(`${number} numaralı satış fişi bulunamadı.`)
+      if (!row) throw new NotFoundError(__('{number} numaralı satış fişi bulunamadı.', { number }))
       const catalog = new Map((await deps.s.catalog(store.pricelist_id, localDate(ctx.now()))).map((i) => [i.variantId, i.tracked]))
       return {
         receiptId: row.id,
@@ -164,11 +164,11 @@ export function returnHandlers(deps: PosDeps) {
       const station = await stationOf(t, ctx, input.registerId)
       const shift = await openShiftOf(t, ctx, station)
       const original = input.receiptId ? await requireReceipt(t, input.receiptId) : undefined
-      if (original && !isReturnable(original)) throw new ConflictError('Bu fiş iade edilemez.')
+      if (original && !isReturnable(original)) throw new ConflictError(__('Bu fiş iade edilemez.'))
       let approvedBy = ''
       if (!original) {
-        if (!(await loadSettings(t.settings)).returnWithoutReceipt) throw new ConflictError('Fişsiz iade kapalı; asıl fişin numarasını girin.')
-        approvedBy = await useApproval(t, ctx, station, 'return', input.approvalId, 'Fişsiz iade.')
+        if (!(await loadSettings(t.settings)).returnWithoutReceipt) throw new ConflictError(__('Fişsiz iade kapalı; asıl fişin numarasını girin.'))
+        approvedBy = await useApproval(t, ctx, station, 'return', input.approvalId, __('Fişsiz iade.'))
       }
       const at = ctx.now()
       const lines = await returnLines(deps, station, input, original, localDate(at))
@@ -180,7 +180,7 @@ export function returnHandlers(deps: PosDeps) {
         approved_by_id: approvedBy,
         notes: input.reason,
         // İade edilen e-Arşiv için alıcıdan gider pusulası ya da iade faturası alınır; bunu mağaza düzenler.
-        review_note: original?.earchive_no ? `${original.earchive_no} numaralı e-Arşiv iade edildi; gider pusulası ya da alıcının iade faturası gerekir` : '',
+        review_note: original?.earchive_no ? sourceText('{earchive_no} numaralı e-Arşiv iade edildi; gider pusulası ya da alıcının iade faturası gerekir', { earchive_no: original.earchive_no }) : '',
       })
       const immediate = (await loadSettings(t.settings)).stockTiming === 'immediate'
       if (immediate) await deps.s.takeBack(await stockOrder(deps, station, row))
@@ -196,16 +196,16 @@ export function returnHandlers(deps: PosDeps) {
   /** İptal yalnızca fişin kendi vardiyasında ve iadesi yokken yapılır. */
   async function voidable(ctx: Pick<HandlerContext, 'principal' | 'can' | 'now'>, id: string): Promise<{ row: ReceiptRow; station: Station }> {
     const row = await t.receipts.findOne({ id })
-    if (!row) throw new NotFoundError('Fiş bulunamadı.')
+    if (!row) throw new NotFoundError(__('Fiş bulunamadı.'))
     const station = await stationOf(t, ctx, row.register_id!)
     const shift = await openShiftOf(t, ctx, station)
-    if (row.kind === 'return') throw new ConflictError('İade fişi iptal edilemez.')
-    if (row.status !== 'paid') throw new ConflictError('Yalnızca ödenmiş ve iadesi olmayan fiş iptal edilir.')
-    if (row.shift_id !== shift.id) throw new ConflictError('Fişin vardiyası kapanmış; iptal yerine iade yapın.')
-    if (await t.receipts.count({ original_id: row.id, status: 'paid' })) throw new ConflictError('Fişten iade yapılmış; iptal edilemez.')
+    if (row.kind === 'return') throw new ConflictError(__('İade fişi iptal edilemez.'))
+    if (row.status !== 'paid') throw new ConflictError(__('Yalnızca ödenmiş ve iadesi olmayan fiş iptal edilir.'))
+    if (row.shift_id !== shift.id) throw new ConflictError(__('Fişin vardiyası kapanmış; iptal yerine iade yapın.'))
+    if (await t.receipts.count({ original_id: row.id, status: 'paid' })) throw new ConflictError(__('Fişten iade yapılmış; iptal edilemez.'))
     if (row.kind === 'gift_card') {
       const card = await t.giftCards.findOne({ id: row.gift_card_id })
-      if (card && card.balance !== card.amount) throw new ConflictError('Hediye çeki kullanılmış; satışı iptal edilemez.')
+      if (card && card.balance !== card.amount) throw new ConflictError(__('Hediye çeki kullanılmış; satışı iptal edilemez.'))
     }
     return { row, station }
   }
@@ -233,7 +233,7 @@ export function returnHandlers(deps: PosDeps) {
       if (row.kind === 'gift_card') await t.giftCards.update({ id: row.gift_card_id }, { active: 0, balance: '0.00', updated_at: ctx.now().toISOString() })
       else if (row.stock_moved === 1) await deps.s.undoDelivery(await stockOrder(deps, station, row))
       if (row.earchive_no) await deps.s.earchive()?.cancel(id, reason)
-      const change = { status: 'voided', notes: [row.notes, `İptal: ${reason}`].filter(Boolean).join('\n'), version: row.version + 1, updated_at: ctx.now().toISOString() }
+      const change = { status: 'voided', notes: [row.notes, sourceText('İptal: {reason}', { reason })].filter(Boolean).join('\n'), version: row.version + 1, updated_at: ctx.now().toISOString() }
       await t.receipts.update({ id }, change)
       ctx.audit.resource(RECEIPT_RESOURCE, id, { status: { before: row.status, after: 'voided' }, reason: { after: reason } })
       return toReceipt({ ...row, ...change })

@@ -7,12 +7,12 @@
 import { readFileSync } from 'node:fs'
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AuthenticationError } from '@atlas/kernel'
+import { AuthenticationError, __ } from '@atlas/kernel'
 import { readTours, type ModuleTours, type TourStep } from '@atlas/sdk'
 import { RuntimeTokens, type RegisteredRoute } from '@atlas/core-runtime'
 import { ServicesTokens } from '@atlas/core-services'
 import { atlasApplication } from './atlas_state.ts'
-import { BUILDER_MENU, type ShellMenu } from './shell.ts'
+import { builderMenu, type ShellMenu } from './shell.ts'
 
 const BUILDER = 'dev.builder'
 const HOME = 'home'
@@ -36,14 +36,18 @@ export function kindOf(route: RegisteredRoute): PageKind {
 
 /** Modülün metin vermediği sayfa */
 const GENERIC: Record<PageKind, (title: string) => string> = {
-  workspace: () => 'Modülün başlangıç sayfası: özet sayılar, bekleyen işler ve sık kullanılan sayfalar burada durur.',
-  list: (title) => `${title} burada listelenir. Bir satırı açınca kaydın kendi sayfasına gidersiniz.`,
-  new: () => 'Yeni kaydı bu formla açarsınız. Yıldızlı alanlar zorunludur; kaydedene kadar hiçbir şey yazılmaz.',
-  record: () => 'Kaydın bütün bilgileri bu sayfadadır. Alanları değiştirip kaydedebilir, diğer işlemleri üstteki düğmelerle yapabilirsiniz.',
-  delete: () => 'Kayıt silinmeden önceki son onay sayfasıdır.',
-  report: (title) => `${title} raporu. Dönemi ya da süzgeci değiştirince sonuç yeniden hesaplanır.`,
-  page: () => 'Bu sayfadaki bölümleri sırayla gösterelim.',
+  workspace: () => __('Modülün başlangıç sayfası: özet sayılar, bekleyen işler ve sık kullanılan sayfalar burada durur.'),
+  list: (title) => __('{title} burada listelenir. Bir satırı açınca kaydın kendi sayfasına gidersiniz.', { title }),
+  new: () => __('Yeni kaydı bu formla açarsınız. Yıldızlı alanlar zorunludur; kaydedene kadar hiçbir şey yazılmaz.'),
+  record: () => __('Kaydın bütün bilgileri bu sayfadadır. Alanları değiştirip kaydedebilir, diğer işlemleri üstteki düğmelerle yapabilirsiniz.'),
+  delete: () => __('Kayıt silinmeden önceki son onay sayfasıdır.'),
+  report: (title) => __('{title} raporu. Dönemi ya da süzgeci değiştirince sonuç yeniden hesaplanır.', { title }),
+  page: () => __('Bu sayfadaki bölümleri sırayla gösterelim.'),
 }
+
+/** Tur metinleri dosyada kaynak dildedir. */
+const localized = (steps: readonly TourStep[] = []): TourStep[] =>
+  steps.map((s) => ({ ...s, title: __(s.title), text: __(s.text) }))
 
 export interface PageTourData {
   readonly page: string
@@ -63,15 +67,15 @@ const leaves = (menus: readonly ShellMenu[]) => flatten(menus).filter((m) => !m.
 function describe(name: string, path: string, menus: readonly ShellMenu[]): Pick<PageTourData, 'title' | 'text' | 'steps' | 'module'> {
   const presentation = atlasApplication().container.resolve(RuntimeTokens.Presentation)
   const route = presentation.route(name)
-  const title = name === HOME ? 'Ana sayfa' : (leaves(menus).find((m) => m.route === path)?.name ?? '')
+  const title = name === HOME ? __('Ana sayfa') : (leaves(menus).find((m) => m.route === path)?.name ?? '')
   if (!route) {
     const builder = name === BUILDER || name.startsWith(`${BUILDER}.`)
     const page = (builder ? BUILDER_TOURS : PLATFORM).pages[name]
     return {
       title,
-      text: page?.text ?? GENERIC.page(''),
-      steps: page?.steps ?? [],
-      module: name === BUILDER && BUILDER_TOURS.module ? { name: BUILDER_MENU.name, text: BUILDER_TOURS.module } : null,
+      text: page?.text ? __(page.text) : GENERIC.page(''),
+      steps: localized(page?.steps),
+      module: name === BUILDER && BUILDER_TOURS.module ? { name: builderMenu().name, text: __(BUILDER_TOURS.module) } : null,
     }
   }
   const tours = presentation.tours(route.owner)
@@ -80,10 +84,10 @@ function describe(name: string, path: string, menus: readonly ShellMenu[]): Pick
   const module = menus.find((m) => m.module === route.owner)
   return {
     // Başlangıç sayfası menüde modülün adını taşır; ad modülün kendi tanıtımında geçer.
-    title: kind === 'workspace' ? 'Çalışma alanı' : title,
-    text: page?.text ?? GENERIC[kind](title || 'Kayıtlar'),
-    steps: page?.steps ?? [],
-    module: kind === 'workspace' && tours?.module && module ? { name: module.name, text: tours.module } : null,
+    title: kind === 'workspace' ? __('Çalışma alanı') : title,
+    text: page?.text ? __(page.text) : GENERIC[kind](title || __('Kayıtlar')),
+    steps: localized(page?.steps),
+    module: kind === 'workspace' && tours?.module && module ? { name: module.name, text: __(tours.module) } : null,
   }
 }
 
@@ -106,7 +110,7 @@ export async function pageTourOf(ctx: HttpContext, menus: readonly ShellMenu[]):
 export function registerTourRoutes(): void {
   router
     .post('/tours/seen', async (ctx) => {
-      if (!ctx.atlas.principal?.userId) throw new AuthenticationError('Bu işlem için oturum açmanız gerekiyor.')
+      if (!ctx.atlas.principal?.userId) throw new AuthenticationError(__('Bu işlem için oturum açmanız gerekiyor.'))
       await atlasApplication().container.resolve(ServicesTokens.Tours).markIntroduced()
       return ctx.response.status(204).send('')
     })

@@ -1,4 +1,5 @@
 /** e-Belge · Kurulum · Seriler. */
+import { translated } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CreateSeries, DeleteSeries, ListSeries, SetDefaultSeries, type DocumentKindDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -35,11 +36,11 @@ async function page(
   )
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'Seri eklendi.',
   default: 'Varsayılan seri değişti.',
   deleted: 'Seri silindi.',
-}
+})
 export const index = (ctx: HttpRequestContext) => {
   const saved = SAVED[str(ctx.query.saved)]
   return page(ctx, saved ? { saved } : {})

@@ -2,7 +2,7 @@
  * İzin talepleri: düğmelerin başka modüllerdeki işi (üreten: atlas make:entity). Komutlar çağıranın
  * transaction'ına katılır: biri hata verirse durum da değişmez.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { type CommandBus } from '@atlas/sdk'
 import { CancelApproval as BaseCancelApproval, RequestApproval as BaseRequestApproval } from '@atlas/addon-base/contracts'
 import type { LeaveRequestActions } from '../../application/leave-request.ts'
@@ -20,13 +20,13 @@ async function explain<T>(message: string, run: () => Promise<T>): Promise<T> {
 export const leaveRequestActions = (commands: () => CommandBus): LeaveRequestActions => ({
   async requestApproval(documentType, record) {
     const result = await explain(
-      'Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+      __('Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.'),
       () =>
         commands().dispatch(BaseRequestApproval, {
           documentType,
           documentId: record.id,
           documentNo: record.number,
-          title: `İzin talebi: ${record.startDate} - ${record.endDate}, ${record.days ?? '0'} gün`,
+          title: sourceText('İzin talebi: {startDate} - {endDate}, {days} gün', { startDate: record.startDate, endDate: record.endDate, days: record.days ?? '0' }),
           link: `/hr/leave-requests/${record.id}`,
         })
     )
@@ -34,7 +34,7 @@ export const leaveRequestActions = (commands: () => CommandBus): LeaveRequestAct
   },
   async cancelApproval(requestId, record) {
     await explain(
-      'Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi kayıtla birlikte kapanır.',
+      __('Bu işlem için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi kayıtla birlikte kapanır.'),
       () => commands().dispatch(BaseCancelApproval, { requestId, documentId: record.id })
     )
   },

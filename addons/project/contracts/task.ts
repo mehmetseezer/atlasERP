@@ -1,4 +1,5 @@
 /** Görevler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   definePanelSlot,
@@ -10,12 +11,12 @@ import {
 } from '@atlas/sdk'
 
 /** Öncelik seçenekleri */
-export const TaskPriorityOptions = [
+export const TaskPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type TaskPriority = (typeof TaskPriorityOptions)[number]['value']
 
 export interface TaskDto {

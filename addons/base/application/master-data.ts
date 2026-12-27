@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { auditDiff, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ConvertQuantity,
@@ -53,9 +53,9 @@ const DECIMAL = /^-?\d+(\.\d+)?$/
 const flag = (v: unknown) => v === true || v === 'true' || v === '1'
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
-const taxOfficeNotFound = (id: string) => new NotFoundError('Vergi dairesi bulunamadı.', { details: { id } })
-const bankNotFound = (id: string) => new NotFoundError('Banka bulunamadı.', { details: { id } })
-const uomNotFound = (code: string) => new NotFoundError(`Ölçü birimi bulunamadı: ${code}`, { details: { code } })
+const taxOfficeNotFound = (id: string) => new NotFoundError(__('Vergi dairesi bulunamadı.'), { details: { id } })
+const bankNotFound = (id: string) => new NotFoundError(__('Banka bulunamadı.'), { details: { id } })
+const uomNotFound = (code: string) => new NotFoundError(__('Ölçü birimi bulunamadı: {code}', { code }), { details: { code } })
 
 // --- Eşleme ------------------------------------------------------------------------------
 
@@ -113,10 +113,10 @@ async function categoryMap(deps: MasterDataDeps): Promise<Map<string, UomCategor
 
 function readTaxOffice(r: InputReader): TaxOfficeInput {
   const code =
-    r.text('code', { required: true, max: 6, pattern: TAX_OFFICE_CODE, patternMessage: '3–6 haneli rakam olmalı' }) ??
+    r.text('code', { required: true, max: 6, pattern: TAX_OFFICE_CODE, patternMessage: __('3–6 haneli rakam olmalı') }) ??
     ''
   const name = r.text('name', { required: true, max: 120 }) ?? ''
-  const cityCode = r.text('cityCode', { max: 6, pattern: CITY_CODE, patternMessage: 'geçerli bir il kodu değil' })
+  const cityCode = r.text('cityCode', { max: 6, pattern: CITY_CODE, patternMessage: __('geçerli bir il kodu değil') })
   const isActive = r.bool('isActive')
   return {
     code,
@@ -128,12 +128,12 @@ function readTaxOffice(r: InputReader): TaxOfficeInput {
 
 function readBank(r: InputReader): BankInput {
   const eftCode =
-    r.text('eftCode', { required: true, max: 4, pattern: EFT_CODE, patternMessage: '4 haneli rakam olmalı' }) ?? ''
+    r.text('eftCode', { required: true, max: 4, pattern: EFT_CODE, patternMessage: __('4 haneli rakam olmalı') }) ?? ''
   const name = r.text('name', { required: true, max: 120 }) ?? ''
   const swift = r.text('swift', {
     max: 11,
     pattern: SWIFT,
-    patternMessage: '8 ya da 11 karakterlik SWIFT/BIC kodu olmalı',
+    patternMessage: __('8 ya da 11 karakterlik SWIFT/BIC kodu olmalı'),
   })
   const isActive = r.bool('isActive')
   return {
@@ -146,7 +146,7 @@ function readBank(r: InputReader): BankInput {
 
 async function assertCity(deps: MasterDataDeps, cityCode: string | undefined): Promise<void> {
   if (cityCode && !(await deps.m.cities.findOne({ code: cityCode }))) {
-    throw new ValidationError('Geçersiz il.', [{ path: 'cityCode', message: 'tanımlı bir il değil' }])
+    throw new ValidationError(__('Geçersiz il.'), [{ path: 'cityCode', message: __('tanımlı bir il değil') }])
   }
 }
 
@@ -165,7 +165,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
     },
     async handle(input, ctx) {
       if (await deps.m.taxOffices.findOne({ code: input.code })) {
-        throw new ConflictError(`${input.code} kodlu bir vergi dairesi zaten var.`)
+        throw new ConflictError(__('{code} kodlu bir vergi dairesi zaten var.', { code: input.code }))
       }
       await assertCity(deps, input.cityCode)
       const now = ctx.now().toISOString()
@@ -201,7 +201,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
       const before = await deps.m.taxOffices.findOne({ id: input.id })
       if (!before) throw taxOfficeNotFound(input.id)
       const clash = await deps.m.taxOffices.findOne({ code: input.code })
-      if (clash && clash.id !== input.id) throw new ConflictError(`${input.code} kodlu bir vergi dairesi zaten var.`)
+      if (clash && clash.id !== input.id) throw new ConflictError(__('{code} kodlu bir vergi dairesi zaten var.', { code: input.code }))
       await assertCity(deps, input.cityCode)
       const patch = {
         code: input.code,
@@ -232,7 +232,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
     },
     async handle(input, ctx) {
       if (await deps.m.banks.findOne({ eft_code: input.eftCode })) {
-        throw new ConflictError(`${input.eftCode} EFT kodlu bir banka zaten var.`)
+        throw new ConflictError(__('{eftCode} EFT kodlu bir banka zaten var.', { eftCode: input.eftCode }))
       }
       const now = ctx.now().toISOString()
       const row: BankRow = {
@@ -267,7 +267,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
       const before = await deps.m.banks.findOne({ id: input.id })
       if (!before) throw bankNotFound(input.id)
       const clash = await deps.m.banks.findOne({ eft_code: input.eftCode })
-      if (clash && clash.id !== input.id) throw new ConflictError(`${input.eftCode} EFT kodlu bir banka zaten var.`)
+      if (clash && clash.id !== input.id) throw new ConflictError(__('{eftCode} EFT kodlu bir banka zaten var.', { eftCode: input.eftCode }))
       const patch = {
         eft_code: input.eftCode,
         name: input.name,
@@ -292,7 +292,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
     validate(input) {
       const r = new InputReader(input)
       const code =
-        r.text('code', { required: true, max: 3, pattern: UOM_CODE, patternMessage: 'en çok 3 harf ya da rakam' }) ?? ''
+        r.text('code', { required: true, max: 3, pattern: UOM_CODE, patternMessage: __('en çok 3 harf ya da rakam') }) ?? ''
       const categoryCode = r.text('categoryCode', { required: true, max: 20, pattern: ID }) ?? ''
       const name = r.text('name', { required: true, max: 60 }) ?? ''
       const symbol = r.text('symbol', { max: 12 })
@@ -312,15 +312,15 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
     },
     async handle(input, ctx) {
       if (await deps.m.uoms.findOne({ code: input.code })) {
-        throw new ConflictError(`${input.code} kodlu bir ölçü birimi zaten var.`)
+        throw new ConflictError(__('{code} kodlu bir ölçü birimi zaten var.', { code: input.code }))
       }
       const categories = await categoryMap(deps)
       const category = categories.get(input.categoryCode)
       if (!category)
-        throw new ValidationError('Geçersiz kategori.', [{ path: 'categoryCode', message: 'tanımlı değil' }])
+        throw new ValidationError(__('Geçersiz kategori.'), [{ path: 'categoryCode', message: __('tanımlı değil') }])
       if (category.is_convertible === 0 && (input.factorNumerator !== 1 || input.factorDenominator !== 1)) {
-        throw new ValidationError('Bu kategoride oran tanımlanmaz.', [
-          { path: 'factorNumerator', message: `${category.name} birimlerinin oranı 1 olmalı` },
+        throw new ValidationError(__('Bu kategoride oran tanımlanmaz.'), [
+          { path: 'factorNumerator', message: __('{name} birimlerinin oranı 1 olmalı', { name: category.name }) },
         ])
       }
       const now = ctx.now().toISOString()
@@ -356,7 +356,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
       const symbol = r.text('symbol', { max: 12 })
       const rounding = r.int('rounding', { min: 0, max: 6 })
       const isActive = r.bool('isActive')
-      if (name === '') r.issues.push({ path: 'name', message: 'zorunlu' })
+      if (name === '') r.issues.push({ path: 'name', message: __('zorunlu') })
       r.done()
       return {
         code: code.toUpperCase(),
@@ -371,7 +371,7 @@ export function masterDataCommandHandlers(deps: MasterDataDeps) {
       const before = await deps.m.uoms.findOne({ code: input.code })
       if (!before) throw uomNotFound(input.code)
       if (input.isActive === false && before.is_reference === 1) {
-        throw new ConflictError('Kategorinin referans birimi pasife alınamaz.')
+        throw new ConflictError(__('Kategorinin referans birimi pasife alınamaz.'))
       }
       const patch = {
         name: input.name ?? before.name,
@@ -525,7 +525,7 @@ export function masterDataQueryHandlers(deps: MasterDataDeps) {
     validate(input) {
       const r = new InputReader(input)
       const quantity =
-        r.text('quantity', { required: true, max: 40, pattern: DECIMAL, patternMessage: 'ondalık sayı olmalı' }) ?? ''
+        r.text('quantity', { required: true, max: 40, pattern: DECIMAL, patternMessage: __('ondalık sayı olmalı') }) ?? ''
       const from = r.text('from', { required: true, max: 3, pattern: UOM_CODE }) ?? ''
       const to = r.text('to', { required: true, max: 3, pattern: UOM_CODE }) ?? ''
       r.done()

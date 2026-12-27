@@ -3,7 +3,7 @@
  * vergi profili ve tutarlar. Teklif ve sipariş aynı kuralı kullanır; satırlar her kayıtta
  * baştan hesaplanır, belge toplamı satır toplamlarıdır.
  */
-import { Money, UnitPrice, convertMoney, ratio, type Ratio } from '@atlas/kernel'
+import { Money, UnitPrice, convertMoney, ratio, type Ratio, __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { SalesLineInput } from '../contracts/index.ts'
 import { agreementApplies, pickAgreements } from '../domain/commercial.ts'
@@ -35,21 +35,21 @@ const dot = (s: string) => s.replace(',', '.')
 export function readLines(r: InputReader, raw: unknown): SalesLineInput[] {
   if (raw === undefined || raw === null) return []
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'liste olmalı' })
+    r.issues.push({ path: 'lines', message: __('liste olmalı') })
     return []
   }
-  if (raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+  if (raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
   return raw.slice(0, MAX_LINES).map((item, i) => {
     const l = new InputReader(item)
     const type = (l.text('type') || 'product') as LineType
-    if (!LINE_TYPES.includes(type)) l.issues.push({ path: 'type', message: 'geçersiz' })
+    if (!LINE_TYPES.includes(type)) l.issues.push({ path: 'type', message: __('geçersiz') })
     const line: SalesLineInput = {
       type,
       ...opt('variantId', l.text('variantId', { pattern: ID })),
       ...opt('description', l.text('description', { max: 500 })),
-      ...opt('qty', l.text('qty', { pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' })),
+      ...opt('qty', l.text('qty', { pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') })),
       ...opt('uomCode', l.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/ })),
-      ...opt('unitPrice', l.text('unitPrice', { pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' })),
+      ...opt('unitPrice', l.text('unitPrice', { pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') })),
       ...opt('discount1', l.text('discount1', { max: 6 })),
       ...opt('discount2', l.text('discount2', { max: 6 })),
       ...opt('discount3', l.text('discount3', { max: 6 })),
@@ -141,16 +141,16 @@ export async function buildLines(
     }
     const variant = input.variantId ? variants.get(input.variantId) : undefined
     if (!input.variantId) at('variantId', 'zorunlu')
-    else if (!variant) at('variantId', 'ürün bulunamadı')
+    else if (!variant) at('variantId', __('ürün bulunamadı'))
     const qty = input.qty ? dot(input.qty) : ''
     if (!qty) at('qty', 'zorunlu')
-    else if (Number(qty) <= 0) at('qty', 'sıfırdan büyük olmalı')
+    else if (Number(qty) <= 0) at('qty', __('sıfırdan büyük olmalı'))
     const typedDiscounts = [input.discount1, input.discount2, input.discount3]
     let discounts = typedDiscounts.map((d, k) => {
       const parsed = parsePercent(d ?? '')
-      if (!parsed) at(`discount${k + 1}`, '0 ile 100 arasında, en çok 2 ondalık')
+      if (!parsed) at(`discount${k + 1}`, __('0 ile 100 arasında, en çok 2 ondalık'))
       else if (k >= lc.discountLevels && parsed.numerator > 0)
-        at(`discount${k + 1}`, `en çok ${lc.discountLevels} iskonto kullanılabilir`)
+        at(`discount${k + 1}`, __('en çok {discountLevels} iskonto kullanılabilir', { discountLevels: lc.discountLevels }))
       return parsed ?? ratio(0)
     })
     if (!variant || !qty || Number(qty) <= 0) {
@@ -158,7 +158,7 @@ export async function buildLines(
       continue
     }
     const sellable = await deps.products.sellable(variant.id, lc.date)
-    if (!sellable.sellable) at('variantId', sellable.reason || 'ürün satışa kapalı')
+    if (!sellable.sellable) at('variantId', sellable.reason || __('ürün satışa kapalı'))
     const uom = input.uomCode ?? sellable.saleUomCode
     // Fiyat bulma (iş kuralı 1): müşteri listesi → belge listesi → varsayılan liste.
     let list: { price: string; includesTax: boolean } | undefined
@@ -186,12 +186,12 @@ export async function buildLines(
       at(
         'unitPrice',
         missingRate
-          ? `liste fiyatı ${missingRate}; ${lc.date} tarihli kur olmadığı için ${lc.currency} fiyatı bulunamadı, birim fiyat girin`
+          ? __('liste fiyatı {missingRate}; {date} tarihli kur olmadığı için {currency} fiyatı bulunamadı, birim fiyat girin', { missingRate, date: lc.date, currency: lc.currency })
           : 'fiyat listesinde fiyat yok; birim fiyat girin'
       )
     if (typed && list && !canOverride) {
       const below = UnitPrice.parse(typed, lc.currency).value < UnitPrice.parse(list.price, lc.currency).value
-      if (below) at('unitPrice', `liste fiyatı ${list.price}; altına inmek için iskonto kullanın`)
+      if (below) at('unitPrice', __('liste fiyatı {price}; altına inmek için iskonto kullanın', { price: list.price }))
     }
     const unitPrice = typed ?? list?.price ?? '0'
     const includesTax = list?.includesTax ?? false

@@ -30,7 +30,7 @@
       title: text.operation,
       variant: doc.status === 'posted' ? 'primary' : 'neutral',
       badge: badge,
-      meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-notes', text: doc.count + ' ' + text.kind.toLocaleLowerCase('tr') }, ...(doc.partnerName ? [{ icon: 'ti ti-users', text: doc.partnerName }] : []), ...(doc.accountName ? [{ icon: 'ti ti-wallet', text: doc.accountName }] : [])],
+      meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-notes', text: doc.count + ' ' + text.kind.toLocaleLowerCase(locale()) }, ...(doc.partnerName ? [{ icon: 'ti ti-users', text: doc.partnerName }] : []), ...(doc.accountName ? [{ icon: 'ti ti-wallet', text: doc.accountName }] : [])],
       figs: [{ label: 'Toplam', value: text.total }]
     })
   @else

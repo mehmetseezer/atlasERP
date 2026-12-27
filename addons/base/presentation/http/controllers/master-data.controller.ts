@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateBank,
@@ -137,7 +138,7 @@ export async function taxOfficeShow(ctx: HttpRequestContext): Promise<HttpRespon
   return taxOfficeForm(
     ctx,
     { office, values: { ...office, isActive: office.isActive } },
-    { canManage: await ctx.can(MANAGE), ...saved(ctx, 'Vergi dairesi kaydedildi.') }
+    { canManage: await ctx.can(MANAGE), ...saved(ctx, __('Vergi dairesi kaydedildi.')) }
   )
 }
 
@@ -212,7 +213,7 @@ export async function bankShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   return bankForm(
     ctx,
     { bank, values: { ...bank } },
-    { canManage: await ctx.can(MANAGE), ...saved(ctx, 'Banka kaydedildi.') }
+    { canManage: await ctx.can(MANAGE), ...saved(ctx, __('Banka kaydedildi.')) }
   )
 }
 
@@ -233,7 +234,7 @@ export async function bankUpdate(ctx: HttpRequestContext): Promise<HttpResponse>
 /** "1 DTN = 100 KGM" gibi oran metni; referans birim kendi kategorisinin birimidir. */
 function factorText(uom: UomDto, all: readonly UomDto[]): string {
   const reference = all.find((u) => u.categoryCode === uom.categoryCode && u.isReference)
-  if (!reference || reference.code === uom.code) return 'Referans birim'
+  if (!reference || reference.code === uom.code) return __('Referans birim')
   const { numerator, denominator } = uom.factor
   const amount = denominator === 1 ? String(numerator) : `${numerator}/${denominator}`
   return `1 ${uom.code} = ${amount} ${reference.code}`
@@ -285,7 +286,7 @@ async function uomForm(
         return {
           value: c.code,
           label: c.name,
-          sublabel: c.isConvertible ? `Referans: ${reference?.code ?? '—'}` : 'Genel çevrim yok',
+          sublabel: c.isConvertible ? __('Referans: {code}', { code: reference?.code ?? '—' }) : __('Genel çevrim yok'),
         }
       }),
       links: { index: ctx.url('uoms.index'), action },
@@ -331,7 +332,7 @@ export async function uomShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   return uomForm(
     ctx,
     { uom, values: { ...uom, rounding: String(uom.rounding) } },
-    { canManage: await ctx.can(MANAGE), ...saved(ctx, 'Ölçü birimi kaydedildi.') }
+    { canManage: await ctx.can(MANAGE), ...saved(ctx, __('Ölçü birimi kaydedildi.')) }
   )
 }
 

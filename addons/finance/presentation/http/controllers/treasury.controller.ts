@@ -1,5 +1,5 @@
 /** Kasalar, banka hesapları, kasa ve banka fişleri, virman ve finans ayarları (Modül Kitapçığı finance). */
-import { formatIban } from '@atlas/kernel'
+import { formatIban, __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCashEntry,
@@ -40,8 +40,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 // --- Kasa ve banka hesapları --------------------------------------------------------------------
 
-const ACCOUNTS = {
+const ACCOUNTS = translated({
   cashbox: {
+    kind: 'cashbox',
     route: 'cashboxes',
     plural: 'Kasalar',
     single: 'Kasa',
@@ -50,6 +51,7 @@ const ACCOUNTS = {
     keys: ['code', 'name', 'currencyCode', 'responsibleUserId'],
   },
   bank: {
+    kind: 'bank',
     route: 'bank-accounts',
     plural: 'Banka hesapları',
     single: 'Banka hesabı',
@@ -57,10 +59,10 @@ const ACCOUNTS = {
     manage: 'finance.bank.manage',
     keys: ['code', 'name', 'currencyCode', 'bankId', 'branch', 'iban', 'accountNo', 'type'],
   },
-} as const
+} as const)
 
 export function accountController(kind: 'cashbox' | 'bank') {
-  const k = { ...ACCOUNTS[kind], kind }
+  const k = ACCOUNTS[kind]
   const url = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
     ctx.url(`${k.route}.${name}`, params)
 
@@ -160,7 +162,7 @@ export function accountController(kind: 'cashbox' | 'bank') {
     form(ctx, undefined, { currencyCode: 'TRY', type: 'current', isActive: 'true' }, {})
   const show = async (ctx: HttpRequestContext) => {
     const doc = await load(ctx)
-    return form(ctx, doc, valuesOf(doc), ctx.query.saved === '1' ? { saved: `${k.single} kaydedildi.` } : {})
+    return form(ctx, doc, valuesOf(doc), ctx.query.saved === '1' ? { saved: __('{single} kaydedildi.', { single: k.single }) } : {})
   }
   async function save(ctx: HttpRequestContext, id?: string): Promise<HttpResponse> {
     const v: Values = { ...pick(ctx, k.keys), isActive: flag(ctx.body.isActive) ? 'true' : '' }
@@ -193,7 +195,7 @@ export function accountController(kind: 'cashbox' | 'bank') {
 
 // --- Kasa ve banka fişleri, virman --------------------------------------------------------------
 
-const TYPE: Record<string, string> = { in: 'Giriş', out: 'Çıkış', transfer: 'Virman' }
+const TYPE: Record<string, string> = translated({ in: 'Giriş', out: 'Çıkış', transfer: 'Virman' })
 const ENTRY_KEYS = ['type', 'date', 'account', 'target', 'amount', 'description']
 const entryUrl = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
   ctx.url(`cash-entries.${name}`, params)
@@ -201,11 +203,11 @@ const canManageEntries = async (ctx: HttpRequestContext) =>
   (await ctx.can('finance.cash.manage')) || (await ctx.can('finance.bank.manage'))
 
 /** Hızlı süzgecin alanları */
-const ENTRY_FIELDS = [
+const ENTRY_FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'account', label: 'Hesap' },
   { value: 'description', label: 'Açıklama' },
-]
+])
 
 export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
   const type = TYPE[str(ctx.query.type)] ? str(ctx.query.type) : ''
@@ -217,18 +219,18 @@ export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
   const all = entryUrl(ctx, 'index')
   return respond.view('finance::cash-entries/index', {
     canManage,
-    title: type === 'transfer' ? 'Virmanlar' : 'Kasa ve banka fişleri',
+    title: type === 'transfer' ? __('Virmanlar') : __('Kasa ve banka fişleri'),
     views: [
-      { label: 'Tümü', href: all, active: !type },
+      { label: __('Tümü'), href: all, active: !type },
       ...Object.entries(TYPE).map(([value, label]) => ({
         label,
         href: `${all}?type=${value}`,
         active: type === value,
       })),
     ],
-    active: type ? TYPE[type] : 'Tümü',
+    active: type ? TYPE[type] : __('Tümü'),
     ...pageGrid(grid, page, ENTRY_FIELDS, (e) => ({
-      number: e.number || 'Taslak',
+      number: e.number || __('Taslak'),
       date: dmy(e.date),
       type: TYPE[e.type],
       account: e.targetName ? `${e.accountName} → ${e.targetName}` : e.accountName,
@@ -304,12 +306,12 @@ export const entryNew = (ctx: HttpRequestContext) =>
     {}
   )
 
-const ENTRY_SAVED: Record<string, string> = {
+const ENTRY_SAVED: Record<string, string> = translated({
   created: 'Taslak fiş açıldı. Kontrol edip kesinleştirin.',
   header: 'Fiş güncellendi.',
   post: 'Fiş kesinleşti; hesap bakiyesine yansıdı.',
   cancel: 'Fiş iptal edildi; ters kayıt yazıldı.',
-}
+})
 
 export async function entryShow(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await ctx.queries.ask(GetCashEntry, { id: ctx.params.id! })
@@ -374,7 +376,7 @@ async function settingsPage(ctx: HttpRequestContext, extra: Extra, status?: numb
   )
 }
 export const settingsShow = (ctx: HttpRequestContext) =>
-  settingsPage(ctx, ctx.query.saved === '1' ? { saved: 'Ayarlar kaydedildi.' } : {})
+  settingsPage(ctx, ctx.query.saved === '1' ? { saved: __('Ayarlar kaydedildi.') } : {})
 export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     await ctx.commands.dispatch(UpdateFinanceSettings, {

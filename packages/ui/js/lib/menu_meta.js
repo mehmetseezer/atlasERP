@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 
 export function resolveMenuMeta(route) {
   try {
@@ -34,6 +35,6 @@ export function resolveMenuMeta(route) {
     }
   } catch (_) {}
   if (route === '/')
-    return { icon: 'ti ti-layout-dashboard', module: 'Genel Bakış', label: 'Kontrol Paneli' }
+    return { icon: 'ti ti-layout-dashboard', module: __('Genel Bakış'), label: __('Kontrol Paneli') }
   return { icon: 'ti ti-file-description', module: '', label: '' }
 }

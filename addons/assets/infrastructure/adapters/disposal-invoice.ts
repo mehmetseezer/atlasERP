@@ -2,7 +2,7 @@
  * Sabit kıymet satışının finans bağı (Modül Kitapçığı assets, iş kuralı 7): fatura taslağını finance açar, assets
  * yalnızca kaynağını verir. Alıcı ve vergi seçenekleri de finansın sözleşmesinden okunur.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { withInputLabels, type CommandBus, type QueryBus, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CreateInvoiceDraft, GetInvoiceLookups } from '@atlas/addon-finance/contracts'
 import type { OpenSaleInvoice } from '../../application/disposal.ts'
@@ -14,7 +14,7 @@ export const openSaleInvoice =
   async (disposal, asset) => {
     const source = { module: 'assets', type: 'assets.disposal', id: disposal.id }
     try {
-      const invoice = await withInputLabels({ 'partnerId': 'Alıcı', 'lines[].unitPrice': 'Satış bedeli', 'lines[].taxIds': 'Satış vergisi' }, () =>
+      const invoice = await withInputLabels({ 'partnerId': __('Alıcı'), 'lines[].unitPrice': __('Satış bedeli'), 'lines[].taxIds': __('Satış vergisi') }, () =>
         commands().dispatch(CreateInvoiceDraft, {
           partnerId: disposal.buyerId,
           currencyCode: CURRENCY,
@@ -36,7 +36,7 @@ export const openSaleInvoice =
       return invoice.id
     } catch (error) {
       if (error instanceof AuthorizationError)
-        throw new AuthorizationError('Satış için rolünüzde "Satış faturası taslağı aç" (finance.invoice.create) izni de olmalı.', { cause: error })
+        throw new AuthorizationError(__('Satış için rolünüzde "Satış faturası taslağı aç" (finance.invoice.create) izni de olmalı.'), { cause: error })
       throw error
     }
   }

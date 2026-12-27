@@ -2,7 +2,7 @@
  * Kıdem ve ihbar hesabı: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -73,12 +73,12 @@ const UPDATE = { permission: 'payroll.termination.update' } as const
 const DELETE = { permission: 'payroll.termination.delete' } as const
 const RESOURCE = 'payroll.termination'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const TerminationSequence = {
+export const TerminationSequence = translated({
   code: RESOURCE,
   pattern: 'CK-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Çıkış hesabı',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -117,16 +117,16 @@ export function toTermination(r: TerminationRow): TerminationDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTerminationInput(r: InputReader): TerminationInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const hiredOn = r.text('hiredOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const lastDay = r.text('lastDay', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const monthlyWage = r.text('monthlyWage', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const hiredOn = r.text('hiredOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const lastDay = r.text('lastDay', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const monthlyWage = r.text('monthlyWage', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('monthlyWage', monthlyWage, { min: '0.01' })
-  const benefits = r.text('benefits', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const benefits = r.text('benefits', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('benefits', benefits, { min: '0' })
   const severanceDue = r.bool('severanceDue') ?? false
   const noticeDue = r.bool('noticeDue') ?? false
-  const unusedLeaveDays = r.text('unusedLeaveDays', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const unusedLeaveDays = r.text('unusedLeaveDays', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('unusedLeaveDays', unusedLeaveDays, { min: '0' })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -171,9 +171,9 @@ async function assertRefs(refs: TerminationRefs, input: TerminationInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -186,7 +186,7 @@ const statusLabel = (id: string) => TerminationMachine.states.find((st) => st.id
 function assertEditable(row: TerminationRow) {
   if (row.status !== TerminationMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(TerminationMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(TerminationMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -216,9 +216,9 @@ function transition<I extends { readonly id: string; readonly version: number }>
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Çıkış hesabı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Çıkış hesabı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const patch = { ...(await steps[id](before, ctx, input.reverseReason ?? '')), status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: TerminationRow = { ...before, ...patch, version }
@@ -261,7 +261,7 @@ export function terminationQueryHandlers(table: ScopedTable<TerminationRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Çıkış hesabı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Çıkış hesabı bulunamadı.'))
       return toTermination(row)
     },
   }
@@ -326,7 +326,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Çıkış hesabı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Çıkış hesabı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
@@ -348,7 +348,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Çıkış hesabı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Çıkış hesabı bulunamadı.'))
       assertEditable(row)
       await rules.remove?.(row)
       try {
@@ -356,7 +356,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

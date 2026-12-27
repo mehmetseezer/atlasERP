@@ -2,7 +2,7 @@
  * KDV beyanname hazırlığı. Taslak her açılışta finans belgelerinden hesaplanır; kesinleşince tablo dondurulur.
  * Beyanname buradan gönderilmez: tablo, İnternet Vergi Dairesi'ndeki beyannamenin karşılaştırma ve giriş kaynağıdır.
  */
-import { ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   FinalizeVatReturn,
@@ -104,15 +104,15 @@ async function detail(deps: AccountingDeps, ctx: Ctx, period: PeriodRow): Promis
       .map((r) => periods.get(r.period_id)!)
       .filter((p) => p.start_date > period.start_date)
       .sort((a, b) => (a.start_date < b.start_date ? 1 : -1))[0]
-    if (later) problem = `${periodName(later.start_date)} hazırlığı kesinleşmiş; önce onu yeniden açın.`
-  } else if (today(ctx) <= period.end_date) problem = `${periodName(period.start_date)} henüz bitmedi; hazırlık dönem sonunda kesinleşir.`
+    if (later) problem = __('{start_date} hazırlığı kesinleşmiş; önce onu yeniden açın.', { start_date: periodName(later.start_date) })
+  } else if (today(ctx) <= period.end_date) problem = __('{start_date} henüz bitmedi; hazırlık dönem sonunda kesinleşir.', { start_date: periodName(period.start_date) })
   return { ...head(period, record), ...content, problem, version: record?.version ?? 0 }
 }
 
 export function vatReturnHandlers(deps: AccountingDeps) {
   const periodOf = async (id: string) => {
     const p = await deps.t.periods.lockForUpdate({ id })
-    if (!p) throw new NotFoundError('Dönem bulunamadı.')
+    if (!p) throw new NotFoundError(__('Dönem bulunamadı.'))
     return p
   }
   const readRef = (r: InputReader): Ref => ({
@@ -144,7 +144,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
   }
   const assertDraft = async (period: PeriodRow) => {
     if ((await deps.t.vatReturns.findOne({ period_id: period.id }))?.status === 'final')
-      throw new ConflictError('Kesinleşmiş hazırlık değiştirilemez; önce yeniden açın.')
+      throw new ConflictError(__('Kesinleşmiş hazırlık değiştirilemez; önce yeniden açın.'))
   }
 
   const list: QueryHandlerRegistration<{ year?: number }, VatReturnPeriodDto[]> = {
@@ -169,7 +169,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
     validate: validator(readId),
     async handle({ id }, ctx) {
       const period = await deps.t.periods.findOne({ id })
-      if (!period) throw new NotFoundError('Dönem bulunamadı.')
+      if (!period) throw new NotFoundError(__('Dönem bulunamadı.'))
       return detail(deps, ctx, period)
     },
   }
@@ -178,7 +178,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
     const text = r.text(path, {
       required,
       pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/,
-      patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+      patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar'),
     })
     return text && !r.issues.some((i) => i.path === path) ? Money.parse(text.replace(',', '.'), LOCAL_CURRENCY).toDecimalString() : ''
   }
@@ -190,11 +190,11 @@ export function vatReturnHandlers(deps: AccountingDeps) {
       const carriedIn = readMoney(r, 'carriedIn', false)
       const raw = (input as { adjustments?: unknown } | null)?.adjustments
       const items = Array.isArray(raw) ? raw : []
-      if (items.length > MAX_ADJUSTMENTS) r.issues.push({ path: 'adjustments', message: `en çok ${MAX_ADJUSTMENTS} satır olabilir` })
+      if (items.length > MAX_ADJUSTMENTS) r.issues.push({ path: 'adjustments', message: __('en çok {MAX_ADJUSTMENTS} satır olabilir', { MAX_ADJUSTMENTS }) })
       const adjustments = items.slice(0, MAX_ADJUSTMENTS).map((item, i): VatAdjustmentDto => {
         const child = new InputReader(item)
         const section = child.text('section', { required: true }) as VatAdjustmentDto['section']
-        if (section && !ADJUSTABLE.includes(section)) child.issues.push({ path: 'section', message: 'other veya deduction' })
+        if (section && !ADJUSTABLE.includes(section)) child.issues.push({ path: 'section', message: __('other veya deduction') })
         const row = {
           section,
           description: child.text('description', { required: true, max: 200 }) ?? '',
@@ -239,7 +239,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
     async handle(input, ctx) {
       const period = await periodOf(input.periodId)
       const current = await detail(deps, ctx, period)
-      if (current.status !== 'final') throw new ConflictError('Yalnızca kesinleşmiş hazırlık yeniden açılır.')
+      if (current.status !== 'final') throw new ConflictError(__('Yalnızca kesinleşmiş hazırlık yeniden açılır.'))
       if (current.problem) throw new DomainError(current.problem)
       await write(ctx, period, input.version, { status: 'draft', content: '', finalized_at: '', finalized_by: null })
       return detail(deps, ctx, period)

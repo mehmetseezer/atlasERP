@@ -1,5 +1,5 @@
 /** Bakım · Bakım ekipleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTeam,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTeamLinkChoices, { source: 'baseUser' }))
@@ -46,9 +46,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'code', label: 'Kod' },
-    { value: 'name', label: 'Ad' },
-    { value: 'managerId', label: 'Bakım şefi', options: baseUserChoices },
+    { value: 'code', label: __('Kod') },
+    { value: 'name', label: __('Ad') },
+    { value: 'managerId', label: __('Bakım şefi'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTeams, { grid })
@@ -56,7 +56,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.code, d.name, optionLabel(baseUserChoices, d.managerId), d.active ? 'Evet' : 'Hayır'],
+      cells: [d.code, d.name, optionLabel(baseUserChoices, d.managerId), d.active ? __('Evet') : __('Hayır')],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -84,7 +84,7 @@ async function form(
     'maintenance::teams/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni bakım ekibi',
+      title: record ? record.name : __('Yeni bakım ekibi'),
       number: record ? record.code : '',
       values,
       options: {
@@ -152,7 +152,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTeam, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

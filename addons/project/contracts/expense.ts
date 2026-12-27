@@ -1,4 +1,5 @@
 /** Proje masrafları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface ExpenseDto {
@@ -51,7 +52,7 @@ export type ExpenseStatus = 'draft' | 'approved' | 'invoiced'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const ExpenseMachine = {
+export const ExpenseMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -67,7 +68,7 @@ export const ExpenseMachine = {
   initial: ExpenseStatus
   states: ReadonlyArray<{ id: ExpenseStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ExpenseStatus[]; to: ExpenseStatus; group: string }>
-}
+})
 
 /** İzin: project.expense.approve. Onayla: draft → approved */
 export const ApproveExpense = defineCommand<{ readonly id: string; readonly version: number }, ExpenseDto>(

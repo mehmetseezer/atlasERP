@@ -2,7 +2,7 @@
  * DÖF aksiyonları: günlük hatırlatmalar (üreten: atlas make:entity). İş her sabah 08.00'de çalışır
  * (ATLAS_QUALITY_CAPA_ACTION_REMINDERS_CRON ile değişir) ve tarihi gelen kayıtların kişilerine bildirim gönderir.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
 import type { CapaActionRow } from './rows.ts'
 
@@ -23,7 +23,7 @@ interface Rule {
   /** Boşsa bütün durumlar */
   readonly states: readonly string[]
 }
-export const capaActionReminderRules: readonly Rule[] = [
+export const capaActionReminderRules: readonly Rule[] = translated([
   {
     id: 'due',
     title: 'DÖF aksiyonunun termini yaklaşıyor',
@@ -32,14 +32,14 @@ export const capaActionReminderRules: readonly Rule[] = [
     to: (r) => [r.owner_id],
     states: ['open'],
   },
-]
+])
 
 export function capaActionReminderCommandHandlers(table: ScopedTable<CapaActionRow>) {
   const send: CommandHandlerRegistration<Record<string, never>, { sent: number }> = {
     command: SendCapaActionReminders,
     access: UPDATE,
     async handle(_input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca zamanlanmış işe açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca zamanlanmış işe açıktır.'))
       const today = Date.parse(localDate(ctx.now()))
       let sent = 0
       for (const rule of capaActionReminderRules) {

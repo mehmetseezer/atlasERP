@@ -3,7 +3,7 @@
  * taslak → (onay kuralı varsa) onay bekliyor → onaylı → tamamlandı; kabul ve fatura yoksa iptal.
  * Mal kabul emri, kabul ve fatura takibi sonraki dilimlerdedir.
  */
-import { AuthorizationError, DomainError, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
+import { AuthorizationError, DomainError, NotFoundError, ValidationError, convertMoney, __, sourceText, translated } from '@atlas/kernel'
 import {
   defineCommand,
   draftNumber,
@@ -165,7 +165,7 @@ export async function orderScope(ctx: ScopeCtx): Promise<(row: Owned) => boolean
 
 async function assertVisible<R extends Owned>(ctx: ScopeCtx, row: R): Promise<R> {
   if (!(await orderScope(ctx))(row))
-    throw new AuthorizationError('Bu sipariş başka bir alıcıya ait; görme yetkiniz yok.')
+    throw new AuthorizationError(__('Bu sipariş başka bir alıcıya ait; görme yetkiniz yok.'))
   return row
 }
 
@@ -173,7 +173,7 @@ export function assertStatus(allowed: readonly string[], status: string, message
   if (!allowed.includes(status)) throw new DomainError(message)
 }
 
-const notFound = () => new NotFoundError('Satın alma siparişi bulunamadı.')
+const notFound = () => new NotFoundError(__('Satın alma siparişi bulunamadı.'))
 
 export async function loadOrder(deps: PurchaseDeps, ctx: ScopeCtx, id: string, lock = false): Promise<OrderRow> {
   const row = lock ? await deps.t.orders.lockForUpdate({ id }) : await deps.t.orders.findOne({ id })
@@ -211,7 +211,7 @@ export async function orderDetail(deps: PurchaseDeps, ctx: ScopeCtx, id: string)
 
 function readHeader(input: unknown, withLines: boolean): PurchaseOrderInput {
   const r = new InputReader(input)
-  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const date = (path: string) => r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const id = (path: string) => r.text(path, { pattern: ID })
   const value: Record<string, unknown> = { supplierId: r.text('supplierId', { required: true, pattern: ID }) ?? '' }
   const put = (k: string, v: string | undefined) => {
@@ -230,7 +230,7 @@ function readHeader(input: unknown, withLines: boolean): PurchaseOrderInput {
   put('notesInternal', r.text('notesInternal', { max: 2000 }))
   const policy = r.text('billPolicy')
   if (policy && policy !== 'received' && policy !== 'ordered')
-    r.issues.push({ path: 'billPolicy', message: 'geçersiz' })
+    r.issues.push({ path: 'billPolicy', message: __('geçersiz') })
   else put('billPolicy', policy)
   if (withLines) {
     const lines = readLines(r, (input as { lines?: unknown } | null)?.lines)
@@ -268,35 +268,35 @@ async function resolveHeader(
 ): Promise<{ header: ResolvedHeader; supplier: SupplierRef }> {
   const issues: InputIssue[] = []
   const supplier = await deps.partners.get(input.supplierId)
-  if (!supplier) throw new ValidationError('Geçersiz girdi', [{ path: 'supplierId', message: 'cari bulunamadı' }])
-  if (!supplier.isActive) issues.push({ path: 'supplierId', message: 'pasif cari seçilemez' })
-  if (!supplier.isSupplier) issues.push({ path: 'supplierId', message: 'cari tedarikçi rolünde değil' })
+  if (!supplier) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'supplierId', message: __('cari bulunamadı') }])
+  if (!supplier.isActive) issues.push({ path: 'supplierId', message: __('pasif cari seçilemez') })
+  if (!supplier.isSupplier) issues.push({ path: 'supplierId', message: __('cari tedarikçi rolünde değil') })
   const date = input.orderDate ?? today(ctx)
   const currency = input.currencyCode ?? supplier.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
   let rate = '1'
   if (currency !== LOCAL_CURRENCY) {
     const found = await deps.refs.rate(currency, date)
     if (found) rate = found
-    else issues.push({ path: 'currencyCode', message: `${date} için ${currency} kuru yok; önce kuru girin` })
+    else issues.push({ path: 'currencyCode', message: __('{date} için {currency} kuru yok; önce kuru girin', { date, currency }) })
   }
   if (input.expectedDate && input.expectedDate < date)
-    issues.push({ path: 'expectedDate', message: 'sipariş tarihinden önce olamaz' })
+    issues.push({ path: 'expectedDate', message: __('sipariş tarihinden önce olamaz') })
   if (input.contactPersonId && !supplier.people.some((p) => p.id === input.contactPersonId))
-    issues.push({ path: 'contactPersonId', message: 'bu carinin ilgili kişisi değil' })
+    issues.push({ path: 'contactPersonId', message: __('bu carinin ilgili kişisi değil') })
   if (input.paymentTermId && !(await deps.refs.paymentTerms()).some((t) => t.id === input.paymentTermId))
-    issues.push({ path: 'paymentTermId', message: 'ödeme koşulu bulunamadı' })
+    issues.push({ path: 'paymentTermId', message: __('ödeme koşulu bulunamadı') })
   if (input.incoterm && !(await deps.refs.incoterms()).some((t) => t.code === input.incoterm))
-    issues.push({ path: 'incoterm', message: 'teslim koşulu bulunamadı' })
+    issues.push({ path: 'incoterm', message: __('teslim koşulu bulunamadı') })
   if (input.buyerUserId && !(await deps.refs.users()).some((u) => u.id === input.buyerUserId))
-    issues.push({ path: 'buyerUserId', message: 'kullanıcı bulunamadı' })
+    issues.push({ path: 'buyerUserId', message: __('kullanıcı bulunamadı') })
   if (input.warehouseId) {
-    if (!deps.modules.has('stock')) issues.push({ path: 'warehouseId', message: 'stok modülü kurulu değil' })
+    if (!deps.modules.has('stock')) issues.push({ path: 'warehouseId', message: __('stok modülü kurulu değil') })
     else if (!(await deps.warehouses.list()).some((w) => w.id === input.warehouseId))
-      issues.push({ path: 'warehouseId', message: 'etkin depo bulunamadı' })
+      issues.push({ path: 'warehouseId', message: __('etkin depo bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return {
     supplier,
     header: {
@@ -346,7 +346,7 @@ async function computeLines(
     },
     lines
   )
-  if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+  if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
   return built
 }
 
@@ -421,10 +421,10 @@ export function combineHooks(...sets: readonly OrderHooks[]): OrderHooks {
 /** İş kuralı 9: tedarikçinin risk durumu `blocked` ise sipariş onaylanamaz. */
 async function assertSupplierOpen(deps: PurchaseDeps, o: OrderRow) {
   const supplier = await deps.partners.get(o.supplier_id)
-  if (!supplier) throw new ValidationError('Siparişin tedarikçisi bulunamadı.', [])
+  if (!supplier) throw new ValidationError(__('Siparişin tedarikçisi bulunamadı.'), [])
   if (supplier.riskStatus === 'blocked')
-    throw new ValidationError(`${supplier.name} risk durumu "Bloke"; sipariş onaylanamaz.`, [])
-  if (!supplier.isActive) throw new ValidationError(`${supplier.name} pasif; sipariş onaylanamaz.`, [])
+    throw new ValidationError(__('{name} risk durumu "Bloke"; sipariş onaylanamaz.', { name: supplier.name }), [])
+  if (!supplier.isActive) throw new ValidationError(__('{name} pasif; sipariş onaylanamaz.', { name: supplier.name }), [])
 }
 
 async function markConfirmed(deps: PurchaseDeps, ctx: HandlerContext, id: string, before: string, hooks: OrderHooks) {
@@ -467,14 +467,14 @@ export async function notifyBuyer(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, tit
 
 // --- Sorgular ----------------------------------------------------------------------------------
 
-const STATUS: Record<string, string> = {
+const STATUS: Record<string, string> = translated({
   draft: 'Taslak',
   pending_approval: 'Onayda',
   confirmed: 'Onaylı',
   done: 'Tamamlandı',
   cancelled: 'İptal',
-}
-const LEVEL: Record<string, string> = { none: 'Yok', partial: 'Kısmi', full: 'Tamamı' }
+})
+const LEVEL: Record<string, string> = translated({ none: 'Yok', partial: 'Kısmi', full: 'Tamamı' })
 
 export function orderQueryHandlers(deps: PurchaseDeps) {
   const list: QueryHandlerRegistration<PurchaseOrderFilter, PurchaseOrderDto[]> = {
@@ -561,20 +561,20 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
       const rows = await list.handle(input ?? {}, ctx)
       return {
         columns: [
-          { key: 'number', label: 'Sipariş no' },
-          { key: 'date', label: 'Tarih' },
-          { key: 'supplier_code', label: 'Tedarikçi kodu' },
-          { key: 'supplier', label: 'Tedarikçi' },
-          { key: 'status', label: 'Durum' },
-          { key: 'expected_date', label: 'Beklenen teslim' },
-          { key: 'supplier_ref', label: 'Tedarikçi referansı' },
-          { key: 'currency', label: 'Para birimi' },
-          { key: 'subtotal', label: 'Matrah' },
-          { key: 'tax', label: 'KDV' },
-          { key: 'total', label: 'Toplam' },
-          { key: 'total_local', label: 'Toplam (yerel)' },
-          { key: 'receipt', label: 'Kabul' },
-          { key: 'bill', label: 'Fatura' },
+          { key: 'number', label: __('Sipariş no') },
+          { key: 'date', label: __('Tarih') },
+          { key: 'supplier_code', label: __('Tedarikçi kodu') },
+          { key: 'supplier', label: __('Tedarikçi') },
+          { key: 'status', label: __('Durum') },
+          { key: 'expected_date', label: __('Beklenen teslim') },
+          { key: 'supplier_ref', label: __('Tedarikçi referansı') },
+          { key: 'currency', label: __('Para birimi') },
+          { key: 'subtotal', label: __('Matrah') },
+          { key: 'tax', label: __('KDV') },
+          { key: 'total', label: __('Toplam') },
+          { key: 'total_local', label: __('Toplam (yerel)') },
+          { key: 'receipt', label: __('Kabul') },
+          { key: 'bill', label: __('Fatura') },
         ],
         rows: rows.map((o) => ({
           number: o.number,
@@ -694,7 +694,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     },
     async handle(input, ctx) {
       const before = await loadOrder(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.edit, before.status, 'Yalnızca taslak sipariş düzenlenebilir.')
+      assertStatus(ORDER_ACTIONS.edit, before.status, __('Yalnızca taslak sipariş düzenlenebilir.'))
       const { header } = await resolveHeader(deps, ctx, {
         ...input,
         buyerUserId: input.buyerUserId ?? before.buyer_user_id ?? undefined,
@@ -702,7 +702,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
       const current = await orderLines(deps, before.id)
       const built = await computeLines(deps, header, current.map(lineInput), before.id).catch((error: unknown) => {
         if (error instanceof ValidationError)
-          throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', error.issues)
+          throw new ValidationError(__('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.'), error.issues)
         throw error
       })
       await deps.t.orders.updateVersioned({ id: before.id }, input.version, {
@@ -733,7 +733,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     },
     async handle(input, ctx) {
       const o = await loadOrder(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.edit, o.status, 'Yalnızca taslak siparişin satırları değişebilir.')
+      assertStatus(ORDER_ACTIONS.edit, o.status, __('Yalnızca taslak siparişin satırları değişebilir.'))
       const built = await computeLines(deps, o, input.lines, o.id)
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         ...totalsPatch(built.totals, o.currency_code, o.rate),
@@ -752,9 +752,9 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     validate: (input) => ref(input),
     async handle(input, ctx) {
       const draft = await loadOrder(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.confirm, draft.status, 'Yalnızca taslak sipariş onaylanabilir.')
+      assertStatus(ORDER_ACTIONS.confirm, draft.status, __('Yalnızca taslak sipariş onaylanabilir.'))
       const lines = await orderLines(deps, draft.id)
-      if (lines.length === 0) throw new ValidationError('Satırı olmayan sipariş onaylanamaz.', [])
+      if (lines.length === 0) throw new ValidationError(__('Satırı olmayan sipariş onaylanamaz.'), [])
       await assertSupplierOpen(deps, draft)
       // Numara onayda verilir; reddedilip yeniden onaylanan belge numarasını korur.
       const number = await issueNumber(draft.number, () => ctx.sequences.next(ORDER_SEQUENCE.code))
@@ -766,14 +766,14 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
             documentType: APPROVAL_ORDER,
             documentId: o.id,
             documentNo: o.number,
-            title: `Satın alma siparişi ${o.number}`,
+            title: sourceText('Satın alma siparişi {number}', { number: o.number }),
             amount: o.total_local,
             currency: LOCAL_CURRENCY,
             link: orderLink(o.id),
           })
         : undefined
       if (opened) {
-        const reason = 'Tutar onay kuralına takıldı.'
+        const reason = sourceText('Tutar onay kuralına takıldı.')
         await deps.t.orders.update(
           { id: o.id },
           {
@@ -783,7 +783,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
             updated_at: ctx.now().toISOString(),
           }
         )
-        await ctx.activity.note(ORDER_RESOURCE, o.id, `Sipariş onaya gönderildi (${opened.no}). ${reason}`)
+        await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Sipariş onaya gönderildi ({no}). {reason}', { no: opened.no, reason }))
         ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'pending_approval' } })
       } else {
         await markConfirmed(deps, ctx, o.id, o.status, hooks)
@@ -811,25 +811,25 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
         await ctx.activity.note(
           ORDER_RESOURCE,
           o.id,
-          `${withdrawn ? 'Onay talebi geri çekildi; sipariş taslağa döndü.' : 'Onay reddedildi:'} ${input.reason ?? ''}`.trim()
+          `${withdrawn ? sourceText('Onay talebi geri çekildi; sipariş taslağa döndü.') : sourceText('Onay reddedildi:')} ${input.reason ?? ''}`.trim()
         )
         ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'draft' } })
         if (!withdrawn) await notifyBuyer(deps, ctx, o, 'onay reddedildi', input.reason)
         return
       }
-      await ctx.activity.note(ORDER_RESOURCE, o.id, 'Onay verildi.')
+      await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Onay verildi.'))
       // Onay beklerken tedarikçi bloke olduysa sipariş taslağa döner.
       try {
         await assertSupplierOpen(deps, o)
       } catch (error) {
         if (!(error instanceof ValidationError)) throw error
         await deps.t.orders.update({ id: o.id }, { status: 'draft', approval_request_id: null })
-        await ctx.activity.note(ORDER_RESOURCE, o.id, `${error.message} Sipariş taslağa döndü.`)
-        await notifyBuyer(deps, ctx, o, 'onaylanamadı', error.message)
+        await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('{message} Sipariş taslağa döndü.', { message: error.message }))
+        await notifyBuyer(deps, ctx, o, sourceText('onaylanamadı'), error.message)
         return
       }
       await markConfirmed(deps, ctx, o.id, o.status, hooks)
-      await notifyBuyer(deps, ctx, o, 'onaylandı')
+      await notifyBuyer(deps, ctx, o, sourceText('onaylandı'))
     },
   }
 
@@ -844,7 +844,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
       },
     async handle(input, ctx) {
       const o = await loadOrder(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.cancel, o.status, 'Bu durumdaki sipariş iptal edilemez.')
+      assertStatus(ORDER_ACTIONS.cancel, o.status, __('Bu durumdaki sipariş iptal edilemez.'))
       const lines = await orderLines(deps, o.id)
       const blocker = cancelBlocker(
         lines.map((l) => ({ qtyOrdered: l.qty_ordered, qtyReceived: l.qty_received, qtyBilled: l.qty_billed }))
@@ -860,7 +860,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
         await deps.approvals.cancel({
           requestId: o.approval_request_id,
           documentId: o.id,
-          comment: `Sipariş iptal edildi: ${input.reason}`,
+          comment: __('Sipariş iptal edildi: {reason}', { reason: input.reason }),
         })
       if (o.status !== 'draft')
         ctx.publish(PurchaseOrderCancelledV1, { orderId: o.id, number: o.number, supplierId: o.supplier_id })
@@ -879,7 +879,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     validate: (input) => ref(input),
     async handle(input, ctx) {
       const o = await loadOrder(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.close, o.status, 'Yalnızca onaylı sipariş kapatılabilir.')
+      assertStatus(ORDER_ACTIONS.close, o.status, __('Yalnızca onaylı sipariş kapatılabilir.'))
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         status: 'done',
         updated_at: ctx.now().toISOString(),
@@ -901,9 +901,9 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     },
     async handle(input, ctx) {
       const o = await loadOrder(deps, ctx, input.id, true)
-      assertStatus(ORDER_ACTIONS.delete, o.status, 'Yalnızca taslak veya iptal edilmiş sipariş silinebilir.')
+      assertStatus(ORDER_ACTIONS.delete, o.status, __('Yalnızca taslak veya iptal edilmiş sipariş silinebilir.'))
       // Onaylanmış siparişin izi kalır: iptal edilse de numarası ve geçmişi silinmez.
-      if (o.confirmed_at) throw new DomainError('Onaylanmış sipariş iptal edilse de silinemez.')
+      if (o.confirmed_at) throw new DomainError(__('Onaylanmış sipariş iptal edilse de silinemez.'))
       await hooks.deleted?.(deps, ctx, o)
       await deps.t.orderLines.delete({ order_id: o.id })
       await deps.t.orders.delete({ id: o.id })

@@ -2,7 +2,7 @@
  * Mağaza kasasının çevrim dışı kataloğu: bir fiyat listesinde fiyatı olan satılabilir ürünler, barkodları, bir birimlik
  * fiyatları ve satış vergileriyle. Fiyat, `ResolvePrice` ile aynı kurala göre bulunur.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ListSaleCatalog, type SaleCatalogItemDto } from '../contracts/index.ts'
 import { formatRatio, ratio, type Ratio } from '../domain/product.ts'
@@ -25,13 +25,13 @@ export function saleCatalogQueryHandlers(deps: ProductDeps) {
     validate(input) {
       const r = new InputReader(input)
       const pricelistId = r.text('pricelistId', { required: true, pattern: ID }) ?? ''
-      const date = r.text('date', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+      const date = r.text('date', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
       r.done()
       return { pricelistId, date }
     },
     async handle({ pricelistId, date }) {
       const list = await deps.t.pricelists.findOne({ id: pricelistId, is_active: 1 })
-      if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
+      if (!list) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
       const [templates, variants, lists, items, categories, groups, units, conversions, barcodes] = await Promise.all([
         deps.t.templates.find({ is_active: 1 }),
         deps.t.variants.find({ is_active: 1 }),

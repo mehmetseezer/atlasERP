@@ -2,7 +2,7 @@
  * Defterlerin ortak okuması: bir mali yılın kesinleşmiş fişleri ve satırları, madde sırasıyla. Tablo erişimi
  * aralık sorgusu yapmadığından dönem dönem okunur; aralık ve devir ayrımı burada yapılır.
  */
-import { DomainError } from '@atlas/kernel'
+import { DomainError, __ } from '@atlas/kernel'
 import type { ReportRangeInput } from '../contracts/index.ts'
 import { compareEntries, local, type Movement } from '../domain/ledger.ts'
 import { monthsOf } from '../domain/periods.ts'
@@ -21,7 +21,7 @@ export interface Range {
 /** Boş uçları tamamlar ve aralığın tek mali yıl içinde kaldığını denetler. */
 export async function resolveRange(deps: AccountingDeps, ctx: Ctx, input: ReportRangeInput): Promise<Range> {
   const years = await deps.t.years.find({}, { orderBy: [['year', 'desc']] })
-  if (!years.length) throw new DomainError('Mali yıl açılmamış; defterler ilk mali yılla başlar.')
+  if (!years.length) throw new DomainError(__('Mali yıl açılmamış; defterler ilk mali yılla başlar.'))
   const yearOf = (date: string) => years.find((y) => y.start_date <= date && date <= y.end_date)
   let { from, to } = input
   if (!from && !to) {
@@ -32,11 +32,11 @@ export async function resolveRange(deps: AccountingDeps, ctx: Ctx, input: Report
   }
   const year = yearOf(from ?? to!)
   if (!year)
-    failOn([{ path: from ? 'from' : 'to', message: `${(from ?? to!).slice(0, 4)} mali yılı açılmamış` }])
+    failOn([{ path: from ? 'from' : 'to', message: __('{to} mali yılı açılmamış', { to: (from ?? to!).slice(0, 4) }) }])
   from ??= year!.start_date
   to ??= year!.end_date
-  if (from > to) failOn([{ path: 'to', message: 'bitiş başlangıçtan önce olamaz' }])
-  if (to > year!.end_date) failOn([{ path: 'to', message: 'aralık tek mali yıl içinde olmalı' }])
+  if (from > to) failOn([{ path: 'to', message: __('bitiş başlangıçtan önce olamaz') }])
+  if (to > year!.end_date) failOn([{ path: 'to', message: __('aralık tek mali yıl içinde olmalı') }])
   return { year: year!, from, to }
 }
 

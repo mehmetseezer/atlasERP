@@ -2,7 +2,7 @@
  * Departmanlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -59,10 +59,10 @@ export function toDepartment(r: DepartmentRow): DepartmentDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readDepartmentInput(r: InputReader): DepartmentInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const parentId = r.text('parentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const managerId = r.text('managerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const parentId = r.text('parentId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const managerId = r.text('managerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const costCenter = r.text('costCenter', { max: 200 }) ?? ''
   const isActive = r.bool('isActive') ?? true
   return {
@@ -88,7 +88,7 @@ const columnsOf = (input: DepartmentInput) => ({
 async function assertUnique(table: ScopedTable<DepartmentRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/department-refs.ts). */
@@ -110,16 +110,16 @@ async function assertRefs(refs: DepartmentRefs, input: DepartmentInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Üst departman zinciri kendine dönmez. */
 async function assertNoCycle(table: ScopedTable<DepartmentRow>, id: string, parentId: string | undefined) {
   const seen = new Set<string>()
   for (let at = parentId; at && !seen.has(at); at = (await table.findOne({ id: at }))?.parent_id ?? undefined) {
-    if (at === id) throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'bu departman zaten bu kaydın altında' }])
+    if (at === id) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('bu departman zaten bu kaydın altında') }])
     seen.add(at)
   }
 }
@@ -143,7 +143,7 @@ export function departmentQueryHandlers(table: ScopedTable<DepartmentRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Departman bulunamadı.')
+      if (!row) throw new NotFoundError(__('Departman bulunamadı.'))
       return toDepartment(row)
     },
   }
@@ -191,10 +191,10 @@ export function departmentCommandHandlers(table: ScopedTable<DepartmentRow>, ref
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Departman bulunamadı.')
+      if (!before) throw new NotFoundError(__('Departman bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       if (input.parentId === before.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'kayıt kendisine bağlanamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('kayıt kendisine bağlanamaz') }])
       await assertRefs(refs, input, before)
       await assertNoCycle(table, before.id, input.parentId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -215,13 +215,13 @@ export function departmentCommandHandlers(table: ScopedTable<DepartmentRow>, ref
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Departman bulunamadı.')
+      if (!row) throw new NotFoundError(__('Departman bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

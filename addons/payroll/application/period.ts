@@ -2,7 +2,7 @@
  * Bordro dönemleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -63,12 +63,12 @@ const UPDATE = { permission: 'payroll.period.update' } as const
 const DELETE = { permission: 'payroll.period.delete' } as const
 const RESOURCE = 'payroll.period'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const PeriodSequence = {
+export const PeriodSequence = translated({
   code: RESOURCE,
   pattern: 'BD-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Bordro dönemi',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toPeriod(r: PeriodRow): PeriodDto {
@@ -96,7 +96,7 @@ export function toPeriod(r: PeriodRow): PeriodDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readPeriodInput(r: InputReader): PeriodInput {
   const month = r.text('month', { required: true, max: 200 }) ?? ''
-  const paymentDate = r.text('paymentDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const paymentDate = r.text('paymentDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     month,
@@ -121,7 +121,7 @@ const statusLabel = (id: string) => PeriodMachine.states.find((st) => st.id === 
 function assertEditable(row: PeriodRow) {
   if (row.status !== PeriodMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(PeriodMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(PeriodMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -219,9 +219,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Bordro dönemi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const after = await applyPeriodStep({ table, actions, steps }, ctx, before, id, { version: input.version, ...(input.asked ? { values: input.asked } : {}) })
       ctx.audit.resource(RESOURCE, before.id, periodChanges(before, after))
       return toPeriod(after)
@@ -262,7 +262,7 @@ export function periodQueryHandlers(table: ScopedTable<PeriodRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Bordro dönemi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
       return toPeriod(row)
     },
   }
@@ -321,7 +321,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Bordro dönemi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
       assertEditable(before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -342,7 +342,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Bordro dönemi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Bordro dönemi bulunamadı.'))
       assertEditable(row)
       await rules.remove?.(row)
       try {
@@ -350,7 +350,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

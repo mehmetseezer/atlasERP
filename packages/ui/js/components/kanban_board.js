@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 import Sortable from 'sortablejs'
 import { getCsrfToken } from '../lib/csrf.js'
 
@@ -68,7 +69,7 @@ export function registerKanbanBoard(Alpine) {
               }
 
               if (!endpoint) {
-                window.Atlas.toast.warning('İşlem rotası tanımlanmamış.')
+                window.Atlas.toast.warning(__('İşlem rotası tanımlanmamış.'))
                 return
               }
 
@@ -91,12 +92,12 @@ export function registerKanbanBoard(Alpine) {
 
                 if (response.ok && data.success !== false) {
                   itemEl.dataset.stage = toStage
-                  window.Atlas.toast.success(data.message || 'Aşama başarıyla güncellendi.')
+                  window.Atlas.toast.success(data.message || __('Aşama başarıyla güncellendi.'))
                 } else {
-                  throw new Error(data.message || 'Aşama güncellenemedi.')
+                  throw new Error(data.message || __('Aşama güncellenemedi.'))
                 }
               } catch (err) {
-                window.Atlas.toast.error(err.message || 'Bağlantı hatası: Aşama güncellenemedi.')
+                window.Atlas.toast.error(err.message || __('Bağlantı hatası: Aşama güncellenemedi.'))
 
                 // Rollback card to original position
                 if (fromCol && itemEl) {

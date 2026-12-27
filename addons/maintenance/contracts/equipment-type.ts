@@ -1,4 +1,5 @@
 /** Ekipman türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface EquipmentTypeDto {
@@ -32,7 +33,7 @@ export const UpdateEquipmentType = defineCommand<
 export const DeleteEquipmentType = defineCommand<{ readonly id: string }, void>('maintenance.delete-equipment-type.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultEquipmentTypes: readonly EquipmentTypeInput[] = [
+export const DefaultEquipmentTypes: readonly EquipmentTypeInput[] = translated([
   { code: 'MAKINE', name: 'Üretim makinesi', active: true },
   { code: 'KALDIRMA', name: 'Kaldırma ve iletme ekipmanı', active: true },
   { code: 'BASINCLI', name: 'Basınçlı kap', active: true },
@@ -40,6 +41,6 @@ export const DefaultEquipmentTypes: readonly EquipmentTypeInput[] = [
   { code: 'KOMPRESOR', name: 'Kompresör', active: true },
   { code: 'TASIMA', name: 'Taşıma aracı', active: true },
   { code: 'BILGI', name: 'Bilgi işlem ekipmanı', active: true },
-]
+])
 /** İzin: maintenance.equipment-type.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultEquipmentTypes = defineCommand<Record<string, never>, { readonly added: number }>('maintenance.load-default-equipment-types.v1')

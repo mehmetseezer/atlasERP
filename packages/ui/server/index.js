@@ -3,7 +3,7 @@
  *
  *   import edge from 'edge.js'
  *   import { mountUi } from '@atlas/ui/server'
- *   mountUi(edge)   // → @!component('ui::components/button', { text: 'Kaydet' })
+ *   mountUi(edge, { translate: __ })   // → @!component('ui::components/button', { text: 'Kaydet' })
  *
  * Mounts packages/ui/views as the `ui` disk and registers the pure view helpers the
  * partials call (icon resolution, pagination/export URLs). App-shell data such as
@@ -12,6 +12,7 @@
  */
 import { fileURLToPath } from 'node:url'
 import { resolveIcon } from './icon_resolver.js'
+import { markTemplate } from './template_text.js'
 import { buildExportUrl, buildPaginationUrl, getPaginationPages } from './pagination.js'
 
 export const UI_DISK = 'ui'
@@ -25,14 +26,25 @@ export const uiViewGlobals = {
 }
 
 /**
- * @param {{ mount: (disk: string, path: string) => unknown, global: (key: string, value: unknown) => unknown }} edge
+ * @param {{ mount: (disk: string, path: string) => unknown, global: (key: string, value: unknown) => unknown, processor?: any }} edge
+ * @param {{ translate?: (text: string, params?: Record<string, unknown>) => string, stored?: (text: string) => string, locale?: () => string }} [options]
  */
-export function mountUi(edge) {
+export function mountUi(edge, options = {}) {
   edge.mount(UI_DISK, uiViewsPath)
+  // Sabit metinler derlenirken çeviri çağrısına çevrilir (ADR-0064); şablonlar düz metinle yazılır.
+  edge.processor?.process('raw', ({ raw }) => markTemplate(raw))
+  const translate = options.translate ?? ((text) => text)
+  edge.global('__', translate)
+  edge.global('__js', (text) => `'${translate(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`)
+  // Saklanmış ya da başka istekten gelen metin (flash iletisi) okuyanın dilinde gösterilir.
+  edge.global('storedText', options.stored ?? ((text) => text))
+  edge.global('locale', options.locale ?? (() => 'tr'))
   for (const [key, value] of Object.entries(uiViewGlobals)) {
     edge.global(key, value)
   }
   return edge
 }
 
+export { markTemplate, templateMessages } from './template_text.js'
+export { isUiText, placeholderName, quote, TECHNICAL_PROPS, TEXT_PROPS } from './ui_text.js'
 export { resolveIcon, buildExportUrl, buildPaginationUrl, getPaginationPages }

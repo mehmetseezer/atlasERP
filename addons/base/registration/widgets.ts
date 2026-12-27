@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ListApprovalRequests, ListCurrencyRates } from '../contracts/index.ts'
 
@@ -35,7 +36,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         href: ctx.url('approvals.show', { id: r.id }),
         ...(r.amount ? { note: `${widgetMoney(r.amount)} ${r.currency ?? ''}`.trim() } : {}),
       })),
-      empty: 'Onayınızı bekleyen talep yok.',
+      empty: __('Onayınızı bekleyen talep yok.'),
       href: ctx.url('approvals.index'),
     }),
   })
@@ -53,7 +54,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
           const rate = rates.find((r) => r.currencyCode === code)
           return rate ? [{ title: code, detail: widgetDate(rate.date), note: Number(rate.rate).toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) }] : []
         }),
-        empty: 'Henüz kur alınmadı.',
+        empty: __('Henüz kur alınmadı.'),
         href: ctx.url('currency-rates.index'),
       }
     },

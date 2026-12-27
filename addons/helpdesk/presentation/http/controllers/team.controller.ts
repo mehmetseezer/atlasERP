@@ -1,5 +1,5 @@
 /** Destek · Ekipler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTeam,
@@ -36,7 +36,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTeamLinkChoices, { source: 'baseUser' }))
@@ -53,13 +53,13 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.name, optionLabel(baseUserChoices, d.leadUserId), optionLabel(TeamAssignmentOptions, d.assignment), d.workStart, d.workEnd, d.active ? 'Evet' : 'Hayır'],
+        cells: [d.name, optionLabel(baseUserChoices, d.leadUserId), optionLabel(TeamAssignmentOptions, d.assignment), d.workStart, d.workEnd, d.active ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'name', label: 'Ekip adı', text: (r) => r.cells[0]! },
-        { value: 'leadUserId', label: 'Ekip lideri', text: (r) => r.cells[1]! },
-        { value: 'workStart', label: 'Mesai başlangıcı', text: (r) => r.cells[3]! },
-        { value: 'workEnd', label: 'Mesai bitişi', text: (r) => r.cells[4]! },
+        { value: 'name', label: __('Ekip adı'), text: (r) => r.cells[0]! },
+        { value: 'leadUserId', label: __('Ekip lideri'), text: (r) => r.cells[1]! },
+        { value: 'workStart', label: __('Mesai başlangıcı'), text: (r) => r.cells[3]! },
+        { value: 'workEnd', label: __('Mesai bitişi'), text: (r) => r.cells[4]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -89,7 +89,7 @@ async function form(
     'helpdesk::teams/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni ekip',
+      title: record ? record.name : __('Yeni ekip'),
       number: record ? record.name : '',
       values,
       options: {
@@ -164,7 +164,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTeam, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

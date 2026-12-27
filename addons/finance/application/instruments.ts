@@ -2,7 +2,7 @@
  * Çek ve senet kartı: portföy, verilen evrak, kart ve hareketleri, risk ve vade raporu (Modül Kitapçığı
  * finance, iş kuralları 10 ve 11). Evrakı yalnızca bordro değiştirir (instrument-slips.ts).
  */
-import { Money, NotFoundError } from '@atlas/kernel'
+import { Money, NotFoundError, __, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -41,8 +41,8 @@ import type { InstrumentMoveRow, InstrumentRow, InstrumentSlipRow } from './rows
 import { loadSettings } from './settings.ts'
 
 export const INSTRUMENT_READ = { permission: 'finance.instrument.read' } as const
-export const KIND_LABEL: Record<InstrumentKind, string> = { cheque: 'Çek', note: 'Senet' }
-export const STATE_LABEL: Record<InstrumentState, string> = {
+export const KIND_LABEL: Record<InstrumentKind, string> = translated({ cheque: 'Çek', note: 'Senet' })
+export const STATE_LABEL: Record<InstrumentState, string> = translated({
   draft: 'Taslak bordroda',
   portfolio: 'Portföyde',
   bank_collection: 'Tahsilde',
@@ -53,7 +53,7 @@ export const STATE_LABEL: Record<InstrumentState, string> = {
   bounced: 'Karşılıksız',
   returned: 'İade edildi',
   cancelled: 'İptal',
-}
+})
 /** Kesinleşmiş alış ya da veriş bordrosu olmayan evrak listede görünmez. */
 const UNLISTED: readonly InstrumentState[] = ['draft', 'cancelled']
 
@@ -195,14 +195,14 @@ async function maturity(deps: FinanceDeps, asOf: string): Promise<InstrumentMatu
 
 export function readDirection(r: InputReader): InstrumentDirection {
   const d = r.text('direction', { required: true })
-  if (d && d !== 'received' && d !== 'issued') r.issues.push({ path: 'direction', message: 'received veya issued' })
+  if (d && d !== 'received' && d !== 'issued') r.issues.push({ path: 'direction', message: __('received veya issued') })
   return d as InstrumentDirection
 }
 
 export function instrumentQueryHandlers(deps: FinanceDeps) {
   const filter = validator((r): InstrumentFilter => {
     const state = (r.text('state') || undefined) as InstrumentState | undefined
-    if (state && !INSTRUMENT_STATES.includes(state)) r.issues.push({ path: 'state', message: 'geçersiz' })
+    if (state && !INSTRUMENT_STATES.includes(state)) r.issues.push({ path: 'state', message: __('geçersiz') })
     const partnerId = readId(r, 'partnerId')
     return {
       direction: readDirection(r),
@@ -252,7 +252,7 @@ export function instrumentQueryHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ id: r.text('id', { required: true, pattern: ID }) ?? '' })),
     async handle(input) {
       const r = await deps.t.instruments.findOne({ id: input.id })
-      if (!r) throw new NotFoundError('Çek/senet bulunamadı.')
+      if (!r) throw new NotFoundError(__('Çek/senet bulunamadı.'))
       return detail(deps, r)
     },
   }
@@ -267,21 +267,21 @@ export function instrumentQueryHandlers(deps: FinanceDeps) {
       const rows = await deps.t.instruments.select({ where: whereOf(input, today(ctx)), orderBy })
       return {
         columns: [
-          { key: 'kind', label: 'Tür' },
-          { key: 'serial', label: 'Seri no' },
-          { key: 'due', label: 'Vade' },
-          { key: 'state', label: 'Durum' },
-          { key: 'partner_code', label: 'Cari kodu' },
-          { key: 'partner', label: 'Cari' },
-          { key: 'drawer', label: 'Keşideci' },
-          { key: 'bank', label: 'Banka' },
-          { key: 'branch', label: 'Şube' },
-          { key: 'place', label: 'Keşide yeri' },
-          { key: 'currency', label: 'Para birimi' },
-          { key: 'amount', label: 'Tutar' },
-          { key: 'amount_local', label: 'Tutar (yerel)' },
-          { key: 'endorsed', label: 'Ciro edilen' },
-          { key: 'account', label: 'Banka hesabı' },
+          { key: 'kind', label: __('Tür') },
+          { key: 'serial', label: __('Seri no') },
+          { key: 'due', label: __('Vade') },
+          { key: 'state', label: __('Durum') },
+          { key: 'partner_code', label: __('Cari kodu') },
+          { key: 'partner', label: __('Cari') },
+          { key: 'drawer', label: __('Keşideci') },
+          { key: 'bank', label: __('Banka') },
+          { key: 'branch', label: __('Şube') },
+          { key: 'place', label: __('Keşide yeri') },
+          { key: 'currency', label: __('Para birimi') },
+          { key: 'amount', label: __('Tutar') },
+          { key: 'amount_local', label: __('Tutar (yerel)') },
+          { key: 'endorsed', label: __('Ciro edilen') },
+          { key: 'account', label: __('Banka hesabı') },
         ],
         rows: (await toInstruments(deps, rows)).map((i) => ({
           kind: KIND_LABEL[i.kind],

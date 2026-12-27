@@ -1,4 +1,5 @@
 /** Yakıt kartı ekstresi sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface CardLineDto {
@@ -55,7 +56,7 @@ export type CardLineStatus = 'pending' | 'posted' | 'ignored'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const CardLineMachine = {
+export const CardLineMachine = translated({
   initial: 'pending',
   states: [
     { id: 'pending', label: 'Bekliyor', tone: 'warning' },
@@ -71,7 +72,7 @@ export const CardLineMachine = {
   initial: CardLineStatus
   states: ReadonlyArray<{ id: CardLineStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly CardLineStatus[]; to: CardLineStatus; group: string }>
-}
+})
 
 /** İzin: fleet.card-line.post. Yakıt kaydına aktar: pending → posted */
 export const PostCardLine = defineCommand<{ readonly id: string; readonly version: number; readonly vehicleId: string }, CardLineDto>(

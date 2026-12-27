@@ -1,5 +1,5 @@
 /** Aracın kayıtlardan hesaplanan durumu: sürücüsü, km göstergesi ve ortalama tüketimi. */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __ } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { intervals, per100Km, type Interval } from '../domain/consumption.ts'
 import { chain, type Reading } from '../domain/odometer.ts'
@@ -9,17 +9,17 @@ import type { OdometerLogRow } from './odometer-log.ts'
 import type { FleetTables } from './tables.ts'
 import { visibleVehicle, type VehicleRow } from './vehicle.ts'
 
-export const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+export const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 export const refuseFuture = (ctx: HandlerContext, path: string, date: string): void => {
   if (date > localDate(ctx.now())) throw invalid(path, 'ileri bir tarih olamaz')
 }
 
 /** Kaydın aracını kilitler. Sürücü yalnızca kendisine atanmış araca kayıt girer; satılmış araca yeni kayıt girilmez. */
 export async function requireVehicle(t: FleetTables, ctx: HandlerContext, id: string, before?: { readonly vehicle_id: string }): Promise<VehicleRow> {
-  if (before && before.vehicle_id !== id) throw invalid('vehicleId', 'kaydın aracı değiştirilemez; kaydı silip doğru araçla açın')
+  if (before && before.vehicle_id !== id) throw invalid('vehicleId', __('kaydın aracı değiştirilemez; kaydı silip doğru araçla açın'))
   const vehicle = await t.vehicles.lockForUpdate({ id })
-  if (!vehicle || !(await visibleVehicle(ctx))(vehicle)) throw invalid('vehicleId', 'kayıt bulunamadı')
-  if (!before && vehicle.status === 'sold') throw invalid('vehicleId', 'araç satılmış')
+  if (!vehicle || !(await visibleVehicle(ctx))(vehicle)) throw invalid('vehicleId', __('kayıt bulunamadı'))
+  if (!before && vehicle.status === 'sold') throw invalid('vehicleId', __('araç satılmış'))
   return vehicle
 }
 
@@ -102,7 +102,7 @@ export async function writeReading(
 export async function refreshVehicle(t: FleetTables, vehicleId: string): Promise<void> {
   const rows = await t.odometerLogs.find({ vehicle_id: vehicleId })
   const result = chain(rows.map(toReading))
-  if (!result.ok) throw new ConflictError(`Bu değişiklik km sırasını bozuyor: ${result.message}.`)
+  if (!result.ok) throw new ConflictError(__('Bu değişiklik km sırasını bozuyor: {message}.', { message: result.message }))
   for (const r of rows) {
     const total = result.totals.get(r.id)!
     if (r.total_km !== total) await t.odometerLogs.update({ id: r.id }, { total_km: total })

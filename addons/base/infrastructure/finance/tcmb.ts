@@ -1,3 +1,4 @@
+// i18n:off — TCMB dosyasının öğe adları
 import type { TcmbRateInput } from '../../contracts/index.ts'
 import type { RateSource, TcmbBulletin } from '../../application/ports/finance-store.ts'
 

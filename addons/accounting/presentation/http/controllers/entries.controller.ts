@@ -1,4 +1,5 @@
 /** Genel muhasebe · Yevmiye fişleri: liste, satır tablosuyla fiş girişi, kesinleştirme ve ters kayıt. */
+import { __, translated } from '@atlas/kernel'
 import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateJournalEntry,
@@ -41,11 +42,11 @@ const blank = (): LineValues => Object.fromEntries(LINE_KEYS.map((k) => [k, ''])
 // --- Liste --------------------------------------------------------------------------------------
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'source', label: 'Kaynak' },
   { value: 'description', label: 'Açıklama' },
-]
+])
 
 async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promise<HttpResponse> {
   const status = !reversalsOnly && ENTRY_STATUS[str(ctx.query.status)] ? str(ctx.query.status) : ''
@@ -56,15 +57,15 @@ async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promis
   ])
   const all = ctx.url('entries.index')
   return respond.view('accounting::entries/index', {
-    title: reversalsOnly ? 'Ters kayıtlar' : 'Yevmiye fişleri',
+    title: reversalsOnly ? __('Ters kayıtlar') : __('Yevmiye fişleri'),
     reversalsOnly,
     canCreate: canCreate && !reversalsOnly,
-    saved: ctx.query.deleted === '1' ? 'Taslak fiş silindi.' : undefined,
-    active: status ? ENTRY_STATUS[status]!.text : 'Tümü',
+    saved: ctx.query.deleted === '1' ? __('Taslak fiş silindi.') : undefined,
+    active: status ? ENTRY_STATUS[status]!.text : __('Tümü'),
     views: reversalsOnly
       ? []
       : [
-          { label: 'Tümü', href: all, active: !status },
+          { label: __('Tümü'), href: all, active: !status },
           ...Object.entries(ENTRY_STATUS).map(([value, b]) => ({
             label: b.text,
             href: `${all}?status=${value}`,
@@ -72,12 +73,12 @@ async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promis
           })),
         ],
     ...pageGrid(grid, page, FIELDS, (e) => ({
-      number: e.number || 'Taslak',
+      number: e.number || __('Taslak'),
       date: dmy(e.date),
       type: ENTRY_TYPE[e.type],
       description: e.description,
       original: e.reversalOf?.number ?? '',
-      source: e.source?.no ?? 'Elle',
+      source: e.source?.no ?? __('Elle'),
       debit: trMoney(e.totalDebit),
       credit: trMoney(e.totalCredit),
       unbalanced: !e.isBalanced,
@@ -190,7 +191,7 @@ async function form(
       badge: doc ? (pending ? PENDING_APPROVAL : ENTRY_STATUS[doc.status]) : null,
       text: doc
         ? {
-            type: `${ENTRY_TYPE[doc.type]} fişi`,
+            type: __('{type} fişi', { type: ENTRY_TYPE[doc.type] }),
             date: dmy(doc.date),
             debit: trMoney(doc.totalDebit),
             credit: trMoney(doc.totalCredit),
@@ -229,12 +230,12 @@ async function form(
   )
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   saved: 'Taslak fiş kaydedildi.',
   post: 'Fiş kesinleşti.',
   approval: 'Fiş onaya gönderildi; onaylanınca kesinleşir.',
   reverse: 'Ters fiş oluşturuldu ve kesinleşti.',
-}
+})
 
 export const create = (ctx: HttpRequestContext) =>
   form(ctx, undefined, { type: 'general', date: localDate(new Date()), description: '', lines: [] }, {})
@@ -268,7 +269,7 @@ async function save(ctx: HttpRequestContext, id?: string): Promise<HttpResponse>
   } catch (error) {
     // Taslak kaydedildi; yalnızca kesinleşmedi.
     const failure = formFailure(error)
-    return form(ctx, doc, valuesOf(doc), { failure, saved: 'Fiş taslak olarak kaydedildi, kesinleşmedi.' }, 422)
+    return form(ctx, doc, valuesOf(doc), { failure, saved: __('Fiş taslak olarak kaydedildi, kesinleşmedi.') }, 422)
   }
 }
 export const store = (ctx: HttpRequestContext) => save(ctx)

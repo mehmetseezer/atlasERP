@@ -4,7 +4,7 @@
  * ve kredi kontrolü yalnızca açık siparişlerle yapılır. "Faturala" (iş kuralı 8) taslağı
  * `CreateInvoiceDraft` komutuyla açar.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { allow, deny, type CommandBus, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   CanPostInvoice,
@@ -26,7 +26,7 @@ const SOURCE = { module: 'sales', type: 'sales.order' } as const
 const explain = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
-      'Siparişi faturalamak için rolünüzde "Satış faturalarını görüntüle" (finance.invoice.read) ve "Satış faturası taslağı aç" (finance.invoice.create) izinleri de olmalı.',
+      __('Siparişi faturalamak için rolünüzde "Satış faturalarını görüntüle" (finance.invoice.read) ve "Satış faturası taslağı aç" (finance.invoice.create) izinleri de olmalı.'),
       { cause: error }
     )
   return error
@@ -41,7 +41,7 @@ const returnInput = (r: ReturnInvoiceRequest) => ({
 const explainReturn = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
-      'İade faturası açmak için rolünüzde "Satış faturalarını görüntüle" (finance.invoice.read) ve "Satış faturası taslağı aç" (finance.invoice.create) izinleri de olmalı.',
+      __('İade faturası açmak için rolünüzde "Satış faturalarını görüntüle" (finance.invoice.read) ve "Satış faturası taslağı aç" (finance.invoice.create) izinleri de olmalı.'),
       { cause: error }
     )
   return error
@@ -56,7 +56,7 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
       } catch (error) {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'Kredi kontrolü için rolünüzde "Cari bakiye, ekstre ve risk kullanımını görüntüle" (finance.ledger.read) izni de olmalı.',
+            __('Kredi kontrolü için rolünüzde "Cari bakiye, ekstre ve risk kullanımını görüntüle" (finance.ledger.read) izni de olmalı.'),
             { cause: error }
           )
         throw error

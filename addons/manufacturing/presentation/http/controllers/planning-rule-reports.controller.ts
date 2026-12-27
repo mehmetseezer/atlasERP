@@ -1,5 +1,5 @@
 /** Üretim · Planlama kuralları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportPlanningRules,
@@ -15,8 +15,8 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -53,21 +53,21 @@ interface Column {
   readonly text: (d: PlanningRuleDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Ürün', listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
-  { label: 'Depo', listed: true, text: (d) => labelOf(o.warehouseId, d.warehouseId) },
-  { label: 'Tedarik şekli', listed: true, text: (d) => labelOf(o.procurement, d.procurement) },
-  { label: 'Parti kuralı', listed: true, text: (d) => labelOf(o.method, d.method) },
-  { label: 'Sabit miktar', listed: true, digits: 0, text: (d) => d.fixedQty ?? '' },
-  { label: 'Dönem (gün)', listed: true, digits: 0, text: (d) => String(d.periodDays ?? '') },
-  { label: 'En az sipariş miktarı', listed: false, digits: 0, text: (d) => d.minQty ?? '' },
-  { label: 'Kat miktarı', listed: false, digits: 0, text: (d) => d.multipleQty ?? '' },
-  { label: 'En çok sipariş miktarı', listed: false, digits: 0, text: (d) => d.maxQty ?? '' },
-  { label: 'Emniyet stoğu', listed: false, digits: 0, text: (d) => d.safetyStock ?? '' },
-  { label: 'En çok stok seviyesi', listed: false, digits: 0, text: (d) => d.maxStock ?? '' },
-  { label: 'Tedarik süresi (gün)', listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
-  { label: 'Güvenlik payı (gün)', listed: false, digits: 0, text: (d) => String(d.marginDays ?? '') },
-  { label: 'Etkin', listed: false, text: (d) => labelOf(o.active, String(d.active)) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Ürün'), listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
+  { label: __('Depo'), listed: true, text: (d) => labelOf(o.warehouseId, d.warehouseId) },
+  { label: __('Tedarik şekli'), listed: true, text: (d) => labelOf(o.procurement, d.procurement) },
+  { label: __('Parti kuralı'), listed: true, text: (d) => labelOf(o.method, d.method) },
+  { label: __('Sabit miktar'), listed: true, digits: 0, text: (d) => d.fixedQty ?? '' },
+  { label: __('Dönem (gün)'), listed: true, digits: 0, text: (d) => String(d.periodDays ?? '') },
+  { label: __('En az sipariş miktarı'), listed: false, digits: 0, text: (d) => d.minQty ?? '' },
+  { label: __('Kat miktarı'), listed: false, digits: 0, text: (d) => d.multipleQty ?? '' },
+  { label: __('En çok sipariş miktarı'), listed: false, digits: 0, text: (d) => d.maxQty ?? '' },
+  { label: __('Emniyet stoğu'), listed: false, digits: 0, text: (d) => d.safetyStock ?? '' },
+  { label: __('En çok stok seviyesi'), listed: false, digits: 0, text: (d) => d.maxStock ?? '' },
+  { label: __('Tedarik süresi (gün)'), listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
+  { label: __('Güvenlik payı (gün)'), listed: false, digits: 0, text: (d) => String(d.marginDays ?? '') },
+  { label: __('Etkin'), listed: false, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

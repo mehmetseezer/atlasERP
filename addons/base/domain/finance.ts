@@ -1,4 +1,4 @@
-import { divideRounded, ValidationError } from '@atlas/kernel'
+import { divideRounded, ValidationError, __ } from '@atlas/kernel'
 
 /** Kurların ölçeği: 1 birim yabancı paranın TL karşılığı 10^6 ile çarpılmış tam sayıdır. */
 export const RATE_SCALE = 6
@@ -23,22 +23,22 @@ export const TAX_SCOPES = ['sale', 'purchase', 'both'] as const
 export type TaxScope = (typeof TAX_SCOPES)[number]
 
 function safe(value: bigint, what: string): number {
-  if (value > MAX_SAFE || value < -MAX_SAFE) throw new ValidationError(`${what} güvenli tam sayı aralığını aşıyor.`)
+  if (value > MAX_SAFE || value < -MAX_SAFE) throw new ValidationError(__('{what} güvenli tam sayı aralığını aşıyor.', { what }))
   return Number(value)
 }
 
 /** "51.2131" gibi ondalık metni 10^6 ölçekli kura çevirir; fazla basamak kabul edilmez. */
 export function parseRate(text: string): number {
   const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(text.trim())
-  if (!m) throw new ValidationError(`Geçersiz kur: "${text}" (en çok 6 ondalık basamak)`)
+  if (!m) throw new ValidationError(__('Geçersiz kur: "{text}" (en çok 6 ondalık basamak)', { text }))
   const value = BigInt(m[1]!) * RATE_FACTOR + BigInt((m[2] ?? '').padEnd(RATE_SCALE, '0'))
-  if (value <= 0n) throw new ValidationError('Kur sıfırdan büyük olmalı.')
-  return safe(value, 'Kur')
+  if (value <= 0n) throw new ValidationError(__('Kur sıfırdan büyük olmalı.'))
+  return safe(value, __('Kur'))
 }
 
 /** TCMB'nin `unit` birim için verdiği kuru 1 birime indirger (JPY: 100 birim). */
 export function perUnitRate(text: string, unit: number): number {
-  if (!Number.isSafeInteger(unit) || unit < 1) throw new ValidationError(`Geçersiz kur birimi: ${unit}`)
+  if (!Number.isSafeInteger(unit) || unit < 1) throw new ValidationError(__('Geçersiz kur birimi: {unit}', { unit }))
   return Number(divideRounded(BigInt(parseRate(text)), BigInt(unit), 'half-up'))
 }
 
@@ -51,11 +51,11 @@ export function formatRate(rate: number): string {
 /** "1234.5" → küçük birim (exponent basamak); fazla basamak yarım-yukarı yuvarlanır. */
 export function parseAmount(text: string, exponent: number): number {
   const m = /^(-)?(\d+)(?:\.(\d+))?$/.exec(text.trim())
-  if (!m) throw new ValidationError(`Geçersiz tutar: "${text}"`)
+  if (!m) throw new ValidationError(__('Geçersiz tutar: "{text}"', { text }))
   const digits = m[3] ?? ''
   const scaled = BigInt(m[2]! + digits)
   const value = divideRounded(scaled * 10n ** BigInt(exponent), 10n ** BigInt(digits.length), 'half-up')
-  return safe(m[1] ? -value : value, 'Tutar')
+  return safe(m[1] ? -value : value, __('Tutar'))
 }
 
 export function formatAmount(minor: number, exponent: number): string {
@@ -80,7 +80,7 @@ export function convertAmount(
   const denominator = BigInt(to.rate) * 10n ** BigInt(from.exponent)
   const negative = numerator < 0n
   const value = divideRounded(negative ? -numerator : numerator, denominator, 'half-up')
-  return safe(negative ? -value : value, 'Çevrilen tutar')
+  return safe(negative ? -value : value, __('Çevrilen tutar'))
 }
 
 // --- Ödeme koşulu ---------------------------------------------------------------------------
@@ -94,11 +94,11 @@ export interface PaymentTermLine {
 }
 
 export function assertPaymentTermLines(lines: readonly PaymentTermLine[]): void {
-  if (lines.length === 0) throw new ValidationError('Ödeme koşulunun en az bir satırı olmalı.')
-  if (lines.length > 12) throw new ValidationError('Ödeme koşulu en çok 12 satır olabilir.')
+  if (lines.length === 0) throw new ValidationError(__('Ödeme koşulunun en az bir satırı olmalı.'))
+  if (lines.length > 12) throw new ValidationError(__('Ödeme koşulu en çok 12 satır olabilir.'))
   const total = lines.reduce((sum, l) => sum + l.percent, 0)
   if (total !== 10000) {
-    throw new ValidationError(`Satır yüzdelerinin toplamı %100 olmalı (şu an %${formatAmount(total, 2)}).`)
+    throw new ValidationError(__('Satır yüzdelerinin toplamı %100 olmalı (şu an %{total}).', { total: formatAmount(total, 2) }))
   }
 }
 
@@ -107,7 +107,7 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 export function parseIsoDate(text: string): Date {
   const m = ISO_DATE.exec(text)
   const date = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : undefined
-  if (!date || date.toISOString().slice(0, 10) !== text) throw new ValidationError(`Geçersiz tarih: "${text}"`)
+  if (!date || date.toISOString().slice(0, 10) !== text) throw new ValidationError(__('Geçersiz tarih: "{text}"', { text }))
   return date
 }
 

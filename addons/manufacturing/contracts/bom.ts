@@ -1,12 +1,13 @@
 /** Ürün reçeteleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { BomLineDto, BomLineInput } from './bom-line.ts'
 
 /** Tür seçenekleri */
-export const BomKindOptions = [
+export const BomKindOptions = translated([
   { value: 'normal', label: 'Normal' },
   { value: 'phantom', label: 'Fantom (iş emrinde açılır)' },
-] as const
+] as const)
 export type BomKind = (typeof BomKindOptions)[number]['value']
 
 export interface BomDto {
@@ -74,7 +75,7 @@ export type BomStatus = 'draft' | 'active' | 'archived'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const BomMachine = {
+export const BomMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -90,7 +91,7 @@ export const BomMachine = {
   initial: BomStatus
   states: ReadonlyArray<{ id: BomStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly BomStatus[]; to: BomStatus; group: string; requireLines: boolean }>
-}
+})
 
 /** İzin: manufacturing.bom.activate. Kullanıma al: draft | archived → active */
 export const ActivateBom = defineCommand<{ readonly id: string; readonly version: number }, BomDetailDto>(

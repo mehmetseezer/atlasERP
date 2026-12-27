@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Personeller: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportEmployees,
@@ -26,7 +26,7 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -73,27 +73,27 @@ interface Column {
   readonly text: (d: EmployeeDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Sicil no', listed: true, text: (d) => d.number },
-  { label: 'Ad soyad', listed: true, text: (d) => d.name },
-  { label: 'Ad', listed: true, text: (d) => d.firstName },
-  { label: 'Soyad', listed: true, text: (d) => d.lastName },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.stage, d.stage) },
-  { label: 'Departman', listed: true, text: (d) => labelOf(o.departmentId, d.departmentId) },
-  { label: 'Pozisyon', listed: false, text: (d) => labelOf(o.positionId, d.positionId) },
-  { label: 'Yönetici', listed: false, text: (d) => labelOf(o.managerId, d.managerId) },
-  { label: 'İşe giriş tarihi', listed: false, text: (d) => dmy(d.hiredOn) },
-  { label: 'Çıkış tarihi', listed: false, text: (d) => dmy(d.leftOn) },
-  { label: 'Doğum tarihi', listed: false, text: (d) => dmy(d.birthDate) },
-  { label: 'Cinsiyet', listed: false, text: (d) => labelOf(o.gender, d.gender) },
-  { label: 'Medeni durum', listed: false, text: (d) => labelOf(o.maritalStatus, d.maritalStatus) },
-  { label: 'Çocuk sayısı', listed: false, digits: 0, text: (d) => String(d.childrenCount ?? '') },
-  { label: 'E-posta', listed: false, text: (d) => d.email },
-  { label: 'Telefon', listed: false, text: (d) => d.phone },
-  { label: 'Adres', listed: false, text: (d) => d.address },
-  { label: 'Acil durumda aranacak kişi', listed: false, text: (d) => d.emergencyName },
-  { label: 'Acil durum telefonu', listed: false, text: (d) => d.emergencyPhone },
-  { label: 'Sistem kullanıcısı', listed: false, text: (d) => labelOf(o.userId, d.userId) },
-  { label: 'Not', listed: false, text: (d) => d.notes },
+  { label: __('Sicil no'), listed: true, text: (d) => d.number },
+  { label: __('Ad soyad'), listed: true, text: (d) => d.name },
+  { label: __('Ad'), listed: true, text: (d) => d.firstName },
+  { label: __('Soyad'), listed: true, text: (d) => d.lastName },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.stage, d.stage) },
+  { label: __('Departman'), listed: true, text: (d) => labelOf(o.departmentId, d.departmentId) },
+  { label: __('Pozisyon'), listed: false, text: (d) => labelOf(o.positionId, d.positionId) },
+  { label: __('Yönetici'), listed: false, text: (d) => labelOf(o.managerId, d.managerId) },
+  { label: __('İşe giriş tarihi'), listed: false, text: (d) => dmy(d.hiredOn) },
+  { label: __('Çıkış tarihi'), listed: false, text: (d) => dmy(d.leftOn) },
+  { label: __('Doğum tarihi'), listed: false, text: (d) => dmy(d.birthDate) },
+  { label: __('Cinsiyet'), listed: false, text: (d) => labelOf(o.gender, d.gender) },
+  { label: __('Medeni durum'), listed: false, text: (d) => labelOf(o.maritalStatus, d.maritalStatus) },
+  { label: __('Çocuk sayısı'), listed: false, digits: 0, text: (d) => String(d.childrenCount ?? '') },
+  { label: __('E-posta'), listed: false, text: (d) => d.email },
+  { label: __('Telefon'), listed: false, text: (d) => d.phone },
+  { label: __('Adres'), listed: false, text: (d) => d.address },
+  { label: __('Acil durumda aranacak kişi'), listed: false, text: (d) => d.emergencyName },
+  { label: __('Acil durum telefonu'), listed: false, text: (d) => d.emergencyPhone },
+  { label: __('Sistem kullanıcısı'), listed: false, text: (d) => labelOf(o.userId, d.userId) },
+  { label: __('Not'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')
@@ -133,7 +133,7 @@ function criteria(ctx: HttpRequestContext, id: EmployeeReportId): EmployeeReport
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
+  if (!key) return __('Belirtilmemiş')
   if (group === 'month') return key.split('-').reverse().join('.')
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
@@ -162,7 +162,7 @@ export const report = (id: EmployeeReportId) => async (ctx: HttpRequestContext):
   return respond.view('hr::employees/report', {
     title: meta.label,
     tabs: [
-      { label: 'Personeller', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Personeller'), href: ctx.url(`${PREFIX}.index`) },
       ...EmployeeReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -173,7 +173,7 @@ export const report = (id: EmployeeReportId) => async (ctx: HttpRequestContext):
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -193,7 +193,7 @@ export const exportReport = (id: EmployeeReportId) => async (ctx: HttpRequestCon
     const { groups, totals } = reportOf(id)
     return download(
       `employees-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

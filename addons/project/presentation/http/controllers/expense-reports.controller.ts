@@ -1,5 +1,5 @@
 /** Proje · Proje masrafları: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportExpenses,
@@ -21,8 +21,8 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -58,16 +58,16 @@ interface Column {
   readonly text: (d: ExpenseDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Proje', listed: true, text: (d) => labelOf(o.projectId, d.projectId) },
-  { label: 'Tarih', listed: true, text: (d) => dmy(d.spentOn) },
-  { label: 'Açıklama', listed: true, text: (d) => d.description },
-  { label: 'Belge no', listed: true, text: (d) => d.documentNo },
-  { label: 'Tutar (vergi hariç)', listed: true, digits: 2, text: (d) => d.amount },
-  { label: 'Müşteriye yansıtılır', listed: true, text: (d) => labelOf(o.billable, String(d.billable)) },
-  { label: 'Kâr payı (%)', listed: false, digits: 0, text: (d) => d.markup ?? '' },
-  { label: 'Fatura', listed: false, text: (d) => d.invoiceId },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Proje'), listed: true, text: (d) => labelOf(o.projectId, d.projectId) },
+  { label: __('Tarih'), listed: true, text: (d) => dmy(d.spentOn) },
+  { label: __('Açıklama'), listed: true, text: (d) => d.description },
+  { label: __('Belge no'), listed: true, text: (d) => d.documentNo },
+  { label: __('Tutar (vergi hariç)'), listed: true, digits: 2, text: (d) => d.amount },
+  { label: __('Müşteriye yansıtılır'), listed: true, text: (d) => labelOf(o.billable, String(d.billable)) },
+  { label: __('Kâr payı (%)'), listed: false, digits: 0, text: (d) => d.markup ?? '' },
+  { label: __('Fatura'), listed: false, text: (d) => d.invoiceId },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')
@@ -107,7 +107,7 @@ function criteria(ctx: HttpRequestContext, id: ExpenseReportId): ExpenseReportIn
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
+  if (!key) return __('Belirtilmemiş')
   if (group === 'month') return key.split('-').reverse().join('.')
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
@@ -136,7 +136,7 @@ export const report = (id: ExpenseReportId) => async (ctx: HttpRequestContext): 
   return respond.view('project::expenses/report', {
     title: meta.label,
     tabs: [
-      { label: 'Proje masrafları', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Proje masrafları'), href: ctx.url(`${PREFIX}.index`) },
       ...ExpenseReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -147,7 +147,7 @@ export const report = (id: ExpenseReportId) => async (ctx: HttpRequestContext): 
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -167,7 +167,7 @@ export const exportReport = (id: ExpenseReportId) => async (ctx: HttpRequestCont
     const { groups, totals } = reportOf(id)
     return download(
       `expenses-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

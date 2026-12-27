@@ -1,4 +1,5 @@
 /** Perakende satış · Fişler: liste, fiş ayrıntısı, iptal ve çıktı. Fişi kasa ekranı açar; burada not ve ek bilgiler değişir. */
+import { __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetReceipt,
@@ -47,14 +48,14 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [names, canExport] = await Promise.all([posNames(ctx), ctx.can('pos.receipt.export')])
   const fields = [
-    { value: 'number', label: 'Fiş no' },
-    { value: 'kind', label: 'Tür', options: [...ReceiptKindOptions] },
-    { value: 'status', label: 'Durum', options: [...ReceiptStatusOptions] },
-    { value: 'registerId', label: 'Kasa', options: [...names.registers] },
-    { value: 'storeId', label: 'Mağaza', options: [...names.stores] },
-    { value: 'cashierId', label: 'Kasiyer', options: [...names.cashiers] },
-    { value: 'soldOn', label: 'Tarih' },
-    { value: 'shift', label: 'Vardiya no' },
+    { value: 'number', label: __('Fiş no') },
+    { value: 'kind', label: __('Tür'), options: [...ReceiptKindOptions] },
+    { value: 'status', label: __('Durum'), options: [...ReceiptStatusOptions] },
+    { value: 'registerId', label: __('Kasa'), options: [...names.registers] },
+    { value: 'storeId', label: __('Mağaza'), options: [...names.stores] },
+    { value: 'cashierId', label: __('Kasiyer'), options: [...names.cashiers] },
+    { value: 'soldOn', label: __('Tarih') },
+    { value: 'shift', label: __('Vardiya no') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageReceipts, { grid })
@@ -74,13 +75,13 @@ const paymentsOf = (d: ReceiptDetailDto) =>
   d.payments.map((p) => ({
     method: labelOf(PaymentMethodOptions, p.method),
     amount: money(p.amount),
-    detail: [p.tendered && Number(p.tendered) > Number(p.amount) ? `Alınan ${money(p.tendered)}, para üstü ${money(String(Number(p.tendered) - Number(p.amount)))}` : '', p.cardLast4 && `Kart sonu ${p.cardLast4}`, p.authCode && `Onay ${p.authCode}`].filter(Boolean).join(' · '),
+    detail: [p.tendered && Number(p.tendered) > Number(p.amount) ? __('Alınan {tendered}, para üstü {amount}', { tendered: money(p.tendered), amount: money(String(Number(p.tendered) - Number(p.amount))) }) : '', p.cardLast4 && __('Kart sonu {cardLast4}', { cardLast4: p.cardLast4 }), p.authCode && __('Onay {authCode}', { authCode: p.authCode })].filter(Boolean).join(' · '),
   }))
 const totalsOf = (d: ReceiptDetailDto) => [
-  { label: 'Matrah (TL)', value: money(d.subtotal) },
-  ...(Number(d.discountTotal) ? [{ label: 'İskonto (TL)', value: money(d.discountTotal) }] : []),
-  { label: 'KDV (TL)', value: money(d.taxTotal) },
-  { label: 'Toplam (TL)', value: money(d.total) },
+  { label: __('Matrah (TL)'), value: money(d.subtotal) },
+  ...(Number(d.discountTotal) ? [{ label: __('İskonto (TL)'), value: money(d.discountTotal) }] : []),
+  { label: __('KDV (TL)'), value: money(d.taxTotal) },
+  { label: __('Toplam (TL)'), value: money(d.total) },
 ]
 
 async function render(ctx: HttpRequestContext, extra: { failure?: FormFailure; saved?: string; notes?: string; custom?: Record<string, unknown> | undefined }, status?: number): Promise<HttpResponse> {
@@ -94,18 +95,18 @@ async function render(ctx: HttpRequestContext, extra: { failure?: FormFailure; s
       status: badge(d.status),
       kind: labelOf(ReceiptKindOptions, d.kind),
       facts: [
-        { label: 'Tarih', value: `${dmy(d.soldOn)} ${d.soldAt.slice(0, 5)}` },
-        { label: 'Mağaza', value: d.storeName },
-        { label: 'Kasa', value: d.registerName },
-        { label: 'Kasiyer', value: d.cashierName },
-        ...(d.partnerName ? [{ label: 'Müşteri', value: d.partnerName }] : []),
-        ...(d.approvedById ? [{ label: 'Onaylayan', value: labelOf(names.cashiers, d.approvedById) || 'Mağaza müdürü' }] : []),
+        { label: __('Tarih'), value: `${dmy(d.soldOn)} ${d.soldAt.slice(0, 5)}` },
+        { label: __('Mağaza'), value: d.storeName },
+        { label: __('Kasa'), value: d.registerName },
+        { label: __('Kasiyer'), value: d.cashierName },
+        ...(d.partnerName ? [{ label: __('Müşteri'), value: d.partnerName }] : []),
+        ...(d.approvedById ? [{ label: __('Onaylayan'), value: labelOf(names.cashiers, d.approvedById) || __('Mağaza müdürü') }] : []),
       ],
       fiscal: [
-        ...(d.ecrReceiptNo ? [{ label: 'Yazar kasa fiş no', value: d.ecrReceiptNo }] : []),
-        ...(d.earchiveNo ? [{ label: 'e-Arşiv no', value: d.earchiveNo }] : []),
-        ...(d.buyer ? [{ label: 'Fatura alıcısı', value: d.buyer }] : []),
-        ...(d.offline ? [{ label: 'Bağlantı kesikken satıldı', value: 'Evet' }] : []),
+        ...(d.ecrReceiptNo ? [{ label: __('Yazar kasa fiş no'), value: d.ecrReceiptNo }] : []),
+        ...(d.earchiveNo ? [{ label: __('e-Arşiv no'), value: d.earchiveNo }] : []),
+        ...(d.buyer ? [{ label: __('Fatura alıcısı'), value: d.buyer }] : []),
+        ...(d.offline ? [{ label: __('Bağlantı kesikken satıldı'), value: 'Evet' }] : []),
       ],
       totals: totalsOf(d),
       lines: linesOf(d),
@@ -121,9 +122,9 @@ async function render(ctx: HttpRequestContext, extra: { failure?: FormFailure; s
         print: ctx.url(`${PREFIX}.print`, { id: d.id }),
         cancel: d.voidable && canVoid ? ctx.url(`${PREFIX}.void`, { id: d.id }) : '',
         related: [
-          ...(d.originalId ? [{ label: `Asıl fiş ${d.originalNumber}`, href: show(d.originalId) }] : []),
-          ...d.returns.map((r) => ({ label: `İade ${r.number} (${money(r.total)} TL)`, href: show(r.id) })),
-          ...(d.shiftId && canShift ? [{ label: 'Vardiya', href: ctx.url('shifts.show', { id: d.shiftId }) }] : []),
+          ...(d.originalId ? [{ label: __('Asıl fiş {originalNumber}', { originalNumber: d.originalNumber }), href: show(d.originalId) }] : []),
+          ...d.returns.map((r) => ({ label: __('İade {number} ({total} TL)', { number: r.number, total: money(r.total) }), href: show(r.id) })),
+          ...(d.shiftId && canShift ? [{ label: __('Vardiya'), href: ctx.url('shifts.show', { id: d.shiftId }) }] : []),
         ],
       },
     },
@@ -131,7 +132,7 @@ async function render(ctx: HttpRequestContext, extra: { failure?: FormFailure; s
   )
 }
 
-export const show = (ctx: HttpRequestContext) => render(ctx, ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : ctx.query.voided === '1' ? { saved: 'Fiş iptal edildi.' } : {})
+export const show = (ctx: HttpRequestContext) => render(ctx, ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : ctx.query.voided === '1' ? { saved: __('Fiş iptal edildi.') } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetReceipt, { id: ctx.params.id! })

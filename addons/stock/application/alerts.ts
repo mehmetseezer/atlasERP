@@ -3,6 +3,7 @@
  * (her sabah, zamanlanmış iş), stoğu tükenen ürün (sevk doğrulanınca) ve eşik üstü sayım farkı
  * (sayım onaylanınca). Alıcılar stok ayarlarındaki "depo sorumluları"dır.
  */
+import { sourceText } from '@atlas/kernel'
 import { localDate, defineJob, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { LowStockV1, RunReplenishment, SendStockAlerts, type StockAlertsResult } from '../contracts/index.ts'
 import { QTY, VALUE, format, parse } from '../domain/decimal.ts'
@@ -33,8 +34,8 @@ export async function countDifferenceAlert(deps: StockDeps, ctx: Ctx, c: CountRo
   if (total <= parse(threshold, VALUE)) return
   await notify(deps, ctx, {
     kind: 'stock.count-difference',
-    title: `${c.number}: sayım farkı eşiği aşıldı`,
-    body: `${posted.length} fark hareketinin toplam değeri ${format(total, VALUE)} (eşik ${threshold}).`,
+    title: sourceText('{number}: sayım farkı eşiği aşıldı', { number: c.number }),
+    body: sourceText('{count} fark hareketinin toplam değeri {VALUE} (eşik {threshold}).', { count: posted.length, VALUE: format(total, VALUE), threshold }),
     link: `/stock/counts/${c.id}`,
     resource: { type: COUNT_RESOURCE, id: c.id },
   })
@@ -74,9 +75,9 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
       kind: 'stock.low-stock',
       title:
         low.length === 1
-          ? `${low[0]}: ${empty ? 'stokta kullanılabilir miktar kalmadı' : 'stok en az miktarın altına indi'}`
-          : `${low.length} üründe ${empty === low.length ? 'kullanılabilir stok kalmadı' : 'stok kritik seviyede'}`,
-      body: `${t.number} sonrası: ${list(low)}.`,
+          ? `${low[0]}: ${empty ? sourceText('stokta kullanılabilir miktar kalmadı') : sourceText('stok en az miktarın altına indi')}`
+          : sourceText('{count} üründe {count2}', { count: low.length, count2: empty === low.length ? sourceText('kullanılabilir stok kalmadı') : sourceText('stok kritik seviyede') }),
+      body: sourceText('{number} sonrası: {low}.', { number: t.number, low: list(low) }),
       link: `/stock/transfers/${t.id}`,
       resource: { type: TRANSFER_RESOURCE, id: t.id },
     })
@@ -106,7 +107,7 @@ export function alertCommandHandlers(deps: StockDeps) {
         const codes = [...expiring].map((id) => lots.get(id)!).sort((a, b) => a.expiry_date!.localeCompare(b.expiry_date!)).map((l) => l.code)
         notified += await notify(deps, ctx, {
           kind: 'stock.expiry-approaching',
-          title: `${expiring.size} lotun son kullanma tarihi ${s.expiry_alert_days} gün içinde doluyor`,
+          title: sourceText('{count} lotun son kullanma tarihi {expiry_alert_days} gün içinde doluyor', { count: expiring.size, expiry_alert_days: s.expiry_alert_days }),
           body: list(codes),
           link: '/stock/reports/expiry',
         })
@@ -114,8 +115,8 @@ export function alertCommandHandlers(deps: StockDeps) {
       if (late.length)
         notified += await notify(deps, ctx, {
           kind: 'stock.transfer-late',
-          title: late.length === 1 ? `${late[0]!.number} gecikti` : `${late.length} transfer emri gecikti`,
-          body: `Planlanan tarihi geçmiş: ${list(late.map((t) => t.number))}.`,
+          title: late.length === 1 ? sourceText('{number} gecikti', { number: late[0]!.number }) : sourceText('{count} transfer emri gecikti', { count: late.length }),
+          body: sourceText('Planlanan tarihi geçmiş: {number}.', { number: list(late.map((t) => t.number)) }),
           link: late.length === 1 ? `/stock/transfers/${late[0]!.id}` : '/stock/workspace',
           ...(late.length === 1 ? { resource: { type: TRANSFER_RESOURCE, id: late[0]!.id } } : {}),
         })

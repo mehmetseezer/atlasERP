@@ -1,4 +1,5 @@
 /** Kayıt sayfasındaki birleştirme, süre ve memnuniyet bölümleri. */
+import { __ } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import type { TicketDto, TicketWorkDto } from '../../contracts/index.ts'
 import { when } from './ticket-view.ts'
@@ -14,7 +15,7 @@ export async function workView(ctx: HttpRequestContext, record: TicketDto, work:
   const [canMerge, canLog, canSurvey] = await Promise.all([ctx.can('helpdesk.ticket.merge'), ctx.can('helpdesk.ticket.log-time'), ctx.can('helpdesk.ticket.survey')])
   const id = record.id
   const link = (t: { readonly id: string; readonly number: string; readonly subject: string }) => ({ href: ctx.url('tickets.show', { id: t.id }), text: `${t.number} · ${t.subject}` })
-  const project = work.projects.find((p) => p.id === work.projectId)?.label ?? (work.projectId ? 'Listede olmayan proje' : '')
+  const project = work.projects.find((p) => p.id === work.projectId)?.label ?? (work.projectId ? __('Listede olmayan proje') : '')
   const answered = work.score !== null
   return {
     draft,
@@ -25,17 +26,17 @@ export async function workView(ctx: HttpRequestContext, record: TicketDto, work:
       total: comma(work.totalHours),
       project,
       projectId: work.projectId ?? '',
-      projects: [{ value: '', label: 'Proje yok' }, ...work.projects.map((p) => ({ value: p.id, label: p.label })), ...(work.projectId && !work.projects.some((p) => p.id === work.projectId) ? [{ value: work.projectId, label: project }] : [])],
+      projects: [{ value: '', label: __('Proje yok') }, ...work.projects.map((p) => ({ value: p.id, label: p.label })), ...(work.projectId && !work.projects.some((p) => p.id === work.projectId) ? [{ value: work.projectId, label: project }] : [])],
       projectAction: canLog && work.projectsReady ? ctx.url('tickets.project', { id }) : '',
       action: canLog && record.status !== 'cancelled' ? ctx.url('tickets.time', { id }) : '',
       today: localDate(new Date()),
       entries: work.entries.map((e) => ({
         date: dmy(e.workDate),
-        person: people.find((p) => p.value === e.userId)?.label ?? (e.userId === ctx.userId ? 'Ben' : ''),
+        person: people.find((p) => p.value === e.userId)?.label ?? (e.userId === ctx.userId ? __('Ben') : ''),
         hours: comma(e.hours),
         description: e.description,
-        billable: e.billable ? 'Evet' : 'Hayır',
-        inProject: e.projectEntryId ? 'Projeye yazıldı' : 'Yalnızca bilette',
+        billable: e.billable ? __('Evet') : __('Hayır'),
+        inProject: e.projectEntryId ? __('Projeye yazıldı') : __('Yalnızca bilette'),
         remove: canLog && e.userId === ctx.userId ? ctx.url('tickets.time-delete', { id, entryId: e.id }) : '',
       })),
     },

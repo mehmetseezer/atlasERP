@@ -2,7 +2,7 @@
  * Vardiya atamaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -57,11 +57,11 @@ export function toShiftAssignment(r: ShiftAssignmentRow): ShiftAssignmentDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readShiftAssignmentInput(r: InputReader): ShiftAssignmentInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const shiftId = r.text('shiftId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const startDate = r.text('startDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const plannedByUserId = r.text('plannedByUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const shiftId = r.text('shiftId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const startDate = r.text('startDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const plannedByUserId = r.text('plannedByUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 200 }) ?? ''
   return {
     employeeId: employeeId as string,
@@ -103,9 +103,9 @@ async function assertRefs(refs: ShiftAssignmentRefs, input: ShiftAssignmentInput
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'hr.shift-assignment.read-all'
@@ -129,7 +129,7 @@ export async function visibleShiftAssignment(ctx: Viewer, people: PeopleTables):
 /** Kayıt yalnızca görülebilen personele açılır; başkası bulunamaz. */
 async function assertStaff(ctx: Viewer, people: PeopleTables, input: Pick<ShiftAssignmentInput, 'employeeId'>) {
   if (!(await visibleShiftAssignment(ctx, people))({ employee_id: input.employeeId }))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'employeeId', message: 'kayıt bulunamadı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'employeeId', message: __('kayıt bulunamadı') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -169,7 +169,7 @@ export function shiftAssignmentQueryHandlers(people: PeopleTables, table: Scoped
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleShiftAssignment(ctx, people))(row)) throw new NotFoundError('Vardiya ataması bulunamadı.')
+      if (!row || !(await visibleShiftAssignment(ctx, people))(row)) throw new NotFoundError(__('Vardiya ataması bulunamadı.'))
       return toShiftAssignment(row)
     },
   }
@@ -218,7 +218,7 @@ export function shiftAssignmentCommandHandlers(people: PeopleTables, table: Scop
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleShiftAssignment(ctx, people))(before)) throw new NotFoundError('Vardiya ataması bulunamadı.')
+      if (!before || !(await visibleShiftAssignment(ctx, people))(before)) throw new NotFoundError(__('Vardiya ataması bulunamadı.'))
       await assertRefs(refs, input, before, ctx.principal?.userId)
       await assertStaff(ctx, people, input)
       await assertAssignment(people, table, input, before.id)
@@ -241,13 +241,13 @@ export function shiftAssignmentCommandHandlers(people: PeopleTables, table: Scop
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleShiftAssignment(ctx, people))(row)) throw new NotFoundError('Vardiya ataması bulunamadı.')
+      if (!row || !(await visibleShiftAssignment(ctx, people))(row)) throw new NotFoundError(__('Vardiya ataması bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

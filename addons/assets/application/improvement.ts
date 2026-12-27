@@ -2,7 +2,7 @@
  * Değer artışları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -58,12 +58,12 @@ const UPDATE = { permission: 'assets.improvement.update' } as const
 const DELETE = { permission: 'assets.improvement.delete' } as const
 const RESOURCE = 'assets.improvement'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ImprovementSequence = {
+export const ImprovementSequence = translated({
   code: RESOURCE,
   pattern: 'DA-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Değer artışı',
-} as const
+} as const)
 const DECIMAL = /^\d{1,13}([.,]\d{1,2})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -87,12 +87,12 @@ export function toImprovement(r: ImprovementRow): ImprovementDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readImprovementInput(r: InputReader): ImprovementInput {
-  const assetId = r.text('assetId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const happenedOn = r.text('happenedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'eksi olmayan, en çok 2 ondalıklı tutar' })?.replace(',', '.') || undefined
+  const assetId = r.text('assetId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const happenedOn = r.text('happenedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('eksi olmayan, en çok 2 ondalıklı tutar') })?.replace(',', '.') || undefined
   const extraLifeMonths = r.int('extraLifeMonths', { min: 0, max: 600 })
   const description = r.text('description', { required: true, max: 200 }) ?? ''
-  const vendorBillId = r.text('vendorBillId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const vendorBillId = r.text('vendorBillId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     assetId: assetId as string,
@@ -134,9 +134,9 @@ async function assertRefs(refs: ImprovementRefs, input: ImprovementInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -149,7 +149,7 @@ const statusLabel = (id: string) => ImprovementMachine.states.find((st) => st.id
 function assertEditable(row: ImprovementRow) {
   if (row.status !== ImprovementMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(ImprovementMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(ImprovementMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -159,17 +159,17 @@ type ImprovementTables = ScheduleTables & { readonly improvements: ScopedTable<I
 /** Tutarı kartın bedeline ekler ve kalan ömre yayar (iş kuralı 5). Amortismanı bitmiş kıymette ömür uzatılmalıdır. */
 async function improve(t: ImprovementTables, ctx: HandlerContext, row: ImprovementRow) {
   const amount = Money.parse(row.amount, CURRENCY)
-  if (amount.isZero()) throw invalid('amount', 'sıfırdan büyük olmalı')
+  if (amount.isZero()) throw invalid('amount', __('sıfırdan büyük olmalı'))
   const asset = await openAsset(t, ctx, row.asset_id, row.happened_on, 'happenedOn')
   const period = periodOf(row.happened_on)
   const posted = (await postedLines(t.depreciationLines, asset.id)).at(-1)
   if (posted && posted.period > period)
-    throw invalid('happenedOn', `${posted.period} döneminin amortismanı kesinleşmiş; tarih bu aydan önce olamaz`)
+    throw invalid('happenedOn', __('{period} döneminin amortismanı kesinleşmiş; tarih bu aydan önce olamaz', { period: posted.period }))
   await assertCaughtUp(t, asset, period, false)
   const extra = row.extra_life_months ?? 0
   let life = asset.useful_life_months! + extra
   if (asset.status === 'fully_depreciated') {
-    if (!extra) throw invalid('extraLifeMonths', 'amortismanı bitmiş kıymette zorunlu')
+    if (!extra) throw invalid('extraLifeMonths', __('amortismanı bitmiş kıymette zorunlu'))
     life = Math.max(monthsSince(asset.in_service_date!, period), monthsSince(asset.in_service_date!, posted!.period) + 1) + extra
     if (asset.method === 'declining') life = Math.ceil(life / 12) * 12
   }
@@ -196,9 +196,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Değer artışı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Değer artışı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       await improve(t, ctx, before)
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -242,7 +242,7 @@ export function improvementQueryHandlers(table: ScopedTable<ImprovementRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Değer artışı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Değer artışı bulunamadı.'))
       return toImprovement(row)
     },
   }
@@ -292,7 +292,7 @@ export function improvementCommandHandlers(t: ImprovementTables, refs: Improveme
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Değer artışı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Değer artışı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -314,14 +314,14 @@ export function improvementCommandHandlers(t: ImprovementTables, refs: Improveme
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Değer artışı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Değer artışı bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

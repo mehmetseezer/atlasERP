@@ -1,4 +1,5 @@
 /** Kıymet transferleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { TransferLineDto, TransferLineInput } from './transfer-line.ts'
 
@@ -56,7 +57,7 @@ export type TransferStatus = 'draft' | 'done'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const TransferMachine = {
+export const TransferMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -69,7 +70,7 @@ export const TransferMachine = {
   initial: TransferStatus
   states: ReadonlyArray<{ id: TransferStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly TransferStatus[]; to: TransferStatus; group: string; requireLines: boolean }>
-}
+})
 
 /** İzin: assets.transfer.complete. Transfer et: draft → done */
 export const CompleteTransfer = defineCommand<{ readonly id: string; readonly version: number }, TransferDetailDto>(

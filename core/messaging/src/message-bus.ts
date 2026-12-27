@@ -7,6 +7,7 @@ import {
   ValidationError,
   isAtlasError,
   type IdGenerator,
+  __,
 } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
@@ -153,7 +154,7 @@ export class MessageBus implements CommandBus, QueryBus {
     this.#logger = options.logger.child({ component: 'bus' })
     this.#durations = options.metrics?.summary(
       'atlas_bus_handler_duration_ms',
-      'Command/query süreleri (ms; ad, tür ve sonuca göre)'
+      __('Command/query süreleri (ms; ad, tür ve sonuca göre)')
     )
   }
 
@@ -267,13 +268,13 @@ export class MessageBus implements CommandBus, QueryBus {
         ('permission' in access && typeof access.permission === 'string' && access.permission.length > 0))
     if (!valid) {
       // deny-by-default: izin bildirmeyen handler kayıt aşamasında reddedilir
-      throw new ValidationError(`${kind} "${name}" bir permission bildirmeli veya açıkça public olmalı.`)
+      throw new ValidationError(__('{kind} "{name}" bir permission bildirmeli veya açıkça public olmalı.', { kind, name }))
     }
     if (!name.startsWith(`${owner}.`)) {
-      throw new ValidationError(`${kind} adı modül önekiyle başlamalı: "${name}" (${owner})`)
+      throw new ValidationError(__('{kind} adı modül önekiyle başlamalı: "{name}" ({owner})', { kind, name, owner }))
     }
     const existing = this.#entries.get(name)
-    if (existing) throw new ConflictError(`${kind} "${name}" zaten "${existing.owner}" tarafından kayıtlı.`)
+    if (existing) throw new ConflictError(__('{kind} "{name}" zaten "{owner}" tarafından kayıtlı.', { kind, name, owner: existing.owner }))
     this.#entries.set(name, {
       owner,
       kind,
@@ -287,16 +288,16 @@ export class MessageBus implements CommandBus, QueryBus {
   async #execute(kind: 'command' | 'query', name: string, input: unknown, idempotencyKey?: string): Promise<unknown> {
     const { context, tx, authorizer } = this.#options
     if (idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(idempotencyKey)) {
-      throw new ValidationError('Tekrar koruması anahtarı 1-128 yazdırılabilir ASCII karakter olmalı.')
+      throw new ValidationError(__('Tekrar koruması anahtarı 1-128 yazdırılabilir ASCII karakter olmalı.'))
     }
     const entry = this.#entries.get(name)
-    if (!entry || entry.kind !== kind) throw new NotFoundError(`${kind} "${name}" için handler yok.`)
+    if (!entry || entry.kind !== kind) throw new NotFoundError(__('{kind} "{name}" için handler yok.', { kind, name }))
     const state = context.current()
     if (!state) throw new InfrastructureError(`${kind} "${name}" Execution Context dışında çağrılamaz.`)
 
     // 2) Kimlik
     const isPublic = 'public' in entry.access
-    if (!isPublic && !state.principal) throw new AuthenticationError('Kimlik doğrulaması gerekli.')
+    if (!isPublic && !state.principal) throw new AuthenticationError(__('Kimlik doğrulaması gerekli.'))
     // 3) Company Context (bağlama doğrulanmış olarak HTTP/worker katmanında yazılır)
     if (entry.requiresCompany) context.requireCompanyId()
     // 4) Doğrulama — transaction açılmadan
@@ -314,7 +315,7 @@ export class MessageBus implements CommandBus, QueryBus {
       if (!allowed) {
         this.#logger.warn('yetki reddedildi', { audit: 'denied', handler: name, permission: entry.access.permission })
         await this.#audit({ action: name, outcome: 'denied', reason: entry.access.permission })
-        throw new AuthorizationError(`Bu işlem için yetkiniz yok (${entry.access.permission}).`)
+        throw new AuthorizationError(__('Bu işlem için yetkiniz yok ({permission}).', { permission: entry.access.permission }))
       }
     }
 
@@ -455,7 +456,7 @@ export class MessageBus implements CommandBus, QueryBus {
           )
           if (prior) {
             if (prior.request_hash !== hash) {
-              throw new ConflictError(`Bu tekrar koruması anahtarı "${name}" için farklı bir girdiyle kullanılmış.`)
+              throw new ConflictError(__('Bu tekrar koruması anahtarı "{name}" için farklı bir girdiyle kullanılmış.', { name }))
             }
             this.#logger.info('tekrar eden command atlandı', { handler: name })
             replayed = true

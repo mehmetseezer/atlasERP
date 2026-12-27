@@ -13,7 +13,7 @@
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
 import { defineCommand, defineQuery } from '@atlas/sdk'
-import { describeError, isAtlasError, ValidationError } from '@atlas/kernel'
+import { describeError, isAtlasError, ValidationError, __ } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { atlasApplication } from './atlas_state.ts'
 
@@ -26,7 +26,7 @@ function fail(ctx: HttpContext, status: number, code: string, message: string, i
 
 function authenticated(ctx: HttpContext) {
   if (!ctx.atlas?.principal || ctx.atlas.principal.authMethod !== 'token' || !ctx.atlas.companyId) {
-    ctx.response.header('WWW-Authenticate', 'Bearer realm="atlas"')
+    ctx.response.header('WWW-Authenticate', __('Bearer realm="atlas"'))
     return false
   }
   return true
@@ -41,16 +41,16 @@ function handlerFor(kind: 'command' | 'query', name: string) {
 }
 
 async function run(ctx: HttpContext, kind: 'command' | 'query') {
-  if (!authenticated(ctx)) return fail(ctx, 401, 'UNAUTHENTICATED', 'Geçerli bir API token gerekli.')
+  if (!authenticated(ctx)) return fail(ctx, 401, 'UNAUTHENTICATED', __('Geçerli bir API token gerekli.'))
   const name = String(ctx.params.name ?? '')
   if (!handlerFor(kind, name))
-    return fail(ctx, 404, 'NOT_FOUND', `${kind === 'command' ? 'Komut' : 'Sorgu'} bulunamadı: ${name}`)
+    return fail(ctx, 404, 'NOT_FOUND', __('{kind} bulunamadı: {name}', { kind: kind === 'command' ? __('Komut') : __('Sorgu'), name }))
   if (!ctx.request.is(['json']) && ctx.request.hasBody())
-    return fail(ctx, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Gövde application/json olmalı.')
+    return fail(ctx, 415, 'UNSUPPORTED_MEDIA_TYPE', __('Gövde application/json olmalı.'))
   const input: unknown = ctx.request.hasBody() ? ctx.request.body() : {}
   const key = ctx.request.header('idempotency-key')
   if (key !== undefined && !IDEMPOTENCY.test(key))
-    return fail(ctx, 422, 'VALIDATION_FAILED', 'Idempotency-Key 8-128 karakter olmalı.')
+    return fail(ctx, 422, 'VALIDATION_FAILED', __('Idempotency-Key 8-128 karakter olmalı.'))
   const bus = atlasApplication().bus()
   try {
     const data =
@@ -68,7 +68,7 @@ async function run(ctx: HttpContext, kind: 'command' | 'query') {
 export function registerApiRoutes(): void {
   router
     .get('/api/v1/me', (ctx) => {
-      if (!authenticated(ctx)) return fail(ctx, 401, 'UNAUTHENTICATED', 'Geçerli bir API token gerekli.')
+      if (!authenticated(ctx)) return fail(ctx, 401, 'UNAUTHENTICATED', __('Geçerli bir API token gerekli.'))
       const p = ctx.atlas.principal!
       return ctx.response.json({
         data: { userId: p.userId ?? p.id, companyId: ctx.atlas.companyId, abilities: p.tokenAbilities ?? [] },

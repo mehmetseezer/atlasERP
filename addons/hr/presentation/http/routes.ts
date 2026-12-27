@@ -1,3 +1,4 @@
+import { translated } from '@atlas/kernel'
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as department from './controllers/department.controller.ts'
@@ -49,7 +50,7 @@ import * as staff from './controllers/staff.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
-const LISTS: Readonly<Record<string, ListDefinition>> = {
+const LISTS: Readonly<Record<string, ListDefinition>> = translated({
   'departments.index': {},
   'positions.index': {},
   'employees.index': { mine: 'Yalnızca kendi kaydım' },
@@ -68,7 +69,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'expense-categories.index': {},
   'expenses.index': { mine: true, open: true },
   // atlas:lists
-}
+})
 
 /** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
 const RECORDS: Readonly<Record<string, RecordDefinition>> = {

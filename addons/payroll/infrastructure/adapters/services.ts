@@ -1,5 +1,5 @@
 /** Bordronun başka modüllerden okuduğu bilgiler ve verdiği işler. finance isteğe bağlıdır. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { GetCompany } from '@atlas/addon-base/contracts'
 import { CancelPaymentRequest, CreatePaymentRequest } from '@atlas/addon-finance/contracts'
@@ -18,7 +18,7 @@ async function explain<T>(permission: string, run: () => Promise<T>): Promise<T>
   try {
     return await run()
   } catch (error) {
-    if (error instanceof AuthorizationError) throw new AuthorizationError(`Bordro, ödeme taleplerini finansta açar; rolünüzde "${permission}" izni de olmalı.`, { cause: error })
+    if (error instanceof AuthorizationError) throw new AuthorizationError(__('Bordro, ödeme taleplerini finansta açar; rolünüzde "{permission}" izni de olmalı.', { permission }), { cause: error })
     throw error
   }
 }
@@ -62,8 +62,8 @@ export const payrollServices = (bus: () => Buses): PayrollServices => ({
   async letterhead() {
     const c = await bus().queries.ask(GetCompany, {})
     const facts = [
-      { label: 'Vergi dairesi / no', value: `${c.taxOffice} ${c.taxNumber}`.trim() },
-      { label: 'Telefon', value: c.phone },
+      { label: __('Vergi dairesi / no'), value: `${c.taxOffice} ${c.taxNumber}`.trim() },
+      { label: __('Telefon'), value: c.phone },
     ]
     return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
   },

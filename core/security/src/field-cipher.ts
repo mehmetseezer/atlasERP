@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto'
-import { InfrastructureError, ValidationError } from '@atlas/kernel'
+import { InfrastructureError, ValidationError, __ } from '@atlas/kernel'
 
 export interface FieldKey {
   /** Anahtar kimliği; şifreli değerin içinde saklanır (rotasyon için). */
@@ -23,15 +23,15 @@ export function parseFieldKeys(spec: string | undefined, appKey?: string): Field
     const at = part.indexOf(':')
     const id = part.slice(0, at)
     const key = Buffer.from(part.slice(at + 1), 'base64')
-    if (at <= 0 || !KEY_ID.test(id)) throw new ValidationError(`Alan şifreleme anahtarı kimliği geçersiz: "${id}"`)
-    if (key.length !== 32) throw new ValidationError(`Alan şifreleme anahtarı "${id}" 32 bayt (base64) olmalı.`)
-    if (keys.some((k) => k.id === id)) throw new ValidationError(`Alan şifreleme anahtarı "${id}" iki kez verilmiş.`)
+    if (at <= 0 || !KEY_ID.test(id)) throw new ValidationError(__('Alan şifreleme anahtarı kimliği geçersiz: "{id}"', { id }))
+    if (key.length !== 32) throw new ValidationError(__('Alan şifreleme anahtarı "{id}" 32 bayt (base64) olmalı.', { id }))
+    if (keys.some((k) => k.id === id)) throw new ValidationError(__('Alan şifreleme anahtarı "{id}" iki kez verilmiş.', { id }))
     keys.push({ id, key })
   }
   if (appKey && !keys.some((k) => k.id === 'app')) {
     if (appKey.length < 16) {
       if (keys.length > 0) return keys
-      throw new ValidationError('APP_KEY alan şifrelemesi için çok kısa.')
+      throw new ValidationError(__('APP_KEY alan şifrelemesi için çok kısa.'))
     }
     keys.push({ id: 'app', key: Buffer.from(hkdfSync('sha256', appKey, 'atlas', 'atlas.field-encryption.v1', 32)) })
   }
@@ -40,7 +40,7 @@ export function parseFieldKeys(spec: string | undefined, appKey?: string): Field
 
 /** Yeni bir anahtar üretir (atlas key:generate). */
 export function generateFieldKey(id: string): string {
-  if (!KEY_ID.test(id)) throw new ValidationError(`Anahtar kimliği geçersiz: "${id}"`)
+  if (!KEY_ID.test(id)) throw new ValidationError(__('Anahtar kimliği geçersiz: "{id}"', { id }))
   return `${id}:${randomBytes(32).toString('base64')}`
 }
 
@@ -84,11 +84,11 @@ export class FieldCipher {
 
   decrypt(value: string, context: string): string {
     const [prefix, keyId, ivText, bodyText, extra] = value.split(':')
-    if (prefix !== PREFIX || !keyId || !ivText || !bodyText || extra !== undefined) throw new ValidationError('Şifreli değer biçimi geçersiz.')
+    if (prefix !== PREFIX || !keyId || !ivText || !bodyText || extra !== undefined) throw new ValidationError(__('Şifreli değer biçimi geçersiz.'))
     const key = this.#keys.get(keyId)
     if (!key) throw new InfrastructureError(`Şifre çözme anahtarı yok: "${keyId}"`)
     const body = Buffer.from(bodyText, 'base64url')
-    if (body.length < 16) throw new ValidationError('Şifreli değer biçimi geçersiz.')
+    if (body.length < 16) throw new ValidationError(__('Şifreli değer biçimi geçersiz.'))
     try {
       const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivText, 'base64url'))
       decipher.setAAD(Buffer.from(context, 'utf8'))

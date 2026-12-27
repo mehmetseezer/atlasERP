@@ -2,6 +2,7 @@
  * Kontrol planları: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/plan.ts içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type PlanLineKind, type PlanLineDto, type PlanLineInput } from '../contracts/index.ts'
 import type { PlanLineRow } from './rows.ts'
@@ -33,11 +34,11 @@ export const findPlanLines = async (table: ScopedTable<PlanLineRow>, planId: str
 export function readPlanLines(input: unknown, r: InputReader): PlanLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {
@@ -51,11 +52,11 @@ export function readPlanLines(input: unknown, r: InputReader): PlanLineInput[] {
 function readPlanLine(r: InputReader): PlanLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const kind = r.text('kind', { required: true, pattern: /^(measure|pass_fail|select)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const kind = r.text('kind', { required: true, pattern: /^(measure|pass_fail|select)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const unit = r.text('unit', { max: 200 }) ?? ''
-  const nominal = r.text('nominal', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const lowerLimit = r.text('lowerLimit', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const upperLimit = r.text('upperLimit', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const nominal = r.text('nominal', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const lowerLimit = r.text('lowerLimit', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const upperLimit = r.text('upperLimit', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const choices = r.text('choices', { max: 200 }) ?? ''
   const accepted = r.text('accepted', { max: 200 }) ?? ''
   const critical = r.bool('critical') ?? false

@@ -1,4 +1,5 @@
 /** Biletin SLA saati: politika seçimi, hedef zamanlar, duraklama, uyarı ve aşım (Modül Kitapçığı helpdesk, kural 1-3). */
+import { sourceText, translated } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { SlaBreachedV1 } from '../contracts/index.ts'
 import { addWork, alertsOf, DEFAULT_HOURS, pickPolicy, WARN_RATIO, workBetween, type SlaTarget, type WorkHours } from '../domain/sla.ts'
@@ -10,7 +11,7 @@ const DAY = 86_400_000
 const SPAN_DAYS = 180
 /** En uzun hedef: bundan sonrası için saat işlemez */
 const MAX_SPANS = 20
-export const TARGET_LABELS: Readonly<Record<SlaTarget, string>> = { first_response: 'İlk yanıt', resolution: 'Çözüm' }
+export const TARGET_LABELS: Readonly<Record<SlaTarget, string>> = translated({ first_response: 'İlk yanıt', resolution: 'Çözüm' })
 
 const iso = (ms: number) => new Date(ms).toISOString()
 const dayOf = (ms: number) => localDate(new Date(ms))
@@ -113,7 +114,7 @@ export async function raiseAlerts(t: HelpdeskTables, ctx: HandlerContext, clock:
     if (users.length)
       await ctx.notifications.notify(users, {
         kind: kind === 'breach' ? 'helpdesk.sla-breached' : 'helpdesk.sla-warning',
-        title: `${TARGET_LABELS[target]} süresi ${kind === 'breach' ? 'aşıldı' : 'dolmak üzere'}`,
+        title: sourceText('{target} süresi {kind}', { target: TARGET_LABELS[target], kind: kind === 'breach' ? sourceText('aşıldı') : sourceText('dolmak üzere') }),
         body: `${ticket.number} · ${ticket.subject}`,
         link: `/helpdesk/tickets/${ticket.id}`,
         resource: { type: 'helpdesk.ticket', id: ticket.id },

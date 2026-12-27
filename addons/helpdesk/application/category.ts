@@ -2,7 +2,7 @@
  * Kategoriler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -58,9 +58,9 @@ export function toCategory(r: CategoryRow): CategoryDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readCategoryInput(r: InputReader): CategoryInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const parentId = r.text('parentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const defaultTeamId = r.text('defaultTeamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const defaultPriority = r.text('defaultPriority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const parentId = r.text('parentId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const defaultTeamId = r.text('defaultTeamId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const defaultPriority = r.text('defaultPriority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const active = r.bool('active') ?? true
   return {
     name,
@@ -98,9 +98,9 @@ async function assertRefs(refs: CategoryRefs, input: CategoryInput, before?: Cat
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function categoryQueryHandlers(table: ScopedTable<CategoryRow>) {
@@ -122,7 +122,7 @@ export function categoryQueryHandlers(table: ScopedTable<CategoryRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Kategori bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kategori bulunamadı.'))
       return toCategory(row)
     },
   }
@@ -169,9 +169,9 @@ export function categoryCommandHandlers(table: ScopedTable<CategoryRow>, refs: C
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kategori bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kategori bulunamadı.'))
       if (input.parentId === before.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'kayıt kendisine bağlanamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'parentId', message: __('kayıt kendisine bağlanamaz') }])
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -191,13 +191,13 @@ export function categoryCommandHandlers(table: ScopedTable<CategoryRow>, refs: C
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kategori bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kategori bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

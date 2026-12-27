@@ -2,7 +2,7 @@
  * Aktiviteler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -80,12 +80,12 @@ export function toActivity(r: ActivityRow): ActivityDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readActivityInput(r: InputReader): ActivityInput {
-  const kind = r.text('kind', { required: true, pattern: /^(call|meeting|email|task)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const kind = r.text('kind', { required: true, pattern: /^(call|meeting|email|task)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
-  const dueOn = r.text('dueOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const opportunityId = r.text('opportunityId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const leadId = r.text('leadId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const dueOn = r.text('dueOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const ownerId = r.text('ownerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const opportunityId = r.text('opportunityId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const leadId = r.text('leadId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const durationMin = r.int('durationMin', { min: 0 })
   const outcome = r.text('outcome', { max: 2000 }) ?? ''
   return {
@@ -116,7 +116,7 @@ function withCustom<T extends ActivityInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -141,9 +141,9 @@ async function assertRefs(refs: ActivityRefs, input: ActivityInput, before?: Act
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'crm.activity.read-all'
@@ -169,7 +169,7 @@ async function assignOwner<T extends Pick<ActivityInput, 'ownerId'>>(ctx: Handle
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
   if ((await teams.ledBy(me)).includes(input.ownerId)) return input
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'ownerId', message: __('kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir') }])
 }
 
 const statusLabel = (id: string) => ActivityMachine.states.find((st) => st.id === id)?.label ?? id
@@ -178,21 +178,21 @@ const statusLabel = (id: string) => ActivityMachine.states.find((st) => st.id ==
 function assertEditable(row: ActivityRow) {
   if (row.status !== ActivityMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(ActivityMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(ActivityMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
 
 /** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
-const REQUIRED: Partial<Record<(typeof ActivityMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof ActivityRow, string]>>> = {
+const REQUIRED: Partial<Record<(typeof ActivityMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof ActivityRow, string]>>> = translated({
   'complete': [['outcome', 'Sonuç']],
-}
+})
 /** Düğme için doldurulması gereken alanların adları */
 export const missingActivityFields = (row: ActivityRow, id: keyof typeof REQUIRED): string[] =>
   (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
 function assertFilled(row: ActivityRow, id: keyof typeof REQUIRED) {
   const missing = missingActivityFields(row, id)
-  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+  if (missing.length) throw new ValidationError(__('Önce şu alanları doldurup kaydedin: {missing}.', { missing: missing.join(', ') }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -216,9 +216,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleActivity(ctx, teams))(before)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!before || !(await visibleActivity(ctx, teams))(before)) throw new NotFoundError(__('Aktivite bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       assertFilled(before, id)
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -264,7 +264,7 @@ export function activityQueryHandlers(teams: TeamDirectory, table: ScopedTable<A
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError(__('Aktivite bulunamadı.'))
       return toActivity(row)
     },
   }
@@ -315,7 +315,7 @@ export function activityCommandHandlers(teams: TeamDirectory, table: ScopedTable
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleActivity(ctx, teams))(before)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!before || !(await visibleActivity(ctx, teams))(before)) throw new NotFoundError(__('Aktivite bulunamadı.'))
       assertEditable(before)
       const input = await assignOwner(ctx, teams, given, before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
@@ -341,14 +341,14 @@ export function activityCommandHandlers(teams: TeamDirectory, table: ScopedTable
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError(__('Aktivite bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

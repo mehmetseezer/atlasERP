@@ -2,7 +2,7 @@
  * Yanıt şablonları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -57,7 +57,7 @@ export function toMacro(r: MacroRow): MacroDto {
 export function readMacroInput(r: InputReader): MacroInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const body = r.text('body', { required: true, max: 2000 }) ?? ''
-  const nextStatus = r.text('nextStatus', { pattern: /^(pending_customer|resolved)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const nextStatus = r.text('nextStatus', { pattern: /^(pending_customer|resolved)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const active = r.bool('active') ?? true
   return {
     name,
@@ -93,7 +93,7 @@ export function macroQueryHandlers(table: ScopedTable<MacroRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Yanıt şablonu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yanıt şablonu bulunamadı.'))
       return toMacro(row)
     },
   }
@@ -139,7 +139,7 @@ export function macroCommandHandlers(table: ScopedTable<MacroRow>) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yanıt şablonu bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yanıt şablonu bulunamadı.'))
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
@@ -158,13 +158,13 @@ export function macroCommandHandlers(table: ScopedTable<MacroRow>) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Yanıt şablonu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yanıt şablonu bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

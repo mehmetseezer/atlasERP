@@ -2,6 +2,7 @@
  * Ürün kuralları (Modül Kitapçığı product, "İş kuralları"). Saf fonksiyonlar: barkod kontrol
  * hanesi, varyant kombinasyonları ve kodları, ondalık miktarların oransal çevrimi (float yok).
  */
+import { __ } from '@atlas/kernel'
 
 export const PRODUCT_TYPES = ['stockable', 'consumable', 'service'] as const
 export type ProductType = (typeof PRODUCT_TYPES)[number]
@@ -34,14 +35,14 @@ const GS1_LENGTH: Partial<Record<BarcodeType, number>> = { ean13: 13, ean8: 8, u
 export function barcodeError(type: BarcodeType, barcode: string): string | undefined {
   const length = GS1_LENGTH[type]
   if (length) {
-    if (!new RegExp(`^\\d{${length}}$`).test(barcode)) return `${length} haneli rakam olmalı`
+    if (!new RegExp(`^\\d{${length}}$`).test(barcode)) return __('{count} haneli rakam olmalı', { count: length })
     const check = gs1CheckDigit(barcode.slice(0, -1))
-    if (check !== Number(barcode.at(-1))) return `kontrol hanesi hatalı (olması gereken ${check})`
+    if (check !== Number(barcode.at(-1))) return __('kontrol hanesi hatalı (olması gereken {check})', { check })
     return undefined
   }
   if (type === 'code128')
-    return /^[\x20-\x7E]{1,48}$/.test(barcode) ? undefined : 'en çok 48 yazdırılabilir ASCII karakter'
-  return /^[A-Z0-9-]{1,48}$/.test(barcode) ? undefined : 'büyük harf, rakam ve - (en çok 48)'
+    return /^[\x20-\x7E]{1,48}$/.test(barcode) ? undefined : __('en çok 48 yazdırılabilir ASCII karakter')
+  return /^[A-Z0-9-]{1,48}$/.test(barcode) ? undefined : __('büyük harf, rakam ve - (en çok 48)')
 }
 
 /** Özellik değerlerinin kartezyen çarpımı (kabul 1: Renk (3) × Beden (4) = 12 kombinasyon). */

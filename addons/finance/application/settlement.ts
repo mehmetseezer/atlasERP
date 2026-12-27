@@ -3,7 +3,7 @@
  * tutarlarını birbirine bağlar, bağları geri alır. Fatura tarafı taksit bazında kapanır; açık tutar
  * üç yerde birlikte güncellenir: cari hareket, belge (fatura ya da tahsilat/ödeme) ve taksit.
  */
-import { ConflictError, DomainError, Money, NotFoundError, convertMoney } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, convertMoney, __, sourceText } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetOpenItems,
@@ -107,12 +107,12 @@ async function shiftResidual(
   delta: Money
 ): Promise<LedgerRow> {
   const entry = await deps.t.ledger.lockForUpdate({ id: entryId })
-  if (!entry) throw new NotFoundError('Cari hareket bulunamadı.')
+  if (!entry) throw new NotFoundError(__('Cari hareket bulunamadı.'))
   const next = (residual: string, amount: string) => {
     const value = Money.parse(residual, entry.currency_code).add(delta)
     if (value.isNegative() || value.compare(Money.parse(amount, entry.currency_code)) > 0)
       throw new ConflictError(
-        `${entry.doc_no}: açık tutar bu işlem sırasında değişti; sayfayı yenileyip tekrar deneyin.`
+        __('{doc_no}: açık tutar bu işlem sırasında değişti; sayfayı yenileyip tekrar deneyin.', { doc_no: entry.doc_no })
       )
     return value.toDecimalString()
   }
@@ -123,7 +123,7 @@ async function shiftResidual(
   if (entry.doc_type === 'payment') await deps.t.payments.update({ id: entry.doc_id }, { residual, updated_at })
   if (installmentId) {
     const i = await deps.t.installments.lockForUpdate({ id: installmentId })
-    if (!i) throw new NotFoundError('Vade taksiti bulunamadı.')
+    if (!i) throw new NotFoundError(__('Vade taksiti bulunamadı.'))
     await deps.t.installments.update({ id: i.id }, { residual: next(i.residual, i.amount) })
   }
   return entry
@@ -175,7 +175,7 @@ export async function undoMatch(deps: FinanceDeps, ctx: Ctx, row: Reconciliation
     const resource =
       entry.doc_type === 'invoice' ? INVOICE_RESOURCE : entry.doc_type === 'payment' ? PAYMENT_RESOURCE : undefined
     if (resource)
-      await ctx.activity.note(resource, entry.doc_id, `Kapatma geri alındı: ${other.doc_no}, ${amount.toString()}.`)
+      await ctx.activity.note(resource, entry.doc_id, sourceText('Kapatma geri alındı: {doc_no}, {amount}.', { doc_no: other.doc_no, amount: amount.toString() }))
   }
 }
 
@@ -238,7 +238,7 @@ export async function settleFifo(deps: FinanceDeps, ctx: Ctx, payment: LedgerRow
 /** İade faturasını asıl faturasıyla kapatır; asıl fatura ödenmişse iade açık alacak/borç kalır. */
 export async function settleReturn(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow, originalId: string): Promise<void> {
   const original = await deps.t.ledger.findOne({ doc_type: 'invoice', doc_id: originalId })
-  if (!original) throw new NotFoundError('Asıl faturanın cari hareketi bulunamadı.')
+  if (!original) throw new NotFoundError(__('Asıl faturanın cari hareketi bulunamadı.'))
   await settleAgainst(deps, ctx, entry, [original])
 }
 
@@ -335,18 +335,18 @@ export function settlementCommandHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const debit = await deps.t.ledger.findOne({ id: input.debitEntryId })
       const credit = await deps.t.ledger.findOne({ id: input.creditEntryId })
-      if (!debit || !credit) throw new NotFoundError('Cari hareket bulunamadı.')
-      if (debit.partner_id !== credit.partner_id) throw new DomainError('Farklı carilerin hareketleri kapatılamaz.')
-      if (!isDebit(debit) || isDebit(credit)) throw new DomainError('Bir borç ve bir alacak hareketi seçin.')
+      if (!debit || !credit) throw new NotFoundError(__('Cari hareket bulunamadı.'))
+      if (debit.partner_id !== credit.partner_id) throw new DomainError(__('Farklı carilerin hareketleri kapatılamaz.'))
+      if (!isDebit(debit) || isDebit(credit)) throw new DomainError(__('Bir borç ve bir alacak hareketi seçin.'))
       if (debit.currency_code !== credit.currency_code)
-        throw new DomainError('Farklı para birimindeki hareketler birbirini kapatamaz.')
+        throw new DomainError(__('Farklı para birimindeki hareketler birbirini kapatamaz.'))
       const [debits, credits] = [await entryItems(deps, debit), await entryItems(deps, credit)]
       const limit = input.amount ? Money.parse(input.amount, debit.currency_code) : undefined
       const matches = limit?.isZero() ? [] : matchSlices(debits, credits, limit)
-      if (!matches.length) throw new DomainError('Seçilen hareketlerde kapatılacak açık tutar yok.')
+      if (!matches.length) throw new DomainError(__('Seçilen hareketlerde kapatılacak açık tutar yok.'))
       const total = matches.reduce((s, m) => s.add(m.amount), Money.zero(debit.currency_code))
       if (limit && total.compare(limit) < 0)
-        throw new DomainError(`Bu iki hareket en çok ${total.toString()} kapatılabilir.`)
+        throw new DomainError(__('Bu iki hareket en çok {total} kapatılabilir.', { total: total.toString() }))
       await applyMatches(deps, ctx, matches, false)
       ctx.audit.resource('finance.partner-ledger', debit.partner_id, {
         matched: { after: `${debit.doc_no} / ${credit.doc_no}: ${total.toString()}` },
@@ -360,7 +360,7 @@ export function settlementCommandHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ id: readId(r, 'id') ?? '' })),
     async handle(input, ctx) {
       const row = await deps.t.reconciliations.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kapatma bulunamadı; daha önce geri alınmış olabilir.')
+      if (!row) throw new NotFoundError(__('Kapatma bulunamadı; daha önce geri alınmış olabilir.'))
       await undoMatch(deps, ctx, row)
       ctx.audit.resource('finance.reconciliation', row.id, { amount: { before: row.amount_currency } })
     },

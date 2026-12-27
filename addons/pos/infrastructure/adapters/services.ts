@@ -1,5 +1,5 @@
 /** Kasa kurallarının product, stock, finance, edocument, contacts ve base sözleşmelerine bağlanması. edocument isteğe bağlıdır. */
-import { AuthorizationError, ConflictError, Money, NotFoundError, UnitPrice, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, Money, NotFoundError, UnitPrice, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { GetUser, ListTaxes, ResolveTaxes } from '@atlas/addon-base/contracts'
 import { FindPartners, GetPartner } from '@atlas/addon-contacts/contracts'
@@ -82,9 +82,9 @@ export const posServices = (bus: () => Buses): PosServices => {
         ask(ResolvePrice, { variantId, qty, uom: uomCode, date, pricelistId }),
       ])
       if (!sellable.sellable) throw new ValidationError(`${product.name}: ${sellable.reason}`)
-      if (!price.found) throw new ValidationError(`${product.name}: mağazanın fiyat listesinde fiyatı yok.`)
+      if (!price.found) throw new ValidationError(__('{name}: mağazanın fiyat listesinde fiyatı yok.', { name: product.name }))
       const vat = vatOf(await ask(ResolveTaxes, { taxIds: sellable.saleTaxIds, date, direction: 'sale' }))
-      if (!vat) throw new ValidationError(`${product.name}: kasada satılan ürünün satış vergisi tek bir KDV olmalı; ürünün vergi grubunu düzeltin.`)
+      if (!vat) throw new ValidationError(__('{name}: kasada satılan ürünün satış vergisi tek bir KDV olmalı; ürünün vergi grubunu düzeltin.', { name: product.name }))
       const taxRate = rateText(vat.rate)
       return { variantId, code: product.code, name: product.name, tracked: product.tracking !== 'none', uomCode, unitPrice: shelfPrice(price.price, price.includesTax, taxRate), taxId: vat.id, taxRate }
     },
@@ -167,11 +167,11 @@ export const posServices = (bus: () => Buses): PosServices => {
         // Satışlar fişte ya da e-Arşiv'de belgelendi; toplu fatura ikinci kez e-belge olmaz (iş kuralı 7).
         edocumentPolicy: 'skip',
         isReturn: i.isReturn,
-        notes: `${i.number} vardiyasının perakende ${i.isReturn ? 'iadeleri' : 'satışları'}`,
+        notes: `${i.number} vardiyasının perakende ${i.isReturn ? __('iadeleri') : __('satışları')}`,
         lines: i.lines.map((l) => ({ description: l.description, qty: '1', unitPrice: l.net, taxIds: [l.taxId] })),
       })
       const expected = i.lines.reduce((s, l) => s.add(money(l.net)), ZERO)
-      if (!expected.equals(Money.parse(draft.totals.subtotal, CURRENCY))) throw new ConflictError('Toplu fatura taslağının matrahı vardiya toplamını tutmuyor.')
+      if (!expected.equals(Money.parse(draft.totals.subtotal, CURRENCY))) throw new ConflictError(__('Toplu fatura taslağının matrahı vardiya toplamını tutmuyor.'))
       if (post && draft.status === 'draft') await run(PostInvoice, { id: draft.id, version: draft.version })
       return draft.id
     },

@@ -1,13 +1,14 @@
 /** Kategoriler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Varsayılan öncelik seçenekleri */
-export const CategoryDefaultPriorityOptions = [
+export const CategoryDefaultPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type CategoryDefaultPriority = (typeof CategoryDefaultPriorityOptions)[number]['value']
 
 export interface CategoryDto {

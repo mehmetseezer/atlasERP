@@ -2,6 +2,7 @@
  * Ürün çalışma alanı (Modül Kitapçığı product, "Ekranlar"): taslak ürünler, eksik bilgili
  * ürünler, fiyatı olmayan satılabilir ürünler ve son eklenenler.
  */
+import { __ } from '@atlas/kernel'
 import { localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetProductWorkspace, type ProductWorkspaceDto, type WorkspaceProductDto } from '../contracts/index.ts'
 import { READ, type ProductDeps } from './deps.ts'
@@ -13,9 +14,9 @@ const LIMIT = 10
 /** Eksik bilgi: vergi grubu, kategori; stoklu/sarf üründe barkod. */
 export function missingOf(t: TemplateRow, hasBarcode: boolean): string[] {
   const missing: string[] = []
-  if (!t.tax_group_id) missing.push('Vergi grubu')
-  if (!t.category_id) missing.push('Kategori')
-  if (t.type !== 'service' && !hasBarcode) missing.push('Barkod')
+  if (!t.tax_group_id) missing.push(__('Vergi grubu'))
+  if (!t.category_id) missing.push(__('Kategori'))
+  if (t.type !== 'service' && !hasBarcode) missing.push(__('Barkod'))
   return missing
 }
 

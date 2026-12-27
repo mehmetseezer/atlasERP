@@ -1,18 +1,19 @@
 /** Filo ayarları (üreten: atlas make:settings). İzin: fleet.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Yakıt kartı ekstre biçimi seçenekleri */
-export const FleetSettingsCardColumnsOptions = [
+export const FleetSettingsCardColumnsOptions = translated([
   { value: 'auto', label: 'Başlık adından tanı' },
   { value: 'order', label: 'Sabit sıra: plaka, tarih, miktar, tutar, km, istasyon, kart, fiş' },
-] as const
+] as const)
 export type FleetSettingsCardColumns = (typeof FleetSettingsCardColumnsOptions)[number]['value']
 
 /** Fatura masraf merkezi kaynağı seçenekleri */
-export const FleetSettingsCostCenterOptions = [
+export const FleetSettingsCostCenterOptions = translated([
   { value: 'department', label: 'Aracın departmanı' },
   { value: 'none', label: 'Yazılmasın' },
-] as const
+] as const)
 export type FleetSettingsCostCenter = (typeof FleetSettingsCostCenterOptions)[number]['value']
 
 export interface FleetSettingsDto {

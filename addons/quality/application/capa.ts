@@ -2,7 +2,7 @@
  * DÖF kayıtları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -47,12 +47,12 @@ const UPDATE = { permission: 'quality.capa.update' } as const
 const DELETE = { permission: 'quality.capa.delete' } as const
 const RESOURCE = 'quality.capa'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const CapaSequence = {
+export const CapaSequence = translated({
   code: RESOURCE,
   pattern: 'DOF-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'DÖF',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toCapa(r: CapaRow): CapaDto {
@@ -91,11 +91,11 @@ export function toCapa(r: CapaRow): CapaDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readCapaInput(r: InputReader): CapaInput {
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
-  const type = r.text('type', { required: true, pattern: /^(corrective|preventive)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const ownerId = r.text('ownerId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const dueOn = r.text('dueOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const type = r.text('type', { required: true, pattern: /^(corrective|preventive)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const ownerId = r.text('ownerId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const dueOn = r.text('dueOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const problem = r.text('problem', { required: true, max: 2000 }) ?? ''
-  const analysisMethod = r.text('analysisMethod', { required: true, pattern: /^(five_why|fishbone|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const analysisMethod = r.text('analysisMethod', { required: true, pattern: /^(five_why|fishbone|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const why1 = r.text('why1', { max: 200 }) ?? ''
   const why2 = r.text('why2', { max: 200 }) ?? ''
   const why3 = r.text('why3', { max: 200 }) ?? ''
@@ -170,7 +170,7 @@ function withCustom<T extends CapaInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -191,9 +191,9 @@ async function assertRefs(refs: CapaRefs, input: CapaInput, before?: CapaRow, me
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -204,31 +204,31 @@ const statusLabel = (id: string) => CapaMachine.states.find((st) => st.id === id
 
 function assertEditable(row: CapaRow) {
   if (!(CapaMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: CapaRow) {
   if (row.status !== CapaMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(CapaMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(CapaMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
-const REQUIRED: Partial<Record<(typeof CapaMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof CapaRow, string]>>> = {
+const REQUIRED: Partial<Record<(typeof CapaMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof CapaRow, string]>>> = translated({
   'act': [['root_cause', 'Kök neden']],
-}
+})
 /** Düğme için doldurulması gereken alanların adları */
 export const missingCapaFields = (row: CapaRow, id: keyof typeof REQUIRED): string[] =>
   (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
 function assertFilled(row: CapaRow, id: keyof typeof REQUIRED) {
   const missing = missingCapaFields(row, id)
-  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+  if (missing.length) throw new ValidationError(__('Önce şu alanları doldurup kaydedin: {missing}.', { missing: missing.join(', ') }), [])
 }
 
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
 const ASKED: Partial<Record<(typeof CapaMachine.transitions)[number]['id'], (r: InputReader) => Partial<CapaRow>>> = {
   'verify': (r) => {
-    const checkOn = r.text('checkOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+    const checkOn = r.text('checkOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
     return {
       ...(r.has('checkOn') ? { check_on: checkOn ?? null } : {}),
     }
@@ -274,9 +274,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('DÖF bulunamadı.')
+      if (!before) throw new NotFoundError(__('DÖF bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const current = { ...before, ...input.asked }
       assertFilled(current, id)
       const effects = await applyCapaStep(deps, ctx, id, before, input.asked ?? {})
@@ -323,7 +323,7 @@ export function capaQueryHandlers(table: ScopedTable<CapaRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('DÖF bulunamadı.')
+      if (!row) throw new NotFoundError(__('DÖF bulunamadı.'))
       return toCapa(row)
     },
   }
@@ -379,7 +379,7 @@ export function capaCommandHandlers(deps: QualityDeps, refs: CapaRefs) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('DÖF bulunamadı.')
+      if (!before) throw new NotFoundError(__('DÖF bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -403,14 +403,14 @@ export function capaCommandHandlers(deps: QualityDeps, refs: CapaRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('DÖF bulunamadı.')
+      if (!row) throw new NotFoundError(__('DÖF bulunamadı.'))
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

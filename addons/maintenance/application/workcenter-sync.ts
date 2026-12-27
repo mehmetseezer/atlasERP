@@ -2,7 +2,7 @@
  * Ekipman ile iş merkezinin eşlenmesi (kural 4 ve 5, ADR-0025). İç komutlar olay tüketicilerinden, sistem kimliğiyle
  * çalışır: teknisyene üretim izni gerekmez, üretimdeki bir hata bakım kaydını engellemez.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, sourceText } from '@atlas/kernel'
 import { defineCommand, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { changeStatus, lockEquipment } from './equipment-status.ts'
 import type { EquipmentRow } from './rows.ts'
@@ -13,7 +13,7 @@ export const SyncWorkcenter = defineCommand<{ readonly equipmentId: string }, vo
 export const ReportWorkcenterDown = defineCommand<{ readonly workcenterId: string; readonly code: string; readonly reason: string }, void>('maintenance.report-workcenter-down.v1')
 
 function assertSystem(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(sourceText('Bu işlem yalnızca olay tüketicilerine açıktır.'))
 }
 
 /** İş merkezinin olması gereken durum: bağlı ekipmanlardan biri arızalıysa arızalı, bakımdaysa bakımda. */
@@ -41,7 +41,7 @@ export function workcenterCommandHandlers(deps: MaintenanceDeps) {
       const now = await workcenters.state(equipment.workcenter_id)
       if (now === null || now === to) return
       const cause = linked.find((e) => e.status === 'down') ?? linked.find((e) => e.status === 'in_maintenance')
-      await workcenters.move(equipment.workcenter_id, to, cause ? `Bakım: ${cause.code} ${cause.down_reason}`.trim().slice(0, 200) : '')
+      await workcenters.move(equipment.workcenter_id, to, cause ? sourceText('Bakım: {code} {down_reason}', { code: cause.code, down_reason: cause.down_reason }).trim().slice(0, 200) : '')
     },
   }
 
@@ -60,15 +60,15 @@ export function workcenterCommandHandlers(deps: MaintenanceDeps) {
       if (open) return
       const reason = input.reason || 'neden belirtilmedi'
       const order = await openWorkOrder(deps, ctx, {
-        subject: `${input.code} iş merkezi arızalı: ${reason}`,
+        subject: sourceText('{code} iş merkezi arızalı: {reason}', { code: input.code, reason }),
         equipmentId: equipment.id,
         type: 'corrective',
         priority: equipment.criticality === 'A' ? 'urgent' : 'high',
         status: 'scheduled',
         plannedStart: localDate(ctx.now()),
-        description: linked.length > 1 ? `İş merkezine bağlı ${linked.length} ekipman var; arızalı olan başkasıysa ekipmanı değiştirin.` : '',
+        description: linked.length > 1 ? sourceText('İş merkezine bağlı {count} ekipman var; arızalı olan başkasıysa ekipmanı değiştirin.', { count: linked.length }) : '',
       })
-      await noteOrigin(ctx, order, 'Üretimde iş merkezi arızalı işaretlenince açıldı.')
+      await noteOrigin(ctx, order, sourceText('Üretimde iş merkezi arızalı işaretlenince açıldı.'))
       await changeStatus(deps, ctx, equipment, { to: 'down', reason, workOrderId: order.id })
     },
   }

@@ -1,4 +1,5 @@
 /** Sabit kıymetler · Sabit kıymet ayarları ekranı (üreten: atlas make:settings). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAssetsSettings,
@@ -39,7 +40,7 @@ async function page(
   )
 }
 
-export const show = (ctx: HttpRequestContext) => page(ctx, ctx.query.saved === '1' ? { saved: 'Ayarlar kaydedildi.' } : {})
+export const show = (ctx: HttpRequestContext) => page(ctx, ctx.query.saved === '1' ? { saved: __('Ayarlar kaydedildi.') } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v: Values = {

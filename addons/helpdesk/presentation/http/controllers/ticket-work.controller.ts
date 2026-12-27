@@ -1,4 +1,5 @@
 /** Destek · Bileti birleştirme, süre yazma, memnuniyet puanı ve memnuniyet raporu. */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { DeleteTicketTime, ListCategories, ListTeams, ListTicketLinkChoices, LogTicketTime, MergeTicket, RecordSurvey, ReportSatisfaction, SetTicketProject, type SatisfactionGroup } from '../../../contracts/index.ts'
 import { flag, formFailure, str } from '../form-errors.ts'
@@ -45,12 +46,12 @@ export const survey = (ctx: HttpRequestContext) =>
     return ctx.params.id!
   })
 
-const GROUPS: ReadonlyArray<{ readonly value: SatisfactionGroup; readonly label: string; readonly empty: string }> = [
+const GROUPS: ReadonlyArray<{ readonly value: SatisfactionGroup; readonly label: string; readonly empty: string }> = translated([
   { value: 'month', label: 'Ay', empty: '' },
   { value: 'assigneeId', label: 'Temsilci', empty: 'Atanmamış' },
   { value: 'teamId', label: 'Ekip', empty: 'Ekipsiz' },
   { value: 'categoryId', label: 'Kategori', empty: 'Kategorisiz' },
-]
+])
 
 async function namesOf(ctx: HttpRequestContext, group: SatisfactionGroup): Promise<ReadonlyMap<string, string>> {
   if (group === 'assigneeId' && (await ctx.can('helpdesk.ticket.read'))) return new Map((await ctx.queries.ask(ListTicketLinkChoices, { source: 'baseUser' })).map((x) => [x.value, x.label]))
@@ -64,16 +65,16 @@ export async function satisfaction(ctx: HttpRequestContext): Promise<HttpRespons
   const [from, to] = [day(ctx.query.from), day(ctx.query.to)]
   const group = GROUPS.find((g) => g.value === ctx.query.group) ?? GROUPS[0]!
   const [report, names] = await Promise.all([ctx.queries.ask(ReportSatisfaction, { group: group.value, ...(from ? { from } : {}), ...(to ? { to } : {}) }), namesOf(ctx, group.value)])
-  const label = (key: string) => (group.value === 'month' ? key.split('-').reverse().join('.') : key ? (names.get(key) ?? 'Listede olmayan kayıt') : group.empty)
+  const label = (key: string) => (group.value === 'month' ? key.split('-').reverse().join('.') : key ? (names.get(key) ?? __('Listede olmayan kayıt')) : group.empty)
   const { total } = report
   return respond.view('helpdesk::satisfaction', {
     values: { from, to, group: group.value },
     groups: GROUPS.map(({ value, label: text }) => ({ value, label: text })),
     groupLabel: group.label,
     tiles: [
-      { title: 'Ortalama puan', value: total.average ? `${total.average} / 5` : '—', icon: 'ti ti-mood-smile' },
-      { title: 'Puan veren', value: String(total.answered), icon: 'ti ti-message-check' },
-      { title: 'Yanıt oranı', value: total.sent ? `%${Math.round((total.answered * 100) / total.sent)}` : '—', icon: 'ti ti-percentage' },
+      { title: __('Ortalama puan'), value: total.average ? `${total.average} / 5` : '—', icon: 'ti ti-mood-smile' },
+      { title: __('Puan veren'), value: String(total.answered), icon: 'ti ti-message-check' },
+      { title: __('Yanıt oranı'), value: total.sent ? `%${Math.round((total.answered * 100) / total.sent)}` : '—', icon: 'ti ti-percentage' },
     ],
     rows: report.rows.map((r) => ({ label: label(r.key), sent: r.sent, answered: r.answered, average: r.average || '—', scores: r.scores })),
     comments: report.comments.map((c) => ({ href: ctx.url('tickets.show', { id: c.id }), number: c.number, subject: c.subject, score: `${c.score} / 5`, tone: c.score <= 2 ? 'danger' : c.score === 3 ? 'warning' : 'success', comment: c.comment, at: when(c.answeredAt) })),

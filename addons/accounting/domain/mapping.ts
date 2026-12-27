@@ -2,6 +2,7 @@
  * Hesap belirleme (Modül Kitapçığı accounting, iş kuralları 4 ve 5): hesap rolleri, varsayılan kurallar ve bir
  * satır için geçerli kuralın seçimi. Saf TypeScript: I/O yok.
  */
+import { translated } from '@atlas/kernel'
 import { costSetIssue, type CostSet } from './chart.ts'
 
 export const INVOICE_POSTED = 'finance.invoice-posted.v1'
@@ -107,7 +108,7 @@ const asset = (label: string, account: string, events: readonly string[] = [ASSE
   defaults: [account],
 })
 
-export const ROLES = {
+export const ROLES = translated({
   customer: partner('Alıcı', '120'),
   supplier: partner('Satıcı', '320'),
   sales_goods: line('Satış geliri (ticari mal)', ['600']),
@@ -201,7 +202,7 @@ export const ROLES = {
   asset_revaluation: asset('Yeniden değerleme artışı', '522'),
   asset_gain: asset('Sabit kıymet satış kârı', '679', [ASSET_DISPOSED]),
   asset_loss: asset('Sabit kıymet satış ve hurda zararı', '689', [ASSET_DISPOSED]),
-} as const satisfies Record<string, RoleInfo>
+} as const satisfies Record<string, RoleInfo>)
 
 export type AccountRole = keyof typeof ROLES
 export const roleInfo = (role: AccountRole): RoleInfo => ROLES[role]

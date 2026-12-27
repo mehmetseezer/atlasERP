@@ -2,7 +2,7 @@
  * Yeniden değerlemeler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -46,12 +46,12 @@ const UPDATE = { permission: 'assets.revaluation.update' } as const
 const DELETE = { permission: 'assets.revaluation.delete' } as const
 const RESOURCE = 'assets.revaluation'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const RevaluationSequence = {
+export const RevaluationSequence = translated({
   code: RESOURCE,
   pattern: 'YD-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Yeniden değerleme',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 
 export function toRevaluation(r: RevaluationRow): RevaluationDto {
@@ -73,10 +73,10 @@ export function toRevaluation(r: RevaluationRow): RevaluationDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readRevaluationInput(r: InputReader): RevaluationInput {
-  const period = r.text('period', { required: true, max: 7, pattern: PERIOD, patternMessage: 'YYYY-AA biçiminde dönem (örnek: 2026-12)' }) ?? ''
-  const rate = r.text('rate', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const period = r.text('period', { required: true, max: 7, pattern: PERIOD, patternMessage: __('YYYY-AA biçiminde dönem (örnek: 2026-12)') }) ?? ''
+  const rate = r.text('rate', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('rate', rate, { min: '0.01', max: '1000' })
-  const classId = r.text('classId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const classId = r.text('classId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     period,
@@ -110,9 +110,9 @@ async function assertRefs(refs: RevaluationRefs, input: RevaluationInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -125,7 +125,7 @@ const statusLabel = (id: string) => RevaluationMachine.states.find((st) => st.id
 function assertEditable(row: RevaluationRow) {
   if (row.status !== RevaluationMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(RevaluationMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(RevaluationMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -135,15 +135,15 @@ type RevaluationTables = ScheduleTables & { readonly revaluations: ScopedTable<R
 /** Bedeli, birikmiş amortismanı ve hurda değerini aynı oranla artırır (iş kuralı 5); dönemin amortismanı işlenmiş olmalıdır. */
 async function revalue(t: RevaluationTables, ctx: HandlerContext, row: RevaluationRow) {
   const date = periodEnd(row.period)
-  if (date > localDate(ctx.now())) throw invalid('period', 'değerleme dönem kapandıktan sonra yapılır')
+  if (date > localDate(ctx.now())) throw invalid('period', __('değerleme dönem kapandıktan sonra yapılır'))
   await ctx.extensions.require(CanPostAssetOnDate, { date })
   const lines = await revaluationLines(t, row)
-  if (!lines.length) throw new ValidationError('Bu dönemde yeniden değerlenecek kıymet yok. Aynı yıl alınan ya da değerlenen kıymetler ile arazi ve arsalar değerlenmez.', [])
+  if (!lines.length) throw new ValidationError(__('Bu dönemde yeniden değerlenecek kıymet yok. Aynı yıl alınan ya da değerlenen kıymetler ile arazi ve arsalar değerlenmez.'), [])
   for (const line of lines) {
     const asset = await openAsset(t, ctx, line.asset.id, date, 'period')
     await assertCaughtUp(t, asset, row.period, true)
     const posted = (await postedLines(t.depreciationLines, asset.id)).at(-1)
-    if (posted && posted.period > row.period) throw invalid('period', `${asset.code}: ${posted.period} döneminin amortismanı kesinleşmiş; geçmişe dönük değerleme yapılamaz`)
+    if (posted && posted.period > row.period) throw invalid('period', __('{code}: {period} döneminin amortismanı kesinleşmiş; geçmişe dönük değerleme yapılamaz', { code: asset.code, period: posted.period }))
     const salvage = Money.parse(asset.salvage_value ?? '0', CURRENCY)
     await changeValue(
       t,
@@ -201,9 +201,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yeniden değerleme bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yeniden değerleme bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const result = await revalue(t, ctx, before)
       const patch = { status: step.to, ...result, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -247,7 +247,7 @@ export function revaluationQueryHandlers(table: ScopedTable<RevaluationRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Yeniden değerleme bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yeniden değerleme bulunamadı.'))
       return toRevaluation(row)
     },
   }
@@ -299,7 +299,7 @@ export function revaluationCommandHandlers(t: RevaluationTables, refs: Revaluati
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Yeniden değerleme bulunamadı.')
+      if (!before) throw new NotFoundError(__('Yeniden değerleme bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -321,14 +321,14 @@ export function revaluationCommandHandlers(t: RevaluationTables, refs: Revaluati
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Yeniden değerleme bulunamadı.')
+      if (!row) throw new NotFoundError(__('Yeniden değerleme bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

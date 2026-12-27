@@ -2,6 +2,7 @@
  * Km okumaları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/odometer-log-panels.ts, görünüm resources/views/odometer-logs/_panel.edge içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { toOdometerLog, visibleOdometerLog, type OdometerLogRow } from './odometer-log.ts'
 
@@ -36,7 +37,7 @@ export function odometerLogPanelQueryHandlers(table: ScopedTable<OdometerLogRow>
       const found = ((await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']] })).filter(await visibleOdometerLog(ctx))).slice(0, LIMIT)
       return (found).map(toOdometerLog).map((d) => ({
         id: d.id,
-        cells: [dmy(d.readOn), String(d.value ?? ''), d.replaced ? 'Evet' : 'Hayır', String(d.totalKm ?? '')],
+        cells: [dmy(d.readOn), String(d.value ?? ''), d.replaced ? __('Evet') : __('Hayır'), String(d.totalKm ?? '')],
       }))
     },
   }

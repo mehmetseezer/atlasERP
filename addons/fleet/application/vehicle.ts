@@ -2,7 +2,7 @@
  * Araçlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -118,24 +118,24 @@ export function toVehicle(r: VehicleRow): VehicleDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readVehicleInput(r: InputReader): VehicleInput {
   const plate = normalizePlate(r.text('plate', { required: true, max: 30 }) ?? '')
-  if (r.text('plate') && !CODE.test(plate)) r.issues.push({ path: 'plate', message: 'harf ve rakam içermeli' })
-  const modelId = r.text('modelId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  if (r.text('plate') && !CODE.test(plate)) r.issues.push({ path: 'plate', message: __('harf ve rakam içermeli') })
+  const modelId = r.text('modelId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const year = r.int('year', { min: 1950, max: 2100 })
-  const fuelType = r.text('fuelType', { required: true, pattern: /^(diesel|gasoline|lpg|hybrid|electric)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const usage = r.text('usage', { required: true, pattern: /^(private|commercial)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const fuelType = r.text('fuelType', { required: true, pattern: /^(diesel|gasoline|lpg|hybrid|electric)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const usage = r.text('usage', { required: true, pattern: /^(private|commercial)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const vin = r.text('vin', { max: 200 }) ?? ''
   const engineNo = r.text('engineNo', { max: 200 }) ?? ''
   const registrationNo = r.text('registrationNo', { max: 200 }) ?? ''
-  const registeredOn = r.text('registeredOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const ownership = r.text('ownership', { required: true, pattern: /^(owned|rented|leasing)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const registeredOn = r.text('registeredOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const ownership = r.text('ownership', { required: true, pattern: /^(owned|rented|leasing)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const lessorId = r.text('lessorId', { max: 200 }) ?? ''
-  const contractStart = r.text('contractStart', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const contractEnd = r.text('contractEnd', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const monthlyRent = r.text('monthlyRent', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const contractStart = r.text('contractStart', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const contractEnd = r.text('contractEnd', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const monthlyRent = r.text('monthlyRent', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('monthlyRent', monthlyRent, { min: '0' })
   const assetId = r.text('assetId', { max: 200 }) ?? ''
   const departmentId = r.text('departmentId', { max: 200 }) ?? ''
-  const managerId = r.text('managerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const managerId = r.text('managerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   // Koşulu sağlanmayan alan formda görünmez ve boş kaydedilir.
   const shown = {
@@ -145,7 +145,7 @@ export function readVehicleInput(r: InputReader): VehicleInput {
     monthlyRent: ['rented', 'leasing'].includes(ownership ?? ''),
     assetId: ['owned'].includes(ownership ?? ''),
   }
-  if (shown.contractStart && !contractStart) r.issues.push({ path: 'contractStart', message: 'zorunlu' })
+  if (shown.contractStart && !contractStart) r.issues.push({ path: 'contractStart', message: __('zorunlu') })
   return {
     plate,
     modelId: modelId as string,
@@ -194,7 +194,7 @@ function withCustom<T extends VehicleInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -202,7 +202,7 @@ function withCustom<T extends VehicleInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<VehicleRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ plate: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'plate', message: 'bu plakada araç var' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'plate', message: __('bu plakada araç var') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/vehicle-refs.ts). */
@@ -224,9 +224,9 @@ async function assertRefs(refs: VehicleRefs, input: VehicleInput, before?: Vehic
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'fleet.vehicle.read-all'
@@ -254,19 +254,19 @@ const statusLabel = (id: string) => VehicleMachine.states.find((st) => st.id ===
 
 function assertEditable(row: VehicleRow) {
   if (!(VehicleMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: VehicleRow) {
   if (row.status !== VehicleMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(VehicleMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(VehicleMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
 const ASKED: Partial<Record<(typeof VehicleMachine.transitions)[number]['id'], (r: InputReader) => Partial<VehicleRow>>> = {
   'sell': (r) => {
-    const soldOn = r.text('soldOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+    const soldOn = r.text('soldOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
     return {
       sold_on: soldOn as string,
     }
@@ -301,9 +301,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleVehicle(ctx))(before)) throw new NotFoundError('Araç bulunamadı.')
+      if (!before || !(await visibleVehicle(ctx))(before)) throw new NotFoundError(__('Araç bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       await check?.(ctx, before, input.asked ?? {})
       const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -347,7 +347,7 @@ export function vehicleQueryHandlers(table: ScopedTable<VehicleRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError('Araç bulunamadı.')
+      if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError(__('Araç bulunamadı.'))
       return toVehicle(row)
     },
   }
@@ -405,7 +405,7 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleVehicle(ctx))(before)) throw new NotFoundError('Araç bulunamadı.')
+      if (!before || !(await visibleVehicle(ctx))(before)) throw new NotFoundError(__('Araç bulunamadı.'))
       assertEditable(before)
       await assertUnique(table, input.plate, before.id)
       await assertRefs(refs, input, before)
@@ -430,7 +430,7 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError('Araç bulunamadı.')
+      if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError(__('Araç bulunamadı.'))
       assertDeletable(row)
       await rules.remove?.(row, ctx)
       try {
@@ -438,7 +438,7 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

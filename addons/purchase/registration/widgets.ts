@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ListPurchaseOrders, ListPurchaseRequisitions, ListReorderSuggestions } from '../contracts/index.ts'
 
@@ -43,7 +44,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         .filter((o) => o.receiptStatus !== 'full' && o.expectedDate && o.expectedDate < ctx.today)
         .sort((a, b) => a.expectedDate.localeCompare(b.expectedDate))
         .map((o) => ({ title: o.supplierName, detail: o.number, href: ctx.url('orders.show', { id: o.id }), note: widgetDate(o.expectedDate), late: true })),
-      empty: 'Geciken teslimat yok.',
+      empty: __('Geciken teslimat yok.'),
       href: `${ctx.url('orders.index')}?status=confirmed`,
     }),
   })
@@ -56,7 +57,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission: 'purchase.requisition.read',
     load: async (ctx) => ({
       items: (await ctx.queries.ask(ListReorderSuggestions, { status: 'open' })).map((s) => ({ title: s.variantName, detail: s.variantCode, note: Number(s.qty).toLocaleString('tr-TR') })),
-      empty: 'Açık ikmal önerisi yok.',
+      empty: __('Açık ikmal önerisi yok.'),
       href: ctx.url('reorder.index'),
     }),
   })

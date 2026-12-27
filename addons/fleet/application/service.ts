@@ -2,7 +2,7 @@
  * Servisler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -56,12 +56,12 @@ const UPDATE = { permission: 'fleet.service.update' } as const
 const DELETE = { permission: 'fleet.service.delete' } as const
 const RESOURCE = 'fleet.service'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ServiceSequence = {
+export const ServiceSequence = translated({
   code: RESOURCE,
   pattern: 'SRV-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Servis kaydı',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -89,16 +89,16 @@ export function toService(r: ServiceRow): ServiceDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readServiceInput(r: InputReader): ServiceInput {
-  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const doneOn = r.text('doneOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const doneOn = r.text('doneOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const odometer = r.int('odometer', { min: 0 })
   const vendorId = r.text('vendorId', { max: 200 }) ?? ''
-  const cost = r.text('cost', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const cost = r.text('cost', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('cost', cost, { min: '0' })
   const description = r.text('description', { max: 2000 }) ?? ''
   const nextDueKm = r.int('nextDueKm', { min: 0 })
-  const nextDueOn = r.text('nextDueOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const nextDueOn = r.text('nextDueOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   return {
     vehicleId: vehicleId as string,
     typeId: typeId as string,
@@ -143,9 +143,9 @@ async function assertRefs(refs: ServiceRefs, input: ServiceInput, before?: Servi
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'fleet.service.read-all'
@@ -198,7 +198,7 @@ export function serviceQueryHandlers(table: ScopedTable<ServiceRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleService(ctx))(row)) throw new NotFoundError('Servis kaydı bulunamadı.')
+      if (!row || !(await visibleService(ctx))(row)) throw new NotFoundError(__('Servis kaydı bulunamadı.'))
       return toService(row)
     },
   }
@@ -252,7 +252,7 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleService(ctx))(before)) throw new NotFoundError('Servis kaydı bulunamadı.')
+      if (!before || !(await visibleService(ctx))(before)) throw new NotFoundError(__('Servis kaydı bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -274,14 +274,14 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleService(ctx))(row)) throw new NotFoundError('Servis kaydı bulunamadı.')
+      if (!row || !(await visibleService(ctx))(row)) throw new NotFoundError(__('Servis kaydı bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await rules.removed?.(row, ctx)

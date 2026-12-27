@@ -5,7 +5,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
-    tabs: [{ label: doc ? k.single : 'Yeni ' + k.single.toLocaleLowerCase('tr'), active: true }],
+    tabs: [{ label: doc ? k.single : `Yeni ${k.single.toLocaleLowerCase(locale())}`, active: true }],
     groups: [
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, ...(doc ? [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] }] : []),
       ...(canPost || canCancel ? [{ caption: 'Süreç', items: [...(canPost ? [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'act-post' }] : []), ...(canCancel ? [{ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' }] : [])] }] : [])
@@ -32,7 +32,7 @@
       figs: [{ label: 'Tutar', value: text.amount, sub: text.local || (text.residual ? 'Dağıtılmamış ' + text.residual : '') }]
     })
   @else
-    @!component('ui::components/page_header', { title: 'Yeni ' + k.single.toLocaleLowerCase('tr'), breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
+    @!component('ui::components/page_header', { title: `Yeni ${k.single.toLocaleLowerCase(locale())}`, breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
   @end
   @include('finance::partials/_messages')
   @if(doc && doc.status === 'cancelled')

@@ -1,4 +1,5 @@
 /** Memnuniyet raporu: gönderilen anket, yanıt ve ortalama puan. */
+import { __ } from '@atlas/kernel'
 import { InputReader, localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ReportSatisfaction, type SatisfactionDto, type SatisfactionGroup, type SatisfactionRow } from '../contracts/index.ts'
 import { visibleTicket } from './access.ts'
@@ -29,7 +30,7 @@ export const satisfactionHandler = (t: HelpdeskTables): QueryHandlerRegistration
   access: { permission: 'helpdesk.ticket.report' },
   validate(input) {
     const r = new InputReader(input)
-    const group = (r.text('group', { required: true, pattern: /^(month|assigneeId|teamId|categoryId)$/, patternMessage: 'listeden bir değer seçin' }) ?? 'month') as SatisfactionGroup
+    const group = (r.text('group', { required: true, pattern: /^(month|assigneeId|teamId|categoryId)$/, patternMessage: __('listeden bir değer seçin') }) ?? 'month') as SatisfactionGroup
     const from = r.text('from', { pattern: DATE }) || undefined
     const to = r.text('to', { pattern: DATE }) || undefined
     r.done()

@@ -1,4 +1,5 @@
 /** Çek/senet ekranlarının ortak etiketleri. */
+import { translated } from '@atlas/kernel'
 import type {
   InstrumentDirectionDto,
   InstrumentKindDto,
@@ -6,8 +7,8 @@ import type {
   InstrumentStateDto,
 } from '../../contracts/index.ts'
 
-export const KIND: Record<InstrumentKindDto, string> = { cheque: 'Çek', note: 'Senet' }
-export const INSTRUMENT_STATE: Record<InstrumentStateDto, { text: string; variant: string }> = {
+export const KIND: Record<InstrumentKindDto, string> = translated({ cheque: 'Çek', note: 'Senet' })
+export const INSTRUMENT_STATE: Record<InstrumentStateDto, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak bordroda', variant: 'neutral' },
   portfolio: { text: 'Portföyde', variant: 'info' },
   bank_collection: { text: 'Tahsilde', variant: 'info' },
@@ -18,11 +19,11 @@ export const INSTRUMENT_STATE: Record<InstrumentStateDto, { text: string; varian
   bounced: { text: 'Karşılıksız', variant: 'danger' },
   returned: { text: 'İade edildi', variant: 'neutral' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
+})
 
 type Operation = `${InstrumentDirectionDto}:${InstrumentSlipTypeDto}`
 /** Bordro işlemleri; formda tek seçimle yön ve işlem birlikte belirlenir. */
-export const OPERATIONS: ReadonlyArray<{ readonly value: Operation; readonly label: string; readonly short: string }> = [
+export const OPERATIONS: ReadonlyArray<{ readonly value: Operation; readonly label: string; readonly short: string }> = translated([
   { value: 'received:receive', label: 'Alınan · Giriş (müşteriden alış)', short: 'Giriş' },
   { value: 'received:endorse', label: 'Alınan · Ciro', short: 'Ciro et' },
   { value: 'received:to_collection', label: 'Alınan · Bankaya tahsile verme', short: 'Tahsile ver' },
@@ -35,7 +36,7 @@ export const OPERATIONS: ReadonlyArray<{ readonly value: Operation; readonly lab
   { value: 'issued:collected', label: 'Verilen · Ödeme', short: 'Öde' },
   { value: 'issued:bounced', label: 'Verilen · Karşılıksız', short: 'Karşılıksız' },
   { value: 'issued:return', label: 'Verilen · Geri alma', short: 'Geri al' },
-]
+])
 export const operationOf = (s: { direction: InstrumentDirectionDto; type: InstrumentSlipTypeDto }) =>
   OPERATIONS.find((o) => o.value === `${s.direction}:${s.type}`)!
 

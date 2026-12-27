@@ -1,8 +1,9 @@
 /** Araç markaları ve modelleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Araç sınıfı seçenekleri */
-export const VehicleModelBodyOptions = [
+export const VehicleModelBodyOptions = translated([
   { value: 'car', label: 'Otomobil' },
   { value: 'van', label: 'Kamyonet, panelvan' },
   { value: 'minibus', label: 'Minibüs' },
@@ -10,7 +11,7 @@ export const VehicleModelBodyOptions = [
   { value: 'truck', label: 'Kamyon, çekici' },
   { value: 'motorcycle', label: 'Motosiklet' },
   { value: 'other', label: 'Diğer' },
-] as const
+] as const)
 export type VehicleModelBody = (typeof VehicleModelBodyOptions)[number]['value']
 
 export interface VehicleModelDto {

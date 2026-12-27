@@ -1,4 +1,5 @@
 /** Kilometre taşları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface MilestoneDto {
@@ -48,7 +49,7 @@ export type MilestoneStatus = 'planned' | 'reached' | 'invoiced'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const MilestoneMachine = {
+export const MilestoneMachine = translated({
   initial: 'planned',
   states: [
     { id: 'planned', label: 'Planlandı' },
@@ -64,7 +65,7 @@ export const MilestoneMachine = {
   initial: MilestoneStatus
   states: ReadonlyArray<{ id: MilestoneStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly MilestoneStatus[]; to: MilestoneStatus; group: string }>
-}
+})
 
 /** İzin: project.milestone.reach. Ulaşıldı: planned → reached */
 export const ReachMilestone = defineCommand<{ readonly id: string; readonly version: number }, MilestoneDto>(

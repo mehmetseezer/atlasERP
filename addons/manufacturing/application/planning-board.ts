@@ -1,5 +1,5 @@
 /** Planlama tahtası (ADR-0018): çizelge okunurken hesaplanır; yalnızca sabitlenen gün ve değiştirilen iş merkezi saklanır. */
-import { ConcurrencyError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, DomainError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, openStates, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPlanningBoard,
@@ -37,7 +37,7 @@ export function planningBoardQueryHandlers(deps: ProductionDeps) {
     access: { permission: 'manufacturing.work-order.read' },
     validate(input) {
       const r = new InputReader(input ?? {})
-      const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' })
+      const from = r.text('from', { pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') })
       const days = r.int('days', { min: 1, max: MAX_DAYS })
       r.done()
       return { ...(from ? { from } : {}), ...(days ? { days } : {}) }
@@ -162,7 +162,7 @@ export function planningBoardCommandHandlers(deps: ProductionDeps) {
       const workOrderId = r.text('workOrderId', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const sequence = r.int('sequence', { required: true, min: 1 }) ?? 0
-      const startDate = r.text('startDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' })
+      const startDate = r.text('startDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') })
       const workcenterId = r.text('workcenterId', { pattern: ID })
       r.done()
       return { workOrderId, version, sequence, ...(startDate ? { startDate } : {}), ...(workcenterId ? { workcenterId } : {}) }
@@ -170,25 +170,25 @@ export function planningBoardCommandHandlers(deps: ProductionDeps) {
     async handle(input, ctx) {
       const { t } = deps
       const wo = await t.workOrders.lockForUpdate({ id: input.workOrderId })
-      if (!wo) throw new NotFoundError('İş emri bulunamadı.')
-      if (wo.version !== input.version) throw new ConcurrencyError('İş emri siz çalışırken değişti; sayfayı yenileyin.')
-      if (!(openStates(WorkOrderMachine) as readonly string[]).includes(wo.status)) throw new DomainError('Kapanmış iş emri planlanamaz.')
-      if (input.startDate && input.startDate < localDate(ctx.now())) throw new ValidationError('Geçmiş bir güne plan yapılamaz.', [])
+      if (!wo) throw new NotFoundError(__('İş emri bulunamadı.'))
+      if (wo.version !== input.version) throw new ConcurrencyError(__('İş emri siz çalışırken değişti; sayfayı yenileyin.'))
+      if (!(openStates(WorkOrderMachine) as readonly string[]).includes(wo.status)) throw new DomainError(__('Kapanmış iş emri planlanamaz.'))
+      if (input.startDate && input.startDate < localDate(ctx.now())) throw new ValidationError(__('Geçmiş bir güne plan yapılamaz.'), [])
 
       const plan = await t.opPlans.findOne({ work_order_id: wo.id, sequence: input.sequence })
       const op = wo.status === 'planned' ? undefined : await t.woOperations.findOne({ work_order_id: wo.id, sequence: input.sequence })
       const line = wo.status === 'planned' && wo.routing_id ? await t.routingLines.findOne({ routing_id: wo.routing_id, sequence: input.sequence }) : undefined
       const step = op ?? line
-      if (!step) throw new NotFoundError('Operasyon bulunamadı.')
-      if (op && !NOT_STARTED.has(op.status)) throw new DomainError(`"${op.name}" operasyonu başladı; planı değişmez.`)
+      if (!step) throw new NotFoundError(__('Operasyon bulunamadı.'))
+      if (op && !NOT_STARTED.has(op.status)) throw new DomainError(__('"{name}" operasyonu başladı; planı değişmez.', { name: op.name }))
 
       const from = op ? op.workcenter_id : (plan?.workcenter_id ?? step.workcenter_id)
       let center = from
       if (input.workcenterId && input.workcenterId !== from) {
-        if (op?.supplier_id) throw new DomainError('Serbest bırakılmış fason operasyonun fasoncusu değişmez; hizmet siparişi ona açıldı.')
+        if (op?.supplier_id) throw new DomainError(__('Serbest bırakılmış fason operasyonun fasoncusu değişmez; hizmet siparişi ona açıldı.'))
         const [old, next] = [await t.workcenters.findOne({ id: from }), await t.workcenters.findOne({ id: input.workcenterId })]
-        if (!next || next.status === 'closed') throw new ValidationError('İş merkezi bulunamadı ya da kullanım dışı.', [])
-        if (old?.supplier_id || next.supplier_id) throw new DomainError('Fason operasyon ile iç operasyon arasında geçiş tahtadan yapılamaz; rotayı değiştirin.')
+        if (!next || next.status === 'closed') throw new ValidationError(__('İş merkezi bulunamadı ya da kullanım dışı.'), [])
+        if (old?.supplier_id || next.supplier_id) throw new DomainError(__('Fason operasyon ile iç operasyon arasında geçiş tahtadan yapılamaz; rotayı değiştirin.'))
         center = next.id
         if (op) await t.woOperations.update({ id: op.id }, { workcenter_id: next.id, efficiency: next.efficiency, cost_per_hour: next.cost_per_hour })
       }
@@ -197,11 +197,11 @@ export function planningBoardCommandHandlers(deps: ProductionDeps) {
       else if (plan) await t.opPlans.update({ id: plan.id }, values)
       else await t.opPlans.insert({ id: ctx.newId(), company_id: ctx.companyId!, work_order_id: wo.id, sequence: input.sequence, ...values })
 
-      const name = center === from ? '' : ` ve "${(await t.workcenters.findOne({ id: center }))!.name}" iş merkezine alındı`
+      const name = center === from ? '' : sourceText(' ve "{name}" iş merkezine alındı', { name: (await t.workcenters.findOne({ id: center }))!.name })
       await ctx.activity.note(
         'manufacturing.work-order',
         wo.id,
-        input.startDate ? `"${step.name}" operasyonu ${input.startDate.split('-').reverse().join('.')} gününe planlandı${name}.` : `"${step.name}" operasyonunun sabit günü kaldırıldı${name}.`
+        input.startDate ? sourceText('"{name}" operasyonu {reverse} gününe planlandı{name2}.', { name: step.name, reverse: input.startDate.split('-').reverse().join('.'), name2: name }) : sourceText('"{name}" operasyonunun sabit günü kaldırıldı{name2}.', { name: step.name, name2: name })
       )
       return toWorkOrder(await writeWorkOrder(deps, ctx, wo, input.version, {}))
     },

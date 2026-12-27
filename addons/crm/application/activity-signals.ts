@@ -2,6 +2,7 @@
  * Aktiviteler: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { type ActivityDto } from '../contracts/index.ts'
 
@@ -22,5 +23,5 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
 }
 
 export async function signalActivity(ctx: HandlerContext, on: ActivitySignal, after: ActivityDto, _before?: ActivityDto): Promise<void> {
-  if (on === 'create') await notify(ctx, [after.ownerId], 'crm.activity-assigned', 'Size yeni aktivite atandı', after)
+  if (on === 'create') await notify(ctx, [after.ownerId], 'crm.activity-assigned', sourceText('Size yeni aktivite atandı'), after)
 }

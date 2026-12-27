@@ -4,13 +4,13 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AuthenticationError, AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, ValidationError, __, translated } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens, type BackupSchedule } from '@atlas/core-services'
 import { atlasApplication } from './atlas_state.ts'
 import { BACKUP_PERMISSION, BACKUP_ROUTE } from './shell.ts'
 
-const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'].map((label, i) => ({ label, value: (i + 1) % 7 }))
+const DAYS = translated(['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'])
 
 const size = (bytes: number) => {
   const units = ['KB', 'MB', 'GB', 'TB']
@@ -29,9 +29,9 @@ export function registerBackupRoutes(): void {
 
   const authorize = async (ctx: HttpContext) => {
     const { principal, companyId } = ctx.atlas
-    if (!principal) throw new AuthenticationError('Oturum açmanız gerekiyor.')
+    if (!principal) throw new AuthenticationError(__('Oturum açmanız gerekiyor.'))
     if (!(await container.resolve(SecurityTokens.IdentityBridge).can(principal, BACKUP_PERMISSION, companyId)))
-      throw new AuthorizationError('Yedekleme ayarlarını yönetme yetkiniz yok.')
+      throw new AuthorizationError(__('Yedekleme ayarlarını yönetme yetkiniz yok.'))
   }
 
   const page = async (ctx: HttpContext, extra: { form?: BackupSchedule; errors?: Record<string, string> } = {}) => {
@@ -41,14 +41,14 @@ export function registerBackupRoutes(): void {
     return ctx.view.render('pages/system/backups', {
       form: extra.form ?? schedule,
       errors: extra.errors ?? {},
-      days: DAYS,
+      days: DAYS.map((label, i) => ({ label, value: (i + 1) % 7 })),
       backups: list.map((b) => ({ ...b, size: size(b.bytes), missing: b.missing.length })),
       directory: service.directory,
       nextRun,
       late: health.details.late === true,
       failed,
       running: !!job?.running,
-      notice: { saved: 'Yedekleme ayarları kaydedildi.', started: 'Yedek alınıyor; bitince listede görünür.' }[String(ctx.request.qs().done)] ?? '',
+      notice: { saved: __('Yedekleme ayarları kaydedildi.'), started: __('Yedek alınıyor; bitince listede görünür.') }[String(ctx.request.qs().done)] ?? '',
     })
   }
 

@@ -1,15 +1,16 @@
 /** Üretim · Fason: iş emri ekranındaki gönder, teslim al, geri al düğmeleri ve açık fason işler listesi (ADR-0020). */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListSubcontractJobs, ReceiveFromSubcontractor, SendToSubcontractor, TakeBackFromSubcontractor, type SubcontractJobDto } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
 import { dmy, mrpNames, num } from '../mrp-view.ts'
 import { onWorkOrder } from './shopfloor.controller.ts'
 
-const STAGES: Readonly<Record<SubcontractJobDto['stage'], { text: string; variant: string }>> = {
+const STAGES: Readonly<Record<SubcontractJobDto['stage'], { text: string; variant: string }>> = translated({
   to_send: { text: 'Gönderilmedi', variant: 'neutral' },
   shipping: { text: 'Sevk bekliyor', variant: 'warning' },
   at_vendor: { text: 'Fasoncuda', variant: 'info' },
-}
+})
 
 export const act = onWorkOrder((ctx) => ({
   given: {},
@@ -27,7 +28,7 @@ export const act = onWorkOrder((ctx) => ({
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [jobs, names] = await Promise.all([ctx.queries.ask(ListSubcontractJobs, {}), mrpNames(ctx)])
   return respond.view('manufacturing::subcontract/index', {
-    title: 'Fason işler',
+    title: __('Fason işler'),
     jobs: jobs.map((j) => ({
       ...j,
       href: ctx.url('work-orders.show', { id: j.workOrderId }),

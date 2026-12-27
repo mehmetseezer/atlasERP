@@ -1,5 +1,5 @@
 /** Kalite · DÖF kayıtları: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, respond, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListCapas,
@@ -78,8 +78,8 @@ export async function move(ctx: HttpRequestContext): Promise<HttpResponse> {
     const record = await ctx.queries.ask(GetCapa, { id: ctx.params.id! })
     // Sütun değiştirmek, iki durum arasındaki düğmeye basmaktır.
     const step = CapaMachine.transitions.find((t) => t.to === ctx.body.status && (t.from as readonly string[]).includes(record.status))
-    if (!step) return refused({ message: 'Kayıt bu iki durum arasında doğrudan taşınamaz.', fields: {} })
-    if (['verify', 'close', 'reopen'].includes(step.id)) return refused({ message: `"${step.label}" bilgi ister; kaydı açıp düğmeyi kullanın.`, fields: {} })
+    if (!step) return refused({ message: __('Kayıt bu iki durum arasında doğrudan taşınamaz.'), fields: {} })
+    if (['verify', 'close', 'reopen'].includes(step.id)) return refused({ message: __('"{label}" bilgi ister; kaydı açıp düğmeyi kullanın.', { label: step.label }), fields: {} })
     const moved = await ctx.commands.dispatch(TRANSITIONS[step.id], { id: record.id, version: record.version })
     return respond.json({ ok: true, column: moved.status })
   } catch (error) {

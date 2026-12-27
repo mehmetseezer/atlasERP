@@ -1,4 +1,5 @@
 /** Projeler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   definePanelSlot,
@@ -11,19 +12,19 @@ import {
 } from '@atlas/sdk'
 
 /** Sözleşme türü seçenekleri */
-export const ProjectBillingTypeOptions = [
+export const ProjectBillingTypeOptions = translated([
   { value: 'time_material', label: 'Zaman ve malzeme' },
   { value: 'fixed', label: 'Sabit fiyat' },
   { value: 'progress', label: 'Hakediş' },
   { value: 'internal', label: 'İç proje' },
-] as const
+] as const)
 export type ProjectBillingType = (typeof ProjectBillingTypeOptions)[number]['value']
 
 /** Kimler görür seçenekleri */
-export const ProjectPrivacyOptions = [
+export const ProjectPrivacyOptions = translated([
   { value: 'team', label: 'Yalnızca ekip' },
   { value: 'company', label: 'Bütün şirket' },
-] as const
+] as const)
 export type ProjectPrivacy = (typeof ProjectPrivacyOptions)[number]['value']
 
 /** Para birimi seçenekleri */
@@ -101,7 +102,7 @@ export type ProjectStatus = 'draft' | 'active' | 'on_hold' | 'done' | 'cancelled
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const ProjectMachine = {
+export const ProjectMachine = translated({
   initial: 'draft',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['draft', 'active', 'on_hold'],
@@ -123,7 +124,7 @@ export const ProjectMachine = {
   editable: readonly ProjectStatus[]
   states: ReadonlyArray<{ id: ProjectStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ProjectStatus[]; to: ProjectStatus; group: string }>
-}
+})
 
 /** İzin: project.project.start. Başlat: draft | on_hold → active */
 export const StartProject = defineCommand<{ readonly id: string; readonly version: number }, ProjectDto>(

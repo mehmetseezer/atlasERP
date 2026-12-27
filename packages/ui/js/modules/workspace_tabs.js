@@ -5,6 +5,7 @@
  * (like Excel sheets / Dynamics 365 Session Tabs) powered by Turbo Drive.
  */
 
+import { __ } from '../lib/i18n.js'
 import { pageHeading } from '../lib/page_heading.js'
 
 const STORAGE_KEY_PREFIX = 'atlas_workspace_tabs'
@@ -40,7 +41,7 @@ function cleanPageTitle(rawTitle, route) {
     .replace(/\s*[—–-]\s*Atlas ERP\s*$/i, '')
     .trim()
   if (cleaned) return cleaned
-  if (route === '/') return 'Kontrol Paneli'
+  if (route === '/') return __('Kontrol Paneli')
   return route
 }
 

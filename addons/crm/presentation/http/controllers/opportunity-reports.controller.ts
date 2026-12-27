@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Fırsatlar: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportOpportunities,
@@ -24,7 +24,7 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -73,21 +73,21 @@ interface Column {
   readonly text: (d: OpportunityDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Fırsat no', listed: true, text: (d) => d.number },
-  { label: 'Ad', listed: true, text: (d) => d.name },
-  { label: 'Cari', listed: true, text: (d) => labelOf(o.partnerId, d.partnerId) },
-  { label: 'Aşama', listed: true, text: (d) => labelOf(o.stageId, d.stageId) },
-  { label: 'Beklenen gelir', listed: true, digits: 2, text: (d) => d.expectedRevenue ?? '' },
-  { label: 'Beklenen kapanış', listed: true, text: (d) => dmy(d.expectedClose) },
-  { label: 'Olasılık (%)', listed: false, digits: 0, text: (d) => String(d.probability ?? '') },
-  { label: 'Sahip', listed: false, text: (d) => labelOf(o.ownerId, d.ownerId) },
-  { label: 'Kampanya', listed: false, text: (d) => labelOf(o.campaignId, d.campaignId) },
-  { label: 'Teklif', listed: false, text: (d) => labelOf(o.quotationId, d.quotationId) },
-  { label: 'Kayıp nedeni', listed: false, text: (d) => labelOf(o.lostReasonId, d.lostReasonId) },
-  { label: 'Kayıp notu', listed: false, text: (d) => d.lostNote },
-  { label: 'Ürün toplamı', listed: true, digits: 2, text: (d) => d.amountTotal },
-  { label: 'Ağırlıklı gelir', listed: true, digits: 2, text: (d) => d.weightedRevenue ?? '' },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Fırsat no'), listed: true, text: (d) => d.number },
+  { label: __('Ad'), listed: true, text: (d) => d.name },
+  { label: __('Cari'), listed: true, text: (d) => labelOf(o.partnerId, d.partnerId) },
+  { label: __('Aşama'), listed: true, text: (d) => labelOf(o.stageId, d.stageId) },
+  { label: __('Beklenen gelir'), listed: true, digits: 2, text: (d) => d.expectedRevenue ?? '' },
+  { label: __('Beklenen kapanış'), listed: true, text: (d) => dmy(d.expectedClose) },
+  { label: __('Olasılık (%)'), listed: false, digits: 0, text: (d) => String(d.probability ?? '') },
+  { label: __('Sahip'), listed: false, text: (d) => labelOf(o.ownerId, d.ownerId) },
+  { label: __('Kampanya'), listed: false, text: (d) => labelOf(o.campaignId, d.campaignId) },
+  { label: __('Teklif'), listed: false, text: (d) => labelOf(o.quotationId, d.quotationId) },
+  { label: __('Kayıp nedeni'), listed: false, text: (d) => labelOf(o.lostReasonId, d.lostReasonId) },
+  { label: __('Kayıp notu'), listed: false, text: (d) => d.lostNote },
+  { label: __('Ürün toplamı'), listed: true, digits: 2, text: (d) => d.amountTotal },
+  { label: __('Ağırlıklı gelir'), listed: true, digits: 2, text: (d) => d.weightedRevenue ?? '' },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')
@@ -127,7 +127,7 @@ function criteria(ctx: HttpRequestContext, id: OpportunityReportId): Opportunity
 
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
-  if (!key) return 'Belirtilmemiş'
+  if (!key) return __('Belirtilmemiş')
   if (group === 'month') return key.split('-').reverse().join('.')
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
@@ -156,7 +156,7 @@ export const report = (id: OpportunityReportId) => async (ctx: HttpRequestContex
   return respond.view('crm::opportunities/report', {
     title: meta.label,
     tabs: [
-      { label: 'Fırsatlar', href: ctx.url(`${PREFIX}.index`) },
+      { label: __('Fırsatlar'), href: ctx.url(`${PREFIX}.index`) },
       ...OpportunityReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
     ],
     count: data.total.count,
@@ -167,7 +167,7 @@ export const report = (id: OpportunityReportId) => async (ctx: HttpRequestContex
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
     charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: __('Kayıt'), num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
@@ -187,7 +187,7 @@ export const exportReport = (id: OpportunityReportId) => async (ctx: HttpRequest
     const { groups, totals } = reportOf(id)
     return download(
       `opportunities-${id}`,
-      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      [groups.find((g) => g.name === input.group)?.label ?? '', __('Kayıt'), ...totals.map((t) => t.label)],
       groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
     )
   }

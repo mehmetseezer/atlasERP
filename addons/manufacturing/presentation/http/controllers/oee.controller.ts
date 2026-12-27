@@ -1,5 +1,5 @@
 /** Üretim · Ekipman etkinliği (OEE) raporu. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListWorkcenters, RunOee, type OeeInput, type OeeRow } from '../../../contracts/index.ts'
 
@@ -53,7 +53,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
       href: canOpen ? ctx.url('workcenters.show', { id: r.workcenterId }) : '',
       code: r.code,
       name: r.name,
-      oee: percent(r.oee) || 'Veri yok',
+      oee: percent(r.oee) || __('Veri yok'),
       tone: tone(r.oee),
       numbers: [percent(r.availability), percent(r.performance), percent(r.quality), percent(r.utilization), duration(r.plannedMinutes), duration(r.breakdownMinutes), duration(r.maintenanceMinutes), duration(r.standardMinutes), duration(r.actualMinutes), quantity(r.good), quantity(r.scrap)],
     })),
@@ -61,11 +61,11 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
 }
 
-const COLUMNS: ReadonlyArray<readonly [string, keyof OeeRow]> = [
+const COLUMNS: ReadonlyArray<readonly [string, keyof OeeRow]> = translated([
   ['Kod', 'code'], ['İş merkezi', 'name'], ['OEE (%)', 'oee'], ['Kullanılabilirlik (%)', 'availability'], ['Performans (%)', 'performance'], ['Kalite (%)', 'quality'], ['Doluluk (%)', 'utilization'],
   ['Planlı süre (dk)', 'plannedMinutes'], ['Arıza duruşu (dk)', 'breakdownMinutes'], ['Bakım duruşu (dk)', 'maintenanceMinutes'], ['Standart süre (dk)', 'standardMinutes'], ['Çalışılan süre (dk)', 'actualMinutes'],
   ['Operasyon', 'operations'], ['Sağlam', 'good'], ['Fire', 'scrap'],
-]
+])
 
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { rows } = await ctx.queries.ask(RunOee, criteria(ctx))

@@ -2,7 +2,7 @@
  * Personeller: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -42,12 +42,12 @@ const UPDATE = { permission: 'hr.employee.update' } as const
 const DELETE = { permission: 'hr.employee.delete' } as const
 const RESOURCE = 'hr.employee'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const EmployeeSequence = {
+export const EmployeeSequence = translated({
   code: RESOURCE,
   pattern: 'PR-{SEQ:5}',
   reset: 'never',
   label: 'Personel',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toEmployee(r: EmployeeRow): EmployeeDto {
@@ -84,16 +84,16 @@ export function toEmployee(r: EmployeeRow): EmployeeDto {
 export function readEmployeeInput(r: InputReader): EmployeeInput {
   const firstName = r.text('firstName', { required: true, max: 200 }) ?? ''
   const lastName = r.text('lastName', { required: true, max: 200 }) ?? ''
-  const birthDate = r.text('birthDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const gender = r.text('gender', { pattern: /^(female|male)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const maritalStatus = r.text('maritalStatus', { pattern: /^(single|married)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const birthDate = r.text('birthDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const gender = r.text('gender', { pattern: /^(female|male)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const maritalStatus = r.text('maritalStatus', { pattern: /^(single|married)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const childrenCount = r.int('childrenCount', { min: 0 })
   const email = r.text('email', { max: 200 }) ?? ''
   const phone = r.text('phone', { max: 200 }) ?? ''
   const address = r.text('address', { max: 2000 }) ?? ''
   const emergencyName = r.text('emergencyName', { max: 200 }) ?? ''
   const emergencyPhone = r.text('emergencyPhone', { max: 200 }) ?? ''
-  const userId = r.text('userId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const userId = r.text('userId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     firstName,
@@ -134,7 +134,7 @@ function withCustom<T extends EmployeeInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -155,9 +155,9 @@ async function assertRefs(refs: EmployeeRefs, input: EmployeeInput, before?: Emp
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -166,9 +166,9 @@ export const employeeChanges = (before: EmployeeRow, after: EmployeeRow) =>
 
 /** Doğum tarihi geçmiştedir; bir kullanıcı tek personele bağlanır (yönetici kuralı kullanıcıdan personele gider). */
 async function assertRules(table: ScopedTable<EmployeeRow>, ctx: HandlerContext, input: EmployeeInput, selfId?: string) {
-  if (!isDate(input.birthDate) || input.birthDate >= localDate(ctx.now())) throw new ValidationError('Geçersiz girdi', [{ path: 'birthDate', message: 'bugünden önce geçerli bir tarih olmalı' }])
+  if (!isDate(input.birthDate) || input.birthDate >= localDate(ctx.now())) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'birthDate', message: __('bugünden önce geçerli bir tarih olmalı') }])
   const linked = input.userId ? await table.findOne({ user_id: input.userId }) : undefined
-  if (linked && linked.id !== selfId) throw new ValidationError('Geçersiz girdi', [{ path: 'userId', message: `bu kullanıcı ${linked.number} · ${linked.name} kaydına bağlı` }])
+  if (linked && linked.id !== selfId) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'userId', message: __('bu kullanıcı {number} · {name} kaydına bağlı', { number: linked.number, name: linked.name }) }])
 }
 
 export function employeeQueryHandlers(t: PeopleTables) {
@@ -205,7 +205,7 @@ export function employeeQueryHandlers(t: PeopleTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError('Personel bulunamadı.')
+      if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError(__('Personel bulunamadı.'))
       return toEmployee(row)
     },
   }
@@ -263,7 +263,7 @@ export function employeeCommandHandlers(t: PeopleTables & { readonly employeeIde
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleEmployee(ctx, t))(before)) throw new NotFoundError('Personel bulunamadı.')
+      if (!before || !(await visibleEmployee(ctx, t))(before)) throw new NotFoundError(__('Personel bulunamadı.'))
       await assertRules(table, ctx, input, before.id)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -286,14 +286,14 @@ export function employeeCommandHandlers(t: PeopleTables & { readonly employeeIde
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError('Personel bulunamadı.')
+      if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError(__('Personel bulunamadı.'))
       try {
         await t.employeeIdentities.delete({ employee_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

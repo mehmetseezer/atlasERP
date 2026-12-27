@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateUser,
@@ -100,7 +101,7 @@ async function detail(
   const companies = await ctx.queries.ask(ListCompanies, { includeInactive: true }).catch(() => [])
   const companyNames = new Map(companies.map((c) => [c.id, c.tradeName || c.legalName]))
   const access = user.access.map((a) => ({
-    name: companyNames.get(a.companyId) ?? 'Şirket',
+    name: companyNames.get(a.companyId) ?? __('Şirket'),
     isDefault: a.isDefault,
     roleCount: a.roleIds.length,
   }))
@@ -111,7 +112,7 @@ async function detail(
       access,
       roles: roles.map((r) => ({ ...r, checked: companyRoleIds.has(r.id) })),
       canManage: await ctx.can('base.user.manage'),
-      saved: extra.saved ?? (ctx.query.saved === '1' ? 'Değişiklikler kaydedildi.' : undefined),
+      saved: extra.saved ?? (ctx.query.saved === '1' ? __('Değişiklikler kaydedildi.') : undefined),
       failure: extra.failure,
       passwordFailure: extra.passwordFailure,
       links: {
@@ -159,7 +160,7 @@ export async function password(ctx: HttpRequestContext): Promise<HttpResponse> {
       mustChange: ctx.body.mustChange === 'on',
     })
     return detail(ctx, {
-      saved: 'Parola güncellendi; kullanıcının açık oturumları kapatıldı.',
+      saved: __('Parola güncellendi; kullanıcının açık oturumları kapatıldı.'),
     })
   } catch (error) {
     return detail(ctx, { passwordFailure: formFailure(error) }, 422)

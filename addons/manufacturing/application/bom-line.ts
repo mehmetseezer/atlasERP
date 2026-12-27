@@ -2,7 +2,7 @@
  * Ürün reçeteleri: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/bom.ts içindedir.
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type BomLineDto, type BomLineInput } from '../contracts/index.ts'
 import type { BomLineRow } from './rows.ts'
@@ -32,11 +32,11 @@ export const findBomLines = async (table: ScopedTable<BomLineRow>, bomId: string
 export function readBomLines(input: unknown, r: InputReader): BomLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {
@@ -49,12 +49,12 @@ export function readBomLines(input: unknown, r: InputReader): BomLineInput[] {
 
 function readBomLine(r: InputReader): BomLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
-  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const uomCode = r.text('uomCode', { max: 200 }) ?? ''
-  const scrapPercent = r.text('scrapPercent', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  if (Number(qty) <= 0) r.issues.push({ path: 'qty', message: 'sıfırdan büyük olmalı' })
-  if (Number(scrapPercent) < 0) r.issues.push({ path: 'scrapPercent', message: 'eksi olamaz' })
+  const scrapPercent = r.text('scrapPercent', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  if (Number(qty) <= 0) r.issues.push({ path: 'qty', message: __('sıfırdan büyük olmalı') })
+  if (Number(scrapPercent) < 0) r.issues.push({ path: 'scrapPercent', message: __('eksi olamaz') })
   const operationNo = r.int('operationNo', { min: 0 }) || undefined
   return {
     ...(id ? { id } : {}),
@@ -118,8 +118,8 @@ export async function assertBomLineRefs(
         })
         known.set(key, !!found)
       }
-      if (!known.get(key)) issues.push({ path: `lines.${i}.${field}`, message: 'kayıt bulunamadı' })
+      if (!known.get(key)) issues.push({ path: `lines.${i}.${field}`, message: __('kayıt bulunamadı') })
     }
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }

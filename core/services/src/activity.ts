@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
+import { NotFoundError, ValidationError, type IdGenerator, __, sourceText, translateStored } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AuditChanges, HistoryEntry } from '@atlas/sdk'
@@ -67,7 +67,8 @@ const MAX_BODY = 10_000
 const toEntry = (r: Row): ActivityEntry => ({
   id: r.id,
   kind: r.kind,
-  body: r.body,
+  // Sistemin yazdığı not okuyanın dilinde gösterilir; kullanıcının yorumu olduğu gibi kalır (ADR-0064).
+  body: r.body && r.kind === 'note' ? translateStored(r.body) : r.body,
   fileId: r.file_id,
   mentions: r.mentions ? (JSON.parse(r.mentions) as string[]) : [],
   actorId: r.actor_id,
@@ -106,9 +107,9 @@ export class ActivityService {
         }
         const resource = { type: resourceType, id: resourceId }
         const preview = text.length > 140 ? `${text.slice(0, 137)}…` : text
-        if (mentioned.length) await this.#o.notifications.notify(mentioned, { kind: 'core.mention', title: 'Bir yorumda sizden bahsedildi', body: preview, resource, mandatory: false, ...(link ? { link } : {}) })
+        if (mentioned.length) await this.#o.notifications.notify(mentioned, { kind: 'core.mention', title: sourceText('Bir yorumda sizden bahsedildi'), body: preview, resource, mandatory: false, ...(link ? { link } : {}) })
         const followers = (await this.followers(resourceType, resourceId)).filter((u) => !mentioned.includes(u))
-        if (followers.length) await this.#o.notifications.notify(followers, { kind: 'core.comment', title: 'Takip ettiğiniz kayda yorum yazıldı', body: preview, resource, ...(link ? { link } : {}) })
+        if (followers.length) await this.#o.notifications.notify(followers, { kind: 'core.comment', title: sourceText('Takip ettiğiniz kayda yorum yazıldı'), body: preview, resource, ...(link ? { link } : {}) })
       }
       return entry
     })
@@ -190,8 +191,8 @@ export class ActivityService {
         'SELECT kind, file_id FROM core_activity WHERE id = ? AND company_id = ? AND hidden_at IS NULL',
         [activityId, companyId]
       )
-      if (!row) throw new NotFoundError('Etkinlik kaydı bulunamadı.')
-      if (row.kind === 'note') throw new ValidationError('Sistem notları gizlenemez.')
+      if (!row) throw new NotFoundError(__('Etkinlik kaydı bulunamadı.'))
+      if (row.kind === 'note') throw new ValidationError(__('Sistem notları gizlenemez.'))
       await uow.connection.run('UPDATE core_activity SET hidden_at = ?, hidden_by = ? WHERE id = ?', [
         this.#o.context.now().toISOString(),
         this.#o.context.current()?.principal?.id ?? null,
@@ -299,15 +300,15 @@ export class ActivityService {
   }
 
   #company(resourceType: string, resourceId: string): string {
-    if (!RESOURCE_TYPE.test(resourceType)) throw new ValidationError(`Geçersiz kaynak türü: ${resourceType}`)
-    if (!resourceId || resourceId.length > 64) throw new ValidationError('Geçersiz kaynak kimliği.')
+    if (!RESOURCE_TYPE.test(resourceType)) throw new ValidationError(__('Geçersiz kaynak türü: {resourceType}', { resourceType }))
+    if (!resourceId || resourceId.length > 64) throw new ValidationError(__('Geçersiz kaynak kimliği.'))
     return this.#o.context.requireCompanyId()
   }
 
   #body(body: string): string {
     const text = (body ?? '').trim()
-    if (!text) throw new ValidationError('Metin boş olamaz.')
-    if (text.length > MAX_BODY) throw new ValidationError(`Metin en fazla ${MAX_BODY} karakter olabilir.`)
+    if (!text) throw new ValidationError(__('Metin boş olamaz.'))
+    if (text.length > MAX_BODY) throw new ValidationError(__('Metin en fazla {MAX_BODY} karakter olabilir.', { MAX_BODY }))
     return text
   }
 }

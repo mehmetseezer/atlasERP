@@ -1,4 +1,4 @@
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration } from '@atlas/sdk'
 import { CreateNote, NoteCreatedV1, type CreateNoteInput, type NoteDto } from '../../contracts/index.ts'
 import { Note } from '../../domain/models/note.ts'
@@ -13,10 +13,10 @@ export function createNoteHandler(notes: NoteRepository): CommandHandlerRegistra
     validate(input: unknown): CreateNoteInput {
       const value = input as Partial<CreateNoteInput> | null
       if (typeof value?.title !== 'string') {
-        throw new ValidationError('Geçersiz girdi', [{ path: 'title', message: 'metin olmalı' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'title', message: __('metin olmalı') }])
       }
       if (value.body !== undefined && typeof value.body !== 'string') {
-        throw new ValidationError('Geçersiz girdi', [{ path: 'body', message: 'metin olmalı' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'body', message: __('metin olmalı') }])
       }
       return { title: value.title, ...(value.body !== undefined ? { body: value.body } : {}) }
     },

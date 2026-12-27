@@ -1,11 +1,12 @@
 /** Bordro ayarları (üreten: atlas make:settings). İzin: payroll.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Eksik günde ay kaç gün sayılır seçenekleri */
-export const PayrollSettingsDayBasisOptions = [
+export const PayrollSettingsDayBasisOptions = translated([
   { value: 'fixed', label: '30 gün' },
   { value: 'calendar', label: 'Ayın takvim günü' },
-] as const
+] as const)
 export type PayrollSettingsDayBasis = (typeof PayrollSettingsDayBasisOptions)[number]['value']
 
 export interface PayrollSettingsDto {

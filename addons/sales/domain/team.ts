@@ -2,6 +2,7 @@
  * Satış ekipleri: satır ve belge kuralları (üreten: atlas make:entity). Saf TypeScript, I/O yok.
  * İskonto, vergi, maliyet ve denge kuralı buraya yazılır; kaydetme ve durum geçişi bu işlevleri çağırır.
  */
+import { __ } from '@atlas/kernel'
 
 /** Kuralların gördüğü satır alanları */
 export interface TeamLineValues {
@@ -14,6 +15,6 @@ export interface TeamLineValues {
  */
 export function teamProblems(lines: readonly TeamLineValues[]): string[] {
   const problems: string[] = []
-  if (!lines.length) problems.push('En az bir satır girin.')
+  if (!lines.length) problems.push(__('En az bir satır girin.'))
   return problems
 }

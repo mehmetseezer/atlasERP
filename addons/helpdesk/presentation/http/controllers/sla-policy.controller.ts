@@ -1,5 +1,5 @@
 /** Destek · SLA politikaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSlaPolicy,
@@ -38,7 +38,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const categoryOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -65,10 +65,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         cells: [d.code, d.name, optionLabel(SlaPolicyPriorityOptions, d.priority), optionLabel(categoryChoices, d.categoryId), optionLabel(contactsPartnerGroupChoices, d.partnerGroupId), d.firstResponseMinutes === null ? '' : String(d.firstResponseMinutes)],
       })),
       [
-        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Politika adı', text: (r) => r.cells[1]! },
-        { value: 'categoryId', label: 'Yalnızca bu kategori', text: (r) => r.cells[3]! },
-        { value: 'partnerGroupId', label: 'Yalnızca bu cari grubu', text: (r) => r.cells[4]! },
+        { value: 'code', label: __('Kod'), text: (r) => r.cells[0]! },
+        { value: 'name', label: __('Politika adı'), text: (r) => r.cells[1]! },
+        { value: 'categoryId', label: __('Yalnızca bu kategori'), text: (r) => r.cells[3]! },
+        { value: 'partnerGroupId', label: __('Yalnızca bu cari grubu'), text: (r) => r.cells[4]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -101,7 +101,7 @@ async function form(
     'helpdesk::sla-policies/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni sLA politikası',
+      title: record ? record.name : __('Yeni sLA politikası'),
       number: record ? record.code : '',
       values,
       options: {
@@ -191,7 +191,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetSlaPolicy, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

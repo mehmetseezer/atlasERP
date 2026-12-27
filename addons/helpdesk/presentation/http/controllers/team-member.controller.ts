@@ -1,5 +1,5 @@
 /** Destek · Ekip üyeleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTeamMember,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const teamOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -57,11 +57,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.userId), d.takesTickets ? 'Evet' : 'Hayır'],
+        cells: [optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.userId), d.takesTickets ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'teamId', label: 'Ekip', text: (r) => r.cells[0]! },
-        { value: 'userId', label: 'Kullanıcı', text: (r) => r.cells[1]! },
+        { value: 'teamId', label: __('Ekip'), text: (r) => r.cells[0]! },
+        { value: 'userId', label: __('Kullanıcı'), text: (r) => r.cells[1]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -87,7 +87,7 @@ async function form(
     'helpdesk::team-members/form',
     {
       record: record ?? null,
-      title: record ? 'Ekip üyesi' : 'Yeni ekip üyesi',
+      title: record ? __('Ekip üyesi') : __('Yeni ekip üyesi'),
       number: record ? '' : '',
       values,
       options: {
@@ -149,7 +149,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTeamMember, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -171,7 +171,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetTeamMember, { id: ctx.params.id! })
   return respond.view('helpdesk::team-members/delete', {
     record,
-    title: 'Ekip üyesi',
+    title: __('Ekip üyesi'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

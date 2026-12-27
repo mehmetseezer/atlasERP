@@ -3,6 +3,7 @@
  * alanda "ile başlar" eşleşmesi yapar (`?qf=<alan>&q=<değer>`), sayfa `?page=&perPage=` ile gelir. Sonuçtaki `grid`
  * doğrudan `ui::components/data_table` bileşenine verilir.
  */
+import { __ } from '@atlas/kernel'
 export interface GridField<R> {
   readonly value: string
   readonly label: string
@@ -67,6 +68,6 @@ export function gridOf(
       total > GRID_PAGE_SIZES[0]
         ? { total, perPage, currentPage: page, lastPage, hasPrevPage: page > 1, hasNextPage: page < lastPage }
         : undefined,
-    emptyText: total ? '' : 'Filtreye uyan kayıt yok.',
+    emptyText: total ? '' : __('Filtreye uyan kayıt yok.'),
   }
 }

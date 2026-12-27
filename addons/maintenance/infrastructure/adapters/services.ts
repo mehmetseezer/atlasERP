@@ -1,5 +1,5 @@
 /** Bakım kurallarının başka modüllerden okuduğu bilgiler ve verdiği işler. stock, manufacturing ve assets isteğe bağlıdır. */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { ListAssets } from '@atlas/addon-assets/contracts'
 import { ListColleagues } from '@atlas/addon-base/contracts'
@@ -23,7 +23,7 @@ async function asked<T>(run: () => Promise<T>): Promise<T> {
     return await run()
   } catch (error) {
     if (error instanceof AuthorizationError)
-      throw new AuthorizationError(`Parça stoktan düşer; rolünüzde stok çıkışı (stock.production.post) ve şirket okuma (base.company.read) izinleri de olmalı. ${error.message}`, { cause: error })
+      throw new AuthorizationError(__('Parça stoktan düşer; rolünüzde stok çıkışı (stock.production.post) ve şirket okuma (base.company.read) izinleri de olmalı. {message}', { message: error.message }), { cause: error })
     if (error instanceof ValidationError && error.issues.length) throw new ValidationError(error.issues.map((i) => i.message).join(' '), [])
     throw error
   }

@@ -1,4 +1,5 @@
 /** Genel muhasebe · Defterler ve mizan: yevmiye defteri, büyük defter, hesap ekstresi, mizan (ekran ve CSV). */
+import { __, translated } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAccountStatement,
@@ -130,27 +131,27 @@ export async function journalExport(ctx: HttpRequestContext): Promise<HttpRespon
   return csv(
     `yevmiye-defteri-${r.from}-${r.to}`,
     [
-      'Madde no',
-      'Madde no kesin',
-      'Tarih',
-      'Fiş no',
-      'Fiş türü',
-      'Fiş açıklaması',
-      'Hesap kodu',
-      'Hesap adı',
-      'Cari',
-      'Masraf merkezi',
-      'Satır açıklaması',
-      'Belge türü',
-      'Belge no',
-      'Belge tarihi',
-      'Borç (TRY)',
-      'Alacak (TRY)',
+      __('Madde no'),
+      __('Madde no kesin'),
+      __('Tarih'),
+      __('Fiş no'),
+      __('Fiş türü'),
+      __('Fiş açıklaması'),
+      __('Hesap kodu'),
+      __('Hesap adı'),
+      __('Cari'),
+      __('Masraf merkezi'),
+      __('Satır açıklaması'),
+      __('Belge türü'),
+      __('Belge no'),
+      __('Belge tarihi'),
+      __('Borç (TRY)'),
+      __('Alacak (TRY)'),
     ],
     r.entries.flatMap((e) =>
       e.lines.map((l) => [
         String(e.journalNo),
-        e.isFinal ? 'Evet' : 'Hayır',
+        e.isFinal ? __('Evet') : __('Hayır'),
         e.date,
         e.number,
         ENTRY_TYPE[e.type] ?? e.type,
@@ -196,7 +197,7 @@ const presentSection = (s: LedgerSectionDto, href: (id: string) => string, limit
     balance: balanceText(l.balance),
   })),
 })
-const SECTION_HEADER = [
+const SECTION_HEADER = translated([
   'Hesap kodu',
   'Hesap adı',
   'Alt hesap',
@@ -210,7 +211,7 @@ const SECTION_HEADER = [
   'Borç (TRY)',
   'Alacak (TRY)',
   'Bakiye (TRY)',
-]
+])
 const sectionRows = (s: LedgerSectionDto, from: string): string[][] => {
   const row = (date: string, text: string, debit: string, credit: string, balance: string) => [
     s.accountCode,
@@ -228,7 +229,7 @@ const sectionRows = (s: LedgerSectionDto, from: string): string[][] => {
     balance,
   ]
   return [
-    row(from, 'Devir', '', '', s.opening),
+    row(from, __('Devir'), '', '', s.opening),
     ...s.lines.map((l) => [
       s.accountCode,
       s.accountName,
@@ -244,7 +245,7 @@ const sectionRows = (s: LedgerSectionDto, from: string): string[][] => {
       l.credit,
       l.balance,
     ]),
-    row('', 'Toplam', s.debit, s.credit, s.balance),
+    row('', __('Toplam'), s.debit, s.credit, s.balance),
   ]
 }
 
@@ -316,15 +317,15 @@ export async function statementExport(ctx: HttpRequestContext): Promise<HttpResp
 
 // --- Mizan --------------------------------------------------------------------------------------
 
-const LEVELS = [
+const LEVELS = translated([
   { value: 'main', label: 'Ana hesap' },
   { value: 'sub', label: 'Alt hesap' },
   { value: 'partner', label: 'Cari kırılımı' },
-] as const
-const CLOSINGS = [
+] as const)
+const CLOSINGS = translated([
   { value: 'include', label: 'Dahil' },
   { value: 'exclude', label: 'Hariç' },
-]
+])
 const trialFilter = (ctx: HttpRequestContext) => ({
   ...range(ctx),
   level: LEVELS.find((l) => l.value === str(ctx.query.level))?.value ?? ('main' as const),
@@ -367,15 +368,15 @@ export async function trialExport(ctx: HttpRequestContext): Promise<HttpResponse
   return csv(
     `mizan-${r.from}-${r.to}`,
     [
-      'Hesap kodu',
-      'Cari kodu',
-      'Ad',
-      'Dönem borç (TRY)',
-      'Dönem alacak (TRY)',
-      'Kümülatif borç (TRY)',
-      'Kümülatif alacak (TRY)',
-      'Borç bakiyesi (TRY)',
-      'Alacak bakiyesi (TRY)',
+      __('Hesap kodu'),
+      __('Cari kodu'),
+      __('Ad'),
+      __('Dönem borç (TRY)'),
+      __('Dönem alacak (TRY)'),
+      __('Kümülatif borç (TRY)'),
+      __('Kümülatif alacak (TRY)'),
+      __('Borç bakiyesi (TRY)'),
+      __('Alacak bakiyesi (TRY)'),
     ],
     [
       ...r.rows.map((x) => [
@@ -384,7 +385,7 @@ export async function trialExport(ctx: HttpRequestContext): Promise<HttpResponse
         x.name,
         ...trialAmounts(x, (v) => v),
       ]),
-      ['', '', 'Toplam', ...trialAmounts(r.totals, (v) => v)],
+      ['', '', __('Toplam'), ...trialAmounts(r.totals, (v) => v)],
     ]
   )
 }

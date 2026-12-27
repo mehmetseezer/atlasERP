@@ -2,7 +2,7 @@
  * Vardiyalar: liste ve kayıt (üreten: atlas make:entity). Vardiya kasa ekranından açılır ve kapanır
  * (shift-operations.ts); kayıt elle açılmaz, değiştirilmez, silinmez.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -52,12 +52,12 @@ export type ShiftRow = {
 const READ = { permission: 'pos.shift.read' } as const
 const RESOURCE = 'pos.shift'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ShiftSequence = {
+export const ShiftSequence = translated({
   code: RESOURCE,
   pattern: 'VR-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Vardiya',
-} as const
+} as const)
 
 export function toShift(r: ShiftRow): ShiftDto {
   return {
@@ -147,7 +147,7 @@ export function shiftQueryHandlers(table: ScopedTable<ShiftRow>, teams: ShiftTea
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleShift(ctx, teams))(row)) throw new NotFoundError('Vardiya bulunamadı.')
+      if (!row || !(await visibleShift(ctx, teams))(row)) throw new NotFoundError(__('Vardiya bulunamadı.'))
       return toShift(row)
     },
   }

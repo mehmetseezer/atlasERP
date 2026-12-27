@@ -1,4 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve izinleri (Modül Kitapçığı stock, "İzinler"). */
+import { translated } from '@atlas/kernel'
 import type { Catalog } from './ports/catalog.ts'
 import type { StockTables } from './rows.ts'
 
@@ -41,7 +42,7 @@ export const COUNT_RESOURCE = 'stock.count'
 export const LOT_RESOURCE = 'stock.lot'
 
 /** Belge numara serileri (base numara serileri ekranından değiştirilebilir). */
-export const SEQUENCES = {
+export const SEQUENCES = translated({
   receipt: { code: 'stock.receipt', pattern: 'MK-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Mal kabul' },
   delivery: { code: 'stock.delivery', pattern: 'SV-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Sevkiyat' },
   internal: { code: 'stock.internal', pattern: 'TR-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Depo transferi' },
@@ -49,4 +50,4 @@ export const SEQUENCES = {
   production: { code: 'stock.production', pattern: 'UH-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Üretim hareketi' },
   package: { code: 'stock.package', pattern: 'KL-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Koli' },
   count: { code: 'stock.count', pattern: 'SY-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok sayımı' },
-} as const
+} as const)

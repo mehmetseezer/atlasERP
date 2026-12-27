@@ -1,7 +1,7 @@
 /**
  * Cari listeleri ve cari kartı (Modül Kitapçığı contacts, "Ekranlar ve menü").
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import {
   bulkMessage,
   localDate,
@@ -34,63 +34,63 @@ import { partnerListState, CLEAR } from './bulk.controller.ts'
 import { CHANNEL_LABELS, CONSENT_LABELS, CONSENT_TYPES, consentBadge } from '../consent-labels.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
-export const KIND_LABELS: Record<PartnerKindDto, string> = { company: 'Tüzel kişi', person: 'Gerçek kişi' }
-export const ROLE_LABELS: Record<PartnerRoleDto, string> = {
+export const KIND_LABELS: Record<PartnerKindDto, string> = translated({ company: 'Tüzel kişi', person: 'Gerçek kişi' })
+export const ROLE_LABELS: Record<PartnerRoleDto, string> = translated({
   customer: 'Müşteri',
   supplier: 'Tedarikçi',
   prospect: 'Potansiyel',
-}
+})
 export const ROLE_BADGES: Record<PartnerRoleDto, string> = { customer: 'brand', supplier: 'info', prospect: 'neutral' }
-export const RISK_LABELS = { normal: 'Normal', watch: 'İzlemede', blocked: 'Bloke' } as const
+export const RISK_LABELS = translated({ normal: 'Normal', watch: 'İzlemede', blocked: 'Bloke' } as const)
 export const RISK_BADGES = { normal: 'success', watch: 'warning', blocked: 'danger' } as const
-export const ADDRESS_TYPE_LABELS = {
+export const ADDRESS_TYPE_LABELS = translated({
   invoice: 'Fatura',
   delivery: 'Sevk',
   head_office: 'Merkez',
   branch: 'Şube',
   other: 'Diğer',
-} as const
-export const PERSON_ROLE_LABELS = {
+} as const)
+export const PERSON_ROLE_LABELS = translated({
   purchasing: 'Satın alma',
   accounting: 'Muhasebe',
   logistics: 'Lojistik',
   management: 'Yönetim',
-} as const
+} as const)
 
 const saved = (ctx: HttpRequestContext) =>
   ctx.query.saved === '1'
-    ? { saved: 'Cari kaydedildi.' }
+    ? { saved: __('Cari kaydedildi.') }
     : ctx.query.saved === 'child'
-      ? { saved: 'Değişiklik kaydedildi.' }
+      ? { saved: __('Değişiklik kaydedildi.') }
       : ctx.query.saved === 'removed'
-        ? { saved: 'Kayıt silindi.' }
+        ? { saved: __('Kayıt silindi.') }
         : ctx.query.saved === 'deleted'
-          ? { saved: 'Cari silindi.' }
+          ? { saved: __('Cari silindi.') }
           : ctx.query.saved === 'risk'
-            ? { saved: 'Risk bilgisi kaydedildi.' }
+            ? { saved: __('Risk bilgisi kaydedildi.') }
             : ctx.query.saved === 'consent'
-              ? { saved: 'İzin kaydı eklendi.' }
+              ? { saved: __('İzin kaydı eklendi.') }
             : ctx.query.saved === 'merged'
-              ? { saved: 'Kartlar birleştirildi; birleşen kart pasife alındı.' }
+              ? { saved: __('Kartlar birleştirildi; birleşen kart pasife alındı.') }
               : ctx.query.saved === 'anonymized'
-                ? { saved: 'Kart KVKK gereği anonimleştirildi.' }
+                ? { saved: __('Kart KVKK gereği anonimleştirildi.') }
                 : {}
 
 // --- Listeler ----------------------------------------------------------------------------
 
-const LIST_TITLES: Record<string, { title: string; route: string; empty: string }> = {
+const LIST_TITLES: Record<string, { title: string; route: string; empty: string }> = translated({
   all: { title: 'Tüm cariler', route: 'partners.index', empty: 'Henüz cari yok' },
   customer: { title: 'Müşteriler', route: 'partners.customers', empty: 'Henüz müşteri yok' },
   supplier: { title: 'Tedarikçiler', route: 'partners.suppliers', empty: 'Henüz tedarikçi yok' },
   prospect: { title: 'Potansiyel müşteriler', route: 'partners.prospects', empty: 'Henüz potansiyel müşteri yok' },
-}
+})
 
-const FIELDS = [
+const FIELDS = translated([
   { value: 'name', label: 'Unvan' },
   { value: 'code', label: 'Kod' },
   { value: 'taxId', label: 'VKN / TCKN' },
   { value: 'phone', label: 'Telefon' },
-]
+])
 
 async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
@@ -134,12 +134,12 @@ async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Prom
     bulk: lk && {
       id: 'update',
       modal: 'bulk_update',
-      text: 'Toplu güncelle',
+      text: __('Toplu güncelle'),
       href: ctx.url('partners.bulk'),
       back: partnerListState(ctx.query, role),
-      groups: clearable(groups.map((g) => ({ value: g.id, label: g.name })), 'Grubu kaldır'),
-      users: clearable(lk.users.map((u) => ({ value: u.id, label: u.name })), 'Temsilciyi kaldır'),
-      terms: clearable(lk.paymentTerms.map((t) => ({ value: t.id, label: t.name })), 'Koşulu kaldır'),
+      groups: clearable(groups.map((g) => ({ value: g.id, label: g.name })), __('Grubu kaldır')),
+      users: clearable(lk.users.map((u) => ({ value: u.id, label: u.name })), __('Temsilciyi kaldır')),
+      terms: clearable(lk.paymentTerms.map((t) => ({ value: t.id, label: t.name })), __('Koşulu kaldır')),
       segments: segments.map((s) => ({ value: s.id, label: s.name })),
     },
     canCreate,
@@ -250,7 +250,7 @@ const formValues = (ctx: HttpRequestContext): Values => ({
 /** Özel alan değerinin özet metni (bölüm başlığında). */
 function customText(d: CustomFieldDefinition, v: CustomFieldValue | undefined): string {
   if (v === undefined || v === '') return '–'
-  if (typeof v === 'boolean') return v ? 'Evet' : 'Hayır'
+  if (typeof v === 'boolean') return v ? __('Evet') : __('Hayır')
   const label = (x: string) => d.options.find((o) => o.value === x)?.label ?? x
   if (Array.isArray(v)) return v.map(label).join(', ') || '–'
   if (d.type === 'decimal') return formatAmount(String(v))
@@ -382,7 +382,7 @@ export async function partnerForm(
           ...c,
           typeText: CONSENT_LABELS[c.type],
           badge: consentBadge(c.type, c.granted),
-          who: c.personId ? c.personName : 'Carinin kendisi',
+          who: c.personId ? c.personName : __('Carinin kendisi'),
           dateText: c.grantedAt.split('-').reverse().join('.'),
           channelText: CHANNEL_LABELS[c.channel],
           documentHref: c.documentName ? ctx.url('consents.document', { id: c.id }) : '',

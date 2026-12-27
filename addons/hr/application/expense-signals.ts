@@ -2,6 +2,7 @@
  * Masraf talepleri: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { type ExpenseDto } from '../contracts/index.ts'
 
@@ -22,5 +23,5 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
 }
 
 export async function signalExpense(ctx: HandlerContext, on: ExpenseSignal, after: ExpenseDto, _before?: ExpenseDto): Promise<void> {
-  if (on === 'submit') await notify(ctx, [after.approverUserId], 'hr.expense-requested', 'Onayınızı bekleyen masraf talebi', after)
+  if (on === 'submit') await notify(ctx, [after.approverUserId], 'hr.expense-requested', sourceText('Onayınızı bekleyen masraf talebi'), after)
 }

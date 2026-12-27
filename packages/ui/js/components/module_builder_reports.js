@@ -3,6 +3,7 @@
  * gruplama ve toplam seçimleri alanlara anahtarla bağlanır ("field:<anahtar>", "total:<anahtar>", "name:<ad>"):
  * alan adı değişince bağ kopmaz, silinen alan tanıma yazılmaz.
  */
+import { __ } from '../lib/i18n.js'
 let counter = 0
 const key = () => `r${++counter}`
 const CODED = ['select', 'relation', 'bool']
@@ -14,10 +15,10 @@ export const reportMethods = {
   /** Bölümde sunulan alanlar; aynı ayrım packages/cli/src/reports.ts `reportFields` içindedir. */
   reportChoices(part) {
     const of = (types) => this.fields.filter((f) => f.name && types.includes(f.type) && this.isOpen(f)).map((f) => ({ value: `field:${f.key}`, name: f.name.trim(), label: f.label || f.name }))
-    const status = this.hasMachine ? [{ value: 'name:status', name: 'status', label: 'Durum' }] : []
-    if (part === 'date') return [...of(['date']), { value: 'name:createdAt', name: 'createdAt', label: 'Açılış tarihi' }]
+    const status = this.hasMachine ? [{ value: 'name:status', name: 'status', label: __('Durum') }] : []
+    if (part === 'date') return [...of(['date']), { value: 'name:createdAt', name: 'createdAt', label: __('Açılış tarihi') }]
     if (part === 'filters') return [...status, ...of(CODED)]
-    if (part === 'groups') return [...status, ...of(CODED), ...of(['text']), { value: 'name:month', name: 'month', label: 'Ay' }]
+    if (part === 'groups') return [...status, ...of(CODED), ...of(['text']), { value: 'name:month', name: 'month', label: __('Ay') }]
     const lines = this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key]) : []
     return [
       ...lines.map((c) => ({ value: `total:${c.key}`, name: this.totalName(c.key), label: this.totals[c.key].label || c.label })),
@@ -28,7 +29,7 @@ export const reportMethods = {
   addReport() {
     const text = new Set(this.fields.filter((f) => f.type === 'text').map((f) => `field:${f.key}`))
     const all = (part) => this.reportChoices(part).map((x) => x.value).filter((v) => !text.has(v))
-    const label = this.reports.length ? '' : `${this.head.label || 'Kayıt'} raporu`
+    const label = this.reports.length ? '' : `${this.head.label || __('Kayıt')} raporu`
     this.reports.push({
       key: key(),
       existing: false,

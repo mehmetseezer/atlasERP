@@ -1,15 +1,16 @@
 /** Arıza kodları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Sınıf seçenekleri */
-export const FailureCodeCategoryOptions = [
+export const FailureCodeCategoryOptions = translated([
   { value: 'mechanical', label: 'Mekanik' },
   { value: 'electrical', label: 'Elektrik' },
   { value: 'hydraulic', label: 'Hidrolik ve pnömatik' },
   { value: 'software', label: 'Yazılım ve kontrol' },
   { value: 'operator', label: 'Kullanım' },
   { value: 'other', label: 'Diğer' },
-] as const
+] as const)
 export type FailureCodeCategory = (typeof FailureCodeCategoryOptions)[number]['value']
 
 export interface FailureCodeDto {
@@ -45,7 +46,7 @@ export const UpdateFailureCode = defineCommand<
 export const DeleteFailureCode = defineCommand<{ readonly id: string }, void>('maintenance.delete-failure-code.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultFailureCodes: readonly FailureCodeInput[] = [
+export const DefaultFailureCodes: readonly FailureCodeInput[] = translated([
   { code: 'RULMAN', name: 'Rulman arızası', category: 'mechanical', active: true },
   { code: 'KAYIS', name: 'Kayış ya da zincir kopması', category: 'mechanical', active: true },
   { code: 'YAG', name: 'Yağ kaçağı', category: 'mechanical', active: true },
@@ -55,6 +56,6 @@ export const DefaultFailureCodes: readonly FailureCodeInput[] = [
   { code: 'HAVA', name: 'Hava ya da hidrolik kaçağı', category: 'hydraulic', active: true },
   { code: 'PLC', name: 'Kontrol sistemi hatası', category: 'software', active: true },
   { code: 'KULLANIM', name: 'Hatalı kullanım', category: 'operator', active: true },
-]
+])
 /** İzin: maintenance.failure-code.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultFailureCodes = defineCommand<Record<string, never>, { readonly added: number }>('maintenance.load-default-failure-codes.v1')

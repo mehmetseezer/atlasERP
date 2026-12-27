@@ -2,7 +2,7 @@
  * Cari kartı, adres, iletişim kişisi, banka hesabı ve cari grubu işleyicileri
  * (Modül Kitapçığı contacts, "İş kuralları" 1–4 ve 8).
  */
-import { AuthorizationError, ConflictError, NotFoundError, ValidationError, normalizeIban } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, NotFoundError, ValidationError, normalizeIban, __, sourceText, translated } from '@atlas/kernel'
 import {
   EMAIL,
   foldTr,
@@ -85,12 +85,12 @@ import { loadSettings, type ContactsSettings } from './settings.ts'
 import type { ReferenceData } from './ports/reference-data.ts'
 import type { AddressRow, BankAccountRow, ContactsTables, GroupRow, PartnerRow, PersonRow } from './rows.ts'
 
-export const PARTNER_SEQUENCE = {
+export const PARTNER_SEQUENCE = translated({
   code: 'contacts.partner',
   pattern: 'CR-{SEQ:6}',
   reset: 'never',
   label: 'Cari kodu',
-} as const
+} as const)
 
 const READ = { permission: 'contacts.partner.read' } as const
 const CREATE = { permission: 'contacts.partner.create' } as const
@@ -229,11 +229,11 @@ const opt = <K extends string, V>(key: K, value: V | undefined | '') =>
 
 export function readPartner(r: InputReader): PartnerInput {
   const code = r.text('code', { max: 30 })?.toUpperCase()
-  if (code && !PARTNER_CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 30)' })
+  if (code && !PARTNER_CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, . - _ (en çok 30)') })
   const kind = r.text('kind', { required: true }) ?? ''
-  if (kind && !PARTNER_KINDS.includes(kind as PartnerKind)) r.issues.push({ path: 'kind', message: 'geçersiz değer' })
+  if (kind && !PARTNER_KINDS.includes(kind as PartnerKind)) r.issues.push({ path: 'kind', message: __('geçersiz değer') })
   const roles = r.list('roles', { pattern: /^(customer|supplier|prospect)$/ }) as PartnerRoleDto[]
-  if (roles.length === 0) r.issues.push({ path: 'roles', message: 'en az bir rol seçin' })
+  if (roles.length === 0) r.issues.push({ path: 'roles', message: __('en az bir rol seçin') })
   const isActive = r.bool('isActive')
   const isDesignatedBuyer = r.bool('isDesignatedBuyer')
   const segmentIds = r.has('segmentIds') ? r.list('segmentIds', { pattern: ID, max: 50 }) : undefined
@@ -242,9 +242,9 @@ export function readPartner(r: InputReader): PartnerInput {
     kind: kind as PartnerKind,
     name: r.text('name', { required: true, max: 250 }) ?? '',
     ...opt('shortName', r.text('shortName', { max: 60 })),
-    countryCode: r.text('countryCode', { required: true, pattern: COUNTRY, patternMessage: 'ülke kodu (TR)' }) ?? '',
-    ...opt('taxNumber', r.text('taxNumber', { max: 10, pattern: DIGITS, patternMessage: 'yalnızca rakam' })),
-    ...opt('nationalId', r.text('nationalId', { max: 11, pattern: DIGITS, patternMessage: 'yalnızca rakam' })),
+    countryCode: r.text('countryCode', { required: true, pattern: COUNTRY, patternMessage: __('ülke kodu (TR)') }) ?? '',
+    ...opt('taxNumber', r.text('taxNumber', { max: 10, pattern: DIGITS, patternMessage: __('yalnızca rakam') })),
+    ...opt('nationalId', r.text('nationalId', { max: 11, pattern: DIGITS, patternMessage: __('yalnızca rakam') })),
     ...opt('taxOfficeId', r.text('taxOfficeId', { pattern: ID })),
     ...opt('foreignTaxId', r.text('foreignTaxId', { max: 30 })),
     roles,
@@ -254,11 +254,11 @@ export function readPartner(r: InputReader): PartnerInput {
     ...opt('currencyCode', r.text('currencyCode', { pattern: CURRENCY })),
     ...opt('paymentTermCustomerId', r.text('paymentTermCustomerId', { pattern: ID })),
     ...opt('paymentTermSupplierId', r.text('paymentTermSupplierId', { pattern: ID })),
-    ...opt('incoterm', r.text('incoterm', { pattern: CURRENCY, patternMessage: 'Incoterms kodu (EXW)' })),
-    ...opt('email', r.text('email', { max: 254, pattern: EMAIL, patternMessage: 'geçerli bir e-posta değil' })),
+    ...opt('incoterm', r.text('incoterm', { pattern: CURRENCY, patternMessage: __('Incoterms kodu (EXW)') })),
+    ...opt('email', r.text('email', { max: 254, pattern: EMAIL, patternMessage: __('geçerli bir e-posta değil') })),
     ...opt('phone', r.text('phone', { max: 30 })),
     ...opt('website', r.text('website', { max: 200 })),
-    ...opt('mersisNo', r.text('mersisNo', { max: 16, pattern: /^\d{16}$/, patternMessage: '16 haneli olmalı' })),
+    ...opt('mersisNo', r.text('mersisNo', { max: 16, pattern: /^\d{16}$/, patternMessage: __('16 haneli olmalı') })),
     ...opt('notes', r.text('notes', { max: 2000 })),
     ...(isDesignatedBuyer ? { isDesignatedBuyer } : {}),
     ...(isActive === undefined ? {} : { isActive }),
@@ -275,11 +275,11 @@ function withCustom<T extends PartnerInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
-const partnerNotFound = () => new NotFoundError('Cari bulunamadı.')
+const partnerNotFound = () => new NotFoundError(__('Cari bulunamadı.'))
 
 export const READ_ALL = 'contacts.partner.read-all'
 type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
@@ -300,7 +300,7 @@ export async function partnerScope(ctx: ScopeCtx): Promise<(row: PartnerRow) => 
 
 async function assertVisible(ctx: ScopeCtx, row: PartnerRow): Promise<PartnerRow> {
   if (!(await partnerScope(ctx))(row))
-    throw new AuthorizationError('Bu cari başka bir satış temsilcisine ait; görme yetkiniz yok.')
+    throw new AuthorizationError(__('Bu cari başka bir satış temsilcisine ait; görme yetkiniz yok.'))
   return row
 }
 
@@ -312,10 +312,10 @@ export async function loadPartner(deps: ContactsDeps, ctx: ScopeCtx, id: string)
 
 /** Anonimleştirilmiş kart salt okunurdur; birleştirilmiş kart yeniden etkinleştirilemez. */
 export function assertWritable(row: PartnerRow, activate = false): void {
-  if (row.anonymized_at) throw new ValidationError('Anonimleştirilmiş cari kartı değiştirilemez (KVKK).', [])
+  if (row.anonymized_at) throw new ValidationError(__('Anonimleştirilmiş cari kartı değiştirilemez (KVKK).'), [])
   if (activate && row.merged_into_id)
-    throw new ValidationError('Birleştirilmiş kart yeniden etkinleştirilemez; kalan kartı kullanın.', [
-      { path: 'isActive', message: 'birleştirildi' },
+    throw new ValidationError(__('Birleştirilmiş kart yeniden etkinleştirilemez; kalan kartı kullanın.'), [
+      { path: 'isActive', message: __('birleştirildi') },
     ])
 }
 
@@ -336,7 +336,7 @@ export async function checkPartner(deps: ContactsDeps, companyId: string, input:
     foreignTaxId: input.foreignTaxId ?? '',
   })
   const refs = deps.refs
-  const missing = (path: string) => issues.push({ path, message: 'listede yok' })
+  const missing = (path: string) => issues.push({ path, message: __('listede yok') })
   if (!(await refs.country(input.countryCode))) missing('countryCode')
   if (input.taxOfficeId && !(await refs.taxOffice(input.taxOfficeId))) missing('taxOfficeId')
   if (input.currencyCode && !(await refs.currency(input.currencyCode))) missing('currencyCode')
@@ -347,7 +347,7 @@ export async function checkPartner(deps: ContactsDeps, companyId: string, input:
   if (input.incoterm && !(await refs.incoterm(input.incoterm))) missing('incoterm')
   if (input.groupId && !(await deps.t.groups.findOne({ id: input.groupId }))) missing('groupId')
   if (input.salesRepUserId && !(await refs.user(input.salesRepUserId))) missing('salesRepUserId')
-  if (issues.length > 0) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length > 0) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Ayarlardaki zorunlu alanlar (telefon, e-posta). */
@@ -356,15 +356,15 @@ export function requiredContactIssues(
   input: { phone?: string; email?: string }
 ): Array<{ path: string; message: string }> {
   return [
-    ...(settings.require_phone === 1 && !input.phone ? [{ path: 'phone', message: 'cari ayarlarında zorunlu' }] : []),
-    ...(settings.require_email === 1 && !input.email ? [{ path: 'email', message: 'cari ayarlarında zorunlu' }] : []),
+    ...(settings.require_phone === 1 && !input.phone ? [{ path: 'phone', message: __('cari ayarlarında zorunlu') }] : []),
+    ...(settings.require_email === 1 && !input.email ? [{ path: 'email', message: __('cari ayarlarında zorunlu') }] : []),
   ]
 }
 
 async function assertRequiredContact(deps: ContactsDeps, input: PartnerInput): Promise<ContactsSettings> {
   const settings = await loadSettings(deps)
   const issues = requiredContactIssues(settings, input)
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return settings
 }
 
@@ -382,8 +382,8 @@ async function notifyDuplicates(deps: ContactsDeps, ctx: HandlerContext, row: Pa
   const first = byId.get(hits[0]!.id)!
   await ctx.notifications.notify([settings.duplicate_owner_user_id], {
     kind: 'contacts.partner-duplicate-suspected',
-    title: `Mükerrer şüphesi: ${row.code} · ${row.name}`,
-    body: `${hits[0]!.reason}: ${first.code} · ${first.name}${hits.length > 1 ? ` ve ${hits.length - 1} eşleşme daha` : ''}`,
+    title: sourceText('Mükerrer şüphesi: {code} · {name}', { code: row.code, name: row.name }),
+    body: `${hits[0]!.reason}: ${first.code} · ${first.name}${hits.length > 1 ? sourceText(' ve {count} eşleşme daha', { count: hits.length - 1 }) : ''}`,
     link: '/contacts/workspace#duplicates',
     resource: { type: 'contacts.partner', id: row.id },
   })
@@ -405,7 +405,7 @@ export async function assertUniqueIdentity(
     if (!value) continue
     const same = (await deps.t.partners.find({ [column]: value, is_active: 1 })).find((p) => p.id !== selfId)
     if (same)
-      throw new ConflictError(`Bu ${label} ile açılmış etkin bir cari var: ${same.code} · ${same.name}.`, {
+      throw new ConflictError(__('Bu {label} ile açılmış etkin bir cari var: {code} · {name}.', { label, code: same.code, name: same.name }), {
         details: { partnerId: same.id, partnerCode: same.code },
       })
   }
@@ -480,7 +480,7 @@ export async function setPartnerSegments(
   ])
   const want = new Set(ids)
   if ([...want].some((id) => !all.some((s) => s.id === id)))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'segmentIds', message: 'listede yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'segmentIds', message: __('listede yok') }])
   const has = new Set(own.map((o) => o.segment_id))
   const text = (set: ReadonlySet<string>) => all.filter((s) => set.has(s.id)).map((s) => s.name).join(', ')
   const added = [...want].filter((id) => !has.has(id))
@@ -542,7 +542,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     validate(input) {
       const r = new InputReader(input)
       const role = r.text('role')
-      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: __('geçersiz') })
       const includeInactive = r.bool('includeInactive')
       r.done()
       return { ...opt('role', role as PartnerRoleDto), ...(includeInactive ? { includeInactive } : {}) }
@@ -567,7 +567,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     validate(input) {
       const r = new InputReader(input)
       const role = r.text('role')
-      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: __('geçersiz') })
       const includeInactive = r.bool('includeInactive')
       const only = {
         ...opt('segmentId', r.text('segmentId', { pattern: ID })),
@@ -652,7 +652,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       const r = new InputReader(input)
       const text = r.text('text', { max: 100 }) ?? ''
       const role = r.text('role')
-      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: __('geçersiz') })
       const limit = r.int('limit', { min: 1, max: 100 })
       r.done()
       return { text, ...opt('role', role as PartnerRoleDto), ...(limit ? { limit } : {}) }
@@ -770,7 +770,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
     async handle({ id }) {
       const row = await deps.t.groups.findOne({ id })
-      if (!row) throw new NotFoundError('Cari grubu bulunamadı.')
+      if (!row) throw new NotFoundError(__('Cari grubu bulunamadı.'))
       return toGroup(row, await deps.t.partners.count({ group_id: id }))
     },
   }
@@ -909,7 +909,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const settings = await assertRequiredContact(deps, input)
       await assertUniqueIdentity(deps, companyId, input)
       if (input.code && (await deps.t.partners.findOne({ code: input.code })))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir caride kullanılıyor' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod başka bir caride kullanılıyor') }])
       const code = input.code ?? (await ctx.sequences.next(PARTNER_SEQUENCE.code))
       const now = ctx.now().toISOString()
       const row: PartnerRow = {
@@ -960,7 +960,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       await assertRequiredContact(deps, input)
       await assertUniqueIdentity(deps, companyId, { ...input, isActive }, before.id)
       if (input.code && input.code !== before.code && (await deps.t.partners.findOne({ code: input.code })))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir caride kullanılıyor' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod başka bir caride kullanılıyor') }])
       const patch = {
         ...partnerColumns(input),
         code: input.code ?? before.code,
@@ -996,7 +996,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     validate(input) {
       const { r, partnerId, id } = readChild(input)
       const type = r.text('type', { required: true }) ?? ''
-      if (type && !ADDRESS_TYPES.includes(type as AddressTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      if (type && !ADDRESS_TYPES.includes(type as AddressTypeDto)) r.issues.push({ path: 'type', message: __('geçersiz') })
       const isDefault = r.bool('isDefault')
       const value: AddressInput = {
         partnerId,
@@ -1020,14 +1020,14 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const partner = await lockPartner(deps, ctx, input.partnerId)
       assertWritable(partner)
       const issues: Array<{ path: string; message: string }> = []
-      if (!(await deps.refs.country(input.countryCode))) issues.push({ path: 'countryCode', message: 'listede yok' })
+      if (!(await deps.refs.country(input.countryCode))) issues.push({ path: 'countryCode', message: __('listede yok') })
       if (input.cityCode && !(await deps.refs.city(input.cityCode, input.countryCode)))
-        issues.push({ path: 'cityCode', message: 'seçilen ülkede böyle bir il yok' })
+        issues.push({ path: 'cityCode', message: __('seçilen ülkede böyle bir il yok') })
       if (input.districtId && (!input.cityCode || !(await deps.refs.district(input.districtId, input.cityCode))))
-        issues.push({ path: 'districtId', message: 'seçilen ilde böyle bir ilçe yok' })
+        issues.push({ path: 'districtId', message: __('seçilen ilde böyle bir ilçe yok') })
       if (input.countryCode === 'TR' && !input.cityCode)
-        issues.push({ path: 'cityCode', message: 'Türkiye adresinde zorunlu' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+        issues.push({ path: 'cityCode', message: __('Türkiye adresinde zorunlu') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const existing = await deps.t.addresses.find({ partner_id: partner.id })
       const now = ctx.now().toISOString()
       const sameType = existing.filter((a) => a.type === input.type)
@@ -1048,7 +1048,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       let row: AddressRow
       if (input.id) {
         const current = existing.find((a) => a.id === input.id)
-        if (!current) throw new NotFoundError('Adres bulunamadı.')
+        if (!current) throw new NotFoundError(__('Adres bulunamadı.'))
         await deps.t.addresses.update({ id: current.id }, columns)
         row = { ...current, ...columns }
       } else {
@@ -1073,7 +1073,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     access: UPDATE,
     validate(input) {
       const { r, partnerId, id } = readChild(input)
-      if (!id) r.issues.push({ path: 'id', message: 'zorunlu' })
+      if (!id) r.issues.push({ path: 'id', message: __('zorunlu') })
       r.done()
       return { partnerId, id: id ?? '' }
     },
@@ -1081,7 +1081,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const partner = await lockPartner(deps, ctx, input.partnerId)
       assertWritable(partner)
       const removed = await table.delete({ id: input.id, partner_id: partner.id })
-      if (removed === 0) throw new NotFoundError(`${label} bulunamadı.`)
+      if (removed === 0) throw new NotFoundError(__('{label} bulunamadı.', { label }))
       await touchPartner(deps, ctx, partner, field)
       ctx.audit.resource('contacts.partner', partner.id, { [field]: { after: 'removed' } })
     },
@@ -1100,7 +1100,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
         name: r.text('name', { required: true, max: 120 }) ?? '',
         ...opt('title', r.text('title', { max: 80 })),
         ...opt('department', r.text('department', { max: 80 })),
-        ...opt('email', r.text('email', { max: 254, pattern: EMAIL, patternMessage: 'geçerli bir e-posta değil' })),
+        ...opt('email', r.text('email', { max: 254, pattern: EMAIL, patternMessage: __('geçerli bir e-posta değil') })),
         ...opt('phone', r.text('phone', { max: 30 })),
         ...opt('mobile', r.text('mobile', { max: 30 })),
         ...(isPrimary === undefined ? {} : { isPrimary }),
@@ -1129,7 +1129,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       let row: PersonRow
       if (input.id) {
         const current = existing.find((p) => p.id === input.id)
-        if (!current) throw new NotFoundError('İletişim kişisi bulunamadı.')
+        if (!current) throw new NotFoundError(__('İletişim kişisi bulunamadı.'))
         await deps.t.people.update({ id: current.id }, columns)
         row = { ...current, ...columns }
       } else {
@@ -1175,12 +1175,12 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const partner = await lockPartner(deps, ctx, input.partnerId)
       assertWritable(partner)
       const issues: Array<{ path: string; message: string }> = []
-      if (input.bankId && !(await deps.refs.bank(input.bankId))) issues.push({ path: 'bankId', message: 'listede yok' })
-      if (!(await deps.refs.currency(input.currencyCode))) issues.push({ path: 'currencyCode', message: 'listede yok' })
+      if (input.bankId && !(await deps.refs.bank(input.bankId))) issues.push({ path: 'bankId', message: __('listede yok') })
+      if (!(await deps.refs.currency(input.currencyCode))) issues.push({ path: 'currencyCode', message: __('listede yok') })
       const existing = await deps.t.bankAccounts.find({ partner_id: partner.id })
       if (existing.some((b) => b.iban === input.iban && b.id !== input.id))
-        issues.push({ path: 'iban', message: 'bu IBAN bu caride zaten kayıtlı' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+        issues.push({ path: 'iban', message: __('bu IBAN bu caride zaten kayıtlı') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const now = ctx.now().toISOString()
       const sameCurrency = existing.filter((b) => b.currency_code === input.currencyCode)
       const columns = {
@@ -1195,7 +1195,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       let row: BankAccountRow
       if (input.id) {
         const current = existing.find((b) => b.id === input.id)
-        if (!current) throw new NotFoundError('Banka hesabı bulunamadı.')
+        if (!current) throw new NotFoundError(__('Banka hesabı bulunamadı.'))
         await deps.t.bankAccounts.update({ id: current.id }, columns)
         row = { ...current, ...columns }
       } else {
@@ -1212,7 +1212,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
 
   const readGroup = (r: InputReader): PartnerGroupInput => {
     const code = (r.text('code', { required: true, max: 20 }) ?? '').toUpperCase()
-    if (code && !/^[A-Z0-9_-]+$/.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+    if (code && !/^[A-Z0-9_-]+$/.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
     return {
       code,
       name: r.text('name', { required: true, max: 100 }) ?? '',
@@ -1224,21 +1224,21 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     const all = await deps.t.groups.find({})
     const issues: Array<{ path: string; message: string }> = []
     if (all.some((g) => g.code === input.code && g.id !== selfId))
-      issues.push({ path: 'code', message: 'bu kod kullanılıyor' })
+      issues.push({ path: 'code', message: __('bu kod kullanılıyor') })
     if (input.parentId) {
       const byId = new Map(all.map((g) => [g.id, g]))
-      if (!byId.has(input.parentId)) issues.push({ path: 'parentId', message: 'listede yok' })
+      if (!byId.has(input.parentId)) issues.push({ path: 'parentId', message: __('listede yok') })
       // Döngü denetimi: üst grup zinciri kendisine dönmemeli.
       let cursor: string | null | undefined = input.parentId
       for (let i = 0; cursor && i < 50; i++) {
         if (cursor === selfId) {
-          issues.push({ path: 'parentId', message: 'grup kendi alt grubunun altına taşınamaz' })
+          issues.push({ path: 'parentId', message: __('grup kendi alt grubunun altına taşınamaz') })
           break
         }
         cursor = byId.get(cursor)?.parent_id
       }
     }
-    if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+    if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   }
 
   const createGroup: CommandHandlerRegistration<PartnerGroupInput, PartnerGroupDto> = {
@@ -1285,7 +1285,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       async handle(input, ctx) {
         const companyId = ctx.companyId!
         const before = await deps.t.groups.lockForUpdate({ id: input.id })
-        if (!before) throw new NotFoundError('Cari grubu bulunamadı.')
+        if (!before) throw new NotFoundError(__('Cari grubu bulunamadı.'))
         await checkGroup(companyId, input, before.id)
         const patch = {
           code: input.code,
@@ -1333,11 +1333,11 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     update,
     remove,
     saveAddress,
-    removeChild(RemovePartnerAddress, deps.t.addresses, 'addresses', 'Adres'),
+    removeChild(RemovePartnerAddress, deps.t.addresses, 'addresses', __('Adres')),
     savePerson,
-    removeChild(RemovePartnerPerson, deps.t.people, 'people', 'İletişim kişisi'),
+    removeChild(RemovePartnerPerson, deps.t.people, 'people', __('İletişim kişisi')),
     saveBank,
-    removeChild(RemovePartnerBankAccount, deps.t.bankAccounts, 'bankAccounts', 'Banka hesabı'),
+    removeChild(RemovePartnerBankAccount, deps.t.bankAccounts, 'bankAccounts', __('Banka hesabı')),
     createGroup,
     updateGroup,
   ]

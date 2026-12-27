@@ -1,5 +1,5 @@
 /** Filo · Km okumaları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportOdometerLogs,
@@ -16,8 +16,8 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -55,15 +55,15 @@ interface Column {
   readonly text: (d: OdometerLogDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Araç', listed: true, text: (d) => labelOf(o.vehicleId, d.vehicleId) },
-  { label: 'Sürücünün kullanıcısı', listed: true, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
-  { label: 'Okuma tarihi', listed: true, text: (d) => dmy(d.readOn) },
-  { label: 'Km göstergesi', listed: true, digits: 0, text: (d) => String(d.value ?? '') },
-  { label: 'Sayaç değişti ya da sıfırlandı', listed: true, text: (d) => labelOf(o.replaced, String(d.replaced)) },
-  { label: 'Toplam km', listed: true, digits: 0, text: (d) => String(d.totalKm ?? '') },
-  { label: 'Kaynak', listed: false, text: (d) => labelOf(o.source, d.source) },
-  { label: 'Kaynak kayıt', listed: false, text: (d) => d.sourceId },
-  { label: 'Not', listed: false, text: (d) => d.note },
+  { label: __('Araç'), listed: true, text: (d) => labelOf(o.vehicleId, d.vehicleId) },
+  { label: __('Sürücünün kullanıcısı'), listed: true, text: (d) => labelOf(o.driverUserId, d.driverUserId) },
+  { label: __('Okuma tarihi'), listed: true, text: (d) => dmy(d.readOn) },
+  { label: __('Km göstergesi'), listed: true, digits: 0, text: (d) => String(d.value ?? '') },
+  { label: __('Sayaç değişti ya da sıfırlandı'), listed: true, text: (d) => labelOf(o.replaced, String(d.replaced)) },
+  { label: __('Toplam km'), listed: true, digits: 0, text: (d) => String(d.totalKm ?? '') },
+  { label: __('Kaynak'), listed: false, text: (d) => labelOf(o.source, d.source) },
+  { label: __('Kaynak kayıt'), listed: false, text: (d) => d.sourceId },
+  { label: __('Not'), listed: false, text: (d) => d.note },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

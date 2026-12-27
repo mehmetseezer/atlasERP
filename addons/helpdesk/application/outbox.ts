@@ -1,4 +1,5 @@
 /** Müşteriye gidecek iletinin yazılması; gönderim arka plan işindedir (mail-jobs.ts). */
+import { sourceText } from '@atlas/kernel'
 import { defineJob, type HandlerContext } from '@atlas/sdk'
 import { surveyText } from '../domain/survey.ts'
 import type { MailboxRow } from './mailbox.ts'
@@ -7,7 +8,7 @@ import { loadSettings } from './settings.ts'
 import type { HelpdeskTables } from './tables.ts'
 
 export const SendMessageJob = defineJob<{ messageId: string }>('helpdesk.send-message')
-export const NO_MAILBOX = 'Etkin destek e-posta adresi yok; Kurulum > E-posta adresleri ekranından ekleyin.'
+export const NO_MAILBOX = sourceText('Etkin destek e-posta adresi yok; Kurulum > E-posta adresleri ekranından ekleyin.')
 
 /** Biletin geldiği adres; yoksa ekibin adresi, o da yoksa ilk etkin adres. */
 export async function mailboxOf(t: Pick<HelpdeskTables, 'mailboxes'>, ticket: TicketRow): Promise<MailboxRow | undefined> {
@@ -56,8 +57,8 @@ export async function noticeResolved(d: { readonly t: HelpdeskTables }, ctx: Han
   const notice = settings.notifyResolved && !answered
   const survey = settings.sendSurvey && ticket.csat_score === null
   if ((!notice && !survey) || !ticket.requester_email || !(await mailboxOf(d.t, ticket))) return
-  const again = settings.reopenDays > 0 ? ` Sorununuz sürüyorsa ${settings.reopenDays} gün içinde bu e-postayı yanıtlayın; talebiniz yeniden açılır.` : ''
-  const parts = [...(notice ? [`${ticket.number} numaralı talebiniz çözüldü olarak işaretlendi.${again}`] : []), ...(survey ? [surveyText(ticket.number)] : [])]
+  const again = settings.reopenDays > 0 ? sourceText(' Sorununuz sürüyorsa {reopenDays} gün içinde bu e-postayı yanıtlayın; talebiniz yeniden açılır.', { reopenDays: settings.reopenDays }) : ''
+  const parts = [...(notice ? [sourceText('{number} numaralı talebiniz çözüldü olarak işaretlendi.{again}', { number: ticket.number, again })] : []), ...(survey ? [surveyText(ticket.number)] : [])]
   await sendToCustomer(d.t, ctx, ticket, { author_type: 'system', body: parts.join('\n\n') })
   if (survey) await d.t.tickets.update({ id: ticket.id }, { survey_sent_at: ctx.now().toISOString() })
 }

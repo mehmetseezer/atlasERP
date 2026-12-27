@@ -1,5 +1,5 @@
 /** Cari ve adres sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { DomainError, NotFoundError } from '@atlas/kernel'
+import { DomainError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { ListCities, ListCountries, ListDistricts, ListTaxOffices } from '@atlas/addon-base/contracts'
 import { CreatePartner, GetPartner, ListPartners, PagePartners, SavePartnerAddress } from '@atlas/addon-contacts/contracts'
@@ -93,7 +93,7 @@ export function contactsInboxPartners(bus: () => QueryBus, commands: () => Comma
       const office = offices.find((o) => plain(o.name) === plain(party.taxOffice))
       if (!person && !office)
         throw new DomainError(
-          `${party.name} için cari kartı açılamadı: belgedeki vergi dairesi (${party.taxOffice || 'boş'}) listede yok. Cari kartını VKN ${party.taxId} ile elle açıp yeniden deneyin.`
+          __('{name} için cari kartı açılamadı: belgedeki vergi dairesi ({taxOffice}) listede yok. Cari kartını VKN {taxId} ile elle açıp yeniden deneyin.', { name: party.name, taxOffice: party.taxOffice || __('boş'), taxId: party.taxId })
         )
       const created = await commands().dispatch(CreatePartner, {
         kind: person ? 'person' : 'company',

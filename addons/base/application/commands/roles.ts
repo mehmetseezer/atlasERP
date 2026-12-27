@@ -1,4 +1,4 @@
-import { AuthorizationError, ConflictError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, ValidationError, __ } from '@atlas/kernel'
 import { auditDiff, type AuditChanges, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { CreateRole, UpdateRole, type RoleDto } from '../../contracts/index.ts'
 import { roleNotFound } from '../../domain/errors.ts'
@@ -18,12 +18,12 @@ async function checkReportsTo(deps: BaseDeps, companyId: string, roleId: string 
   const roles = await deps.t.roles.find({ company_id: companyId })
   const byId = new Map(roles.map((r) => [r.id, r]))
   if (!byId.has(parentId)) {
-    throw new ValidationError('Üst rol bu şirkette bulunamadı.', [{ path: 'reportsToRoleId', message: 'bulunamadı' }])
+    throw new ValidationError(__('Üst rol bu şirkette bulunamadı.'), [{ path: 'reportsToRoleId', message: __('bulunamadı') }])
   }
   let cursor: string | null | undefined = parentId
   for (let depth = 0; cursor && depth <= roles.length; depth++) {
     if (cursor === roleId) {
-      throw new ValidationError('Rol kendisine ya da alt rolüne bağlanamaz.', [{ path: 'reportsToRoleId', message: 'döngü' }])
+      throw new ValidationError(__('Rol kendisine ya da alt rolüne bağlanamaz.'), [{ path: 'reportsToRoleId', message: __('döngü') }])
     }
     cursor = byId.get(cursor)?.reports_to_role_id
   }
@@ -33,11 +33,11 @@ async function checkReportsTo(deps: BaseDeps, companyId: string, roleId: string 
 async function checkPermissions(deps: BaseDeps, ctx: HandlerContext, added: readonly string[]): Promise<void> {
   const personal = added.filter((p) => !isAssignable(p))
   if (personal.length)
-    throw new ValidationError('Yetki dağıtma hakkı rolle verilemez; Yetki yönetimi ekranından kişiye verilir.', [
+    throw new ValidationError(__('Yetki dağıtma hakkı rolle verilemez; Yetki yönetimi ekranından kişiye verilir.'), [
       { path: 'permissions', message: personal.join(', ') },
     ])
   if (added.some(isAdminGranted) && !(await callerIsAdmin(deps, ctx)))
-    throw new AuthorizationError('Modül açıp kapatma iznini yalnızca bir sistem yöneticisi verebilir.')
+    throw new AuthorizationError(__('Modül açıp kapatma iznini yalnızca bir sistem yöneticisi verebilir.'))
 }
 
 export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<CreateRoleInput, RoleDto> {
@@ -58,7 +58,7 @@ export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Cr
       await checkPermissions(deps, ctx, input.permissions)
       if (input.reportsToRoleId) await checkReportsTo(deps, companyId, undefined, input.reportsToRoleId)
       if (await deps.t.roles.findOne({ company_id: companyId, name: input.name })) {
-        throw new ConflictError(`"${input.name}" adlı bir rol zaten var.`)
+        throw new ConflictError(__('"{name}" adlı bir rol zaten var.', { name: input.name }))
       }
       const nowIso = ctx.now().toISOString()
       const row = {
@@ -107,7 +107,7 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       const reportsToRoleId = hasParent ? (r.text('reportsToRoleId', { pattern: ID }) ?? '') : undefined
       const hasPermissions = input !== null && typeof input === 'object' && 'permissions' in input
       const permissions = hasPermissions ? r.list('permissions', { pattern: PERMISSION, max: 5000 }) : undefined
-      if (name === '') r.issues.push({ path: 'name', message: 'boş olamaz' })
+      if (name === '') r.issues.push({ path: 'name', message: __('boş olamaz') })
       r.done()
       return {
         id,
@@ -125,8 +125,8 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       })
       if (!before) throw roleNotFound(input.id)
       if (before.is_system_admin === 1 && input.permissions) {
-        throw new ValidationError('Sistem yöneticisi rolü bütün izinlere sahiptir; izinleri düzenlenemez.', [
-          { path: 'permissions', message: 'sistem yöneticisi rolü' },
+        throw new ValidationError(__('Sistem yöneticisi rolü bütün izinlere sahiptir; izinleri düzenlenemez.'), [
+          { path: 'permissions', message: __('sistem yöneticisi rolü') },
         ])
       }
       if (
@@ -137,7 +137,7 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
           name: input.name,
         }))
       ) {
-        throw new ConflictError(`"${input.name}" adlı bir rol zaten var.`)
+        throw new ConflictError(__('"{name}" adlı bir rol zaten var.', { name: input.name }))
       }
       if (input.reportsToRoleId) await checkReportsTo(deps, before.company_id, before.id, input.reportsToRoleId)
       const patch = {

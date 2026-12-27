@@ -2,19 +2,20 @@
  * Modül Oluşturucu · alanlar arası kurallar (ADR-0058): kaydederken denetlenen kontroller, düğmenin çalışma koşulları ve
  * düğmenin doldurduğu alanlar. Alanlara anahtarla bağlanır; silinen alanın kuralı tanıma yazılmaz.
  */
+import { __ } from '../lib/i18n.js'
 let counter = 0
 const key = () => `c${++counter}`
 const NUMERIC = ['int', 'decimal', 'money']
 const TEXT = ['text', 'code', 'number']
 const OPS = [
-  { value: 'filled', label: 'dolu olmalı' },
-  { value: 'empty', label: 'boş olmalı' },
-  { value: 'eq', label: 'eşit olmalı' },
-  { value: 'ne', label: 'farklı olmalı' },
-  { value: 'gt', label: 'büyük olmalı', date: 'sonra olmalı' },
-  { value: 'gte', label: 'küçük olamaz', date: 'önce olamaz' },
-  { value: 'lt', label: 'küçük olmalı', date: 'önce olmalı' },
-  { value: 'lte', label: 'büyük olamaz', date: 'sonra olamaz' },
+  { value: 'filled', label: __('dolu olmalı') },
+  { value: 'empty', label: __('boş olmalı') },
+  { value: 'eq', label: __('eşit olmalı') },
+  { value: 'ne', label: __('farklı olmalı') },
+  { value: 'gt', label: __('büyük olmalı'), date: __('sonra olmalı') },
+  { value: 'gte', label: __('küçük olamaz'), date: __('önce olamaz') },
+  { value: 'lt', label: __('küçük olmalı'), date: __('önce olmalı') },
+  { value: 'lte', label: __('büyük olamaz'), date: 'sonra olamaz' },
 ]
 const ORDERED = ['gt', 'gte', 'lt', 'lte']
 const family = (f) => (NUMERIC.includes(f.type) ? 'number' : TEXT.includes(f.type) ? 'text' : f.type === 'relation' ? `relation:${f.target}` : f.type)
@@ -70,7 +71,7 @@ export const checkMethods = {
   },
   /** Seçilebilen sabit değerler; boşsa değer yazılır. */
   ruleValues(f) {
-    if (f?.type === 'bool') return [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+    if (f?.type === 'bool') return [{ value: 'true', label: __('Evet') }, { value: 'false', label: __('Hayır') }]
     return f?.type === 'select' ? f.options.filter((o) => o.value).map((o) => ({ value: o.value, label: o.label || o.value })) : []
   },
   addCheck() {
@@ -92,7 +93,7 @@ export const checkMethods = {
     if (!f || !op) return ''
     if (!this.needsRight(r)) return `${nameOf(f)} ${op.label}.`
     const other = this.fields.find((x) => x.key === r.other)
-    const value = this.ruleValues(f).find((v) => v.value === r.value)?.label ?? (r.value === 'today' ? 'bugün' : r.value)
+    const value = this.ruleValues(f).find((v) => v.value === r.value)?.label ?? (r.value === 'today' ? __('bugün') : r.value)
     const right = r.against === 'field' ? other && nameOf(other) : value
     return right ? `${nameOf(f)} (${right}) ${op.label}.` : ''
   },
@@ -122,14 +123,14 @@ export const checkMethods = {
   },
   fillSources(f) {
     if (!f) return []
-    if (this.ownership.on && this.ownership.field === f.key) return [{ value: 'me', label: 'Düğmeye basan kişi' }]
+    if (this.ownership.on && this.ownership.field === f.key) return [{ value: 'me', label: __('Düğmeye basan kişi') }]
     const same = f.min || f.max ? [] : this.ruleFields().filter((x) => x !== f && x.type === f.type && (x.type !== 'relation' || x.target === f.target) && !['select', 'code', 'number'].includes(x.type) && (!f.required || x.required || f.type === 'bool'))
     return [
-      ...(f.type === 'date' ? [{ value: 'today', label: 'Bugün' }] : []),
-      ...(this.isUser(f) ? [{ value: 'me', label: 'Düğmeye basan kişi' }] : []),
-      ...(f.type === 'relation' ? [] : [{ value: 'const', label: 'Sabit değer' }]),
-      ...same.map((x) => ({ value: `field:${x.key}`, label: `Alan: ${nameOf(x)}` })),
-      ...(f.required || f.type === 'bool' ? [] : [{ value: 'clear', label: 'Boşalt' }]),
+      ...(f.type === 'date' ? [{ value: 'today', label: __('Bugün') }] : []),
+      ...(this.isUser(f) ? [{ value: 'me', label: __('Düğmeye basan kişi') }] : []),
+      ...(f.type === 'relation' ? [] : [{ value: 'const', label: __('Sabit değer') }]),
+      ...same.map((x) => ({ value: `field:${x.key}`, label: __('Alan: {nameOf}', { nameOf: nameOf(x) }) })),
+      ...(f.required || f.type === 'bool' ? [] : [{ value: 'clear', label: __('Boşalt') }]),
     ]
   },
   addFill(t, fieldKey) {

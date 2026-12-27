@@ -2,7 +2,7 @@
  * Fırsatlar: satır ve belge kuralları (üreten: atlas make:entity). Saf TypeScript, I/O yok.
  * İskonto, vergi, maliyet ve denge kuralı buraya yazılır; kaydetme ve durum geçişi bu işlevleri çağırır.
  */
-import { computeLine, Quantity, ratio, UnitPrice } from '@atlas/kernel'
+import { computeLine, Quantity, ratio, UnitPrice, __ } from '@atlas/kernel'
 
 /** Kuralların gördüğü satır alanları */
 export interface OpportunityLineValues {
@@ -44,6 +44,6 @@ export function opportunityTotals(lines: readonly OpportunityLineValues[]) {
  */
 export function opportunityProblems(lines: readonly OpportunityLineValues[]): string[] {
   const problems: string[] = []
-  if (!lines.length) problems.push('En az bir satır girin.')
+  if (!lines.length) problems.push(__('En az bir satır girin.'))
   return problems
 }

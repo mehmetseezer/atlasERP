@@ -2,7 +2,7 @@
  * Adımlı akışın ara lokasyonları ve maldan seçim (ADR-0043). Sevk alanı, kabul alanı ve kontrol alanı deponun iç
  * lokasyonlarıdır: mal şirketin stokundadır, hareketi değerleme üretmez.
  */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __, translated } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { QTY, format, min, parse } from '../domain/decimal.ts'
 import { LOCATION_RESOURCE, type StockDeps } from './deps.ts'
@@ -13,11 +13,11 @@ import type { LocationRow, LotRow, QuantRow, TransferRow, WarehouseRow } from '.
 import type { StockSettings } from './settings.ts'
 import { locationMap, pickable } from './stock-queries.ts'
 
-const STAGING = {
+const STAGING = translated({
   output: { code: 'SEVK', name: 'Sevk alanı' },
   input: { code: 'KABUL', name: 'Mal kabul alanı' },
   inspection: { code: 'KONTROL', name: 'Kontrol alanı' },
-} as const
+} as const)
 export type StagingKey = keyof typeof STAGING
 
 /** Deponun ara lokasyonu; ilk kullanımda açılır. */
@@ -92,7 +92,7 @@ export async function chooseQuants(deps: StockDeps, ctx: Pick<HandlerContext, 'n
   const choices: Choice[] = []
   let short = 0n
   for (const w of wanted) {
-    if (plan.length && !w.lot) throw new ConflictError(`${product.code}: ${w.code} lotu/serisi stokta yok.`)
+    if (plan.length && !w.lot) throw new ConflictError(__('{code}: {code2} lotu/serisi stokta yok.', { code: product.code, code2: w.code }))
     let left = w.qty
     for (const q of candidates) {
       if (left === 0n) break
@@ -106,8 +106,8 @@ export async function chooseQuants(deps: StockDeps, ctx: Pick<HandlerContext, 'n
     if (left > 0n && product.tracking !== 'none')
       throw new ConflictError(
         s.negative_stock === 1
-          ? `${product.code}: takipli üründe eksiye çıkış lot belirtilmeden yapılamaz.`
-          : `${product.code}: ${from.path} altında yeterli lot/seri yok.`
+          ? __('{code}: takipli üründe eksiye çıkış lot belirtilmeden yapılamaz.', { code: product.code })
+          : __('{code}: {path} altında yeterli lot/seri yok.', { code: product.code, path: from.path })
       )
     short += left
   }

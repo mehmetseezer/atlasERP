@@ -2,7 +2,7 @@
  * Görev bağımlılıkları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -54,8 +54,8 @@ export function toTaskLink(r: TaskLinkRow): TaskLinkDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTaskLinkInput(r: InputReader): TaskLinkInput {
-  const fromTaskId = r.text('fromTaskId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const toTaskId = r.text('toTaskId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const fromTaskId = r.text('fromTaskId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const toTaskId = r.text('toTaskId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const lagDays = r.int('lagDays', { required: true, min: 0, max: 365 })
   return {
     fromTaskId: fromTaskId as string,
@@ -73,12 +73,12 @@ const columnsOf = (input: TaskLinkInput) => ({
 /** Birlikte benzersiz alanlar; biri boşsa kayıt kurala girmez. Eşzamanlı kaydı tablodaki benzersiz indeks durdurur. */
 async function assertUniqueSets(table: ScopedTable<TaskLinkRow>, input: TaskLinkInput, selfId?: string) {
   const sets: ReadonlyArray<{ where: Partial<TaskLinkRow>; paths: readonly string[]; message: string }> = [
-    { where: { from_task_id: input.fromTaskId, to_task_id: input.toTaskId }, paths: ['fromTaskId', 'toTaskId'], message: 'aynı Öncül görev + Ardıl görev ile kayıt var' },
+    { where: { from_task_id: input.fromTaskId, to_task_id: input.toTaskId }, paths: ['fromTaskId', 'toTaskId'], message: __('aynı Öncül görev + Ardıl görev ile kayıt var') },
   ]
   for (const { where, paths, message } of sets) {
     if (Object.values(where).some((v) => v === null || v === '')) continue
     const clash = await table.findOne(where)
-    if (clash && clash.id !== selfId) throw new ValidationError('Geçersiz girdi', paths.map((path) => ({ path, message })))
+    if (clash && clash.id !== selfId) throw new ValidationError(__('Geçersiz girdi'), paths.map((path) => ({ path, message })))
   }
 }
 
@@ -101,9 +101,9 @@ async function assertRefs(refs: TaskLinkRefs, input: TaskLinkInput, before?: Tas
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** İki görev aynı açık projede; bağ kendine ve zincirine dönmez. Projenin kimliğini döner. */
@@ -111,18 +111,18 @@ async function projectOf(t: ProjectAppTables, ctx: HandlerContext, input: TaskLi
   const issues: Array<{ path: string; message: string }> = []
   const from = await t.tasks.findOne({ id: input.fromTaskId })
   const to = await t.tasks.findOne({ id: input.toTaskId })
-  if (!from || !to) throw new ValidationError('Geçersiz girdi', [{ path: from ? 'toTaskId' : 'fromTaskId', message: 'kayıt bulunamadı' }])
-  if (from.id === to.id) issues.push({ path: 'toTaskId', message: 'görev kendisine bağlanamaz' })
-  else if (from.project_id !== to.project_id) issues.push({ path: 'toTaskId', message: 'iki görev aynı projede olmalı' })
+  if (!from || !to) throw new ValidationError(__('Geçersiz girdi'), [{ path: from ? 'toTaskId' : 'fromTaskId', message: __('kayıt bulunamadı') }])
+  if (from.id === to.id) issues.push({ path: 'toTaskId', message: __('görev kendisine bağlanamaz') })
+  else if (from.project_id !== to.project_id) issues.push({ path: 'toTaskId', message: __('iki görev aynı projede olmalı') })
   else {
     const links = (await t.taskLinks.find({ project_id: from.project_id })).filter((l) => l.id !== selfId)
     if (closesLoop(links.map((l) => ({ from: l.from_task_id, to: l.to_task_id, lagDays: l.lag_days })), from.id, to.id))
-      issues.push({ path: 'toTaskId', message: 'bağımlılık döngü oluşturuyor' })
+      issues.push({ path: 'toTaskId', message: __('bağımlılık döngü oluşturuyor') })
   }
   const closed: typeof issues = []
   await openProject(t, ctx, from.project_id, closed)
   issues.push(...closed.map((i) => ({ ...i, path: 'fromTaskId' })))
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return from.project_id
 }
 
@@ -160,7 +160,7 @@ export function taskLinkQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Görev bağımlılığı bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Görev bağımlılığı bulunamadı.'))
       return toTaskLink(row)
     },
   }
@@ -211,7 +211,7 @@ export function taskLinkCommandHandlers(t: ProjectAppTables, refs: TaskLinkRefs)
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Görev bağımlılığı bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Görev bağımlılığı bulunamadı.'))
       await assertUniqueSets(table, input, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), project_id: await projectOf(t, ctx, input, before.id), updated_at: ctx.now().toISOString() }
@@ -232,13 +232,13 @@ export function taskLinkCommandHandlers(t: ProjectAppTables, refs: TaskLinkRefs)
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Görev bağımlılığı bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Görev bağımlılığı bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

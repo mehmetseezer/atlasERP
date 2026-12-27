@@ -1,4 +1,4 @@
-import { TooManyRequestsError, type Clock } from '@atlas/kernel'
+import { TooManyRequestsError, type Clock, __ } from '@atlas/kernel'
 
 export interface LoginThrottleOptions {
   readonly clock: Clock
@@ -68,7 +68,7 @@ export class LoginThrottle {
       if (entry && entry.lockedUntil > now) waitMs = Math.max(waitMs, entry.lockedUntil - now)
     }
     if (waitMs > 0) {
-      throw new TooManyRequestsError('Giriş denemesi geçici olarak engellendi.', { retryAfterSeconds: Math.ceil(waitMs / 1000) })
+      throw new TooManyRequestsError(__('Giriş denemesi geçici olarak engellendi.'), { retryAfterSeconds: Math.ceil(waitMs / 1000) })
     }
   }
 

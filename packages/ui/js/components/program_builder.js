@@ -2,6 +2,7 @@
  * Alpine.data('axProgramBuilder') — hazır ya da boş programdan modül kurma (apps/server pages/builder/program).
  * Kullanıcı tabloyu düz metinle anlatır; burada builder'ın kayıt türü tanımına çevrilir. Denetim sunucudadır.
  */
+import { __ } from '../lib/i18n.js'
 import { camelName, words } from './module_builder.js'
 import { parseFieldLines } from './module_builder_design.js'
 import { withSaving } from './module_builder_save.js'
@@ -9,13 +10,13 @@ import { withSaving } from './module_builder_save.js'
 let counter = 0
 const key = () => `p${++counter}`
 const slug = (label) => words(label).join('-')
-const USER = { names: ['kullanıcı', 'personel', 'sorumlu kişi'], target: 'base.user' }
+const USER = { names: [__('kullanıcı'), 'personel', __('sorumlu kişi')], target: 'base.user' }
 
 /** "Müşteri" → "Müşteriler", "Kart" → "Kartlar"; son ünlünün kalınlığına bakar. */
 export function pluralOf(label) {
   const text = String(label || '').trim()
   const vowel = text.toLocaleLowerCase('tr-TR').match(/[aıoueiöü]/g)?.at(-1)
-  return text && text + (vowel && 'aıou'.includes(vowel) ? 'lar' : 'ler')
+  return text && text + (vowel && __('aıou').includes(vowel) ? 'lar' : 'ler')
 }
 
 /** "Açık > Yapılıyor > Bitti | İptal": sıradaki her duruma bir düğme, | sonrası her adımdan geçilen yan durum. */
@@ -41,7 +42,7 @@ export function tableDefinition(table, { module, tables }) {
   const links = [...tables.map((t) => ({ names: [t.label], target: slug(t.label) })), USER]
   const taken = new Set()
   const fields = fieldInputs(table.fields, links, taken)
-  if (!fields.length) fields.push({ name: 'ad', type: 'text', label: 'Ad', required: true })
+  if (!fields.length) fields.push({ name: 'ad', type: 'text', label: __('Ad'), required: true })
   const flow = parseFlow(table.flow)
   const date = fields.find((f) => f.type === 'date')
   const panels = panelsOf(fields, module)
@@ -52,7 +53,7 @@ export function tableDefinition(table, { module, tables }) {
     label: table.label.trim(),
     pluralLabel: table.plural.trim(),
     ...(table.icon ? { icon: table.icon } : {}),
-    menu: flow ? 'İşlemler' : 'Tanımlar',
+    menu: flow ? __('İşlemler') : __('Tanımlar'),
     fields,
     ...(flow || {}),
     ...(flow ? { board: { by: 'status' }, timeline: true } : {}),
@@ -64,7 +65,7 @@ export function tableDefinition(table, { module, tables }) {
 
 function fieldInputs(text, links, taken) {
   return parseFieldLines(text, links).map(({ label, required, type, options, format, target }) => {
-    const base = camelName(label) + (target ? 'Id' : '')
+    const base = camelName(label) + (target ? __('Id') : '')
     let name = base
     for (let n = 2; taken.has(name); n++) name = `${base}${n}`
     taken.add(name)
@@ -171,8 +172,8 @@ export function registerProgramBuilder(Alpine) {
       /** Metnin nasıl anlaşıldığı; yazdıkça altında görünür. */
       understood(text) {
         const names = [...this.ready.filter((r) => r.on).map((r) => r.definition.label), ...this.tables.map((t) => t.label)].filter(Boolean)
-        const kinds = { text: 'metin', textarea: 'uzun metin', int: 'tam sayı', decimal: 'sayı', money: 'tutar', date: 'tarih', bool: 'evet / hayır', select: 'seçim', relation: 'bağlantı' }
-        const formats = { email: 'e-posta', phone: 'telefon', url: 'web adresi', time: 'saat' }
+        const kinds = { text: __('metin'), textarea: __('uzun metin'), int: __('tam sayı'), decimal: __('sayı'), money: __('tutar'), date: __('tarih'), bool: __('evet / hayır'), select: __('seçim'), relation: __('bağlantı') }
+        const formats = { email: __('e-posta'), phone: __('telefon'), url: __('web adresi'), time: __('saat') }
         return parseFieldLines(text, [...names.map((n) => ({ names: [n], target: slug(n) })), USER]).map((f) => ({ label: f.label, kind: formats[f.format] || kinds[f.type], required: f.required, link: f.type === 'relation' }))
       },
       flowOf(t) {

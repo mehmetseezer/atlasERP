@@ -2,7 +2,7 @@
  * DÖF aksiyonları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -66,9 +66,9 @@ export function toCapaAction(r: CapaActionRow): CapaActionDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readCapaActionInput(r: InputReader): CapaActionInput {
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
-  const capaId = r.text('capaId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const ownerId = r.text('ownerId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const dueOn = r.text('dueOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const capaId = r.text('capaId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const ownerId = r.text('ownerId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const dueOn = r.text('dueOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     subject,
@@ -106,9 +106,9 @@ async function assertRefs(refs: CapaActionRefs, input: CapaActionInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'quality.capa-action.read-all'
@@ -133,7 +133,7 @@ async function assignOwner<T extends Pick<CapaActionInput, 'ownerId'>>(ctx: Hand
   const me = ctx.principal?.userId
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+  throw new ValidationError(__('Geçersiz girdi'), [{ path: 'ownerId', message: __('kaydı başkasına vermek için tümünü görme izni gerekir') }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -146,7 +146,7 @@ const statusLabel = (id: string) => CapaActionMachine.states.find((st) => st.id 
 function assertEditable(row: CapaActionRow) {
   if (row.status !== CapaActionMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(CapaActionMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(CapaActionMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -188,9 +188,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleCapaAction(ctx))(before)) throw new NotFoundError('DÖF aksiyonu bulunamadı.')
+      if (!before || !(await visibleCapaAction(ctx))(before)) throw new NotFoundError(__('DÖF aksiyonu bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       if (id === 'reopen') await assertCapaTakesActions(deps, before.capa_id)
       const patch = { ...input.asked, done_on: id === 'complete' ? localDate(ctx.now()) : null, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -235,7 +235,7 @@ export function capaActionQueryHandlers(table: ScopedTable<CapaActionRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleCapaAction(ctx))(row)) throw new NotFoundError('DÖF aksiyonu bulunamadı.')
+      if (!row || !(await visibleCapaAction(ctx))(row)) throw new NotFoundError(__('DÖF aksiyonu bulunamadı.'))
       return toCapaAction(row)
     },
   }
@@ -289,7 +289,7 @@ export function capaActionCommandHandlers(deps: QualityDeps, refs: CapaActionRef
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleCapaAction(ctx))(before)) throw new NotFoundError('DÖF aksiyonu bulunamadı.')
+      if (!before || !(await visibleCapaAction(ctx))(before)) throw new NotFoundError(__('DÖF aksiyonu bulunamadı.'))
       assertEditable(before)
       const input = await assignOwner(ctx, given, before)
       await assertCapaTakesActions(deps, input.capaId)
@@ -314,14 +314,14 @@ export function capaActionCommandHandlers(deps: QualityDeps, refs: CapaActionRef
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleCapaAction(ctx))(row)) throw new NotFoundError('DÖF aksiyonu bulunamadı.')
+      if (!row || !(await visibleCapaAction(ctx))(row)) throw new NotFoundError(__('DÖF aksiyonu bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

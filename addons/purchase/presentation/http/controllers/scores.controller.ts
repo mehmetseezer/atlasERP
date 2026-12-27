@@ -1,4 +1,5 @@
 /** Satın alma · Raporlar · Tedarikçi değerlendirme (Modül Kitapçığı 15.1, 15.4 purchase_supplier_scores). */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetSupplierScorecard,
@@ -8,7 +9,7 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, str, trQty, type FormFailure } from '../form-errors.ts'
 
-const MONTHS = [
+const MONTHS = translated([
   'Ocak',
   'Şubat',
   'Mart',
@@ -21,7 +22,7 @@ const MONTHS = [
   'Ekim',
   'Kasım',
   'Aralık',
-]
+])
 const pct = (v: string) => (v ? `%${v.replace('.', ',')}` : '–')
 const signed = (v: string) => (v ? `${v.startsWith('-') ? '' : '+'}${pct(v)}` : '–')
 const monthName = (p: string) => (p ? `${MONTHS[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}` : '')
@@ -74,7 +75,7 @@ export async function index(
       canRebuild: await ctx.can('purchase.settings.manage'),
       failure,
       saved:
-        extra.saved ?? (ctx.query.saved === 'rebuild' ? 'Değerlendirme kayıtlardan yeniden hesaplandı.' : undefined),
+        extra.saved ?? (ctx.query.saved === 'rebuild' ? __('Değerlendirme kayıtlardan yeniden hesaplandı.') : undefined),
       links: { self: ctx.url('scores.index'), rebuild: ctx.url('scores.rebuild') },
     },
     failure ? 422 : undefined

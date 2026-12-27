@@ -2,7 +2,7 @@
  * Biletler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -55,16 +55,16 @@ const RESOURCE = 'helpdesk.ticket'
 export function readTicketInput(r: InputReader): TicketInput {
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
   const description = r.text('description', { max: 2000 }) ?? ''
-  const channel = r.text('channel', { required: true, pattern: /^(email|phone|portal|web)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const channel = r.text('channel', { required: true, pattern: /^(email|phone|portal|web)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const requesterName = r.text('requesterName', { max: 200 }) ?? ''
-  const requesterEmail = (r.text('requesterEmail', { max: 200, pattern: EMAIL, patternMessage: 'geçerli bir e-posta adresi değil' }) ?? '').toLowerCase()
-  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const priority = r.text('priority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const teamId = r.text('teamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const assigneeId = r.text('assigneeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const requesterEmail = (r.text('requesterEmail', { max: 200, pattern: EMAIL, patternMessage: __('geçerli bir e-posta adresi değil') }) ?? '').toLowerCase()
+  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const priority = r.text('priority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const teamId = r.text('teamId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const assigneeId = r.text('assigneeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const tags = r.text('tags', { max: 200 }) ?? ''
-  const relatedTicketId = r.text('relatedTicketId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const relatedTicketId = r.text('relatedTicketId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     subject,
     description,
@@ -101,7 +101,7 @@ function withCustom<T extends TicketInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -130,22 +130,22 @@ async function assertRefs(refs: TicketRefs, input: TicketInput, before?: TicketR
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const statusLabel = (id: string) => TicketMachine.states.find((st) => st.id === id)?.label ?? id
 
 function assertEditable(row: TicketRow) {
   if (!(TicketMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: TicketRow) {
   if (row.status !== TicketMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(TicketMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(TicketMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -168,9 +168,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await t.tickets.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleTicket(ctx, t))(before)) throw new NotFoundError('Bilet bulunamadı.')
+      if (!before || !(await visibleTicket(ctx, t))(before)) throw new NotFoundError(__('Bilet bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       // Sahipsiz bileti işleme alan kişi üstlenmiş olur
       const me = ctx.principal?.kind === 'system' ? null : ctx.principal?.userId
       const claim = !before.assignee_id && me && id !== 'cancel' ? { assignee_id: me } : {}
@@ -233,7 +233,7 @@ export function ticketQueryHandlers(t: HelpdeskTables) {
     },
     async handle(input, ctx) {
       const row = await t.tickets.findOne({ id: input.id })
-      if (!row || !(await visibleTicket(ctx, t))(row)) throw new NotFoundError('Bilet bulunamadı.')
+      if (!row || !(await visibleTicket(ctx, t))(row)) throw new NotFoundError(__('Bilet bulunamadı.'))
       return toTicket(row)
     },
   }
@@ -273,11 +273,11 @@ export function ticketCommandHandlers(d: HelpdeskDeps, refs: TicketRefs) {
     },
     async handle(input, ctx) {
       const before = await t.tickets.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleTicket(ctx, t))(before)) throw new NotFoundError('Bilet bulunamadı.')
+      if (!before || !(await visibleTicket(ctx, t))(before)) throw new NotFoundError(__('Bilet bulunamadı.'))
       assertEditable(before)
       await assertAssignable(ctx, input.assigneeId ?? null, before.assignee_id)
       if (input.relatedTicketId === before.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'relatedTicketId', message: 'kayıt kendisine bağlanamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'relatedTicketId', message: __('kayıt kendisine bağlanamaz') }])
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const after = await changeTicket(d, ctx, before, columnsOf(input), 'update', { version: input.version })
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
@@ -296,18 +296,18 @@ export function ticketCommandHandlers(d: HelpdeskDeps, refs: TicketRefs) {
     },
     async handle(input, ctx) {
       const row = await t.tickets.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleTicket(ctx, t))(row)) throw new NotFoundError('Bilet bulunamadı.')
+      if (!row || !(await visibleTicket(ctx, t))(row)) throw new NotFoundError(__('Bilet bulunamadı.'))
       assertDeletable(row)
       try {
         if ((await t.timeEntries.count({ ticket_id: row.id })) || (await t.tickets.count({ merged_into_id: row.id })))
-          throw new ValidationError('Süre yazılmış ya da başka bilet birleştirilmiş bilet silinmez; iptal edebilirsiniz.', [])
+          throw new ValidationError(__('Süre yazılmış ya da başka bilet birleştirilmiş bilet silinmez; iptal edebilirsiniz.'), [])
         await t.clocks.delete({ ticket_id: row.id })
         await t.messages.delete({ ticket_id: row.id })
         await t.tickets.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

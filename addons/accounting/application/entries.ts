@@ -2,7 +2,7 @@
  * Yevmiye fişi: taslak → kesinleşmiş → ters kayıtlı (Modül Kitapçığı accounting, "Durum makinesi", iş kuralı
  * 1, 2, 3, 11 ve 12). Kesinleşmiş fiş değişmez; düzeltme ters fişle yapılır.
  */
-import { ConflictError, DomainError, Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, ValidationError, convertMoney, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   ID,
@@ -68,7 +68,7 @@ function readAmount(r: InputReader, path: string): string {
   const v = (
     r.text(path, {
       pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/,
-      patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+      patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar'),
     }) ?? ''
   ).replace(',', '.')
   return /[1-9]/.test(v) ? v : ''
@@ -77,26 +77,26 @@ function readAmount(r: InputReader, path: string): string {
 function readLine(r: InputReader): JournalLineInput {
   const debit = readAmount(r, 'debit')
   const credit = readAmount(r, 'credit')
-  if (debit && credit) r.issues.push({ path: 'credit', message: 'borç ve alacak aynı satırda olamaz' })
-  else if (!debit && !credit && !r.issues.length) r.issues.push({ path: 'debit', message: 'borç ya da alacak tutarı girin' })
+  if (debit && credit) r.issues.push({ path: 'credit', message: __('borç ve alacak aynı satırda olamaz') })
+  else if (!debit && !credit && !r.issues.length) r.issues.push({ path: 'debit', message: __('borç ya da alacak tutarı girin') })
   const documentType = r.text('documentType') as JournalLineInput['documentType']
   if (documentType && !DOCUMENT_TYPES.includes(documentType))
-    r.issues.push({ path: 'documentType', message: 'geçersiz belge türü' })
+    r.issues.push({ path: 'documentType', message: __('geçersiz belge türü') })
   const rate = (
-    r.text('rate', { pattern: /^\d{1,9}(?:[.,]\d{1,6})?$/, patternMessage: 'en çok 6 ondalıklı kur' }) ?? ''
+    r.text('rate', { pattern: /^\d{1,9}(?:[.,]\d{1,6})?$/, patternMessage: __('en çok 6 ondalıklı kur') }) ?? ''
   ).replace(',', '.')
-  if (rate && !/[1-9]/.test(rate)) r.issues.push({ path: 'rate', message: 'sıfırdan büyük olmalı' })
+  if (rate && !/[1-9]/.test(rate)) r.issues.push({ path: 'rate', message: __('sıfırdan büyük olmalı') })
   const optional = {
     debit,
     credit,
     rate,
-    currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: 'üç harfli para birimi kodu' }),
-    partnerId: r.text('partnerId', { pattern: ID, patternMessage: 'cari bulunamadı' }),
-    costCenterId: r.text('costCenterId', { pattern: ID, patternMessage: 'masraf merkezi bulunamadı' }),
+    currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: __('üç harfli para birimi kodu') }),
+    partnerId: r.text('partnerId', { pattern: ID, patternMessage: __('cari bulunamadı') }),
+    costCenterId: r.text('costCenterId', { pattern: ID, patternMessage: __('masraf merkezi bulunamadı') }),
     description: r.text('description', { max: 300 }),
     documentType,
     documentNo: r.text('documentNo', { max: 50 }),
-    documentDate: r.text('documentDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }),
+    documentDate: r.text('documentDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG') }),
   }
   return {
     accountCode: r.text('accountCode', { required: true, max: 40 }) ?? '',
@@ -106,12 +106,12 @@ function readLine(r: InputReader): JournalLineInput {
 
 function readEntry(r: InputReader, input: unknown): JournalEntryInput {
   const type = r.text('type', { required: true }) ?? ''
-  if (type && !MANUAL_TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz fiş türü' })
-  const date = r.text('date', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  if (type && !MANUAL_TYPES.includes(type)) r.issues.push({ path: 'type', message: __('geçersiz fiş türü') })
+  const date = r.text('date', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const raw = (input as { lines?: unknown } | null)?.lines
   const items = Array.isArray(raw) ? raw : []
-  if (!items.length) r.issues.push({ path: 'lines', message: 'en az bir satır girin' })
-  if (items.length > MAX_LINES) r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+  if (!items.length) r.issues.push({ path: 'lines', message: __('en az bir satır girin') })
+  if (items.length > MAX_LINES) r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
   const lines = items.slice(0, MAX_LINES).map((item, i) => {
     const child = new InputReader(item)
     const line = readLine(child)
@@ -155,7 +155,7 @@ const linesOf = (deps: AccountingDeps, entryId: string) =>
 
 export async function entryDetail(deps: AccountingDeps, id: string): Promise<JournalEntryDetailDto> {
   const r = await deps.t.entries.findOne({ id })
-  if (!r) throw new NotFoundError('Fiş bulunamadı.')
+  if (!r) throw new NotFoundError(__('Fiş bulunamadı.'))
   const original = r.reversal_of_id ? await deps.t.entries.findOne({ id: r.reversal_of_id }) : undefined
   const reversal = r.status === 'reversed' ? await deps.t.entries.findOne({ reversal_of_id: r.id }) : undefined
   const accounts = new Map((await deps.t.accounts.find({})).map((a) => [a.id, a]))
@@ -217,34 +217,34 @@ async function resolveLines(
       continue
     }
     const partner = l.partnerId ? await deps.partners.get(l.partnerId) : undefined
-    if (l.partnerId && !partner) fail('partnerId', 'cari bulunamadı')
-    else if (partner && !partner.isActive) fail('partnerId', 'pasif cari seçilemez')
-    else if (!partner && account!.requires_partner) fail('partnerId', `${account!.code} hesabı cari ister`)
+    if (l.partnerId && !partner) fail('partnerId', __('cari bulunamadı'))
+    else if (partner && !partner.isActive) fail('partnerId', __('pasif cari seçilemez'))
+    else if (!partner && account!.requires_partner) fail('partnerId', __('{code} hesabı cari ister', { code: account!.code }))
 
     const center = l.costCenterId ? await deps.t.costCenters.findOne({ id: l.costCenterId }) : undefined
-    if (l.costCenterId && !center) fail('costCenterId', 'masraf merkezi bulunamadı')
-    else if (center && !center.is_active) fail('costCenterId', 'pasif masraf merkezi seçilemez')
+    if (l.costCenterId && !center) fail('costCenterId', __('masraf merkezi bulunamadı'))
+    else if (center && !center.is_active) fail('costCenterId', __('pasif masraf merkezi seçilemez'))
     else if (!center && account!.requires_cost_center)
-      fail('costCenterId', `${account!.code} hesabı masraf merkezi ister`)
+      fail('costCenterId', __('{code} hesabı masraf merkezi ister', { code: account!.code }))
 
     const currency = l.currencyCode ?? account!.currency_code ?? LOCAL_CURRENCY
     if (account!.currency_code && currency !== account!.currency_code) {
-      fail('currencyCode', `hesap yalnızca ${account!.currency_code} kayıt alır`)
+      fail('currencyCode', __('hesap yalnızca {currency_code} kayıt alır', { currency_code: account!.currency_code }))
       continue
     }
     if (currency !== LOCAL_CURRENCY && !currencies.has(currency)) {
-      fail('currencyCode', 'tanımlı bir para birimi değil')
+      fail('currencyCode', __('tanımlı bir para birimi değil'))
       continue
     }
     const rate = currency === LOCAL_CURRENCY ? '1' : (l.rate ?? (await deps.refs.rate(currency, date)))
     if (!rate) {
-      fail('rate', `${date} için ${currency} kuru yok; kuru girin`)
+      fail('rate', __('{date} için {currency} kuru yok; kuru girin', { date, currency }))
       continue
     }
     const amount = Money.parse(l.debit ?? l.credit!, currency)
     const local = currency === LOCAL_CURRENCY ? amount : convertMoney(amount, rate, LOCAL_CURRENCY)
     if (local.isZero()) {
-      fail(l.debit ? 'debit' : 'credit', 'TL karşılığı sıfır')
+      fail(l.debit ? 'debit' : 'credit', __('TL karşılığı sıfır'))
       continue
     }
     const zero = Money.zero(LOCAL_CURRENCY).toDecimalString()
@@ -334,7 +334,7 @@ export async function writeSystemEntry(
 
 async function loadLocked(deps: AccountingDeps, id: string): Promise<EntryRow> {
   const r = await deps.t.entries.lockForUpdate({ id })
-  if (!r) throw new NotFoundError('Fiş bulunamadı.')
+  if (!r) throw new NotFoundError(__('Fiş bulunamadı.'))
   return r
 }
 
@@ -350,7 +350,7 @@ export const ApplyEntryApproval = defineCommand<ApprovalDecision, void>('account
 const entryLink = (id: string) => `/accounting/entries/${id}`
 function assertNotPending(r: EntryRow) {
   if (r.approval_request_id)
-    throw new ConflictError('Fiş onay bekliyor; değiştirmek ya da silmek için önce onay talebini geri çekin.')
+    throw new ConflictError(__('Fiş onay bekliyor; değiştirmek ya da silmek için önce onay talebini geri çekin.'))
 }
 async function notifyRequester(ctx: Ctx, r: EntryRow, title: string, body?: string) {
   if (!r.posted_by) return
@@ -373,9 +373,9 @@ async function validateDraft(deps: AccountingDeps, r: EntryRow, period: PeriodRo
     const problem = accountIssue(account, costSet)
     if (problem) issues.push({ path: `lines.${i}.accountCode`, message: problem })
     else if (account!.requires_partner && !l.partner_id)
-      issues.push({ path: `lines.${i}.partnerId`, message: `${account!.code} hesabı cari ister` })
+      issues.push({ path: `lines.${i}.partnerId`, message: __('{code} hesabı cari ister', { code: account!.code }) })
     else if (account!.requires_cost_center && !l.cost_center_id)
-      issues.push({ path: `lines.${i}.costCenterId`, message: `${account!.code} hesabı masraf merkezi ister` })
+      issues.push({ path: `lines.${i}.costCenterId`, message: __('{code} hesabı masraf merkezi ister', { code: account!.code }) })
   }
   failOn([...issues, ...balanceIssues(lines)])
 }
@@ -445,7 +445,7 @@ export async function writeReversal(
     journal_no: null,
     date,
     period_id: period.id,
-    description: `${r.number} ters kaydı: ${reason}`,
+    description: sourceText('{number} ters kaydı: {reason}', { number: r.number, reason }),
     status: 'posted',
     source_event: input.event ?? r.source_event,
     total_debit: r.total_credit,
@@ -487,7 +487,7 @@ export function entryHandlers(deps: AccountingDeps) {
     validate: validator((r) => {
       const status = (r.text('status') || undefined) as EntryStatus | undefined
       if (status && !['draft', 'posted', 'reversed'].includes(status))
-        r.issues.push({ path: 'status', message: 'geçersiz' })
+        r.issues.push({ path: 'status', message: __('geçersiz') })
       return { reversalsOnly: r.bool('reversalsOnly') ?? false, ...(status ? { status } : {}) }
     }),
     async handle(input) {
@@ -509,7 +509,7 @@ export function entryHandlers(deps: AccountingDeps) {
     access: READ,
     validate: validator((r) => {
       const status = (r.text('status') || undefined) as EntryStatus | undefined
-      if (status && !['draft', 'posted', 'reversed'].includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
+      if (status && !['draft', 'posted', 'reversed'].includes(status)) r.issues.push({ path: 'status', message: __('geçersiz') })
       return { reversalsOnly: r.bool('reversalsOnly') ?? false, ...(status ? { status } : {}), grid: readPageRequest(r) }
     }),
     async handle({ status, reversalsOnly, grid }, ctx) {
@@ -630,7 +630,7 @@ export function entryHandlers(deps: AccountingDeps) {
     validate: validator((r, input) => ({ ...readEntry(r, input), ...readRef(r) })),
     async handle(input, ctx) {
       const r = await loadLocked(deps, input.id)
-      if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş değiştirilemez; ters kaydedip yeniden girin.')
+      if (r.status !== 'draft') throw new ConflictError(__('Kesinleşmiş fiş değiştirilemez; ters kaydedip yeniden girin.'))
       assertNotPending(r)
       const date = input.date ?? r.date
       const period = await requirePeriod(deps, ctx, date)
@@ -655,7 +655,7 @@ export function entryHandlers(deps: AccountingDeps) {
     validate: validator(readId),
     async handle({ id }, ctx) {
       const r = await loadLocked(deps, id)
-      if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş silinemez; ters kaydedin.')
+      if (r.status !== 'draft') throw new ConflictError(__('Kesinleşmiş fiş silinemez; ters kaydedin.'))
       assertNotPending(r)
       await deps.t.lines.delete({ entry_id: id })
       await deps.t.entries.delete({ id })
@@ -668,11 +668,11 @@ export function entryHandlers(deps: AccountingDeps) {
     validate: validator(readRef),
     async handle(input, ctx) {
       const r = await loadLocked(deps, input.id)
-      if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak fiş kesinleştirilebilir.')
+      if (r.status !== 'draft') throw new ConflictError(__('Yalnızca taslak fiş kesinleştirilebilir.'))
       assertNotPending(r)
       const period = await requirePeriod(deps, ctx, r.date)
       if (r.type === 'opening' && (await activeOpening(deps, period.fiscal_year_id))?.source_module)
-        throw new DomainError('Bu yılın açılış fişi yıl sonu kapanışıyla oluştu; ikinci açılış bakiyeleri çoğaltır.')
+        throw new DomainError(__('Bu yılın açılış fişi yıl sonu kapanışıyla oluştu; ikinci açılış bakiyeleri çoğaltır.'))
       await validateDraft(deps, r, period)
       const userId = ctx.principal?.userId ?? null
       const { approvalThreshold: threshold } = await loadSettings(deps)
@@ -684,22 +684,22 @@ export function entryHandlers(deps: AccountingDeps) {
       const opened = await deps.approvals.request({
         documentType: APPROVAL_ENTRY,
         documentId: r.id,
-        documentNo: 'Yevmiye fişi taslağı',
-        title: `Yevmiye fişi: ${r.description || r.date} · ${r.total_debit} ${LOCAL_CURRENCY}`,
+        documentNo: sourceText('Yevmiye fişi taslağı'),
+        title: sourceText('Yevmiye fişi: {date} · {total_debit} {LOCAL_CURRENCY}', { date: r.description || r.date, total_debit: r.total_debit, LOCAL_CURRENCY }),
         amount: r.total_debit,
         currency: LOCAL_CURRENCY,
         link: entryLink(r.id),
       })
       if (!opened)
         throw new DomainError(
-          `Bu fiş ${threshold} ${LOCAL_CURRENCY} onay eşiğinde ama uygun onay kuralı yok; onay kurallarına "${APPROVAL_ENTRY}" belge türüyle bir kural ekleyin.`
+          __('Bu fiş {threshold} {LOCAL_CURRENCY} onay eşiğinde ama uygun onay kuralı yok; onay kurallarına "{APPROVAL_ENTRY}" belge türüyle bir kural ekleyin.', { threshold, LOCAL_CURRENCY, APPROVAL_ENTRY })
         )
       await deps.t.entries.updateVersioned({ id: r.id }, input.version, {
         approval_request_id: opened.id,
         posted_by: userId,
         updated_at: ctx.now().toISOString(),
       })
-      await ctx.activity.note(ENTRY_RESOURCE, r.id, `Fiş onaya gönderildi (${opened.no}).`)
+      await ctx.activity.note(ENTRY_RESOURCE, r.id, sourceText('Fiş onaya gönderildi ({no}).', { no: opened.no }))
       ctx.audit.resource(ENTRY_RESOURCE, r.id, { approval: { after: opened.no } })
       return entryDetail(deps, r.id)
     },
@@ -721,9 +721,9 @@ export function entryHandlers(deps: AccountingDeps) {
       }
       const reason = input.reason ?? ''
       if (input.decision === 'withdrawn')
-        return backToDraft(`Onay talebi geri çekildi; fiş taslağa döndü. ${reason}`.trim())
+        return backToDraft(sourceText('Onay talebi geri çekildi; fiş taslağa döndü. {reason}', { reason }).trim())
       if (input.decision === 'rejected')
-        return backToDraft(`Onay reddedildi: ${reason}`, 'Yevmiye fişi onayı reddedildi', reason)
+        return backToDraft(sourceText('Onay reddedildi: {reason}', { reason }), sourceText('Yevmiye fişi onayı reddedildi'), reason)
       try {
         // Yumuşak kilit engel değildir: onaya gönderenin izni gönderirken denetlenmiştir.
         const period = await findPeriod(deps, r.date)
@@ -734,17 +734,17 @@ export function entryHandlers(deps: AccountingDeps) {
         if (!(error instanceof DomainError || error instanceof ValidationError)) throw error
         const message =
           error instanceof ValidationError ? error.issues.map((i) => i.message).join('; ') : error.message
-        return backToDraft(`Onaylandı ama kesinleşmedi: ${message}`, 'Yevmiye fişi kesinleştirilemedi', message)
+        return backToDraft(sourceText('Onaylandı ama kesinleşmedi: {message}', { message }), sourceText('Yevmiye fişi kesinleştirilemedi'), message)
       }
       await markPosted(deps, ctx, r, r.version, r.posted_by)
-      await notifyRequester(ctx, r, 'Yevmiye fişi onaylandı ve kesinleşti')
+      await notifyRequester(ctx, r, sourceText('Yevmiye fişi onaylandı ve kesinleşti'))
     },
   }
   const reverse: CommandHandlerRegistration<Ref & { reason: string; date?: string }, JournalEntryDetailDto> = {
     command: ReverseJournalEntry,
     access: { permission: 'accounting.entry.reverse' },
     validate: validator((r) => {
-      const date = r.text('date', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const date = r.text('date', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       return {
         ...readRef(r),
         reason: r.text('reason', { required: true, max: 500 }) ?? '',
@@ -753,18 +753,18 @@ export function entryHandlers(deps: AccountingDeps) {
     }),
     async handle(input, ctx) {
       const r = await loadLocked(deps, input.id)
-      if (r.status === 'reversed') throw new ConflictError('Fiş zaten ters kaydedilmiş.')
-      if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fiş ters kaydedilebilir.')
-      if (r.reversal_of_id) throw new DomainError('Ters kayıt fişi yeniden ters kaydedilemez; doğru kaydı yeni fişle girin.')
+      if (r.status === 'reversed') throw new ConflictError(__('Fiş zaten ters kaydedilmiş.'))
+      if (r.status !== 'posted') throw new ConflictError(__('Yalnızca kesinleşmiş fiş ters kaydedilebilir.'))
+      if (r.reversal_of_id) throw new DomainError(__('Ters kayıt fişi yeniden ters kaydedilemez; doğru kaydı yeni fişle girin.'))
       if (r.source_module === 'accounting' && r.source_type.startsWith('year_'))
-        throw new DomainError('Yıl sonu fişi Dönem › Yıl sonu kapanışı ekranından geri alınır; ters fişi orada oluşur.')
+        throw new DomainError(__('Yıl sonu fişi Dönem › Yıl sonu kapanışı ekranından geri alınır; ters fişi orada oluşur.'))
       if (r.source_module === 'accounting' && r.source_type === 'vat_offset')
-        throw new DomainError('KDV mahsubu fişi Vergi › KDV mahsubu ekranından iptal edilir; ters fişi orada oluşur.')
+        throw new DomainError(__('KDV mahsubu fişi Vergi › KDV mahsubu ekranından iptal edilir; ters fişi orada oluşur.'))
       // Dağıtım fişi buradan ters kaydedilir; ayı şablonda yeniden açılır.
       if (r.source_module && !(r.source_module === 'accounting' && r.source_type === 'recurring'))
-        throw new DomainError(`Bu fiş ${r.source_no || 'bir belgeden'} üretildi; kaynak belgeyi iptal edin, ters fiş kendiliğinden oluşur.`)
+        throw new DomainError(__('Bu fiş {source_no} üretildi; kaynak belgeyi iptal edin, ters fiş kendiliğinden oluşur.', { source_no: r.source_no || 'bir belgeden' }))
       const date = input.date ?? (today(ctx) > r.date ? today(ctx) : r.date)
-      if (date < r.date) failOn([{ path: 'date', message: 'ters kayıt asıl fişten önce olamaz' }])
+      if (date < r.date) failOn([{ path: 'date', message: __('ters kayıt asıl fişten önce olamaz') }])
       const period = await requirePeriod(deps, ctx, date)
       const reversal = await writeReversal(deps, ctx, r, { version: input.version, date, period, reason: input.reason })
       return entryDetail(deps, reversal.id)

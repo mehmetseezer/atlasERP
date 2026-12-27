@@ -2,7 +2,7 @@
  * Ana sayfanın düzeni (ADR-0035): hangi bileşen, hangi sırada, hangi genişlikte. Kayıtlı düzen JSON'dur ve
  * tarayıcıdan gelir; okunan ve yazılan her düzen buradan geçer.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, dateLocale } from '@atlas/kernel'
 import type { WidgetKind, WidgetSize } from '@atlas/sdk'
 
 /** Host'un kendi bileşenleri modüllerin üç biçimine ek olarak şunları çizer */
@@ -71,12 +71,12 @@ export function parseLayout(text: string, catalog: readonly HomeWidget[]): HomeI
   try {
     state = JSON.parse(text)
   } catch {
-    throw new ValidationError('Ana sayfa düzeni okunamadı.')
+    throw new ValidationError(__('Ana sayfa düzeni okunamadı.'))
   }
   const raw = (state as { items?: unknown } | null)?.items
   if (!Array.isArray(raw) || !raw.every((i) => i && typeof i === 'object' && ID.test(String((i as { id?: unknown }).id))))
-    throw new ValidationError('Ana sayfa düzeni okunamadı.')
-  if (raw.length > MAX_WIDGETS) throw new ValidationError(`Ana sayfaya en çok ${MAX_WIDGETS} bileşen eklenebilir.`)
+    throw new ValidationError(__('Ana sayfa düzeni okunamadı.'))
+  if (raw.length > MAX_WIDGETS) throw new ValidationError(__('Ana sayfaya en çok {MAX_WIDGETS} bileşen eklenebilir.', { MAX_WIDGETS }))
   return readLayout(state, catalog) ?? []
 }
 
@@ -99,6 +99,6 @@ const TZ = process.env.ATLAS_DISPLAY_TZ ?? 'Europe/Istanbul'
 /** "Günaydın" ve bugünün tarihi */
 export function greeting(now: Date): { text: string; date: string } {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(now))
-  const text = hour < 5 ? 'İyi geceler' : hour < 12 ? 'Günaydın' : hour < 18 ? 'İyi günler' : hour < 23 ? 'İyi akşamlar' : 'İyi geceler'
-  return { text, date: new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }).format(now) }
+  const text = hour < 5 ? __('İyi geceler') : hour < 12 ? __('Günaydın') : hour < 18 ? __('İyi günler') : hour < 23 ? __('İyi akşamlar') : __('İyi geceler')
+  return { text, date: new Intl.DateTimeFormat(dateLocale(), { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }).format(now) }
 }

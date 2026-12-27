@@ -1,4 +1,5 @@
 /** Bordro · Yasal parametreler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateParameter,
@@ -25,10 +26,10 @@ const optionLabel = (options: readonly Option[], value: string | null) =>
   options.find((o) => o.value === value)?.label ?? ''
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'value', label: 'Değer' },
   { value: 'source', label: 'Dayanak' },
-]
+])
 
 /** Hazır paketteki eksik değerleri ekler; var olanlar değişmez. */
 export async function loadPack(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -44,7 +45,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const page = await ctx.queries.ask(PageParameters, { grid })
   return respond.view('payroll::parameters/index', {
     canCreate,
-    saved: ctx.query.added === undefined ? '' : `${Number(ctx.query.added) || 0} kayıt eklendi, ${Number(ctx.query.skipped) || 0} kayıt zaten vardı. Dayanak sütununda "denetleyin" yazan değerleri kullanmadan önce karşılaştırın.`,
+    saved: ctx.query.added === undefined ? '' : __('{added} kayıt eklendi, {skipped} kayıt zaten vardı. Dayanak sütununda "denetleyin" yazan değerleri kullanmadan önce karşılaştırın.', { added: Number(ctx.query.added) || 0, skipped: Number(ctx.query.skipped) || 0 }),
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
       cells: [optionLabel(ParameterNameOptions, d.name), dmy(d.validFrom), dmy(d.validTo), d.value, d.source],
@@ -73,7 +74,7 @@ async function form(
     'payroll::parameters/form',
     {
       record: record ?? null,
-      title: record ? record.source : 'Yeni yasal parametre',
+      title: record ? record.source : __('Yeni yasal parametre'),
       number: record ? record.value : '',
       values,
       options: {
@@ -135,7 +136,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetParameter, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

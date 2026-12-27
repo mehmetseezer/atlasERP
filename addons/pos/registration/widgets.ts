@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetPosOverview } from '../contracts/index.ts'
 
@@ -16,7 +17,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     suggest: 11,
     async load(ctx) {
       const today = (await overview(ctx))?.today
-      return { value: widgetMoney(today?.sales ?? '0'), note: `${today?.receipts ?? 0} fiş`, href: ctx.url('receipts.index') }
+      return { value: widgetMoney(today?.sales ?? '0'), note: __('{receipts} fiş', { receipts: today?.receipts ?? 0 }), href: ctx.url('receipts.index') }
     },
   })
   widgets.define({
@@ -29,7 +30,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     suggest: 32,
     load: async (ctx) => ({
       items: ((await overview(ctx))?.openShifts ?? []).map((s) => ({ title: s.register, detail: `${s.number} · ${s.cashier}`, href: ctx.url('shifts.show', { id: s.id }) })),
-      empty: 'Açık vardiya yok.',
+      empty: __('Açık vardiya yok.'),
       href: ctx.url('shifts.index'),
     }),
   })

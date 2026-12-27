@@ -1,5 +1,5 @@
 /** Personeller: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetEmployeeCustomFields, GetEmployeeTimeline, type EmployeeTimelineItem } from '../contracts/index.ts'
 import { visibleEmployee } from './people.ts'
@@ -9,19 +9,19 @@ const READ = { permission: 'hr.employee.read' } as const
 const RESOURCE = 'hr.employee'
 
 /** Komutun geçmişteki adı ve simgesi */
-const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated({
   'hr.create-employee.v1': ['Kayıt açıldı', 'ti ti-plus'],
   'hr.update-employee.v1': ['Düzenlendi', 'ti ti-pencil'],
   'hr.record-identity-view.v1': ['Kimlik bilgisi görüntülendi', 'ti ti-lock-open'],
   'hr.update-employee-identity.v1': ['Kimlik bilgisi değiştirildi', 'ti ti-lock'],
-}
-const LABELS: Readonly<Record<string, string>> = { nationalId: 'TCKN', iban: 'IBAN', disabilityDegree: 'Engellilik derecesi', name: 'Ad soyad', firstName: 'Ad', lastName: 'Soyad', stage: 'Durum', departmentId: 'Departman', positionId: 'Pozisyon', managerId: 'Yönetici', hiredOn: 'İşe giriş tarihi', leftOn: 'Çıkış tarihi', birthDate: 'Doğum tarihi', gender: 'Cinsiyet', maritalStatus: 'Medeni durum', childrenCount: 'Çocuk sayısı', email: 'E-posta', phone: 'Telefon', address: 'Adres', emergencyName: 'Acil durumda aranacak kişi', emergencyPhone: 'Acil durum telefonu', userId: 'Sistem kullanıcısı', notes: 'Not' }
+})
+const LABELS: Readonly<Record<string, string>> = translated({ nationalId: 'TCKN', iban: 'IBAN', disabilityDegree: 'Engellilik derecesi', name: 'Ad soyad', firstName: 'Ad', lastName: 'Soyad', stage: 'Durum', departmentId: 'Departman', positionId: 'Pozisyon', managerId: 'Yönetici', hiredOn: 'İşe giriş tarihi', leftOn: 'Çıkış tarihi', birthDate: 'Doğum tarihi', gender: 'Cinsiyet', maritalStatus: 'Medeni durum', childrenCount: 'Çocuk sayısı', email: 'E-posta', phone: 'Telefon', address: 'Adres', emergencyName: 'Acil durumda aranacak kişi', emergencyPhone: 'Acil durum telefonu', userId: 'Sistem kullanıcısı', notes: 'Not' })
 
 export function employeeExtraQueryHandlers(t: PeopleTables) {
   const table = t.employees
   async function assertReadable(id: string, ctx: Parameters<typeof visibleEmployee>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError('Personel bulunamadı.')
+    if (!row || !(await visibleEmployee(ctx, t))(row)) throw new NotFoundError(__('Personel bulunamadı.'))
   }
   const timeline: QueryHandlerRegistration<{ id: string }, EmployeeTimelineItem[]> = {
     query: GetEmployeeTimeline,
@@ -37,10 +37,10 @@ export function employeeExtraQueryHandlers(t: PeopleTables) {
       return (await ctx.activity.history(RESOURCE, input.id)).map((e) => {
         const base = { by: e.actorName, at: e.at }
         if (e.kind !== 'change')
-          return { ...base, title: { comment: 'Yorum', note: 'Not', attachment: 'Dosya eklendi' }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
-        const [title, icon] = ACTIONS[e.action ?? ''] ?? ['Güncellendi', 'ti ti-refresh']
+          return { ...base, title: { comment: __('Yorum'), note: __('Not'), attachment: __('Dosya eklendi') }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
+        const [title, icon] = ACTIONS[e.action ?? ''] ?? [__('Güncellendi'), 'ti ti-refresh']
         const changed = Object.keys(e.changes ?? {}).flatMap((name) => LABELS[name] ?? [])
-        return { ...base, title, icon, text: changed.length ? `Değişen: ${changed.join(', ')}` : '' }
+        return { ...base, title, icon, text: changed.length ? __('Değişen: {changed}', { changed: changed.join(', ') }) : '' }
       })
     },
   }

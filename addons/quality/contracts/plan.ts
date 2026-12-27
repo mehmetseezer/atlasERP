@@ -1,23 +1,24 @@
 /** Kontrol planları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { PlanLineDto, PlanLineInput } from './plan-line.ts'
 
 /** Kontrol noktası seçenekleri */
-export const PlanTriggerOptions = [
+export const PlanTriggerOptions = translated([
   { value: 'receipt', label: 'Mal kabul' },
   { value: 'operation', label: 'Operasyon' },
   { value: 'delivery', label: 'Sevkiyat' },
   { value: 'manual', label: 'Elle' },
-] as const
+] as const)
 export type PlanTrigger = (typeof PlanTriggerOptions)[number]['value']
 
 /** Örnekleme seçenekleri */
-export const PlanSamplingOptions = [
+export const PlanSamplingOptions = translated([
   { value: 'all', label: 'Tamamı' },
   { value: 'fixed', label: 'Sabit adet' },
   { value: 'percent', label: 'Yüzde' },
   { value: 'aql', label: 'AQL tablosu' },
-] as const
+] as const)
 export type PlanSampling = (typeof PlanSamplingOptions)[number]['value']
 
 export interface PlanDto {

@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { sumDecimals, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ActivityKindOptions, GetLeadScoring, LeadMachine, ListActivities, ListLeads, ListOpportunities, ListStages } from '../contracts/index.ts'
 
@@ -27,7 +28,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
           note: widgetDate(a.dueOn),
           late: a.dueOn < ctx.today,
         })),
-      empty: 'Planlanmış aktiviteniz yok.',
+      empty: __('Planlanmış aktiviteniz yok.'),
       href: ctx.url('activities.calendar'),
     }),
   })
@@ -41,7 +42,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     suggest: 18,
     async load(ctx) {
       const rows = await open(ctx)
-      return { value: widgetMoney(sumDecimals(rows.map((o) => o.expectedRevenue))), note: `${rows.length} fırsat`, href: ctx.url('opportunities.board') }
+      return { value: widgetMoney(sumDecimals(rows.map((o) => o.expectedRevenue))), note: __('{count} fırsat', { count: rows.length }), href: ctx.url('opportunities.board') }
     },
   })
   widgets.define({
@@ -61,7 +62,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
           const total = sumDecimals((byStage.get(s.id) ?? []).map((o) => o.expectedRevenue))
           return byStage.has(s.id) ? [{ label: s.name, value: Number(total), text: widgetMoney(total) }] : []
         }),
-        empty: 'Açık fırsat yok.',
+        empty: __('Açık fırsat yok.'),
         href: ctx.url('opportunities.board'),
       }
     },
@@ -79,8 +80,8 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         items: leads
           .filter((l) => (LeadMachine.editable as readonly string[]).includes(l.status) && (l.score ?? 0) >= hotScore)
           .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
-          .map((l) => ({ title: l.companyName, detail: l.title, href: ctx.url('leads.show', { id: l.id }), note: `${l.score} puan` })),
-        empty: 'Sıcak aday yok.',
+          .map((l) => ({ title: l.companyName, detail: l.title, href: ctx.url('leads.show', { id: l.id }), note: __('{score} puan', { score: l.score }) })),
+        empty: __('Sıcak aday yok.'),
         href: ctx.url('leads.index'),
       }
     },

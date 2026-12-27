@@ -1,5 +1,5 @@
 /** Masraf merkezleri (Modül Kitapçığı accounting, "Varlıklar"): ağaç yapısında, fiş satırında seçilir. */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __ } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateCostCenter,
@@ -35,15 +35,15 @@ export function withDescendants(id: string, all: readonly CostCenterRow[]): Set<
 
 function readInput(r: InputReader): CostCenterInput {
   const type = r.text('type', { required: true }) ?? ''
-  if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz tür' })
-  const parentId = r.text('parentId', { pattern: ID, patternMessage: 'masraf merkezi bulunamadı' })
+  if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: __('geçersiz tür') })
+  const parentId = r.text('parentId', { pattern: ID, patternMessage: __('masraf merkezi bulunamadı') })
   const isActive = r.bool('isActive')
   return {
     code:
       r.text('code', {
         required: true,
         pattern: /^[0-9A-Za-zÇĞİÖŞÜçğıöşü._-]{1,20}$/,
-        patternMessage: 'en çok 20 harf, rakam, nokta ya da tire',
+        patternMessage: __('en çok 20 harf, rakam, nokta ya da tire'),
       }) ?? '',
     name: r.text('name', { required: true, max: 150 }) ?? '',
     type: type as CostCenterInput['type'],
@@ -56,21 +56,21 @@ export function costCenterHandlers(deps: AccountingDeps) {
   const { costCenters } = deps.t
   const load = async (id: string) => {
     const row = await costCenters.findOne({ id })
-    if (!row) throw new NotFoundError('Masraf merkezi bulunamadı.')
+    if (!row) throw new NotFoundError(__('Masraf merkezi bulunamadı.'))
     return row
   }
   const check = async (input: CostCenterInput, id?: string) => {
     const all = await costCenters.find({})
     if (all.some((c) => c.code === input.code && c.id !== id))
-      failOn([{ path: 'code', message: 'bu kodda bir masraf merkezi zaten var' }])
+      failOn([{ path: 'code', message: __('bu kodda bir masraf merkezi zaten var') }])
     const parent = all.find((c) => c.id === input.parentId)
-    if (input.parentId && !parent) failOn([{ path: 'parentId', message: 'masraf merkezi bulunamadı' }])
+    if (input.parentId && !parent) failOn([{ path: 'parentId', message: __('masraf merkezi bulunamadı') }])
     if (id && parent && withDescendants(id, all).has(parent.id))
-      failOn([{ path: 'parentId', message: 'merkez kendisinin ya da altındaki bir merkezin altına alınamaz' }])
+      failOn([{ path: 'parentId', message: __('merkez kendisinin ya da altındaki bir merkezin altına alınamaz') }])
     if (input.isActive !== false && parent && !parent.is_active)
-      failOn([{ path: 'parentId', message: 'üst merkez pasif' }])
+      failOn([{ path: 'parentId', message: __('üst merkez pasif') }])
     if (id && input.isActive === false && all.some((c) => c.parent_id === id && c.is_active))
-      throw new DomainError('Etkin alt merkezi olan masraf merkezi pasife alınamaz; önce altındakileri pasife alın.')
+      throw new DomainError(__('Etkin alt merkezi olan masraf merkezi pasife alınamaz; önce altındakileri pasife alın.'))
   }
 
   const list: QueryHandlerRegistration<Record<string, never>, CostCenterDto[]> = {
@@ -136,11 +136,11 @@ export function costCenterHandlers(deps: AccountingDeps) {
     async handle({ id }, ctx) {
       const row = await load(id)
       if (await costCenters.count({ parent_id: id }))
-        throw new ConflictError('Altında merkez olan masraf merkezi silinemez; önce altındakileri silin.')
+        throw new ConflictError(__('Altında merkez olan masraf merkezi silinemez; önce altındakileri silin.'))
       if (await deps.t.lines.count({ cost_center_id: id }))
-        throw new ConflictError('Fişlerde kullanılan masraf merkezi silinemez; pasife alın.')
+        throw new ConflictError(__('Fişlerde kullanılan masraf merkezi silinemez; pasife alın.'))
       if (await deps.t.rules.count({ cost_center_id: id }))
-        throw new ConflictError('Hesap belirleme kuralında kullanılan masraf merkezi silinemez; önce kuralı değiştirin.')
+        throw new ConflictError(__('Hesap belirleme kuralında kullanılan masraf merkezi silinemez; önce kuralı değiştirin.'))
       await costCenters.delete({ id })
       ctx.audit.resource(COST_CENTER_RESOURCE, id, { code: { before: row.code }, name: { before: row.name } })
     },

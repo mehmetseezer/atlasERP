@@ -1,13 +1,14 @@
 /** Kalite ayarları (üreten: atlas make:settings). İzin: quality.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Yeni planda örnekleme seçenekleri */
-export const QualitySettingsDefaultSamplingOptions = [
+export const QualitySettingsDefaultSamplingOptions = translated([
   { value: 'all', label: 'Tamamı' },
   { value: 'fixed', label: 'Sabit adet' },
   { value: 'percent', label: 'Yüzde' },
   { value: 'aql', label: 'AQL tablosu' },
-] as const
+] as const)
 export type QualitySettingsDefaultSampling = (typeof QualitySettingsDefaultSamplingOptions)[number]['value']
 
 export interface QualitySettingsDto {

@@ -5,6 +5,7 @@
  * İş sürerken ekran kilitlenmez: köşede ne yapıldığı yazar, tanım düzenlenmeye devam edilebilir. Önizleme her zaman
  * ekrandaki son tanımındır; yazılan da önizlenen tanımdır.
  */
+import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
 
 /** Kısa süren işte bildirim yanıp sönmez. */
@@ -53,14 +54,14 @@ const SAVING = {
   /** Sunucunun yanıtı ya da `{ failed: neden }` */
   async send(action, form) {
     const response = await fetch(`/_dev/builder/${action}`, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(form) }).catch(() => undefined)
-    if (!response) return { failed: 'Sunucuya ulaşılamadı.' }
+    if (!response) return { failed: __('Sunucuya ulaşılamadı.') }
     const body = await response.json().catch(() => ({}))
-    return response.ok ? body : { failed: body.error?.message || `İstek başarısız (${response.status}).` }
+    return response.ok ? body : { failed: body.error?.message || __('İstek başarısız ({status}).', { status: response.status }) }
   },
   async preview() {
     if (this.busy) return
     const root = this.$root
-    this.startWork('Değişecek dosyalar hazırlanıyor…')
+    this.startWork(__('Değişecek dosyalar hazırlanıyor…'))
     let form
     let result
     try {
@@ -73,7 +74,7 @@ const SAVING = {
     } catch (error) {
       // İstek gönderilmeden ekranda çıkan hata: sunucu sorunu gibi gösterilmez.
       console.error(error)
-      result = { failed: `Tanım hazırlanamadı: ${error.message}` }
+      result = { failed: __('Tanım hazırlanamadı: {message}', { message: error.message }) }
     } finally {
       this.stopWork()
     }
@@ -93,15 +94,15 @@ const SAVING = {
   async apply() {
     if (this.busy) return
     const root = this.$root
-    this.startWork('Dosyalar yazılıyor…')
+    this.startWork(__('Dosyalar yazılıyor…'))
     const form = new URLSearchParams(this.reviewed)
     form.set('digest', this.digest)
     if (this.allowConflicts) form.set('allowConflicts', '1')
     const result = await this.send('apply', form.toString())
     if (root?.isConnected === false) {
       // Kullanıcı bu arada başka sayfaya geçti: oradan alınmaz, sonuç bildirilir.
-      if (result.failed) window.Atlas?.toast?.error(result.failed, 'Dosyalar yazılmadı')
-      else window.Atlas?.toast?.success('Modülün dosyaları yazıldı.')
+      if (result.failed) window.Atlas?.toast?.error(result.failed, __('Dosyalar yazılmadı'))
+      else window.Atlas?.toast?.success(__('Modülün dosyaları yazıldı.'))
       return
     }
     if (result.failed) {

@@ -1,4 +1,4 @@
-import { DomainError, ValidationError, type Principal } from '@atlas/kernel'
+import { DomainError, ValidationError, type Principal, __ } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type {
   ContributionOptions,
@@ -56,9 +56,9 @@ export class ExtensionRegistry {
 
   declare(owner: string, point: ExtensionPoint): void {
     this.#assertName(point.name)
-    if (!point.name.startsWith(`${owner}.`)) throw new ValidationError(`Genişleme noktası modül önekiyle başlamalı: "${point.name}" (${owner})`)
+    if (!point.name.startsWith(`${owner}.`)) throw new ValidationError(__('Genişleme noktası modül önekiyle başlamalı: "{name}" ({owner})', { name: point.name, owner }))
     const existing = this.#points.get(point.name)
-    if (existing) throw new ValidationError(`Genişleme noktası "${point.name}" zaten "${existing.owner}" tarafından bildirilmiş.`)
+    if (existing) throw new ValidationError(__('Genişleme noktası "{name}" zaten "{owner}" tarafından bildirilmiş.', { name: point.name, owner: existing.owner }))
     this.#points.set(point.name, { owner, kind: point.kind })
   }
 
@@ -66,7 +66,7 @@ export class ExtensionRegistry {
     this.#assertName(point.name)
     this.#assertKind(point)
     const list = this.#contributions.get(point.name) ?? []
-    if (list.some((c) => c.owner === owner)) throw new ValidationError(`"${owner}" "${point.name}" noktasına zaten katkı yapmış.`)
+    if (list.some((c) => c.owner === owner)) throw new ValidationError(__('"{owner}" "{name}" noktasına zaten katkı yapmış.', { owner, name: point.name }))
     list.push({ owner, priority: options.priority ?? 0, handler })
     list.sort((a, b) => b.priority - a.priority || (a.owner < b.owner ? -1 : 1))
     this.#contributions.set(point.name, list)
@@ -75,14 +75,14 @@ export class ExtensionRegistry {
   panel(owner: string, slot: PanelSlot<unknown>, contribution: PanelContribution<unknown>): void {
     this.#assertName(slot.name)
     this.#assertKind(slot)
-    if (!/^[a-z][a-z0-9_-]*$/.test(contribution.id)) throw new ValidationError(`Geçersiz panel kimliği: "${contribution.id}"`)
+    if (!/^[a-z][a-z0-9_-]*$/.test(contribution.id)) throw new ValidationError(__('Geçersiz panel kimliği: "{id}"', { id: contribution.id }))
     if (!contribution.template.startsWith(`${owner}::`)) {
-      throw new ValidationError(`Panel şablonu modülün kendi görünümü olmalı: "${contribution.template}" (${owner})`)
+      throw new ValidationError(__('Panel şablonu modülün kendi görünümü olmalı: "{template}" ({owner})', { template: contribution.template, owner }))
     }
-    if (!contribution.permission) throw new ValidationError(`Panel "${contribution.id}" bir izin bildirmeli.`)
+    if (!contribution.permission) throw new ValidationError(__('Panel "{id}" bir izin bildirmeli.', { id: contribution.id }))
     const id = `${owner}.${contribution.id}`
     const list = this.#panels.get(slot.name) ?? []
-    if (list.some((p) => p.id === id)) throw new ValidationError(`Panel "${id}" "${slot.name}" yuvasına zaten kayıtlı.`)
+    if (list.some((p) => p.id === id)) throw new ValidationError(__('Panel "{id}" "{name}" yuvasına zaten kayıtlı.', { id, name: slot.name }))
     list.push({
       owner,
       id,
@@ -120,14 +120,14 @@ export class ExtensionRegistry {
       queries,
     })
     const own = (name: string) => {
-      if (!name.startsWith(`${owner}.`)) throw new ValidationError(`"${owner}" yalnızca kendi genişleme noktalarını çalıştırabilir: ${name}`)
+      if (!name.startsWith(`${owner}.`)) throw new ValidationError(__('"{owner}" yalnızca kendi genişleme noktalarını çalıştırabilir: {name}', { owner, name }))
     }
     const check = async (point: DecisionPoint<unknown>, input: unknown): Promise<Decision> => {
       own(point.name)
       for (const c of this.#contributions.get(point.name) ?? []) {
         const decision = (await c.handler(input, ctx())) as Decision | undefined
         if (!decision || typeof decision.allow !== 'boolean') {
-          throw new ValidationError(`"${c.owner}" katkısı "${point.name}" için geçerli bir karar dönmedi.`)
+          throw new ValidationError(__('"{owner}" katkısı "{name}" için geçerli bir karar dönmedi.', { owner: c.owner, name: point.name }))
         }
         if (!decision.allow) return decision
       }
@@ -175,7 +175,7 @@ export class ExtensionRegistry {
       if (!(await options.can(options.principal, p.permission))) continue
       try {
         const data = (await p.load(input, ctx)) as Readonly<Record<string, unknown>> | undefined
-        if (data !== undefined) out.push({ owner: p.owner, id: p.id, title: p.title, template: p.template, data })
+        if (data !== undefined) out.push({ owner: p.owner, id: p.id, title: __(p.title), template: p.template, data })
       } catch (error) {
         options.onError?.(p.id, error)
       }
@@ -184,14 +184,14 @@ export class ExtensionRegistry {
   }
 
   #assertName(name: string): void {
-    if (!POINT_NAME.test(name)) throw new ValidationError(`Geçersiz genişleme noktası adı: "${name}"`)
+    if (!POINT_NAME.test(name)) throw new ValidationError(__('Geçersiz genişleme noktası adı: "{name}"', { name }))
   }
 
   /** Sahip noktayı bildirdiyse türü uyuşmalı (sahip kurulu değilse katkı beklemede kalır). */
   #assertKind(point: ExtensionPoint): void {
     const declared = this.#points.get(point.name)
     if (declared && declared.kind !== point.kind) {
-      throw new ValidationError(`"${point.name}" bir ${declared.kind} noktası; ${point.kind} katkısı yapılamaz.`)
+      throw new ValidationError(__('"{name}" bir {kind} noktası; {kind2} katkısı yapılamaz.', { name: point.name, kind: declared.kind, kind2: point.kind }))
     }
   }
 }

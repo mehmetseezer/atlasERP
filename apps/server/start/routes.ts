@@ -33,7 +33,7 @@
 import router from '@adonisjs/core/services/router'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { SESSION_USER_KEY, SecurityTokens } from '@atlas/core-security'
-import { userPrincipal } from '@atlas/kernel'
+import { userPrincipal, __, sourceText } from '@atlas/kernel'
 import { atlasApplication } from '../http/atlas_state.ts'
 import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
@@ -51,6 +51,7 @@ import { registerPasswordRoutes } from '../http/password_routes.ts'
 import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
+import { registerLocaleRoutes } from '../http/locale_routes.ts'
 import { SESSION_COMPANY_KEY, SESSION_MUST_CHANGE_KEY } from '../http/middleware/request_context_middleware.ts'
 
 const atlas = atlasApplication()
@@ -98,7 +99,7 @@ if (atlas.config.devLogin) {
     .as('dev.login')
 }
 
-const LOGIN_FAILED = 'E-posta veya parola hatalı.'
+const LOGIN_FAILED = sourceText('E-posta veya parola hatalı.')
 
 router
   .post('/login', async ({ request, session, response, view }) => {
@@ -123,7 +124,7 @@ router
       return view.render('pages/home', {
         signedIn: false,
         devLogin: atlas.config.devLogin,
-        loginError: LOGIN_FAILED,
+        loginError: __(LOGIN_FAILED),
         loginEmail: email,
       })
     }
@@ -148,7 +149,7 @@ router
     if (!state.principal) return response.redirect().status(303).toPath('/')
     const memberships = atlas.container.resolve(SecurityTokens.Memberships)
     if (!companyId || !(await memberships.isMember(state.principal.id, companyId))) {
-      return response.status(403).send('Bu şirkete erişim yetkiniz yok.')
+      return response.status(403).send(__('Bu şirkete erişim yetkiniz yok.'))
     }
     // Yetki bağlamı değişti: oturum kimliği yenilenir (PDF 8.5).
     session.regenerate()
@@ -172,6 +173,7 @@ registerRecordRoutes()
 registerListViewRoutes()
 registerTourRoutes()
 registerPasswordRoutes()
+registerLocaleRoutes()
 registerBackupRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()

@@ -3,7 +3,7 @@
  * yazılır; böylece dövizi kapanan carinin TL bakiyesi de kapanır. Kapatma geri alınınca kayıt ters çevrilir;
  * kur farkı faturası kesinleşince kaydın yerini fatura alır.
  */
-import { ConflictError, DomainError, Money } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, __, sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { CanPostOnDate, FxDifferenceCancelledV1, FxDifferencePostedV1 } from '../contracts/index.ts'
 import { TYPE_INFO } from '../domain/invoice.ts'
@@ -111,9 +111,9 @@ export async function undoFxDifference(deps: FinanceDeps, ctx: HandlerContext, r
   const invoice = await fxInvoiceOf(deps, d.id)
   if (invoice)
     throw new ConflictError(
-      `${d.number} kur farkının faturası var (${invoice.number ?? 'taslak'}); önce faturayı iptal edin ya da taslağı silin.`
+      __('{number} kur farkının faturası var ({number2}); önce faturayı iptal edin ya da taslağı silin.', { number: d.number, number2: invoice.number ?? 'taslak' })
     )
-  await reverse(deps, ctx, d, 'cancelled', 'Kapatma geri alındı')
+  await reverse(deps, ctx, d, 'cancelled', sourceText('Kapatma geri alındı'))
 }
 
 export const isFxInvoice = (r: Pick<InvoiceRow, 'source_module' | 'source_type'>) => r.source_module === FX_SOURCE.module && r.source_type === FX_SOURCE.type
@@ -121,18 +121,18 @@ export const isFxInvoice = (r: Pick<InvoiceRow, 'source_module' | 'source_type'>
 /** Kesinleşecek kur farkı faturasının farkı; faturanın tutarı farktan KDV yuvarlaması kadar sapabilir. */
 export async function fxDifferenceFor(deps: FinanceDeps, r: InvoiceRow): Promise<FxDifferenceRow> {
   const d = await deps.t.fxDifferences.lockForUpdate({ id: r.source_id })
-  if (d?.status !== 'posted') throw new ConflictError('Bu faturanın kur farkı kaydı iptal edilmiş ya da başka faturaya bağlanmış.')
+  if (d?.status !== 'posted') throw new ConflictError(__('Bu faturanın kur farkı kaydı iptal edilmiş ya da başka faturaya bağlanmış.'))
   const signed = r.type === 'sale' ? local(r.payable_local) : local(r.payable_local).negate()
   const gap = signed.subtract(local(d.amount))
   const abs = gap.isNegative() ? gap.negate() : gap
   if (r.partner_id !== d.partner_id || abs.compare(local('0.05')) > 0)
-    throw new DomainError(`Fatura ${d.number} kur farkının carisi ve tutarıyla (${d.amount} TL) aynı olmalı.`)
+    throw new DomainError(__('Fatura {number} kur farkının carisi ve tutarıyla ({amount} TL) aynı olmalı.', { number: d.number, amount: d.amount }))
   return d
 }
 
 /** Kesinleşen kur farkı faturası kaydın yerini alır; açık kalem oluşturmaz. */
 export async function applyFxInvoice(deps: FinanceDeps, ctx: HandlerContext, r: InvoiceRow, d: FxDifferenceRow): Promise<void> {
-  await reverse(deps, ctx, d, 'invoiced', 'Kur farkı faturası kesinleşti')
+  await reverse(deps, ctx, d, 'invoiced', sourceText('Kur farkı faturası kesinleşti'))
   await deps.t.invoices.update({ id: r.id }, { residual: '0.00' })
   await deps.t.installments.update({ invoice_id: r.id }, { residual: '0.00' })
 }

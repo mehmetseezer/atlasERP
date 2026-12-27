@@ -2,6 +2,7 @@
  * Sayaç okumaları: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/meter-reading-panels.ts, görünüm resources/views/meter-readings/_panel.edge içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { toMeterReading, type MeterReadingRow } from './meter-reading.ts'
 
@@ -38,7 +39,7 @@ export function meterReadingPanelQueryHandlers(table: ScopedTable<MeterReadingRo
       const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
       return (found).map(toMeterReading).map((d) => ({
         id: d.id,
-        cells: [dmy(d.readOn), num(d.value, 0), d.replaced ? 'Evet' : 'Hayır', num(d.totalAfter, 0)],
+        cells: [dmy(d.readOn), num(d.value, 0), d.replaced ? __('Evet') : __('Hayır'), num(d.totalAfter, 0)],
       }))
     },
   }

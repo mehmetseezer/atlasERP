@@ -1,4 +1,4 @@
-import { ValidationError, type Token } from '@atlas/kernel'
+import { ValidationError, type Token, __ } from '@atlas/kernel'
 import type { Container, ExecutionContext, Logger } from '@atlas/core-kernel'
 import { TableGateway, type ScopedModelAdapter, type SealedColumns, type TransactionManager } from '@atlas/core-data'
 import type { AuditService, PermissionRegistry, ProtectionProvider } from '@atlas/core-security'
@@ -89,16 +89,17 @@ export function createRegisterContext(
   deps.presentation.registerViews(manifest, moduleDir)
   deps.presentation.registerIcon(manifest, moduleDir)
   deps.presentation.registerTours(manifest, moduleDir)
+  deps.presentation.registerTranslations(manifest, moduleDir)
   const declaredPermissions = new Set(manifest.permissions)
   const assertPermission = (permission: string, where: string) => {
     if (!declaredPermissions.has(permission)) {
-      throw new ValidationError(`${owner}: ${where} manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
+      throw new ValidationError(__('{owner}: {where} manifest’te bildirilmemiş bir izin kullanıyor: {permission}', { owner, where, permission }))
     }
   }
   /** PDF 5.1: modül yalnızca manifestte bildirdiği kabiliyetin kaydını yapabilir. */
   const assertCapability = (capability: ModuleCapability, what: string) => {
     if (!manifest.capabilities.includes(capability)) {
-      throw new ValidationError(`${owner}: ${what} için manifest’te "${capability}" kabiliyeti bildirilmeli.`)
+      throw new ValidationError(__('{owner}: {what} için manifest’te "{capability}" kabiliyeti bildirilmeli.', { owner, what, capability }))
     }
   }
   const tables = new Map(manifest.data.tables.map((t) => [t.name, t]))
@@ -148,7 +149,7 @@ export function createRegisterContext(
         const declaration = tables.get(Model.table)
         if (!declaration) {
           throw new ValidationError(
-            `${owner}: ${Model.name} modelinin tablosu "${Model.table}" manifest data.tables içinde bildirilmemiş.`
+            __('{owner}: {name} modelinin tablosu "{table}" manifest data.tables içinde bildirilmemiş.', { owner, name: Model.name, table: Model.table })
           )
         }
         return deps.models.bind(Model, declaration.scope)
@@ -156,12 +157,12 @@ export function createRegisterContext(
       table<R extends TableRow>(name: string, options?: TableOptions<R>): ScopedTable<R> {
         const declaration = tables.get(name)
         if (!declaration) {
-          throw new ValidationError(`${owner}: "${name}" tablosu manifest data.tables içinde bildirilmemiş.`)
+          throw new ValidationError(__('{owner}: "{name}" tablosu manifest data.tables içinde bildirilmemiş.', { owner, name }))
         }
         let gateway = gateways.get(name)
         const columns = options?.sealed as SealedColumns | undefined
-        if (gateway && columns) throw new ValidationError(`${owner}: "${name}" şifreli kolonları tablonun ilk kullanımında bildirilmeli.`)
-        if (columns && !deps.protection) throw new ValidationError(`${owner}: şifreli kolon için alan şifrelemesi yapılandırılmamış.`)
+        if (gateway && columns) throw new ValidationError(__('{owner}: "{name}" şifreli kolonları tablonun ilk kullanımında bildirilmeli.', { owner, name }))
+        if (columns && !deps.protection) throw new ValidationError(__('{owner}: şifreli kolon için alan şifrelemesi yapılandırılmamış.', { owner }))
         if (!gateway) {
           gateway = new TableGateway({
             table: name,
@@ -186,19 +187,19 @@ export function createRegisterContext(
     },
     extensions: {
       declare(point) {
-        assertCapability('extensions', 'genişleme noktası')
+        assertCapability('extensions', __('genişleme noktası'))
         deps.extensions.declare(owner, point)
       },
       decide(point, handler, options) {
-        assertCapability('extensions', 'genişleme katkısı')
+        assertCapability('extensions', __('genişleme katkısı'))
         deps.extensions.contribute(owner, point as DecisionPoint<unknown>, handler as never, options)
       },
       provide(point, handler, options) {
-        assertCapability('extensions', 'genişleme katkısı')
+        assertCapability('extensions', __('genişleme katkısı'))
         deps.extensions.contribute(owner, point as ProviderPoint<unknown, unknown>, handler as never, options)
       },
       panel(slot, contribution) {
-        assertCapability('extensions', 'panel katkısı')
+        assertCapability('extensions', __('panel katkısı'))
         deps.extensions.panel(owner, slot as PanelSlot<unknown>, contribution as PanelContribution<unknown>)
       },
     },
@@ -214,39 +215,39 @@ export function createRegisterContext(
     },
     jobs: {
       register(registration) {
-        assertCapability('jobs', 'arka plan işi')
+        assertCapability('jobs', __('arka plan işi'))
         deps.jobs.register(owner, registration as JobRegistration<unknown>)
       },
       schedule(registration) {
-        assertCapability('jobs', 'zamanlanmış iş')
+        assertCapability('jobs', __('zamanlanmış iş'))
         deps.jobs.schedule(owner, registration)
       },
     },
     identity: {
       provide(provider) {
-        assertCapability('identity', 'kimlik sağlayıcı')
-        if (!deps.identity) throw new ValidationError(`${owner}: kimlik bağlantısı yapılandırılmamış.`)
+        assertCapability('identity', __('kimlik sağlayıcı'))
+        if (!deps.identity) throw new ValidationError(__('{owner}: kimlik bağlantısı yapılandırılmamış.', { owner }))
         return deps.identity.provide(owner, provider)
       },
     },
     administration: {
       access() {
-        assertCapability('administration', 'yönetim portu')
+        assertCapability('administration', __('yönetim portu'))
         if (manifest.trust !== 'core')
-          throw new ValidationError(`${owner}: yönetim portu yalnızca core güvenli modüle açıktır.`)
+          throw new ValidationError(__('{owner}: yönetim portu yalnızca core güvenli modüle açıktır.', { owner }))
         return administrationAccess(deps)
       },
     },
     events: {
       publish: {
         register(registration) {
-          assertCapability('events', 'olay kaydı')
+          assertCapability('events', __('olay kaydı'))
           deps.events.registerPublisher(owner, registration)
         },
       },
       subscribe: {
         register(registration) {
-          assertCapability('events', 'olay kaydı')
+          assertCapability('events', __('olay kaydı'))
           deps.events.registerSubscriber(owner, registration)
         },
       },
@@ -298,7 +299,7 @@ function administrationAccess(deps: ModuleContextDeps): AdministrationAccess {
     modules: {
       list: () => (deps.modulesInfo ? deps.modulesInfo() : Promise.resolve([])),
       setEnabled(id, enabled) {
-        if (!deps.setModuleEnabled) throw new ValidationError('Modül yönetimi yapılandırılmamış.')
+        if (!deps.setModuleEnabled) throw new ValidationError(__('Modül yönetimi yapılandırılmamış.'))
         return deps.setModuleEnabled(id, enabled)
       },
       startedAt: deps.startedAt ?? '',
@@ -326,6 +327,6 @@ function administrationAccess(deps: ModuleContextDeps): AdministrationAccess {
 }
 
 function requireCustomFields(deps: ModuleContextDeps): CustomFieldService {
-  if (!deps.customFields) throw new ValidationError('Özel alan servisi yapılandırılmamış.')
+  if (!deps.customFields) throw new ValidationError(__('Özel alan servisi yapılandırılmamış.'))
   return deps.customFields
 }

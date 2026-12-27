@@ -1,4 +1,5 @@
 /** Satın alma · Talepler (Modül Kitapçığı 15.7): liste, kayıt, süreç düğmeleri ve siparişe aktarma. */
+import { __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ApprovePurchaseRequisition,
@@ -20,7 +21,7 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-export const REQUISITION_STATUS: Record<string, { text: string; variant: string }> = {
+export const REQUISITION_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   submitted: { text: 'Onayda', variant: 'warning' },
   approved: { text: 'Onaylı', variant: 'success' },
@@ -28,8 +29,8 @@ export const REQUISITION_STATUS: Record<string, { text: string; variant: string 
   in_progress: { text: 'Siparişe aktarılıyor', variant: 'info' },
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const SOURCE: Record<string, string> = { manual: 'Elle', reorder: 'İkmal önerisi', api: 'Entegrasyon' }
+})
+const SOURCE: Record<string, string> = translated({ manual: 'Elle', reorder: 'İkmal önerisi', api: 'Entegrasyon' })
 /** Yeni satır için boş form satırı sayısı */
 const BLANK_ROWS = 3
 const LINE_KEYS = [
@@ -53,11 +54,11 @@ interface Values {
 const emptyLine = (): LineValues => Object.fromEntries(LINE_KEYS.map((k) => [k, ''])) as LineValues
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'requester', label: 'Talep eden' },
   { value: 'department', label: 'Departman' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status)
@@ -85,9 +86,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     })),
     statusLabel:
       status === 'to-order'
-        ? 'Siparişe aktarılacak'
+        ? __('Siparişe aktarılacak')
         : status === 'awaiting'
-          ? 'Onayımı bekleyen'
+          ? __('Onayımı bekleyen')
           : (REQUISITION_STATUS[status]?.text ?? ''),
     canCreate: await ctx.can('purchase.requisition.create'),
     links: { show: (id: string) => ctx.url('requisitions.show', { id }), create: ctx.url('requisitions.new') },
@@ -153,14 +154,14 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'Talep taslağı açıldı. Kontrol edip onaya gönderin.',
   header: 'Talep kaydedildi.',
   submit: 'Talep gönderildi.',
   approve: 'Talep onaylandı.',
   reject: 'Talep reddedildi.',
   cancel: 'Talep iptal edildi.',
-}
+})
 
 const load = (ctx: HttpRequestContext) => ctx.queries.ask(GetPurchaseRequisition, { id: ctx.params.id! })
 
@@ -169,7 +170,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const key = str(ctx.query.saved)
   const orders = str(ctx.query.orders)
   const saved =
-    key === 'convert' ? `Siparişe aktarıldı: ${orders}. Taslak siparişleri kontrol edip onaylayın.` : SAVED[key]
+    key === 'convert' ? __('Siparişe aktarıldı: {orders}. Taslak siparişleri kontrol edip onaylayın.', { orders }) : SAVED[key]
   return form(ctx, doc, valuesOf(doc), saved ? { saved } : {})
 }
 
@@ -261,10 +262,10 @@ async function form(
   const convertible = !!doc && (s === 'approved' || s === 'in_progress') && canOrder
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc && canSubmit && (s === 'draft' || s === 'rejected'))
-    actions.push({ text: 'Onaya gönder', icon: 'ti ti-send', form: 'act-submit' })
-  if (decidable) actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-approve' })
+    actions.push({ text: __('Onaya gönder'), icon: 'ti ti-send', form: 'act-submit' })
+  if (decidable) actions.push({ text: __('Onayla'), icon: 'ti ti-circle-check', form: 'act-approve' })
   if (doc && canUpdate && ['draft', 'submitted', 'approved', 'rejected'].includes(s))
-    actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+    actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   const variants = lookups.variants.map((v) => ({ value: v.id, label: v.name, sublabel: v.code }))
   const suppliers = lookups.suppliers.map((x) => ({ value: x.id, label: x.name, sublabel: x.code }))
   const issues = extra.failure ? Object.entries(extra.failure.fields).map((e) => e[1]) : []
@@ -283,12 +284,12 @@ async function form(
       badge: doc ? (REQUISITION_STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
       meta: doc
         ? [
-            { icon: 'ti ti-user', text: doc.requestedByName || 'Sistem' },
-            { icon: 'ti ti-calendar', text: `Açılış ${dmy(doc.createdAt)}` },
-            ...(doc.neededBy ? [{ icon: 'ti ti-truck-delivery', text: `İhtiyaç ${dmy(doc.neededBy)}` }] : []),
+            { icon: 'ti ti-user', text: doc.requestedByName || __('Sistem') },
+            { icon: 'ti ti-calendar', text: __('Açılış {createdAt}', { createdAt: dmy(doc.createdAt) }) },
+            ...(doc.neededBy ? [{ icon: 'ti ti-truck-delivery', text: __('İhtiyaç {neededBy}', { neededBy: dmy(doc.neededBy) }) }] : []),
             { icon: 'ti ti-tag', text: SOURCE[doc.source] ?? doc.source },
             ...(doc.estimatedTotal !== '0.00'
-              ? [{ icon: 'ti ti-receipt', text: `Tahmini ${trMoney(doc.estimatedTotal)} TL` }]
+              ? [{ icon: 'ti ti-receipt', text: __('Tahmini {estimatedTotal} TL', { estimatedTotal: trMoney(doc.estimatedTotal) }) }]
               : []),
           ]
         : [],

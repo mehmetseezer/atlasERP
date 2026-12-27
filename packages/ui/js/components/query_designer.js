@@ -3,6 +3,7 @@
  * seçer, bağlantıyı alanların hedefinden öneririz. Kaydedilen, tek birleşik kaynağı olan sıradan bir sayfadır; sonuç
  * her değişiklikte sayfa tuvalinin adresinden gerçek kayıtlarla gelir.
  */
+import { __ } from '../lib/i18n.js'
 import { words } from './module_builder.js'
 import { withSaving } from './module_builder_save.js'
 import { conditionsFor, openConditions, rowKey as key, valuesFor, VALUED, writeConditions } from './page_conditions.js'
@@ -32,13 +33,13 @@ export function suggestLinks(tables, source, sources) {
   const found = { up: [], down: [], origin: [], shared: [] }
   for (const t of tables) {
     const at = (field) => (t.as ? `${t.as}.${field}` : field)
-    for (const f of refs(t.source)) if (f.source === source) found.up.push({ from: at(f.name), to: 'id', many: false, label: `${t.label} kaydındaki ${f.label} alanı` })
-    for (const g of own) if (g.source === t.source) found.down.push({ from: at('id'), to: g.name, many: true, label: `${name} kaydındaki ${g.label} alanı` })
+    for (const f of refs(t.source)) if (f.source === source) found.up.push({ from: at(f.name), to: 'id', many: false, label: __('{label} kaydındaki {label2} alanı', { label: t.label, label2: f.label }) })
+    for (const g of own) if (g.source === t.source) found.down.push({ from: at('id'), to: g.name, many: true, label: __('{name} kaydındaki {label} alanı', { name, label: g.label }) })
     // Belgenin hangi belgeden doğduğu: faturanın kaynağı sipariş. Doğrudan bağlı kayıtlar ve belge olmayanlar için sorulmaz.
     const direct = refs(t.source).some((f) => f.source === source) || own.some((g) => g.source === t.source)
-    if (!direct && has(source, NUMBERS) && has(t.source, [ORIGIN])) found.origin.push({ from: at(ORIGIN), to: 'id', many: false, label: `${t.label} bu kayıttan oluşturulduysa` })
-    if (!direct && has(t.source, NUMBERS) && has(source, [ORIGIN])) found.origin.push({ from: at('id'), to: ORIGIN, many: true, label: `${name}, ${t.label} kaydından oluşturulduysa` })
-    for (const f of refs(t.source)) for (const g of own) if (f.source === g.source && ![source, t.source].includes(g.source) && !g.source.startsWith('base.')) found.shared.push({ from: at(f.name), to: g.name, many: true, label: `İkisinde de aynı ${f.label}${f.label === g.label ? '' : ` / ${g.label}`} (${t.label})` })
+    if (!direct && has(source, NUMBERS) && has(t.source, [ORIGIN])) found.origin.push({ from: at(ORIGIN), to: 'id', many: false, label: __('{label} bu kayıttan oluşturulduysa', { label: t.label }) })
+    if (!direct && has(t.source, NUMBERS) && has(source, [ORIGIN])) found.origin.push({ from: at('id'), to: ORIGIN, many: true, label: __('{name}, {label} kaydından oluşturulduysa', { name, label: t.label }) })
+    for (const f of refs(t.source)) for (const g of own) if (f.source === g.source && ![source, t.source].includes(g.source) && !g.source.startsWith('base.')) found.shared.push({ from: at(f.name), to: g.name, many: true, label: __('İkisinde de aynı {label}{label2} ({label3})', { label: f.label, label2: f.label === g.label ? '' : ` / ${g.label}`, label3: t.label }) })
   }
   return [...found.up, ...found.origin, ...found.down, ...found.shared]
 }
@@ -195,7 +196,7 @@ export function registerQueryDesigner(Alpine) {
         return this.tables.slice(0, i).flatMap((t) => this.keysOf(t.source).map((f) => ({ name: t.as ? `${t.as}.${f.name}` : f.name, label: `${t.label}: ${f.label}` })))
       },
       keysOf(source) {
-        return [{ name: 'id', label: 'Kaydın kendisi' }, ...this.own(source).filter((f) => KEYS.includes(f.kind))]
+        return [{ name: 'id', label: __('Kaydın kendisi') }, ...this.own(source).filter((f) => KEYS.includes(f.kind))]
       },
       /** Bir satıra birden çok kayıt düşebilen bağlantı */
       multiplies: (t) => Boolean(t.to) && t.to !== 'id',
@@ -341,7 +342,7 @@ export function registerQueryDesigner(Alpine) {
       },
       review() {
         if (this.head.title.trim()) return this.preview()
-        this.error = 'Kaydetmeden önce sorguya bir ad verin.'
+        this.error = __('Kaydetmeden önce sorguya bir ad verin.')
         this.$refs.name?.focus()
       },
 
@@ -356,10 +357,10 @@ export function registerQueryDesigner(Alpine) {
       get missing() {
         if (!this.main) return ''
         const open = this.tables.slice(1).find((t) => !t.from || !t.to)
-        if (open) return `${open.label} tablosunun hangi alanla bağlanacağını seçin.`
-        if (this.view === 'list' && !this.columns.length) return 'Listede görünecek en az bir alan seçin.'
-        if (this.view === 'report' && !this.groups.length) return 'Rapor için en az bir grup alanı seçin.'
-        if (this.view === 'chart' && !this.chart.group) return 'Grafiğin neye göre gruplanacağını seçin.'
+        if (open) return __('{label} tablosunun hangi alanla bağlanacağını seçin.', { label: open.label })
+        if (this.view === 'list' && !this.columns.length) return __('Listede görünecek en az bir alan seçin.')
+        if (this.view === 'report' && !this.groups.length) return __('Rapor için en az bir grup alanı seçin.')
+        if (this.view === 'chart' && !this.chart.group) return __('Grafiğin neye göre gruplanacağını seçin.')
         return ''
       },
       draw() {
@@ -376,7 +377,7 @@ export function registerQueryDesigner(Alpine) {
           return
         }
         event.preventDefault()
-        fetchResponse.responseText.then((text) => (this.error = text.slice(0, 300) || 'Sonuç alınamadı.'))
+        fetchResponse.responseText.then((text) => (this.error = text.slice(0, 300) || __('Sonuç alınamadı.')))
       },
     })
   )

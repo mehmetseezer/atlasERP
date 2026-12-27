@@ -1,4 +1,4 @@
-import { InfrastructureError } from '@atlas/kernel'
+import { InfrastructureError, __ } from '@atlas/kernel'
 import type { Container } from './container.ts'
 import type { Logger } from './logger.ts'
 
@@ -32,7 +32,7 @@ export class BootError extends InfrastructureError {
 
   constructor(phase: string, cause: unknown) {
     const reason = cause instanceof Error ? cause.message : String(cause)
-    super(`Başlangıç "${phase}" adımında başarısız oldu: ${reason}`, { cause, details: { phase } })
+    super(__('Başlangıç "{phase}" adımında başarısız oldu: {reason}', { phase, reason }), { cause, details: { phase } })
     this.phase = phase
   }
 }

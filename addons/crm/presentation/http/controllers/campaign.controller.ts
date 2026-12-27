@@ -1,4 +1,5 @@
 /** Müşteri ilişkileri · Kampanyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { gridPage, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCampaign,
@@ -50,7 +51,7 @@ async function process(ctx: HttpRequestContext, record: CampaignDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -95,7 +96,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         tone: stateTone(CampaignMachine, d.status),
       })),
       [
-        { value: 'name', label: 'Ad', text: (r) => r.cells[0]! },
+        { value: 'name', label: __('Ad'), text: (r) => r.cells[0]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -125,7 +126,7 @@ async function form(
     'crm::campaigns/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni kampanya',
+      title: record ? record.name : __('Yeni kampanya'),
       number: record ? record.name : '',
       values,
       options: {
@@ -191,7 +192,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

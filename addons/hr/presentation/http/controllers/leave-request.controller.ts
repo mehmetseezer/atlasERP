@@ -1,5 +1,5 @@
 /** İnsan kaynakları · İzin talepleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLeaveRequest,
@@ -46,7 +46,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const employeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -80,7 +80,7 @@ async function process(ctx: HttpRequestContext, record: LeaveRequestDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -89,7 +89,7 @@ async function process(ctx: HttpRequestContext, record: LeaveRequestDto) {
 /** Onay bandı: bekleyen talebin bağlantısı ya da son reddin nedeni. */
 const approvalState = (d: LeaveRequestDto) =>
   d.approvalRequestId
-    ? { variant: 'info', text: 'Kayıt onay bekliyor.', href: `/base/approvals/${d.approvalRequestId}` }
+    ? { variant: 'info', text: __('Kayıt onay bekliyor.'), href: `/base/approvals/${d.approvalRequestId}` }
     : d.approvalNote
       ? { variant: 'warning', text: d.approvalNote, href: '' }
       : null
@@ -98,9 +98,9 @@ const approvalState = (d: LeaveRequestDto) =>
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('hr.leave-request.report'), ctx.can('hr.leave-request.export')])
   return [
-    ...(canReport ? [{ text: 'İzin kullanımı', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-usage`) }] : []),
+    ...(canReport ? [{ text: __('İzin kullanımı'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-usage`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -110,12 +110,12 @@ export function leaveRequestViews(ctx: HttpRequestContext, current: 'index' | 'b
   const mine = ctx.query.mine === '1'
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-    { name: 'calendar', text: 'İzin takvimi', icon: 'ti ti-calendar' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'calendar', text: __('İzin takvimi'), icon: 'ti ti-calendar' },
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Onayı bende olanlar', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
+    ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Onayı bende olanlar'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -154,9 +154,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     leaveTypeOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Talep no' },
-    { value: 'employeeId', label: 'Personel', options: employeeChoices },
-    { value: 'typeId', label: 'İzin türü', options: leaveTypeChoices },
+    { value: 'number', label: __('Talep no') },
+    { value: 'employeeId', label: __('Personel'), options: employeeChoices },
+    { value: 'typeId', label: __('İzin türü'), options: leaveTypeChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageLeaveRequests, { grid })
@@ -205,7 +205,7 @@ async function form(
     'hr::leave-requests/form',
     {
       record: record ?? null,
-      title: check ? check.employeeName : 'Yeni izin talebi',
+      title: check ? check.employeeName : __('Yeni izin talebi'),
       number: record ? record.number : '',
       values,
       options: {
@@ -296,7 +296,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetLeaveRequest, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

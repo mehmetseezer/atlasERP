@@ -2,6 +2,7 @@
  * Şirket ayarları kataloğu (Base, "Şirket ayarları"). Değerler metin olarak saklanır; tür ve
  * sınırlar burada tanımlıdır. `source` seçenekleri çalışma anında ana veriden doldurulur.
  */
+import { __, translated } from '@atlas/kernel'
 export type SettingType = 'text' | 'integer' | 'boolean' | 'select'
 
 export interface SettingDefinition {
@@ -18,7 +19,7 @@ export interface SettingDefinition {
   readonly max?: number
 }
 
-export const SETTINGS: readonly SettingDefinition[] = [
+export const SETTINGS: readonly SettingDefinition[] = translated([
   {
     key: 'documents.default_payment_term',
     group: 'Belgeler',
@@ -71,7 +72,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
     min: 0,
     max: 6,
   },
-]
+])
 
 export function settingDefinition(key: string): SettingDefinition | undefined {
   return SETTINGS.find((s) => s.key === key)
@@ -85,21 +86,21 @@ export function normalizeSetting(
 ): { value: string } | { error: string } {
   const value = raw.trim()
   if (def.type === 'boolean') {
-    if (value !== 'true' && value !== 'false') return { error: 'evet ya da hayır olmalı' }
+    if (value !== 'true' && value !== 'false') return { error: __('evet ya da hayır olmalı') }
     return { value }
   }
   if (def.type === 'integer') {
-    if (!/^-?\d+$/.test(value)) return { error: 'tam sayı olmalı' }
+    if (!/^-?\d+$/.test(value)) return { error: __('tam sayı olmalı') }
     const n = Number(value)
     if (def.min !== undefined && n < def.min) return { error: `en az ${def.min} olabilir` }
-    if (def.max !== undefined && n > def.max) return { error: `en çok ${def.max} olabilir` }
+    if (def.max !== undefined && n > def.max) return { error: __('en çok {max} olabilir', { max: def.max }) }
     return { value: String(n) }
   }
   if (def.type === 'select') {
     if (value === '' && def.defaultValue === '') return { value }
-    if (!allowed?.has(value)) return { error: 'listeden seçilmeli' }
+    if (!allowed?.has(value)) return { error: __('listeden seçilmeli') }
     return { value }
   }
-  if (value.length > 200) return { error: 'en çok 200 karakter olabilir' }
+  if (value.length > 200) return { error: __('en çok 200 karakter olabilir') }
   return { value }
 }

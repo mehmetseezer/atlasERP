@@ -1,5 +1,5 @@
 /** Kur farkı raporu ve kur farkı faturası taslağı (Modül Kitapçığı finance, "Raporlar", kabul 5). */
-import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError, ratio } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError, ratio, __, sourceText } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CreateFxInvoice, GetFxDifferences, type FxDifferenceReportDto, type InvoiceLineInput } from '../contracts/index.ts'
 import { parseRate } from '../domain/invoice.ts'
@@ -64,7 +64,7 @@ export function fxDifferenceQueryHandlers(deps: FinanceDeps) {
  */
 async function linesOf(deps: FinanceDeps, d: FxDifferenceRow, amount: Money): Promise<InvoiceLineInput[]> {
   const taxes = (await deps.t.invoiceTaxes.find({ invoice_id: d.invoice_id! })).filter((t) => t.tax_type === 'vat')
-  const description = `Kur farkı: ${d.description}`
+  const description = sourceText('Kur farkı: {description}', { description: d.description })
   const base = { description, qty: '1', accountRole: 'service' as const }
   // Yalnızca oranların ağırlığı kullanılır; asıl fatura dövizli olduğundan tutarlar TL sayılmaz.
   const gross = taxes.map((t) => tl(t.base_amount).add(tl(t.amount)))
@@ -84,13 +84,13 @@ export function fxDifferenceCommandHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ id: r.text('id', { required: true, pattern: ID }) ?? '' })),
     async handle({ id }, ctx: HandlerContext) {
       const d = await deps.t.fxDifferences.lockForUpdate({ id })
-      if (!d) throw new NotFoundError('Kur farkı kaydı bulunamadı.')
-      if (d.status !== 'posted' || (await fxInvoiceOf(deps, id))) throw new ConflictError('Bu kur farkının faturası var ya da kaydı iptal edilmiş.')
-      if (!d.invoice_id) throw new DomainError('Fark bir faturadan doğmamış; kur farkı faturası açılamaz.')
+      if (!d) throw new NotFoundError(__('Kur farkı kaydı bulunamadı.'))
+      if (d.status !== 'posted' || (await fxInvoiceOf(deps, id))) throw new ConflictError(__('Bu kur farkının faturası var ya da kaydı iptal edilmiş.'))
+      if (!d.invoice_id) throw new DomainError(__('Fark bir faturadan doğmamış; kur farkı faturası açılamaz.'))
       const amount = tl(d.amount)
       const type = amount.isNegative() ? 'purchase' : 'sale'
       const side = type === 'sale' ? SIDES.sales : SIDES.purchase
-      if (!(await allowed(ctx, side.perms.create))) throw new AuthorizationError('Bu türde fatura taslağı açma izniniz yok.')
+      if (!(await allowed(ctx, side.perms.create))) throw new AuthorizationError(__('Bu türde fatura taslağı açma izniniz yok.'))
       const date = today(ctx)
       const invoiceId = await createInvoice(
         deps,
@@ -101,12 +101,12 @@ export function fxDifferenceCommandHandlers(deps: FinanceDeps) {
           invoiceDate: date,
           dueDate: date,
           currencyCode: LOCAL_CURRENCY,
-          notes: `${d.number} numaralı kur farkı (${d.amount_currency} ${d.currency_code}, ${d.description}).`,
+          notes: sourceText('{number} numaralı kur farkı ({amount_currency} {currency_code}, {description}).', { number: d.number, amount_currency: d.amount_currency, currency_code: d.currency_code, description: d.description }),
           lines: await linesOf(deps, d, amount.isNegative() ? amount.negate() : amount),
         },
         { source: { ...FX_SOURCE, id: d.id } }
       )
-      await ctx.activity.note(INVOICE_RESOURCE, invoiceId, `${d.number} kur farkından taslak açıldı.`)
+      await ctx.activity.note(INVOICE_RESOURCE, invoiceId, sourceText('{number} kur farkından taslak açıldı.', { number: d.number }))
       return { invoiceId, type }
     },
   }

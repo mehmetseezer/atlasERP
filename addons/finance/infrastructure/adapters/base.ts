@@ -1,5 +1,5 @@
 /** base vergi, kur, ödeme koşulu ve onay sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   ComputePaymentSchedule,
@@ -71,7 +71,7 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
       } catch (error) {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'Faturayı kesinleştirmek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+            __('Faturayı kesinleştirmek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.'),
             { cause: error }
           )
         throw error

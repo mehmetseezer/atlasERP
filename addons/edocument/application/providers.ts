@@ -2,7 +2,7 @@
  * Entegratör bağlantıları: kurulu entegratörler, ortam başına ayarları ve etkin olanın seçimi. Şifreler gizli
  * değer kasasındadır (iş kuralı 14); bağlantı sınaması ağ çağrısı olduğu için arka plan işinde yapılır.
  */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -94,7 +94,7 @@ export const providerFailure = (error: unknown): { transient: boolean; code: str
     : {
         transient: true,
         code: '',
-        message: `Entegratöre ulaşılamadı: ${error instanceof Error ? error.message : String(error)}`,
+        message: __('Entegratöre ulaşılamadı: {error}', { error: error instanceof Error ? error.message : String(error) }),
       }
 
 const parseSettings = (row: ProviderRow | undefined) =>
@@ -102,18 +102,18 @@ const parseSettings = (row: ProviderRow | undefined) =>
 
 function fieldIssue(f: ProviderField, value: string, environment: ProviderEnvironment): string | undefined {
   if (!value) return f.required ? 'zorunlu' : undefined
-  if (f.type === 'select' && !f.options?.some((o) => o.value === value)) return 'geçersiz seçim'
+  if (f.type === 'select' && !f.options?.some((o) => o.value === value)) return __('geçersiz seçim')
   if (f.type !== 'url') return undefined
-  if (!URL.canParse(value)) return 'geçerli bir adres değil'
+  if (!URL.canParse(value)) return __('geçerli bir adres değil')
   const { protocol } = new URL(value)
   if (protocol === 'https:' || (protocol === 'http:' && environment === 'test')) return undefined
-  return 'https:// ile başlamalı'
+  return __('https:// ile başlamalı')
 }
 
 const readKey = (r: InputReader): ProviderKey => {
   const environment = r.text('environment', { required: true }) ?? ''
   if (environment && environment !== 'test' && environment !== 'live')
-    r.issues.push({ path: 'environment', message: 'geçersiz ortam' })
+    r.issues.push({ path: 'environment', message: __('geçersiz ortam') })
   return {
     providerCode: r.text('providerCode', { required: true, max: 40 }) ?? '',
     environment: environment as ProviderEnvironment,
@@ -122,13 +122,13 @@ const readKey = (r: InputReader): ProviderKey => {
 function readSettings(input: unknown, issues: InputIssue[]): Record<string, string> {
   const raw = (input as { settings?: unknown } | null)?.settings ?? {}
   if (typeof raw !== 'object' || Array.isArray(raw)) {
-    issues.push({ path: 'settings', message: 'alan adı ve değerlerden oluşmalı' })
+    issues.push({ path: 'settings', message: __('alan adı ve değerlerden oluşmalı') })
     return {}
   }
   const out: Record<string, string> = {}
   for (const [key, value] of Object.entries(raw as Record<string, unknown>))
     if (typeof value !== 'string' || value.length > 2000)
-      issues.push({ path: `settings.${key}`, message: 'en çok 2000 karakterlik metin olmalı' })
+      issues.push({ path: `settings.${key}`, message: __('en çok 2000 karakterlik metin olmalı') })
     else out[key] = value
   return out
 }
@@ -180,9 +180,9 @@ export function providerHandlers(deps: EDocumentDeps) {
   }
   async function find(ctx: Ctx, k: ProviderKey): Promise<EDocumentProvider> {
     const provider = (await integrators(ctx)).find((p) => p.code === k.providerCode)
-    if (!provider) failOn([{ path: 'providerCode', message: 'entegratör bu kurulumda yok' }])
+    if (!provider) failOn([{ path: 'providerCode', message: __('entegratör bu kurulumda yok') }])
     if (!provider!.environments.includes(k.environment))
-      failOn([{ path: 'environment', message: 'entegratör bu ortamda çalışmıyor' }])
+      failOn([{ path: 'environment', message: __('entegratör bu ortamda çalışmıyor') }])
     return provider!
   }
 
@@ -223,7 +223,7 @@ export function providerHandlers(deps: EDocumentDeps) {
       const provider = await find(ctx, input)
       const row = await rowOf(input)
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Entegratör ayarı siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Entegratör ayarı siz düzenlerken değişti; sayfayı yenileyin.'))
 
       const before = parseSettings(row)
       const settings: Record<string, string> = {}
@@ -236,7 +236,7 @@ export function providerHandlers(deps: EDocumentDeps) {
           // Boş bırakılan şifre değişmez; ekran kayıtlı şifreyi göstermez.
           if (given) newSecrets.push([f.key, given])
           else if (f.required && (await ctx.secrets.get(secretName(input, f.key))) === undefined)
-            issues.push({ path, message: 'zorunlu' })
+            issues.push({ path, message: __('zorunlu') })
           continue
         }
         const value = (given ?? before[f.key] ?? f.defaults?.[input.environment] ?? '').trim()
@@ -284,7 +284,7 @@ export function providerHandlers(deps: EDocumentDeps) {
         senderAlias: { before: row?.sender_alias ?? '', after: patch.sender_alias },
         ...Object.fromEntries(Object.keys(settings).map((k) => [k, { before: before[k] ?? '', after: settings[k] }])),
         // Şifrenin değeri değil, yalnızca değiştiği yazılır.
-        ...Object.fromEntries(newSecrets.map(([k]) => [k, { after: 'değiştirildi' }])),
+        ...Object.fromEntries(newSecrets.map(([k]) => [k, { after: sourceText('değiştirildi') }])),
       })
       return settingsDto(ctx)
     },
@@ -297,7 +297,7 @@ export function providerHandlers(deps: EDocumentDeps) {
     async handle(k, ctx) {
       await find(ctx, k)
       const row = await rowOf(k)
-      if (!row) throw new ConflictError('Önce entegratör ayarını kaydedin.')
+      if (!row) throw new ConflictError(__('Önce entegratör ayarını kaydedin.'))
       await deps.t.providers.update({ id: row.id }, { test_status: 'running', test_message: '', tested_at: '' })
       await ctx.jobs.enqueue(TestConnectionJob, { ...k })
     },

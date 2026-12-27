@@ -1,12 +1,13 @@
 /** Hasar ve cezalar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const IncidentTypeOptions = [
+export const IncidentTypeOptions = translated([
   { value: 'accident', label: 'Kaza' },
   { value: 'damage', label: 'Hasar' },
   { value: 'fine', label: 'Trafik cezası' },
-] as const
+] as const)
 export type IncidentType = (typeof IncidentTypeOptions)[number]['value']
 
 export interface IncidentDto {

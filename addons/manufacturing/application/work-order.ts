@@ -2,7 +2,7 @@
  * İş emirleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConcurrencyError, ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -50,12 +50,12 @@ const UPDATE = { permission: 'manufacturing.work-order.update' } as const
 const DELETE = { permission: 'manufacturing.work-order.delete' } as const
 const RESOURCE = 'manufacturing.work-order'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const WorkOrderSequence = {
+export const WorkOrderSequence = translated({
   code: RESOURCE,
   pattern: 'IE-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'İş emri',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -89,16 +89,16 @@ export function toWorkOrder(r: WorkOrderRow): WorkOrderDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readWorkOrderInput(r: InputReader): WorkOrderInput {
-  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const bomId = r.text('bomId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const routingId = r.text('routingId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const qtyPlanned = r.text('qtyPlanned', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  if (qtyPlanned && (!isDecimal(qtyPlanned, QTY) || parse(qtyPlanned, QTY) <= 0n)) r.issues.push({ path: 'qtyPlanned', message: 'sıfırdan büyük, en çok 3 ondalık' })
-  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const plannedStart = r.text('plannedStart', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const plannedEnd = r.text('plannedEnd', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const bomId = r.text('bomId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const routingId = r.text('routingId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const qtyPlanned = r.text('qtyPlanned', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  if (qtyPlanned && (!isDecimal(qtyPlanned, QTY) || parse(qtyPlanned, QTY) <= 0n)) r.issues.push({ path: 'qtyPlanned', message: __('sıfırdan büyük, en çok 3 ondalık') })
+  const warehouseId = r.text('warehouseId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const plannedStart = r.text('plannedStart', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const plannedEnd = r.text('plannedEnd', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const lotNo = r.text('lotNo', { max: 200 }) ?? ''
-  if (plannedStart && plannedEnd && plannedEnd < plannedStart) r.issues.push({ path: 'plannedEnd', message: 'başlangıçtan önce olamaz' })
+  if (plannedStart && plannedEnd && plannedEnd < plannedStart) r.issues.push({ path: 'plannedEnd', message: __('başlangıçtan önce olamaz') })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     variantId: variantId as string,
@@ -130,7 +130,7 @@ function withCustom<T extends WorkOrderInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -157,28 +157,28 @@ async function assertRefs(refs: WorkOrderRefs, input: WorkOrderInput, before?: W
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 type Resolved = WorkOrderInput & { readonly bomId: string }
 
 /** Boş bırakılan reçete ve rotayı tamamlar; seçilen reçete bu ürünün, kullanımda ve normal türde olmalıdır. */
 async function resolve(deps: ProductionDeps, ctx: HandlerContext, input: WorkOrderInput, before?: WorkOrderRow): Promise<Resolved> {
-  const refuse = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+  const refuse = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
   const product = await deps.products.find(input.variantId)
   if (product) {
     const decimals = await deps.products.decimals(product.uomCode)
     if (parse(input.qtyPlanned, QTY) % 10n ** BigInt(Math.max(0, QTY - decimals)) !== 0n)
-      throw refuse('qtyPlanned', decimals ? `ürünün biriminde en çok ${decimals} ondalık` : 'ürünün biriminde tam sayı olmalı')
+      throw refuse('qtyPlanned', decimals ? __('ürünün biriminde en çok {decimals} ondalık', { decimals }) : __('ürünün biriminde tam sayı olmalı'))
   }
   if (before && input.bomId === before.bom_id && input.variantId === before.variant_id) return { ...input, bomId: before.bom_id }
   const bom = input.bomId ? await deps.t.boms.findOne({ id: input.bomId }) : await defaultBom(deps, ctx, input.variantId)
-  if (!bom) throw refuse('bomId', 'bu ürünün kullanımda olan reçetesi yok')
-  if (bom.variant_id !== input.variantId) throw refuse('bomId', 'bu reçete başka bir ürünün')
-  if (bom.kind !== 'normal') throw refuse('bomId', 'fantom reçeteyle iş emri açılmaz')
-  if (bom.status !== 'active') throw refuse('bomId', 'reçete kullanımda değil')
+  if (!bom) throw refuse('bomId', __('bu ürünün kullanımda olan reçetesi yok'))
+  if (bom.variant_id !== input.variantId) throw refuse('bomId', __('bu reçete başka bir ürünün'))
+  if (bom.kind !== 'normal') throw refuse('bomId', __('fantom reçeteyle iş emri açılmaz'))
+  if (bom.status !== 'active') throw refuse('bomId', __('reçete kullanımda değil'))
   const routingId = input.routingId ?? bom.routing_id
   return { ...input, bomId: bom.id, ...(routingId ? { routingId } : {}) }
 }
@@ -252,7 +252,7 @@ const statusLabel = (id: string) => WorkOrderMachine.states.find((st) => st.id =
 function assertEditable(row: WorkOrderRow) {
   if (row.status !== WorkOrderMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(WorkOrderMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(WorkOrderMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -271,7 +271,7 @@ const EFFECTS: Partial<Record<(typeof WorkOrderMachine.transitions)[number]['id'
 export async function moveWorkOrder(deps: ProductionDeps, ctx: HandlerContext, before: WorkOrderRow, id: (typeof WorkOrderMachine.transitions)[number]['id']): Promise<WorkOrderRow> {
   const step = WorkOrderMachine.transitions.find((t) => t.id === id)!
   if (!(step.from as readonly string[]).includes(before.status))
-    throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+    throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
   const effect = (await EFFECTS[id]?.(deps, ctx, before)) ?? {}
   return writeWorkOrder(deps, ctx, before, before.version, { ...effect, status: step.to }, id)
 }
@@ -293,8 +293,8 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await deps.t.workOrders.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İş emri bulunamadı.')
-      if (before.version !== input.version) throw new ConcurrencyError('İş emri siz çalışırken değişti; sayfayı yenileyin.')
+      if (!before) throw new NotFoundError(__('İş emri bulunamadı.'))
+      if (before.version !== input.version) throw new ConcurrencyError(__('İş emri siz çalışırken değişti; sayfayı yenileyin.'))
       return toWorkOrder(await moveWorkOrder(deps, ctx, before, id))
     },
   }
@@ -333,7 +333,7 @@ export function workOrderQueryHandlers(table: ScopedTable<WorkOrderRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('İş emri bulunamadı.')
+      if (!row) throw new NotFoundError(__('İş emri bulunamadı.'))
       return toWorkOrder(row)
     },
   }
@@ -372,7 +372,7 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('İş emri bulunamadı.')
+      if (!before) throw new NotFoundError(__('İş emri bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(await resolve(deps, ctx, input, before)), updated_at: ctx.now().toISOString() }
@@ -398,7 +398,7 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('İş emri bulunamadı.')
+      if (!row) throw new NotFoundError(__('İş emri bulunamadı.'))
       assertEditable(row)
       try {
         await deps.t.opPlans.delete({ work_order_id: row.id })
@@ -406,7 +406,7 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

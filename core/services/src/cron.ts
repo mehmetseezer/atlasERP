@@ -1,4 +1,4 @@
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 
 /** 5 alanlı cron ifadesi: dakika saat ayın-günü ay haftanın-günü (0 ve 7 = Pazar). */
 export interface CronExpression {
@@ -24,7 +24,7 @@ function field(text: string, [min, max]: [number, number], label: string): Set<n
   const out = new Set<number>()
   for (const part of text.split(',')) {
     const m = /^(\*|(\d+)(?:-(\d+))?)(?:\/(\d+))?$/.exec(part)
-    if (!m) throw new ValidationError(`Geçersiz cron ${label} alanı: "${text}"`)
+    if (!m) throw new ValidationError(__('Geçersiz cron {label} alanı: "{text}"', { label, text }))
     const step = m[4] ? Number(m[4]) : 1
     let from = min
     let to = max
@@ -32,7 +32,7 @@ function field(text: string, [min, max]: [number, number], label: string): Set<n
       from = Number(m[2])
       to = m[3] !== undefined ? Number(m[3]) : m[4] ? max : from
     }
-    if (step < 1 || from < min || to > max || from > to) throw new ValidationError(`Geçersiz cron ${label} alanı: "${text}"`)
+    if (step < 1 || from < min || to > max || from > to) throw new ValidationError(__('Geçersiz cron {label} alanı: "{text}"', { label, text }))
     for (let v = from; v <= to; v += step) out.add(v)
   }
   return out
@@ -40,8 +40,8 @@ function field(text: string, [min, max]: [number, number], label: string): Set<n
 
 export function parseCron(source: string): CronExpression {
   const parts = source.trim().split(/\s+/)
-  if (parts.length !== 5) throw new ValidationError(`Cron ifadesi 5 alan içermeli: "${source}"`)
-  const labels = ['dakika', 'saat', 'gün', 'ay', 'haftanın günü']
+  if (parts.length !== 5) throw new ValidationError(__('Cron ifadesi 5 alan içermeli: "{source}"', { source }))
+  const labels = [__('dakika'), __('saat'), __('gün'), __('ay'), __('haftanın günü')]
   const [minutes, hours, days, months, weekdays] = parts.map((p, i) => field(p, RANGES[i]!, labels[i]!))
   if (weekdays!.has(7)) weekdays!.add(0)
   return {

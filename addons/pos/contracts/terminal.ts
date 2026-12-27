@@ -1,13 +1,14 @@
 /** Kasa ekranının sözleşmeleri: satış, askıya alma, iade, iptal, yönetici onayı ve vardiya. */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { ReceiptDto } from './receipt.ts'
 import type { ShiftDto } from './shift.ts'
 
-export const PaymentMethodOptions = [
+export const PaymentMethodOptions = translated([
   { value: 'cash', label: 'Nakit' },
   { value: 'card', label: 'Kart' },
   { value: 'gift', label: 'Hediye çeki' },
-] as const
+] as const)
 export type PaymentMethodDto = (typeof PaymentMethodOptions)[number]['value']
 
 /** Kasanın mali belgeyi nasıl düzenlediği; bunların dışındaki değer bağlı ÖKC sağlayıcısının kodudur */

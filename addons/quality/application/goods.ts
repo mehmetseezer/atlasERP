@@ -1,5 +1,5 @@
 /** Belgedeki malın karantina hareketi (iş kuralları 3 ve 7, ADR-0028). */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { serialsOf } from '../domain/decision.ts'
 import { QTY, parse } from '../domain/decimal.ts'
@@ -18,8 +18,8 @@ export interface Goods {
 export async function moveGoods(deps: QualityDeps, ctx: HandlerContext, step: GoodsStep, source: GoodsSource, goods: Goods): Promise<string | undefined> {
   if (parse(goods.qty, QTY) === 0n) return undefined
   const stock = deps.s.stock()
-  if (!stock) throw new ConflictError('Karantina hareketi için stok modülü kurulu olmalı.')
-  if (!goods.warehouseId) throw new ConflictError('Malın hangi depoda olduğu bilinmiyor; önce depoyu seçin.')
+  if (!stock) throw new ConflictError(__('Karantina hareketi için stok modülü kurulu olmalı.'))
+  if (!goods.warehouseId) throw new ConflictError(__('Malın hangi depoda olduğu bilinmiyor; önce depoyu seçin.'))
   const { tracking } = await deps.s.product(goods.variantId)
   const done = await stock.move(step, source, { variantId: goods.variantId, warehouseId: goods.warehouseId, date: localDate(ctx.now()), qty: goods.qty, ...lotsOf(tracking, goods) })
   return done.value
@@ -30,9 +30,9 @@ function lotsOf(tracking: string, goods: Goods) {
   if (tracking === 'none') return {}
   if (tracking === 'serial') {
     const serials = serialsOf(goods.serials)
-    if (parse(String(serials.length), QTY) !== parse(goods.qty, QTY)) throw new ConflictError('Seri takipli üründe miktar kadar seri numarası gerekir; bu belgede seri numaraları eksik.')
+    if (parse(String(serials.length), QTY) !== parse(goods.qty, QTY)) throw new ConflictError(__('Seri takipli üründe miktar kadar seri numarası gerekir; bu belgede seri numaraları eksik.'))
     return { lots: serials.map((code) => ({ code, qty: '1' })) }
   }
-  if (!goods.lotNo) throw new ConflictError('Lot takipli üründe lot numarası gerekir.')
+  if (!goods.lotNo) throw new ConflictError(__('Lot takipli üründe lot numarası gerekir.'))
   return { lots: [{ code: goods.lotNo, qty: goods.qty }] }
 }

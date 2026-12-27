@@ -2,7 +2,7 @@
  * Hasar ve cezalar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -58,12 +58,12 @@ const UPDATE = { permission: 'fleet.incident.update' } as const
 const DELETE = { permission: 'fleet.incident.delete' } as const
 const RESOURCE = 'fleet.incident'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const IncidentSequence = {
+export const IncidentSequence = translated({
   code: RESOURCE,
   pattern: 'HC-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Hasar ve ceza',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -90,14 +90,14 @@ export function toIncident(r: IncidentRow): IncidentDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readIncidentInput(r: InputReader): IncidentInput {
-  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const type = r.text('type', { required: true, pattern: /^(accident|damage|fine)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const occurredOn = r.text('occurredOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const driverId = r.text('driverId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const amount = r.text('amount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const type = r.text('type', { required: true, pattern: /^(accident|damage|fine)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const occurredOn = r.text('occurredOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const driverId = r.text('driverId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const amount = r.text('amount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0' })
   const referenceNo = r.text('referenceNo', { max: 200 }) ?? ''
-  const dueOn = r.text('dueOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const dueOn = r.text('dueOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const chargedToDriver = r.bool('chargedToDriver') ?? false
   const location = r.text('location', { max: 200 }) ?? ''
   const description = r.text('description', { max: 2000 }) ?? ''
@@ -151,9 +151,9 @@ async function assertRefs(refs: IncidentRefs, input: IncidentInput, before?: Inc
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'fleet.incident.read-all'
@@ -210,7 +210,7 @@ export function incidentQueryHandlers(table: ScopedTable<IncidentRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleIncident(ctx))(row)) throw new NotFoundError('Hasar ve ceza bulunamadı.')
+      if (!row || !(await visibleIncident(ctx))(row)) throw new NotFoundError(__('Hasar ve ceza bulunamadı.'))
       return toIncident(row)
     },
   }
@@ -263,7 +263,7 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleIncident(ctx))(before)) throw new NotFoundError('Hasar ve ceza bulunamadı.')
+      if (!before || !(await visibleIncident(ctx))(before)) throw new NotFoundError(__('Hasar ve ceza bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -286,14 +286,14 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleIncident(ctx))(row)) throw new NotFoundError('Hasar ve ceza bulunamadı.')
+      if (!row || !(await visibleIncident(ctx))(row)) throw new NotFoundError(__('Hasar ve ceza bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await rules.removed?.(row, ctx)

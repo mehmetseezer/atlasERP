@@ -2,7 +2,7 @@
  * Kıdem tazminatı karşılığı (ADR-0052): ay sonunda herkes ayrılsa ödenecek kıdem hesaplanır, önceki karşılığa göre
  * farkı muhasebeye gider. Taslak → kesinleşti; yalnızca son kesinleşen geri alınır.
  */
-import { ConflictError, NotFoundError, ValidationError, type Money } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, type Money, __, translated } from '@atlas/kernel'
 import { ID, InputReader, readPageRequest, tablePage, type CommandHandlerRegistration, type HandlerContext, type PageRequest, type PageResult, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CanPostPayrollOnDate,
@@ -31,7 +31,7 @@ import { monthPeople, requireAllPeople } from './timesheet-fill.ts'
 import { contractAt } from './year-base.ts'
 
 export const SEVERANCE_PROVISION = 'payroll.severance-provision'
-export const SeveranceProvisionSequence = { code: SEVERANCE_PROVISION, pattern: 'KK-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Kıdem karşılığı' } as const
+export const SeveranceProvisionSequence = translated({ code: SEVERANCE_PROVISION, pattern: 'KK-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Kıdem karşılığı' } as const)
 const READ = { permission: 'payroll.severance-provision.read' } as const
 const MANAGE = { permission: 'payroll.severance-provision.manage' } as const
 const POST = { permission: 'payroll.severance-provision.post' } as const
@@ -97,7 +97,7 @@ const changesOf = (previous: readonly SeveranceProvisionLineRow[], next: readonl
 
 async function detail(deps: PayrollDeps, id: string): Promise<SeveranceProvisionDetailDto> {
   const row = await deps.t.severanceProvisions.findOne({ id })
-  if (!row) throw new NotFoundError('Kıdem karşılığı bulunamadı.')
+  if (!row) throw new NotFoundError(__('Kıdem karşılığı bulunamadı.'))
   const [lines, previous] = await Promise.all([linesOf(deps, row.id), linesOf(deps, row.previous_id)])
   return {
     ...toDto(row),
@@ -124,7 +124,7 @@ const byId = (input: unknown) => {
   return { id }
 }
 const readValues = (r: InputReader): SeveranceProvisionInput => {
-  const leaverRate = r.text('leaverRate', { pattern: PERCENT, patternMessage: '0 ile 100 arası, en çok 2 ondalık' })?.replace(',', '.')
+  const leaverRate = r.text('leaverRate', { pattern: PERCENT, patternMessage: __('0 ile 100 arası, en çok 2 ondalık') })?.replace(',', '.')
   const notes = r.text('notes', { max: 1000 })
   return { ...(leaverRate ? { leaverRate } : {}), ...(notes ? { notes } : {}) }
 }
@@ -151,13 +151,13 @@ export function severanceProvisionCommandHandlers(deps: PayrollDeps) {
   const { t } = deps
   const lock = async (id: string, status: SeveranceProvisionRow['status']) => {
     const row = await t.severanceProvisions.lockForUpdate({ id })
-    if (!row) throw new NotFoundError('Kıdem karşılığı bulunamadı.')
-    if (row.status !== status) throw new ConflictError(status === 'draft' ? 'Karşılık kesinleşmiş; değiştirmek için önce geri alın.' : 'Karşılık kesinleşmemiş.')
+    if (!row) throw new NotFoundError(__('Kıdem karşılığı bulunamadı.'))
+    if (row.status !== status) throw new ConflictError(status === 'draft' ? __('Karşılık kesinleşmiş; değiştirmek için önce geri alın.') : __('Karşılık kesinleşmemiş.'))
     return row
   }
   const lastPosted = async () => (await t.severanceProvisions.find({ status: 'posted' }, { orderBy: [['month', 'desc']], limit: 1 }))[0]
   const requireLater = (month: string, last: SeveranceProvisionRow | undefined) => {
-    if (last && last.month >= month) throw new ValidationError('Geçersiz girdi', [{ path: 'month', message: `${last.month} karşılığı kesinleşmiş; daha sonraki bir ay seçin` }])
+    if (last && last.month >= month) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'month', message: __('{month} karşılığı kesinleşmiş; daha sonraki bir ay seçin', { month: last.month }) }])
   }
 
   /** Satırları güncel personel, ücret ve tavanla yeniden yazar. */
@@ -165,7 +165,7 @@ export function severanceProvisionCommandHandlers(deps: PayrollDeps) {
     const last = await lastPosted()
     requireLater(month, last)
     const { people, skipped } = await severanceBasis(deps, ctx, month)
-    if (skipped.length) throw new ValidationError(`Brüt ücreti bulunamayan personel var: ${skipped.join(', ')}. Ücret tanımını girin ya da ilk bordrosunu hesaplayın.`)
+    if (skipped.length) throw new ValidationError(__('Brüt ücreti bulunamayan personel var: {skipped}. Ücret tanımını girin ya da ilk bordrosunu hesaplayın.', { skipped: skipped.join(', ') }))
     await t.severanceProvisionLines.delete({ provision_id: id })
     let total = ZERO
     for (const p of people) {
@@ -200,13 +200,13 @@ export function severanceProvisionCommandHandlers(deps: PayrollDeps) {
     access: MANAGE,
     validate(input) {
       const r = new InputReader(input)
-      const month = r.text('month', { required: true, pattern: MONTH, patternMessage: 'YYYY-AA' }) ?? ''
+      const month = r.text('month', { required: true, pattern: MONTH, patternMessage: __('YYYY-AA') }) ?? ''
       const values = readValues(r)
       r.done()
       return { month, ...values }
     },
     async handle(input, ctx) {
-      if (await t.severanceProvisions.count({ month: input.month })) throw new ValidationError('Geçersiz girdi', [{ path: 'month', message: 'bu ayın karşılığı var' }])
+      if (await t.severanceProvisions.count({ month: input.month })) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'month', message: __('bu ayın karşılığı var') }])
       const now = ctx.now().toISOString()
       const row: SeveranceProvisionRow = {
         id: ctx.newId(),
@@ -295,7 +295,7 @@ export function severanceProvisionCommandHandlers(deps: PayrollDeps) {
     async handle(input, ctx) {
       const row = await lock(input.id, 'posted')
       const last = await lastPosted()
-      if (last?.id !== row.id) throw new ConflictError(`Sonraki karşılık (${last!.month}) bu tutara göre hesaplanmış; önce onu geri alın.`)
+      if (last?.id !== row.id) throw new ConflictError(__('Sonraki karşılık ({month}) bu tutara göre hesaplanmış; önce onu geri alın.', { month: last!.month }))
       const date = monthEnd(row.month)
       await ctx.extensions.require(CanPostPayrollOnDate, { date })
       const { changes } = await detail(deps, row.id)

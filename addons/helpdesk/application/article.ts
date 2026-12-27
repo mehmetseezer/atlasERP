@@ -2,7 +2,7 @@
  * Makaleler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -52,12 +52,12 @@ const UPDATE = { permission: 'helpdesk.article.update' } as const
 const DELETE = { permission: 'helpdesk.article.delete' } as const
 const RESOURCE = 'helpdesk.article'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ArticleSequence = {
+export const ArticleSequence = translated({
   code: RESOURCE,
   pattern: 'BLG-{SEQ:5}',
   reset: 'never',
   label: 'Makale',
-} as const
+} as const)
 
 
 export function toArticle(r: ArticleRow): ArticleDto {
@@ -79,7 +79,7 @@ export function toArticle(r: ArticleRow): ArticleDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readArticleInput(r: InputReader): ArticleInput {
   const title = r.text('title', { required: true, max: 200 }) ?? ''
-  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const body = r.text('body', { required: true, max: 20_000 }) ?? ''
   const isPublic = r.bool('isPublic') ?? false
   return {
@@ -114,9 +114,9 @@ async function assertRefs(refs: ArticleRefs, input: ArticleInput, before?: Artic
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -127,13 +127,13 @@ const statusLabel = (id: string) => ArticleMachine.states.find((st) => st.id ===
 
 function assertEditable(row: ArticleRow) {
   if (!(ArticleMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: ArticleRow) {
   if (row.status !== ArticleMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(ArticleMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(ArticleMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -155,9 +155,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Makale bulunamadı.')
+      if (!before) throw new NotFoundError(__('Makale bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: ArticleRow = { ...before, ...patch, version }
@@ -200,7 +200,7 @@ export function articleQueryHandlers(table: ScopedTable<ArticleRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Makale bulunamadı.')
+      if (!row) throw new NotFoundError(__('Makale bulunamadı.'))
       return toArticle(row)
     },
   }
@@ -250,7 +250,7 @@ export function articleCommandHandlers(table: ScopedTable<ArticleRow>, refs: Art
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Makale bulunamadı.')
+      if (!before) throw new NotFoundError(__('Makale bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -272,14 +272,14 @@ export function articleCommandHandlers(table: ScopedTable<ArticleRow>, refs: Art
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Makale bulunamadı.')
+      if (!row) throw new NotFoundError(__('Makale bulunamadı.'))
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

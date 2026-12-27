@@ -1,4 +1,5 @@
 /** Çıkış nedenleri (SGK) sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface TerminationCodeDto {
@@ -32,7 +33,7 @@ export const UpdateTerminationCode = defineCommand<
 export const DeleteTerminationCode = defineCommand<{ readonly id: string }, void>('hr.delete-termination-code.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultTerminationCodes: readonly TerminationCodeInput[] = [
+export const DefaultTerminationCodes: readonly TerminationCodeInput[] = translated([
   { code: '01', name: 'Deneme süreli iş sözleşmesinin işverence feshi', isActive: true },
   { code: '02', name: 'Deneme süreli iş sözleşmesinin işçi tarafından feshi', isActive: true },
   { code: '03', name: 'Belirsiz süreli sözleşmenin işçi tarafından feshi (istifa)', isActive: true },
@@ -72,6 +73,6 @@ export const DefaultTerminationCodes: readonly TerminationCodeInput[] = [
   { code: '48', name: 'İzinsiz ya da haklı sebepsiz devamsızlık', isActive: true },
   { code: '49', name: 'Hatırlatıldığı halde görevini yapmamakta ısrar', isActive: true },
   { code: '50', name: 'İşin güvenliğini tehlikeye düşürme ya da işverene zarar verme', isActive: true },
-]
+])
 /** İzin: hr.termination-code.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultTerminationCodes = defineCommand<Record<string, never>, { readonly added: number }>('hr.load-default-termination-codes.v1')

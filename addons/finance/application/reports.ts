@@ -3,7 +3,7 @@
  * için cari toplamları ve faturalanmamış sevkler. Yalnızca kesinleşmiş faturalar sayılır; dövizli
  * fatura belge kuruyla TRY'ye çevrilir.
  */
-import { Money, convertMoney } from '@atlas/kernel'
+import { Money, convertMoney, __ } from '@atlas/kernel'
 import type { InputReader, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPartnerTurnover,
@@ -38,7 +38,7 @@ export type PeriodInput = { from?: string; to?: string }
 export function readPeriod(r: InputReader): PeriodInput {
   const from = readDate(r, 'from')
   const to = readDate(r, 'to')
-  if (from && to && from > to) r.issues.push({ path: 'to', message: 'bitiş başlangıçtan önce olamaz' })
+  if (from && to && from > to) r.issues.push({ path: 'to', message: __('bitiş başlangıçtan önce olamaz') })
   return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
 }
 
@@ -178,7 +178,7 @@ export function reportQueryHandlers(deps: FinanceDeps) {
     access: REPORT_READ,
     validate: validator((r) => {
       const side = r.text('side', { required: true })
-      if (side && side !== 'ba' && side !== 'bs') r.issues.push({ path: 'side', message: 'ba veya bs' })
+      if (side && side !== 'ba' && side !== 'bs') r.issues.push({ path: 'side', message: __('ba veya bs') })
       const threshold = readAmount(r, 'threshold', false)
       return { ...readPeriod(r), side: side as 'ba' | 'bs', ...(threshold ? { threshold } : {}) }
     }),

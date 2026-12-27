@@ -1,5 +1,5 @@
 /** Proje · Görevler: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListTasks,
@@ -67,7 +67,7 @@ export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rest = rows.filter((d) => !d.statusId || !known.has(d.statusId))
   return respond.view('project::tasks/board', {
     columns: [
-      ...(rest.length ? [column('', 'Diğer durumlar', rest)] : []),
+      ...(rest.length ? [column('', __('Diğer durumlar'), rest)] : []),
       ...[...shown].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0)).map((s) => column(s.id, s.projectId && !projectId ? `${s.name} (${labelOf(project, s.projectId).split(' · ')[0]})` : s.name, rows.filter((d) => d.statusId === s.id))),
     ],
     count: rows.length,

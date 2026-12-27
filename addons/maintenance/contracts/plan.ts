@@ -1,30 +1,31 @@
 /** Bakım planları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { PlanLineDto, PlanLineInput } from './plan-line.ts'
 
 /** Tetikleyici seçenekleri */
-export const PlanBasisOptions = [
+export const PlanBasisOptions = translated([
   { value: 'calendar', label: 'Takvim' },
   { value: 'meter', label: 'Sayaç' },
-] as const
+] as const)
 export type PlanBasis = (typeof PlanBasisOptions)[number]['value']
 
 /** Aralık birimi seçenekleri */
-export const PlanIntervalUnitOptions = [
+export const PlanIntervalUnitOptions = translated([
   { value: 'day', label: 'Gün' },
   { value: 'week', label: 'Hafta' },
   { value: 'month', label: 'Ay' },
   { value: 'year', label: 'Yıl' },
-] as const
+] as const)
 export type PlanIntervalUnit = (typeof PlanIntervalUnitOptions)[number]['value']
 
 /** Öncelik seçenekleri */
-export const PlanPriorityOptions = [
+export const PlanPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type PlanPriority = (typeof PlanPriorityOptions)[number]['value']
 
 export interface PlanDto {
@@ -104,7 +105,7 @@ export type PlanStatus = 'active' | 'paused'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const PlanMachine = {
+export const PlanMachine = translated({
   initial: 'active',
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['active', 'paused'],
@@ -121,7 +122,7 @@ export const PlanMachine = {
   editable: readonly PlanStatus[]
   states: ReadonlyArray<{ id: PlanStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly PlanStatus[]; to: PlanStatus; group: string; requireLines: boolean }>
-}
+})
 
 /** İzin: maintenance.plan.pause. Durdur: active → paused */
 export const PausePlan = defineCommand<{ readonly id: string; readonly version: number }, PlanDetailDto>(

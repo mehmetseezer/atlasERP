@@ -1,5 +1,5 @@
 /** Üretim · İş emirleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWorkOrder,
@@ -48,7 +48,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListWorkOrderLinkChoices, { source: 'productVariant' }))
@@ -89,7 +89,7 @@ async function process(ctx: HttpRequestContext, record: WorkOrderDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -99,9 +99,9 @@ async function process(ctx: HttpRequestContext, record: WorkOrderDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('manufacturing.work-order.report'), ctx.can('manufacturing.work-order.export')])
   return [
-    ...(canReport ? [{ text: 'İş emri raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('İş emri raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -111,9 +111,9 @@ export function workOrderViews(ctx: HttpRequestContext, current: 'index' | 'boar
   const mine = false
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-    { name: 'board', text: 'İş emri panosu', icon: 'ti ti-layout-kanban' },
-    { name: 'calendar', text: 'Üretim takvimi', icon: 'ti ti-calendar' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'board', text: __('İş emri panosu'), icon: 'ti ti-layout-kanban' },
+    { name: 'calendar', text: __('Üretim takvimi'), icon: 'ti ti-calendar' },
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
@@ -154,11 +154,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     stockWarehouseOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'İş emri no' },
-    { value: 'variantId', label: 'Mamul', options: productVariantChoices },
-    { value: 'bomId', label: 'Reçete', options: bomChoices },
-    { value: 'routingId', label: 'Rota', options: routingChoices },
-    { value: 'warehouseId', label: 'Depo', options: stockWarehouseChoices },
+    { value: 'number', label: __('İş emri no') },
+    { value: 'variantId', label: __('Mamul'), options: productVariantChoices },
+    { value: 'bomId', label: __('Reçete'), options: bomChoices },
+    { value: 'routingId', label: __('Rota'), options: routingChoices },
+    { value: 'warehouseId', label: __('Depo'), options: stockWarehouseChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageWorkOrders, { grid })
@@ -191,11 +191,11 @@ interface Values {
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '–')
 /** Sistemin yazdığı bilgiler; formda değiştirilmez. */
 const factsOf = (d: WorkOrderDto) => [
-  { label: 'Kaynak', value: [WorkOrderSourceOptions.find((o) => o.value === d.source)?.label, d.sourceNo].filter(Boolean).join(' ') },
-  { label: 'Üretilen', value: num(d.qtyProduced) || '0' },
-  { label: 'Fire', value: num(d.qtyScrapped) || '0' },
-  { label: 'Gerçekleşen başlangıç', value: dmy(d.actualStart) },
-  { label: 'Gerçekleşen bitiş', value: dmy(d.actualEnd) },
+  { label: __('Kaynak'), value: [WorkOrderSourceOptions.find((o) => o.value === d.source)?.label, d.sourceNo].filter(Boolean).join(' ') },
+  { label: __('Üretilen'), value: num(d.qtyProduced) || '0' },
+  { label: __('Fire'), value: num(d.qtyScrapped) || '0' },
+  { label: __('Gerçekleşen başlangıç'), value: dmy(d.actualStart) },
+  { label: __('Gerçekleşen bitiş'), value: dmy(d.actualEnd) },
 ]
 
 async function form(
@@ -214,7 +214,7 @@ async function form(
     'manufacturing::work-orders/form',
     {
       record: record ?? null,
-      title: record ? optionLabel(productVariantChoices, record.variantId) || record.number : 'Yeni iş emri',
+      title: record ? optionLabel(productVariantChoices, record.variantId) || record.number : __('Yeni iş emri'),
       number: record ? record.number : '',
       values,
       options: {
@@ -304,7 +304,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetWorkOrder, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

@@ -4,6 +4,7 @@
  * Sayfa açıkken bağlantı kesilirse nakit ve kart satışı sürer: satışlar bu tarayıcıda bekler, bağlantı gelince
  * `sync` ucuna gönderilir. Her sepetin kimliği baştan üretilir; aynı satış iki kez gönderilse de tek fiş açılır.
  */
+import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
 import { addQty, buildIndex, cartTotal, findCode, kurus, lineAmounts, lira, multiplyQty, parseDecimal, readScan, searchItems } from '../lib/pos_cart.js'
 
@@ -14,7 +15,7 @@ const RETRY_MS = 15_000
 const SYNC_BATCH = 20
 const VISIBLE_ITEMS = 60
 const HOUR_MS = 3_600_000
-const METHODS = { cash: 'Nakit', card: 'Kart', gift: 'Hediye çeki' }
+const METHODS = { cash: __('Nakit'), card: __('Kart'), gift: __('Hediye çeki') }
 
 /**
  * `locked`: 'device' yazar kasanın yanıtı bekleniyor, 'sent' sunucunun yanıtı alınamadı. İki durumda da satış yazılmış
@@ -128,7 +129,7 @@ export function registerPosTerminal(Alpine) {
           })
         } catch {
           this.online = false
-          throw { offline: true, message: 'Sunucuya ulaşılamıyor.', fields: {} }
+          throw { offline: true, message: __('Sunucuya ulaşılamıyor.'), fields: {} }
         }
         const json = response.headers.get('content-type')?.includes('json') ? await response.json().catch(() => null) : null
         if (response.ok && json && !response.redirected) {
@@ -136,8 +137,8 @@ export function registerPosTerminal(Alpine) {
           this.lastOnline = Date.now()
           return json
         }
-        if (response.redirected || response.status === 401 || response.status === 419) throw { message: 'Oturumunuz sona ermiş. Sayfayı yenileyip yeniden giriş yapın; sepet saklanır.', fields: {} }
-        throw { message: json?.message || 'İşlem tamamlanamadı, yeniden deneyin.', fields: json?.fields || {}, uncertain: !!json?.uncertain, conflict: response.status === 409 }
+        if (response.redirected || response.status === 401 || response.status === 419) throw { message: __('Oturumunuz sona ermiş. Sayfayı yenileyip yeniden giriş yapın; sepet saklanır.'), fields: {} }
+        throw { message: json?.message || __('İşlem tamamlanamadı, yeniden deneyin.'), fields: json?.fields || {}, uncertain: !!json?.uncertain, conflict: response.status === 409 }
       },
       /** Tek seferde tek işlem; hata ekranda gösterilir. */
       async run(action) {
@@ -166,7 +167,7 @@ export function registerPosTerminal(Alpine) {
           this.catalogReady = true
           this.search()
         } catch (failure) {
-          this.error = `Ürünler yüklenemedi: ${failure.message}`
+          this.error = __('Ürünler yüklenemedi: {message}', { message: failure.message })
         }
       },
       async reconnect() {
@@ -190,7 +191,7 @@ export function registerPosTerminal(Alpine) {
           const sent = this.queue.length - rest.length
           // Hatalı satış öndeyse arkadakileri bekletmez.
           this.saveQueue([...rest.filter((q) => !q.error), ...rest.filter((q) => q.error)])
-          if (sent) this.toast('success', `${sent} çevrim dışı satış aktarıldı.`)
+          if (sent) this.toast('success', __('{sent} çevrim dışı satış aktarıldı.', { sent }))
         } catch {
           // Bağlantı yine kesildi; zamanlayıcı yeniden dener.
         } finally {
@@ -220,7 +221,7 @@ export function registerPosTerminal(Alpine) {
         if (hit) this.add(hit.item, { uomCode: hit.uomCode, qty: multiplyQty(qty || '1', hit.qty), barcode: hit.barcode })
         else if (this.results.length === 1) this.add(this.results[0], { qty: qty || '1' })
         else {
-          this.error = this.results.length ? 'Birden çok ürün bulundu; listeden seçin.' : `"${code}" bulunamadı.`
+          this.error = this.results.length ? __('Birden çok ürün bulundu; listeden seçin.') : __('"{code}" bulunamadı.', { code })
           this.$refs.search?.select()
           return
         }
@@ -234,7 +235,7 @@ export function registerPosTerminal(Alpine) {
         if (!this.editable()) return
         const unitPrice = this.priceOf(item, uomCode)
         if (!unitPrice) {
-          this.error = `${item.name}: bu birimin fiyatı yok.`
+          this.error = __('{name}: bu birimin fiyatı yok.', { name: item.name })
           return
         }
         this.error = ''
@@ -249,8 +250,8 @@ export function registerPosTerminal(Alpine) {
         this.reprice()
       },
       editable() {
-        if (this.cart.locked) this.error = 'Bu satışın sonucu bekleniyor; değiştirmeden önce "Satışı bitir"i yeniden deneyin.'
-        else if (!this.state.canSell) this.error = 'Satış için bu kasada vardiyanız açık olmalı.'
+        if (this.cart.locked) this.error = __('Bu satışın sonucu bekleniyor; değiştirmeden önce "Satışı bitir"i yeniden deneyin.')
+        else if (!this.state.canSell) this.error = __('Satış için bu kasada vardiyanız açık olmalı.')
         else return true
         return false
       },
@@ -270,7 +271,7 @@ export function registerPosTerminal(Alpine) {
         if (!this.editable()) return
         const rate = value === '' ? '0' : parseDecimal(value, 2)
         if (rate === null || Number(rate) > 100) {
-          this.error = 'İskonto 0 ile 100 arasında olmalı.'
+          this.error = __('İskonto 0 ile 100 arasında olmalı.')
           return
         }
         this.cart.lines[index].discountRate = Number(rate) ? rate : ''
@@ -333,18 +334,18 @@ export function registerPosTerminal(Alpine) {
           await this.api('park', { uuid: this.cart.uuid, lines: this.linesInput(), ...(this.cart.partner ? { partnerId: this.cart.partner.value } : {}), ...(this.cart.note ? { note: this.cart.note } : {}) })
           this.clearCart()
           await this.refresh()
-          this.toast('success', 'Satış askıya alındı.')
+          this.toast('success', __('Satış askıya alındı.'))
         })
       },
       resume(parked) {
         if (this.cart.lines.length) {
-          this.error = 'Önce ekrandaki satışı bitirin ya da askıya alın.'
+          this.error = __('Önce ekrandaki satışı bitirin ya da askıya alın.')
           return
         }
         this.cart = {
           uuid: parked.uuid,
           lines: parked.lines.map((l) => ({ ...l, discountRate: Number(l.discountRate) ? l.discountRate : '', barcode: l.barcode || '' })),
-          partner: parked.partnerId ? { value: parked.partnerId, label: parked.partnerName || 'Seçili müşteri' } : null,
+          partner: parked.partnerId ? { value: parked.partnerId, label: parked.partnerName || __('Seçili müşteri') } : null,
           note: parked.note,
           parkedId: parked.id,
           locked: parked.pending ? 'device' : '',
@@ -398,17 +399,17 @@ export function registerPosTerminal(Alpine) {
         const typed = given === undefined ? parseDecimal(this.pay.input, 2) : lira(given)
         const due = this.due()
         if (!typed || kurus(typed) === 0n) {
-          this.error = 'Tutarı yazın.'
+          this.error = __('Tutarı yazın.')
           return
         }
         if (due <= 0n) return
         const value = kurus(typed)
         if (method !== 'cash' && value > due) {
-          this.error = `${METHODS[method]} tutarı kalan ${this.show(due)} TL'yi geçemez.`
+          this.error = __('{method} tutarı kalan {due} TL\'yi geçemez.', { method: METHODS[method], due: this.show(due) })
           return
         }
         if (method === 'gift' && !this.online) {
-          this.error = 'Bağlantı yokken hediye çekinin bakiyesi denetlenemez.'
+          this.error = __('Bağlantı yokken hediye çekinin bakiyesi denetlenemez.')
           return
         }
         this.run(async () => {
@@ -421,10 +422,10 @@ export function registerPosTerminal(Alpine) {
           }
           if (method === 'gift') {
             const code = this.pay.giftCode.trim().toLocaleUpperCase('en')
-            if (this.pay.list.some((p) => p.giftCode === code)) throw { message: 'Bu çek ödemeye eklendi.', fields: {} }
+            if (this.pay.list.some((p) => p.giftCode === code)) throw { message: __('Bu çek ödemeye eklendi.'), fields: {} }
             const { balance } = await this.api(`gift-card?code=${encodeURIComponent(code)}`)
             if (kurus(balance) < amount) payment.amount = balance
-            if (kurus(payment.amount) === 0n) throw { message: 'Hediye çekinin bakiyesi kalmamış.', fields: {} }
+            if (kurus(payment.amount) === 0n) throw { message: __('Hediye çekinin bakiyesi kalmamış.'), fields: {} }
             payment.giftCode = code
           }
           this.pay.list.push(payment)
@@ -454,7 +455,7 @@ export function registerPosTerminal(Alpine) {
       },
       async complete(approvalId) {
         if (this.due() !== 0n && this.cart.locked !== 'device') {
-          this.error = `Kalan ${this.show(this.due())} TL için ödeme alın.`
+          this.error = __('Kalan {due} TL için ödeme alın.', { due: this.show(this.due()) })
           return
         }
         await this.run(async () => {
@@ -467,33 +468,33 @@ export function registerPosTerminal(Alpine) {
           } catch (failure) {
             if (failure.offline) this.cart.locked ||= 'sent'
             else this.cart.locked = failure.uncertain ? 'device' : ''
-            if (failure.offline) throw { ...failure, message: 'Bağlantı kesildi, satışın kaydedildiği doğrulanamadı. Yeniden "Satışı bitir"e basın: bağlantı yoksa satış bu kasada saklanır, iki kez kaydedilmez.' }
+            if (failure.offline) throw { ...failure, message: __('Bağlantı kesildi, satışın kaydedildiği doğrulanamadı. Yeniden "Satışı bitir"e basın: bağlantı yoksa satış bu kasada saklanır, iki kez kaydedilmez.') }
             if (failure.fields?.approvalId) return this.askApproval('discount', failure.message, (id) => this.complete(id))
             if (failure.conflict && !this.cart.locked && (await this.updatePrices().catch(() => false))) {
               this.pay = { ...this.pay, list: [], input: lira(this.total()).replace('.', ',') }
-              throw { message: `Fiyat değişti, yeni toplam ${this.show(this.total())} TL. Ödemeyi yeniden alın.`, fields: {} }
+              throw { message: __('Fiyat değişti, yeni toplam {total} TL. Ödemeyi yeniden alın.', { total: this.show(this.total()) }), fields: {} }
             }
             throw failure
           }
         })
       },
       completeOffline(change) {
-        if (this.cart.locked === 'device') throw { message: 'Yazar kasanın yanıtı için bağlantı gerekir.', fields: {} }
-        if (this.pay.list.some((p) => p.method === 'gift')) throw { message: 'Bağlantı yokken hediye çeki kullanılamaz.', fields: {} }
+        if (this.cart.locked === 'device') throw { message: __('Yazar kasanın yanıtı için bağlantı gerekir.'), fields: {} }
+        if (this.pay.list.some((p) => p.method === 'gift')) throw { message: __('Bağlantı yokken hediye çeki kullanılamaz.'), fields: {} }
         const since = this.queue.length ? Math.min(this.lastOnline, Date.parse(this.queue[0].sale.offlineAt)) : this.lastOnline
-        if (Date.now() - since > this.state.offlineHours * HOUR_MS) throw { message: `Bağlantı ${this.state.offlineHours} saatten uzun süredir yok; satış için bağlantının gelmesi gerekir.`, fields: {} }
-        if (this.needsInvoice() && !this.buyer.taxId.trim()) throw { message: 'Bu tutarda alıcı bilgisi zorunlu.', fields: { 'buyer.taxId': 'zorunlu' } }
+        if (Date.now() - since > this.state.offlineHours * HOUR_MS) throw { message: __('Bağlantı {offlineHours} saatten uzun süredir yok; satış için bağlantının gelmesi gerekir.', { offlineHours: this.state.offlineHours }), fields: {} }
+        if (this.needsInvoice() && !this.buyer.taxId.trim()) throw { message: __('Bu tutarda alıcı bilgisi zorunlu.'), fields: { 'buyer.taxId': 'zorunlu' } }
         const over = this.cart.lines.find((l) => Number(l.discountRate || 0) > Number(this.state.discountLimit))
-        if (over) throw { message: `${over.name}: bağlantı yokken %${quantity(this.state.discountLimit)} üstü iskonto yapılamaz.`, fields: {} }
+        if (over) throw { message: __('{name}: bağlantı yokken %{discountLimit} üstü iskonto yapılamaz.', { name: over.name, discountLimit: quantity(this.state.discountLimit) }), fields: {} }
         try {
           this.saveQueue([...this.queue, { sale: { ...this.checkoutBody(), offlineAt: new Date().toISOString() }, total: lira(this.total()) }])
         } catch {
-          throw { message: 'Tarayıcı satışı saklayamadı; bağlantı gelene kadar satış yapmayın.', fields: {} }
+          throw { message: __('Tarayıcı satışı saklayamadı; bağlantı gelene kadar satış yapmayın.'), fields: {} }
         }
-        this.finish({ offline: true, number: 'Bağlantı gelince verilir', total: lira(this.total()) }, change)
+        this.finish({ offline: true, number: __('Bağlantı gelince verilir'), total: lira(this.total()) }, change)
       },
       finish(receipt, change) {
-        this.done = { ...receipt, change, title: 'Satış tamamlandı' }
+        this.done = { ...receipt, change, title: __('Satış tamamlandı') }
         this.clearCart()
         this.dialog = 'done'
       },
@@ -525,12 +526,12 @@ export function registerPosTerminal(Alpine) {
           const found = await this.api(`returnable?number=${encodeURIComponent(this.ret.number.trim())}`)
           this.ret.found = found
           this.ret.lines = found.lines.map((l) => ({ ...l, take: '', lot: '' }))
-          if (!found.lines.length) throw { message: 'Bu fişin bütün ürünleri iade edilmiş.', fields: {} }
+          if (!found.lines.length) throw { message: __('Bu fişin bütün ürünleri iade edilmiş.'), fields: {} }
         })
       },
       /** Fişi olmayan iade, sepete okutulan ürünlerle yapılır. */
       returnCart() {
-        this.ret.found = { receiptId: '', number: 'Fişsiz iade' }
+        this.ret.found = { receiptId: '', number: __('Fişsiz iade') }
         this.ret.lines = this.cart.lines.map((l) => ({ variantId: l.variantId, uomCode: l.uomCode, name: l.name, qty: l.qty, take: l.qty, lot: '', tracked: items.find((i) => i.variantId === l.variantId)?.tracked ?? false }))
       },
       async registerReturn(approvalId) {
@@ -540,20 +541,20 @@ export function registerPosTerminal(Alpine) {
           if (!l.take) continue
           const qty = parseDecimal(l.take, 3)
           if (!qty) {
-            this.error = `${l.name}: miktarı kontrol edin.`
+            this.error = __('{name}: miktarı kontrol edin.', { name: l.name })
             return
           }
           if (Number(qty) > 0) lines.push({ ...(fromReceipt ? { lineId: l.lineId } : { variantId: l.variantId, uomCode: l.uomCode }), qty, ...(l.lot ? { lot: l.lot } : {}) })
         }
         if (!lines.length) {
-          this.error = 'İade edilecek miktarı yazın.'
+          this.error = __('İade edilecek miktarı yazın.')
           return
         }
         await this.run(async () => {
           try {
             const receipt = await this.api('returns', { uuid: this.ret.uuid, lines, method: this.ret.method, reason: this.ret.reason, ...(fromReceipt ? { receiptId: this.ret.found.receiptId } : {}), ...(approvalId ? { approvalId } : {}) })
             if (!fromReceipt) this.clearCart()
-            this.done = { ...receipt, title: 'İade alındı', refund: METHODS[this.ret.method] }
+            this.done = { ...receipt, title: __('İade alındı'), refund: METHODS[this.ret.method] }
             this.dialog = 'done'
           } catch (failure) {
             if (failure.fields?.approvalId) return this.askApproval('return', failure.message, (id) => this.registerReturn(id))
@@ -570,9 +571,9 @@ export function registerPosTerminal(Alpine) {
       sellGift() {
         this.run(async () => {
           const amount = parseDecimal(this.gift.amount, 2)
-          if (!amount) throw { message: 'Çekin tutarını yazın.', fields: {} }
+          if (!amount) throw { message: __('Çekin tutarını yazın.'), fields: {} }
           const receipt = await this.api('gift-cards', { uuid: this.gift.uuid, code: this.gift.code.trim(), amount, ...(this.gift.validTo ? { validTo: this.gift.validTo } : {}), payment: { method: this.gift.method, amount } })
-          this.done = { ...receipt, title: 'Hediye çeki satıldı' }
+          this.done = { ...receipt, title: __('Hediye çeki satıldı') }
           this.dialog = 'done'
         })
       },
@@ -587,7 +588,7 @@ export function registerPosTerminal(Alpine) {
       },
       openClose() {
         this.run(async () => {
-          if (this.queue.length) throw { message: `Aktarılmayan ${this.queue.length} çevrim dışı satış var; vardiya bunlar aktarılınca kapanır.`, fields: {} }
+          if (this.queue.length) throw { message: __('Aktarılmayan {count} çevrim dışı satış var; vardiya bunlar aktarılınca kapanır.', { count: this.queue.length }), fields: {} }
           this.shift = { ...this.shift, summary: await this.api('shift'), countedCash: '', zReportNo: '', note: '' }
           this.open('close')
         })
@@ -595,10 +596,10 @@ export function registerPosTerminal(Alpine) {
       async closeShift(approvalId) {
         await this.run(async () => {
           const countedCash = parseDecimal(this.shift.countedCash, 2)
-          if (!countedCash) throw { message: 'Kasadaki nakdi sayıp yazın.', fields: {} }
+          if (!countedCash) throw { message: __('Kasadaki nakdi sayıp yazın.'), fields: {} }
           try {
             const closed = await this.api('close', { shiftId: this.state.shift.id, countedCash, zReportNo: this.shift.zReportNo.trim(), note: this.shift.note.trim(), ...(approvalId ? { approvalId } : {}) }, CHECKOUT_TIMEOUT_MS)
-            this.done = { title: 'Vardiya kapandı', number: closed.number, difference: closed.difference, warning: closed.warning, shiftUrl: closed.url }
+            this.done = { title: __('Vardiya kapandı'), number: closed.number, difference: closed.difference, warning: closed.warning, shiftUrl: closed.url }
             this.dialog = 'done'
             await this.refresh()
           } catch (failure) {
@@ -612,7 +613,7 @@ export function registerPosTerminal(Alpine) {
           await this.api('cash', { shiftId: this.state.shift.id, ...this.cash, amount: parseDecimal(this.cash.amount, 2) || this.cash.amount })
           this.cash = { direction: 'out', amount: '', reason: '' }
           this.close()
-          this.toast('success', 'Kasa hareketi kaydedildi.')
+          this.toast('success', __('Kasa hareketi kaydedildi.'))
         })
       },
 

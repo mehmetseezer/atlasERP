@@ -1,4 +1,5 @@
 /** Kayıp nedenleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface LostReasonDto {
@@ -32,11 +33,11 @@ export const UpdateLostReason = defineCommand<
 export const DeleteLostReason = defineCommand<{ readonly id: string }, void>('crm.delete-lost-reason.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultLostReasons: readonly LostReasonInput[] = [
+export const DefaultLostReasons: readonly LostReasonInput[] = translated([
   { code: 'FIYAT', name: 'Fiyat yüksek', isActive: true },
   { code: 'RAKIP', name: 'Rakip seçildi', isActive: true },
   { code: 'ZAMAN', name: 'Zamanlama uymadı', isActive: true },
   { code: 'VAZGECTI', name: 'Müşteri vazgeçti', isActive: true },
-]
+])
 /** İzin: crm.lost-reason.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultLostReasons = defineCommand<Record<string, never>, { readonly added: number }>('crm.load-default-lost-reasons.v1')

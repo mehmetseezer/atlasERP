@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Puanlama kuralları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateScoringRule,
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const sourceOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -50,8 +50,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     sourceOptions(ctx),
   ])
   const fields = [
-    { value: 'name', label: 'Ad' },
-    { value: 'sourceId', label: 'Kaynak', options: sourceChoices },
+    { value: 'name', label: __('Ad') },
+    { value: 'sourceId', label: __('Kaynak'), options: sourceChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageScoringRules, { grid })
@@ -89,7 +89,7 @@ async function form(
     'crm::scoring-rules/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni puanlama kuralı',
+      title: record ? record.name : __('Yeni puanlama kuralı'),
       number: record ? record.name : '',
       values,
       options: {
@@ -169,7 +169,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetScoringRule, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

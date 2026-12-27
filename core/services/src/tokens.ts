@@ -16,6 +16,7 @@ import type { RealtimeRelay } from './realtime.ts'
 import type { CacheService } from './cache.ts'
 import type { SavedViewService } from './saved-views.ts'
 import type { TourService } from './tours.ts'
+import type { LocaleService, TranslationCatalog } from './locales.ts'
 import type { CustomFieldService } from './custom-fields.ts'
 
 export const ServicesTokens = {
@@ -38,5 +39,7 @@ export const ServicesTokens = {
   Cache: new Token<CacheService>('services.cache'),
   SavedViews: new Token<SavedViewService>('services.saved-views'),
   Tours: new Token<TourService>('services.tours'),
+  Translations: new Token<TranslationCatalog>('services.translations'),
+  Locales: new Token<LocaleService>('services.locales'),
   CustomFields: new Token<CustomFieldService>('services.custom-fields'),
 } as const

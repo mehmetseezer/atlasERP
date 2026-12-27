@@ -1,5 +1,5 @@
 /** Masraf merkezi raporu: gider hesaplarının aralıktaki net borcu, merkez ağacında (Modül Kitapçığı accounting, "Raporlar"). */
-import { NotFoundError, type Money } from '@atlas/kernel'
+import { NotFoundError, type Money, __ } from '@atlas/kernel'
 import { ID, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetCostCenterReport,
@@ -23,14 +23,14 @@ export function costCenterReportHandlers(deps: AccountingDeps) {
     query: GetCostCenterReport,
     access: { permission: 'accounting.report.read' },
     validate: validator((r) => {
-      const costCenterId = r.text('costCenterId', { pattern: ID, patternMessage: 'masraf merkezi bulunamadı' })
+      const costCenterId = r.text('costCenterId', { pattern: ID, patternMessage: __('masraf merkezi bulunamadı') })
       return { ...readRange(r), ...(costCenterId ? { costCenterId } : {}) }
     }),
     async handle(input, ctx) {
       const range = await resolveRange(deps, ctx, input)
       const accounts = await accountMap(deps)
       const centers = await deps.t.costCenters.find({}, { orderBy: [['code', 'asc']] })
-      if (input.costCenterId && !centers.some((c) => c.id === input.costCenterId)) throw new NotFoundError('Masraf merkezi bulunamadı.')
+      if (input.costCenterId && !centers.some((c) => c.id === input.costCenterId)) throw new NotFoundError(__('Masraf merkezi bulunamadı.'))
       const sums = new Map<string, Map<string, Money>>()
       for (const l of await readLines(deps, range, accounts)) {
         if (l.before || !isCost(l.account) || isYearEnd(l, CLOSING_STEPS)) continue
@@ -71,7 +71,7 @@ export function costCenterReportHandlers(deps: AccountingDeps) {
         const own = ownOf('')
         total = total.add(own)
         const text = own.toDecimalString()
-        rows.push({ costCenterId: null, code: '', name: 'Masraf merkezi yazılmamış', type: '', depth: 0, own: text, total: text, accounts: accountsOf('') })
+        rows.push({ costCenterId: null, code: '', name: __('Masraf merkezi yazılmamış'), type: '', depth: 0, own: text, total: text, accounts: accountsOf('') })
       }
       return { from: range.from, to: range.to, openingMissing: await openingMissing(deps, range.year), rows, total: total.toDecimalString() }
     },

@@ -2,6 +2,7 @@
  * Personel ve izin bilgisini okuyan sorgular ile şifreli kimlik bilgileri (Modül Kitapçığı hr, Sözleşmeler).
  * Bütün sorgular "kendisi ve ekibi" kuralına uyar; `read-all` izni ve sistem kimliği herkesi görür.
  */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { EmployeeDto } from './employee.ts'
 import type { LeaveRequestDto } from './leave-request.ts'
@@ -93,11 +94,11 @@ export interface DailyRunDto {
 export const RunDaily = defineCommand<Record<string, never>, DailyRunDto>('hr.run-daily.v1')
 
 /** Engellilik derecesi (vergi indirimi) */
-export const DisabilityDegreeOptions = [
+export const DisabilityDegreeOptions = translated([
   { value: '1', label: '1. derece' },
   { value: '2', label: '2. derece' },
   { value: '3', label: '3. derece' },
-] as const
+] as const)
 /** Maskeli hâli: TCKN'nin son iki, IBAN'ın son dört hanesi. Sağlık bilgisinin varlığı da gösterilmez. */
 export interface EmployeeIdentityMaskedDto {
   readonly nationalId: string

@@ -1,4 +1,5 @@
 /** Sistem yönetimi · Onay · Vekâletler (iş kuralı 9): kendi vekâletleri; yönetici hepsini görür. */
+import { __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDelegation,
@@ -40,12 +41,12 @@ async function page(
       rows: rows.map((d: DelegationDto) => ({
         ...d,
         period: `${dmy(d.validFrom)} – ${dmy(d.validTo)}`,
-        types: d.documentTypes.length ? d.documentTypes.join(', ') : 'Bütün belgeler',
+        types: d.documentTypes.length ? d.documentTypes.join(', ') : __('Bütün belgeler'),
         badge: d.active
-          ? { text: 'Geçerli', variant: 'success' }
+          ? { text: __('Geçerli'), variant: 'success' }
           : d.validTo < today
-            ? { text: 'Süresi doldu', variant: 'neutral' }
-            : { text: 'Başlamadı', variant: 'info' },
+            ? { text: __('Süresi doldu'), variant: 'neutral' }
+            : { text: __('Başlamadı'), variant: 'info' },
         revoke: ctx.url('delegations.revoke', { id: d.id }),
       })),
       userOptions: options,
@@ -61,7 +62,7 @@ async function page(
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const saved =
-    ctx.query.saved === '1' ? 'Vekâlet kaydedildi.' : ctx.query.saved === 'revoked' ? 'Vekâlet kaldırıldı.' : ''
+    ctx.query.saved === '1' ? __('Vekâlet kaydedildi.') : ctx.query.saved === 'revoked' ? __('Vekâlet kaldırıldı.') : ''
   return page(ctx, saved ? { saved } : {})
 }
 

@@ -1,5 +1,5 @@
 /** e-Belge ayarları ve entegratör seçimi (Modül Kitapçığı edocument, "Ayarlar"). */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __, sourceText } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type InputIssue, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetEDocumentSettings,
@@ -42,7 +42,7 @@ export async function senderParty(deps: EDocumentDeps, s: EDocumentSettingsDto):
     district: s.senderDistrict,
     city: s.senderCity,
     postalCode: '',
-    country: { code: 'TR', name: 'Türkiye' },
+    country: { code: 'TR', name: sourceText('Türkiye') },
     phone: c.phone,
     email: c.email,
     website: '',
@@ -50,8 +50,8 @@ export async function senderParty(deps: EDocumentDeps, s: EDocumentSettingsDto):
   }
 }
 export const senderIssues = (p: UblParty) => [
-  ...partyIssues('Şirket kartı', p),
-  ...(p.taxOffice ? [] : ['Şirket kartı: vergi dairesi gerekli.']),
+  ...partyIssues(__('Şirket kartı'), p),
+  ...(p.taxOffice ? [] : [__('Şirket kartı: vergi dairesi gerekli.')]),
 ]
 
 type SettingsInput = Partial<Omit<EDocumentSettingsDto, 'version'>> & { version: number }
@@ -77,11 +77,11 @@ export function settingsHandlers(deps: EDocumentDeps) {
       }
       const oneOf = (path: string, allowed: readonly string[]) => {
         const v = r.text(path)
-        if (v !== undefined && !allowed.includes(v)) r.issues.push({ path, message: 'geçersiz seçim' })
+        if (v !== undefined && !allowed.includes(v)) r.issues.push({ path, message: __('geçersiz seçim') })
         put(path, v)
       }
       for (const path of ['efaturaSince', 'earsivSince', 'eirsaliyeSince'])
-        put(path, r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' }))
+        put(path, r.text(path, { pattern: DATE, patternMessage: __('YYYY-AA-GG') }))
       oneOf('defaultProfile', ['TEMELFATURA', 'TICARIFATURA'])
       oneOf('earsivDelivery', ['electronic', 'paper'])
       put('autoSend', r.bool('autoSend'))
@@ -94,25 +94,25 @@ export function settingsHandlers(deps: EDocumentDeps) {
     async handle(input, ctx) {
       const before = await loadSettings(deps)
       if (before.version !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const after = { ...before, ...input }
       if (input.inboxUserIds?.length) {
         const known = new Set((await deps.inboxRefs.users()).map((u) => u.id))
-        if (input.inboxUserIds.some((id) => !known.has(id))) failOn([{ path: 'inboxUserIds', message: 'kullanıcı bulunamadı' }])
+        if (input.inboxUserIds.some((id) => !known.has(id))) failOn([{ path: 'inboxUserIds', message: __('kullanıcı bulunamadı') }])
       }
       if (after.eirsaliyeSince && !before.eirsaliyeSince) {
-        if (!deps.stock.installed()) failOn([{ path: 'eirsaliyeSince', message: 'e-İrsaliye stok sevkinden düzenlenir; Stok modülü açık olmalı' }])
+        if (!deps.stock.installed()) failOn([{ path: 'eirsaliyeSince', message: __('e-İrsaliye stok sevkinden düzenlenir; Stok modülü açık olmalı') }])
         // Sevk serisiz de tamamlanır; numara verilemeyen irsaliye sonradan fark edilirdi.
         if (!(await deps.t.series.count({ kind: 'eirsaliye' })))
-          failOn([{ path: 'eirsaliyeSince', message: 'önce Seriler ekranından e-İrsaliye serisi ekleyin' }])
+          failOn([{ path: 'eirsaliyeSince', message: __('önce Seriler ekranından e-İrsaliye serisi ekleyin') }])
       }
       if (after.efaturaSince || after.earsivSince || after.eirsaliyeSince) {
         const issues: InputIssue[] = []
-        if (!after.senderCity) issues.push({ path: 'senderCity', message: 'e-Belge için gerekli' })
-        if (!after.senderDistrict) issues.push({ path: 'senderDistrict', message: 'e-Belge için gerekli' })
+        if (!after.senderCity) issues.push({ path: 'senderCity', message: __('e-Belge için gerekli') })
+        if (!after.senderDistrict) issues.push({ path: 'senderDistrict', message: __('e-Belge için gerekli') })
         failOn(issues)
         const missing = senderIssues(await senderParty(deps, after))
-        if (missing.length) throw new ConflictError(`e-Belge açılamaz. ${missing.join(' ')}`)
+        if (missing.length) throw new ConflictError(__('e-Belge açılamaz. {missing}', { missing: missing.join(' ') }))
       }
       const patch: Omit<SettingsRow, 'id' | 'company_id' | 'version' | 'inbox_synced_at' | 'inbox_error'> = {
         efatura_since: after.efaturaSince,

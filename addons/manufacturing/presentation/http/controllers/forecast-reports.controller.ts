@@ -1,5 +1,5 @@
 /** Üretim · Satış tahminleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportForecasts,
@@ -13,8 +13,8 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -49,10 +49,10 @@ interface Column {
   readonly text: (d: ForecastDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Ürün', listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
-  { label: 'Depo', listed: true, text: (d) => labelOf(o.warehouseId, d.warehouseId) },
-  { label: 'Etkin', listed: true, text: (d) => labelOf(o.active, String(d.active)) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Ürün'), listed: true, text: (d) => labelOf(o.variantId, d.variantId) },
+  { label: __('Depo'), listed: true, text: (d) => labelOf(o.warehouseId, d.warehouseId) },
+  { label: __('Etkin'), listed: true, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

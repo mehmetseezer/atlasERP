@@ -1,5 +1,5 @@
 /** Kalite · DÖF aksiyonları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportCapaActions,
@@ -16,7 +16,7 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -53,14 +53,14 @@ interface Column {
   readonly text: (d: CapaActionDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Aksiyon', listed: true, text: (d) => d.subject },
-  { label: 'DÖF', listed: true, text: (d) => labelOf(o.capaId, d.capaId) },
-  { label: 'Sorumlu', listed: true, text: (d) => labelOf(o.ownerId, d.ownerId) },
-  { label: 'Termin', listed: true, text: (d) => dmy(d.dueOn) },
-  { label: 'Açıklama', listed: false, text: (d) => d.notes },
-  { label: 'Bitiş tarihi', listed: true, text: (d) => dmy(d.doneOn) },
-  { label: 'Kanıt', listed: false, text: (d) => d.evidence },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+  { label: __('Aksiyon'), listed: true, text: (d) => d.subject },
+  { label: __('DÖF'), listed: true, text: (d) => labelOf(o.capaId, d.capaId) },
+  { label: __('Sorumlu'), listed: true, text: (d) => labelOf(o.ownerId, d.ownerId) },
+  { label: __('Termin'), listed: true, text: (d) => dmy(d.dueOn) },
+  { label: __('Açıklama'), listed: false, text: (d) => d.notes },
+  { label: __('Bitiş tarihi'), listed: true, text: (d) => dmy(d.doneOn) },
+  { label: __('Kanıt'), listed: false, text: (d) => d.evidence },
+  { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

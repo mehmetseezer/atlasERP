@@ -1,5 +1,5 @@
 /** Zaman çizelgesi (Modül Kitapçığı project, bağımlılık kuralı): görev planı, öncül ihlalleri ve planın kaydırılması. */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetProjectPlan, ShiftProjectPlan, type MilestoneStatus, type ProjectPlanDto } from '../contracts/index.ts'
 import { usedPercent } from '../domain/billing.ts'
@@ -22,7 +22,7 @@ function readProject(input: unknown): { projectId: string } {
 
 async function load(t: ProjectAppTables, ctx: Viewer, projectId: string) {
   const project: ProjectRow | null | undefined = await t.projects.findOne({ id: projectId })
-  if (!project || !(await visibleProject(ctx, t))(project)) throw new NotFoundError('Proje bulunamadı.')
+  if (!project || !(await visibleProject(ctx, t))(project)) throw new NotFoundError(__('Proje bulunamadı.'))
   const tasks = await t.tasks.find({ project_id: projectId }, { orderBy: [['planned_start', 'asc'], ['created_at', 'asc']] })
   const links = await t.taskLinks.find({ project_id: projectId })
   const doneStatuses = new Set((await t.taskStatuses.find({ is_done: 1 })).map((s) => s.id))
@@ -74,7 +74,7 @@ export function planningCommandHandlers(t: ProjectAppTables) {
     validate: readProject,
     async handle({ projectId }, ctx) {
       const { project, tasks, links, done } = await load(t, ctx, projectId)
-      if (isClosed(project)) throw new ValidationError('Kapalı projenin planı değiştirilemez.', [])
+      if (isClosed(project)) throw new ValidationError(__('Kapalı projenin planı değiştirilemez.'), [])
       const moved = shiftPlan(tasks.map(planned), links.map(link), done)
       for (const next of moved) {
         const before = tasks.find((x) => x.id === next.id)!

@@ -2,7 +2,7 @@
  * Müşteri ticari ayarları, kayıp nedenleri, satış ayarları ve belge ekranının seçenek listeleri
  * (Modül Kitapçığı sales, "Ana veriler", "Kurulum" ve "Ayarlar").
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetCustomerDefaults,
@@ -77,7 +77,7 @@ const policy = (r: InputReader, path: string, required: boolean): InvoicePolicyD
   const v = r.text(path, { required })
   if (!v) return undefined
   if (v !== 'ordered' && v !== 'delivered') {
-    r.issues.push({ path, message: 'geçersiz' })
+    r.issues.push({ path, message: __('geçersiz') })
     return undefined
   }
   return v
@@ -143,7 +143,7 @@ export function setupQueryHandlers(deps: SalesDeps) {
     access: O_READ,
     async handle(input) {
       const c = await deps.partners.get(input.customerId)
-      if (!c) throw new NotFoundError('Cari bulunamadı.')
+      if (!c) throw new NotFoundError(__('Cari bulunamadı.'))
       const terms = await customerTermsRow(deps, c.id)
       const pick = (type: string) =>
         (
@@ -188,7 +188,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
       const pricelistId = r.text('pricelistId', { pattern: ID })
       const maxDiscount = r.text('maxDiscount', { max: 6 })
       if (maxDiscount && !parsePercent(maxDiscount))
-        r.issues.push({ path: 'maxDiscount', message: '0 ile 100 arasında, en çok 2 ondalık' })
+        r.issues.push({ path: 'maxDiscount', message: __('0 ile 100 arasında, en çok 2 ondalık') })
       const invoicePolicy = policy(r, 'invoicePolicy', false)
       const notes = r.text('notes', { max: 1000 })
       r.done()
@@ -203,10 +203,10 @@ export function setupCommandHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const customer = await deps.partners.get(input.customerId)
       if (!customer || !customer.isCustomer)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'customerId', message: 'müşteri bulunamadı' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'customerId', message: __('müşteri bulunamadı') }])
       if (input.pricelistId && !(await deps.products.pricelists()).some((p) => p.id === input.pricelistId))
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'pricelistId', message: 'etkin fiyat listesi bulunamadı' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'pricelistId', message: __('etkin fiyat listesi bulunamadı') },
         ])
       const now = ctx.now().toISOString()
       const patch = {
@@ -249,22 +249,22 @@ export function setupCommandHandlers(deps: SalesDeps) {
           required: true,
           max: 20,
           pattern: /^[A-Z0-9_-]+$/,
-          patternMessage: 'büyük harf, rakam, - _',
+          patternMessage: __('büyük harf, rakam, - _'),
         }) ?? ''
       const name = r.text('name', { required: true, max: 100 }) ?? ''
       const isActive = r.bool('isActive') ?? true
-      if (id && version === undefined) r.issues.push({ path: 'version', message: 'zorunlu' })
+      if (id && version === undefined) r.issues.push({ path: 'version', message: __('zorunlu') })
       r.done()
       return { ...(id ? { id, version: version! } : {}), code, name, isActive }
     },
     async handle(input, ctx) {
       const clash = await deps.t.lostReasons.findOne({ code: input.code })
       if (clash && clash.id !== input.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
       const now = ctx.now().toISOString()
       if (input.id) {
         const row = await deps.t.lostReasons.lockForUpdate({ id: input.id })
-        if (!row) throw new NotFoundError('Kayıp nedeni bulunamadı.')
+        if (!row) throw new NotFoundError(__('Kayıp nedeni bulunamadı.'))
         await deps.t.lostReasons.updateVersioned({ id: row.id }, input.version!, {
           code: input.code,
           name: input.name,
@@ -303,9 +303,9 @@ export function setupCommandHandlers(deps: SalesDeps) {
       const defaultInvoicePolicy = policy(r, 'defaultInvoicePolicy', true) ?? 'ordered'
       const discountLevels = (r.int('discountLevels', { required: true, min: 1, max: 3 }) ?? 3) as 1 | 2 | 3
       const creditCheck = r.text('creditCheck', { required: true }) ?? 'block'
-      if (!['off', 'warn', 'block'].includes(creditCheck)) r.issues.push({ path: 'creditCheck', message: 'geçersiz' })
+      if (!['off', 'warn', 'block'].includes(creditCheck)) r.issues.push({ path: 'creditCheck', message: __('geçersiz') })
       const tolerance = r.text('deliveryTolerance') || '0'
-      if (!parsePercent(tolerance)) r.issues.push({ path: 'deliveryTolerance', message: '0 ile 100 arasında' })
+      if (!parsePercent(tolerance)) r.issues.push({ path: 'deliveryTolerance', message: __('0 ile 100 arasında') })
       const showMargin = r.bool('showMargin') ?? false
       const deliverWithoutStock = r.bool('deliverWithoutStock') ?? false
       r.done()
@@ -335,7 +335,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
       let version: number
       if (existing) version = await deps.t.settings.updateVersioned({ id: existing.id }, input.version, patch)
       else {
-        if (input.version !== 0) throw new ValidationError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.', [])
+        if (input.version !== 0) throw new ValidationError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'), [])
         version = 1
         await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...patch, version })
       }

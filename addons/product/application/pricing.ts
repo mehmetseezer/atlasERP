@@ -2,7 +2,7 @@
  * Vergi grupları, satış fiyat listeleri, fiyat bulma, satılabilirlik ve yaşam döngüsü
  * (Modül Kitapçığı product, iş kuralları 6–7, "Durum makinesi").
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -63,12 +63,12 @@ import { loadTemplate, ratiosOf } from './products.ts'
 import { idList, loadSettings } from './settings.ts'
 import type { PricelistItemRow, PricelistRow, TaxGroupRow, TemplateRow, VariantRow } from './rows.ts'
 
-export const INTERNAL_BARCODE_SEQUENCE = {
+export const INTERNAL_BARCODE_SEQUENCE = translated({
   code: 'product.internal-barcode',
   pattern: '{SEQ:9}',
   reset: 'never',
   label: 'İç barkod',
-} as const
+} as const)
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/
 const CODE = /^[A-Z0-9][A-Z0-9._-]{0,29}$/
@@ -79,10 +79,10 @@ const OTV: readonly OtvListDto[] = ['', 'I', 'II', 'III', 'IV']
 export const inRange = (date: string, from: string, to: string) => (!from || from <= date) && (!to || date <= to)
 
 function readDates(r: InputReader): { validFrom: string; validTo: string } {
-  const validFrom = r.text('validFrom', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
-  const validTo = r.text('validTo', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+  const validFrom = r.text('validFrom', { pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
+  const validTo = r.text('validTo', { pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
   if (validFrom && validTo && validTo < validFrom)
-    r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+    r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
   return { validFrom, validTo }
 }
 
@@ -103,9 +103,9 @@ const toTaxGroup = (g: TaxGroupRow, productCount: number): TaxGroupDto => ({
 
 function readTaxGroup(r: InputReader): TaxGroupInput {
   const code = r.text('code', { required: true, max: 30 })?.toUpperCase() ?? ''
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 30)' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, . - _ (en çok 30)') })
   const otvList = (r.text('otvList') ?? '') as OtvListDto
-  if (!OTV.includes(otvList)) r.issues.push({ path: 'otvList', message: 'I, II, III, IV ya da boş' })
+  if (!OTV.includes(otvList)) r.issues.push({ path: 'otvList', message: __('I, II, III, IV ya da boş') })
   const isActive = r.bool('isActive')
   return {
     code,
@@ -121,19 +121,19 @@ function readTaxGroup(r: InputReader): TaxGroupInput {
 async function checkTaxGroup(deps: ProductDeps, input: TaxGroupInput, selfId?: string): Promise<void> {
   const issues: Array<{ path: string; message: string }> = []
   const same = await deps.t.taxGroups.findOne({ code: input.code })
-  if (same && same.id !== selfId) issues.push({ path: 'code', message: 'bu kod başka bir vergi grubunda kullanılıyor' })
+  if (same && same.id !== selfId) issues.push({ path: 'code', message: __('bu kod başka bir vergi grubunda kullanılıyor') })
   const taxes = new Map((await deps.refs.taxes()).map((t) => [t.id, t]))
   const check = (path: string, ids: readonly string[], direction: 'sale' | 'purchase') => {
     for (const id of ids) {
       const tax = taxes.get(id)
-      if (!tax) issues.push({ path, message: 'vergi listesinde yok' })
+      if (!tax) issues.push({ path, message: __('vergi listesinde yok') })
       else if (tax.scope !== 'both' && tax.scope !== direction)
-        issues.push({ path, message: `${tax.name} ${direction === 'sale' ? 'satışta' : 'alışta'} kullanılamaz` })
+        issues.push({ path, message: __('{name} {direction} kullanılamaz', { name: tax.name, direction: direction === 'sale' ? __('satışta') : __('alışta') }) })
     }
   }
   check('saleTaxIds', input.saleTaxIds, 'sale')
   check('purchaseTaxIds', input.purchaseTaxIds, 'purchase')
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 // --- Fiyat listeleri -------------------------------------------------------------------------
@@ -155,14 +155,14 @@ const toPricelist = (l: PricelistRow, itemCount: number): PricelistDto => ({
 
 function readPricelist(r: InputReader): PricelistInput {
   const code = r.text('code', { required: true, max: 30 })?.toUpperCase() ?? ''
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 30)' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, . - _ (en çok 30)') })
   const priority = r.int('priority', { min: 0, max: 999 })
   const flags = { includesTax: r.bool('includesTax'), isDefault: r.bool('isDefault'), isActive: r.bool('isActive') }
   return {
     code,
     name: r.text('name', { required: true, max: 100 }) ?? '',
     currencyCode:
-      r.text('currencyCode', { required: true, pattern: /^[A-Z]{3}$/, patternMessage: 'para birimi kodu' }) ?? '',
+      r.text('currencyCode', { required: true, pattern: /^[A-Z]{3}$/, patternMessage: __('para birimi kodu') }) ?? '',
     ...readDates(r),
     ...(priority !== undefined ? { priority } : {}),
     ...Object.fromEntries(Object.entries(flags).filter(([, v]) => v !== undefined)),
@@ -180,7 +180,7 @@ export async function targetLabels(deps: ProductDeps): Promise<(applies: Applies
   const tpl = new Map(templates.map((t) => [t.id, `${t.code} · ${t.name}`]))
   const vnt = new Map(variants.map((v) => [v.id, v.code]))
   return (applies, id) => {
-    if (applies === 'all' || !id) return 'Tüm ürünler'
+    if (applies === 'all' || !id) return __('Tüm ürünler')
     if (applies === 'category') return paths.get(id) ?? '?'
     if (applies === 'template') return tpl.get(id) ?? '?'
     return vnt.get(id) ?? '?'
@@ -197,10 +197,10 @@ function formulaText(lists: readonly PricelistRow[], canCost: boolean): FormulaT
   const name = new Map(lists.map((l) => [l.id, l.name]))
   return (i) => {
     if (i.basis === 'fixed') return ''
-    if (i.basis === 'cost' && !canCost) return 'Maliyetten hesaplanır'
-    const source = i.basis === 'cost' ? 'Maliyet' : (name.get(i.base_pricelist_id ?? '') ?? '?')
+    if (i.basis === 'cost' && !canCost) return __('Maliyetten hesaplanır')
+    const source = i.basis === 'cost' ? __('Maliyet') : (name.get(i.base_pricelist_id ?? '') ?? '?')
     const percent = i.percent === '0' ? '' : ` ${i.percent.startsWith('-') ? '−' : '+'} %${i.percent.replace('-', '').replace('.', ',')}`
-    return `${source}${percent}${i.round_to ? ` · ${i.round_to.replace('.', ',')} katına yuvarlanır` : ''}`
+    return `${source}${percent}${i.round_to ? __(' · {replace} katına yuvarlanır', { replace: i.round_to.replace('.', ',') }) : ''}`
   }
 }
 
@@ -339,33 +339,33 @@ export function lineAmounts(qty: Ratio, price: Ratio, rate: Ratio, includesTax: 
 
 function readItem(r: InputReader): PricelistItemInput {
   const appliesTo = (r.text('appliesTo', { required: true }) ?? '') as AppliesToDto
-  if (appliesTo && !APPLIES.includes(appliesTo)) r.issues.push({ path: 'appliesTo', message: 'geçersiz değer' })
+  if (appliesTo && !APPLIES.includes(appliesTo)) r.issues.push({ path: 'appliesTo', message: __('geçersiz değer') })
   const targetId = r.text('targetId', { pattern: ID })
-  if (appliesTo && appliesTo !== 'all' && !targetId) r.issues.push({ path: 'targetId', message: 'zorunlu' })
+  if (appliesTo && appliesTo !== 'all' && !targetId) r.issues.push({ path: 'targetId', message: __('zorunlu') })
   const minRaw = r.text('minQty', { max: 20 }) ?? ''
   const min = minRaw ? parseDecimal(minRaw) : ratio(0n, 1n)
-  if (!min || min.n < 0n) r.issues.push({ path: 'minQty', message: 'sıfır ya da pozitif sayı' })
+  if (!min || min.n < 0n) r.issues.push({ path: 'minQty', message: __('sıfır ya da pozitif sayı') })
   const basis = (r.text('basis') || 'fixed') as PriceBasis
-  if (!PRICE_BASES.includes(basis)) r.issues.push({ path: 'basis', message: 'geçersiz değer' })
+  if (!PRICE_BASES.includes(basis)) r.issues.push({ path: 'basis', message: __('geçersiz değer') })
   const fixed = basis === 'fixed'
   const basePricelistId = r.text('basePricelistId', { pattern: ID })
-  if (basis === 'list' && !basePricelistId) r.issues.push({ path: 'basePricelistId', message: 'zorunlu' })
+  if (basis === 'list' && !basePricelistId) r.issues.push({ path: 'basePricelistId', message: __('zorunlu') })
   const percentRaw = r.text('percent', { max: 12 }) ?? ''
   const percent = percentRaw ? normalizePercent(percentRaw) : '0'
   if (!fixed && percent === undefined)
-    r.issues.push({ path: 'percent', message: '−100 ile 1000 arasında, en çok 4 ondalık' })
+    r.issues.push({ path: 'percent', message: __('−100 ile 1000 arasında, en çok 4 ondalık') })
   const roundTo = r.text('roundTo') ?? ''
-  if (!(ROUND_STEPS as readonly string[]).includes(roundTo)) r.issues.push({ path: 'roundTo', message: 'geçersiz değer' })
+  if (!(ROUND_STEPS as readonly string[]).includes(roundTo)) r.issues.push({ path: 'roundTo', message: __('geçersiz değer') })
   const priceRaw = fixed ? (r.text('price', { required: true, max: 20 }) ?? '') : ''
   const price = priceRaw ? parseDecimal(priceRaw, 4) : undefined
-  if (priceRaw && (!price || price.n < 0n)) r.issues.push({ path: 'price', message: 'sayı (en çok 4 ondalık)' })
+  if (priceRaw && (!price || price.n < 0n)) r.issues.push({ path: 'price', message: __('sayı (en çok 4 ondalık)') })
   return {
     pricelistId: r.text('pricelistId', { required: true, pattern: ID }) ?? '',
     ...opt('id', r.text('id', { pattern: ID })),
     appliesTo,
     ...(appliesTo !== 'all' && targetId ? { targetId } : {}),
     minQty: min ? formatRatio(min, 6).replace(/\.?0+$/, '') || '0' : '0',
-    ...opt('uomCode', r.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/, patternMessage: 'birim kodu' })),
+    ...opt('uomCode', r.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/, patternMessage: __('birim kodu') })),
     price: price ? formatRatio(price, 4) : '0',
     basis,
     ...(basis === 'list' && basePricelistId ? { basePricelistId } : {}),
@@ -379,7 +379,7 @@ export async function notifyPrice(deps: ProductDeps, ctx: HandlerContext, list: 
   if (users.length === 0) return
   await ctx.notifications.notify(users, {
     kind: 'product.price-changed',
-    title: `Fiyat değişti: ${list.name}`,
+    title: sourceText('Fiyat değişti: {name}', { name: list.name }),
     body: text,
     link: `/product/pricelists/${list.id}`,
     resource: { type: 'product.pricelist', id: list.id },
@@ -388,12 +388,12 @@ export async function notifyPrice(deps: ProductDeps, ctx: HandlerContext, list: 
 
 // --- Satılabilirlik ve yaşam döngüsü -----------------------------------------------------------
 
-const LIFECYCLE_TEXT: Record<LifecycleDto, string> = {
+const LIFECYCLE_TEXT: Record<LifecycleDto, string> = translated({
   draft: 'taslak',
   active: 'etkin',
   phase_out: 'satıştan kalkıyor',
   obsolete: 'kullanım dışı',
-}
+})
 
 /** İzin verilen geçişler ("Durum makinesi"); satıştan kalkan ürün yeniden etkinleştirilebilir. */
 export const TRANSITIONS: Record<LifecycleDto, readonly LifecycleDto[]> = {
@@ -405,7 +405,7 @@ export const TRANSITIONS: Record<LifecycleDto, readonly LifecycleDto[]> = {
 
 async function variantWithTemplate(deps: ProductDeps, variantId: string): Promise<[TemplateRow, VariantRow]> {
   const v = await deps.t.variants.findOne({ id: variantId })
-  if (!v) throw new NotFoundError('Ürün bulunamadı.')
+  if (!v) throw new NotFoundError(__('Ürün bulunamadı.'))
   return [await loadTemplate(deps, v.template_id), v]
 }
 
@@ -415,9 +415,9 @@ async function taxIdsOf(deps: ProductDeps, t: TemplateRow, field: 'sale_tax_ids'
 }
 
 export function unavailable(t: TemplateRow, v: VariantRow): string {
-  if (t.is_active !== 1 || v.is_active !== 1) return 'Ürün pasif.'
+  if (t.is_active !== 1 || v.is_active !== 1) return __('Ürün pasif.')
   if (t.lifecycle === 'draft' || t.lifecycle === 'obsolete')
-    return `Ürün ${LIFECYCLE_TEXT[t.lifecycle]}; yeni belgede seçilemez.`
+    return __('Ürün {lifecycle}; yeni belgede seçilemez.', { lifecycle: LIFECYCLE_TEXT[t.lifecycle] })
   return ''
 }
 
@@ -484,7 +484,7 @@ export function pricingQueryHandlers(deps: ProductDeps) {
     access: PRICE_READ,
     async handle(input, ctx) {
       const list = await deps.t.pricelists.findOne({ id: String(input?.id ?? '') })
-      if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
+      if (!list) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
       const [items, label] = await Promise.all([deps.t.items.find({ pricelist_id: list.id }), targetLabels(deps)])
       const formula = formulaText(await deps.t.pricelists.find({}), await ctx.can(COST_READ))
       return {
@@ -547,9 +547,9 @@ export function pricingQueryHandlers(deps: ProductDeps) {
       const variantId = r.text('variantId', { required: true, pattern: ID }) ?? ''
       const qty = r.text('qty', { required: true, max: 24 }) ?? ''
       const q = qty ? parseDecimal(qty) : undefined
-      if (qty && (!q || q.n <= 0n)) r.issues.push({ path: 'qty', message: 'pozitif sayı' })
+      if (qty && (!q || q.n <= 0n)) r.issues.push({ path: 'qty', message: __('pozitif sayı') })
       const uom = r.text('uom', { pattern: /^[A-Z0-9]{1,3}$/ })
-      const date = r.text('date', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+      const date = r.text('date', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
       const pricelistId = r.text('pricelistId', { pattern: ID })
       const currency = r.text('currency', { pattern: /^[A-Z]{3}$/ })
       r.done()
@@ -567,14 +567,14 @@ export function pricingQueryHandlers(deps: ProductDeps) {
       const uom = input.uom ?? t.sale_uom_code
       const ratios = await ratiosOf(deps, t)
       if (!ratios.has(uom))
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'uom', message: 'bu ürün için birim çevrimi tanımlı değil' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'uom', message: __('bu ürün için birim çevrimi tanımlı değil') },
         ])
       const all = (await deps.t.pricelists.find({ is_active: 1 })).sort((a, b) => a.priority - b.priority)
       let lists: PricelistRow[]
       if (input.pricelistId) {
         const one = all.find((l) => l.id === input.pricelistId)
-        if (!one) throw new NotFoundError('Fiyat listesi bulunamadı.')
+        if (!one) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
         lists = [one]
       } else {
         lists = all.filter(
@@ -635,7 +635,7 @@ export function pricingQueryHandlers(deps: ProductDeps) {
     access: READ,
     async handle(input) {
       const [t, v] = await variantWithTemplate(deps, String(input?.variantId ?? ''))
-      const reason = unavailable(t, v) || (t.can_be_sold === 1 ? '' : 'Ürün satılabilir olarak işaretli değil.')
+      const reason = unavailable(t, v) || (t.can_be_sold === 1 ? '' : __('Ürün satılabilir olarak işaretli değil.'))
       return {
         sellable: reason === '',
         reason,
@@ -657,9 +657,9 @@ export function pricingQueryHandlers(deps: ProductDeps) {
       const settings = await loadSettings(deps)
       const reason =
         unavailable(t, v) ||
-        (t.can_be_purchased === 1 ? '' : 'Ürün satın alınabilir olarak işaretli değil.') ||
+        (t.can_be_purchased === 1 ? '' : __('Ürün satın alınabilir olarak işaretli değil.')) ||
         (t.lifecycle === 'phase_out' && settings.phase_out_purchase === 'block'
-          ? 'Ürün satıştan kalkıyor; ürün ayarlarına göre satın alınamaz.'
+          ? __('Ürün satıştan kalkıyor; ürün ayarlarına göre satın alınamaz.')
           : '')
       return {
         purchasable: reason === '',
@@ -720,7 +720,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.taxGroups.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Vergi grubu bulunamadı.')
+      if (!before) throw new NotFoundError(__('Vergi grubu bulunamadı.'))
       await checkTaxGroup(deps, input, before.id)
       const patch = {
         code: input.code,
@@ -742,10 +742,10 @@ export function pricingCommandHandlers(deps: ProductDeps) {
   async function checkList(input: PricelistInput, selfId?: string) {
     const issues: Array<{ path: string; message: string }> = []
     const same = await deps.t.pricelists.findOne({ code: input.code })
-    if (same && same.id !== selfId) issues.push({ path: 'code', message: 'bu kod başka bir listede kullanılıyor' })
+    if (same && same.id !== selfId) issues.push({ path: 'code', message: __('bu kod başka bir listede kullanılıyor') })
     if (!(await deps.refs.currencies()).includes(input.currencyCode))
-      issues.push({ path: 'currencyCode', message: 'listede yok' })
-    if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      issues.push({ path: 'currencyCode', message: __('listede yok') })
+    if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   }
 
   /** Tek varsayılan liste. */
@@ -803,15 +803,15 @@ export function pricingCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.pricelists.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Fiyat listesi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
       await checkList(input, before.id)
       if (input.currencyCode !== before.currency_code) {
         const linked = (await deps.t.items.find({})).some(
           (i) => (i.pricelist_id === before.id && i.basis !== 'fixed') || i.base_pricelist_id === before.id
         )
         if (linked)
-          throw new ValidationError('Geçersiz girdi', [
-            { path: 'currencyCode', message: 'formüllü fiyatlar bu listeye bağlı; önce o satırları kaldırın' },
+          throw new ValidationError(__('Geçersiz girdi'), [
+            { path: 'currencyCode', message: __('formüllü fiyatlar bu listeye bağlı; önce o satırları kaldırın') },
           ])
       }
       const patch = {
@@ -844,36 +844,36 @@ export function pricingCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const list = await deps.t.pricelists.lockForUpdate({ id: input.pricelistId })
-      if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
+      if (!list) throw new NotFoundError(__('Fiyat listesi bulunamadı.'))
       const before = input.id ? await deps.t.items.findOne({ id: input.id, pricelist_id: list.id }) : undefined
-      if (input.id && !before) throw new NotFoundError('Fiyat satırı bulunamadı.')
+      if (input.id && !before) throw new NotFoundError(__('Fiyat satırı bulunamadı.'))
       const issues: Array<{ path: string; message: string }> = []
       const target = input.targetId ?? null
       let template: TemplateRow | undefined
       if (input.appliesTo === 'category' && !(await deps.t.categories.findOne({ id: target! })))
-        issues.push({ path: 'targetId', message: 'kategori bulunamadı' })
+        issues.push({ path: 'targetId', message: __('kategori bulunamadı') })
       if (input.appliesTo === 'template') {
         template = await deps.t.templates.findOne({ id: target! })
-        if (!template) issues.push({ path: 'targetId', message: 'ürün bulunamadı' })
+        if (!template) issues.push({ path: 'targetId', message: __('ürün bulunamadı') })
       }
       if (input.appliesTo === 'variant') {
         const v = await deps.t.variants.findOne({ id: target! })
         template = v ? await deps.t.templates.findOne({ id: v.template_id }) : undefined
-        if (!v) issues.push({ path: 'targetId', message: 'varyant bulunamadı' })
+        if (!v) issues.push({ path: 'targetId', message: __('varyant bulunamadı') })
       }
       if (input.uomCode) {
         if (template) {
           if (!(await ratiosOf(deps, template)).has(input.uomCode))
-            issues.push({ path: 'uomCode', message: 'bu ürün için çevrimi tanımlı bir birim seçin' })
+            issues.push({ path: 'uomCode', message: __('bu ürün için çevrimi tanımlı bir birim seçin') })
         } else if (!(await deps.units.list()).some((u) => u.code === input.uomCode))
-          issues.push({ path: 'uomCode', message: 'birim listesinde yok' })
+          issues.push({ path: 'uomCode', message: __('birim listesinde yok') })
       }
       const lists = await deps.t.pricelists.find({})
       const canCost = await ctx.can(COST_READ)
       if (input.basis === 'cost') {
-        if (!canCost) issues.push({ path: 'basis', message: 'maliyet görme yetkiniz yok' })
+        if (!canCost) issues.push({ path: 'basis', message: __('maliyet görme yetkiniz yok') })
         if (list.currency_code !== LOCAL_CURRENCY)
-          issues.push({ path: 'basis', message: `maliyet ${LOCAL_CURRENCY} tutulur; bu listenin para birimi ${list.currency_code}` })
+          issues.push({ path: 'basis', message: __('maliyet {LOCAL_CURRENCY} tutulur; bu listenin para birimi {currency_code}', { LOCAL_CURRENCY, currency_code: list.currency_code }) })
       }
       if (input.basis === 'list') {
         const source = lists.find((l) => l.id === input.basePricelistId)
@@ -882,11 +882,11 @@ export function pricingCommandHandlers(deps: ProductDeps) {
           from === list.id ||
           (!seen.has(from) &&
             links.some((i) => i.pricelist_id === from && i.base_pricelist_id && reaches(i.base_pricelist_id, new Set([...seen, from]))))
-        if (!source) issues.push({ path: 'basePricelistId', message: 'fiyat listesi bulunamadı' })
+        if (!source) issues.push({ path: 'basePricelistId', message: __('fiyat listesi bulunamadı') })
         else if (source.currency_code !== list.currency_code)
-          issues.push({ path: 'basePricelistId', message: `para birimi aynı olmalı (${list.currency_code})` })
+          issues.push({ path: 'basePricelistId', message: __('para birimi aynı olmalı ({currency_code})', { currency_code: list.currency_code }) })
         else if (reaches(source.id, new Set()))
-          issues.push({ path: 'basePricelistId', message: 'bu liste fiyatını yine bu listeden alıyor' })
+          issues.push({ path: 'basePricelistId', message: __('bu liste fiyatını yine bu listeden alıyor') })
       }
       const twin = (await deps.t.items.find({ pricelist_id: list.id })).find(
         (i) =>
@@ -898,8 +898,8 @@ export function pricingCommandHandlers(deps: ProductDeps) {
           i.valid_from === (input.validFrom ?? '') &&
           i.valid_to === (input.validTo ?? '')
       )
-      if (twin) issues.push({ path: 'minQty', message: 'aynı hedef, miktar ve tarihle bir satır var' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (twin) issues.push({ path: 'minQty', message: __('aynı hedef, miktar ve tarihle bir satır var') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const now = ctx.now().toISOString()
       const row: PricelistItemRow = {
         id: before?.id ?? ctx.newId(),
@@ -967,7 +967,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const item = await deps.t.items.findOne({ id: input.id })
-      if (!item) throw new NotFoundError('Fiyat satırı bulunamadı.')
+      if (!item) throw new NotFoundError(__('Fiyat satırı bulunamadı.'))
       const list = (await deps.t.pricelists.lockForUpdate({ id: item.pricelist_id }))!
       await deps.t.items.delete({ id: item.id })
       ctx.publish(
@@ -984,7 +984,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
         },
         { aggregateId: list.id }
       )
-      ctx.audit.resource('product.pricelist', list.id, { [`item.${item.id}`]: { before: item.basis === 'fixed' ? item.price : 'formül', after: null } })
+      ctx.audit.resource('product.pricelist', list.id, { [`item.${item.id}`]: { before: item.basis === 'fixed' ? item.price : sourceText('formül'), after: null } })
     },
   }
 
@@ -999,7 +999,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const to = (r.text('to', { required: true }) ?? '') as LifecycleDto
-      if (to && !LIFECYCLES.includes(to)) r.issues.push({ path: 'to', message: 'geçersiz değer' })
+      if (to && !LIFECYCLES.includes(to)) r.issues.push({ path: 'to', message: __('geçersiz değer') })
       r.done()
       return { id, version, to }
     },
@@ -1007,7 +1007,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
       const t = await loadTemplate(deps, input.id, true)
       if (!TRANSITIONS[t.lifecycle].includes(input.to))
         throw new ConflictError(
-          `Ürün "${LIFECYCLE_TEXT[t.lifecycle]}" durumundan "${LIFECYCLE_TEXT[input.to]}" durumuna geçemez.`
+          __('Ürün "{lifecycle}" durumundan "{to}" durumuna geçemez.', { lifecycle: LIFECYCLE_TEXT[t.lifecycle], to: LIFECYCLE_TEXT[input.to] })
         )
       const version = await deps.t.templates.updateVersioned({ id: t.id }, input.version, {
         lifecycle: input.to,
@@ -1020,8 +1020,8 @@ export function pricingCommandHandlers(deps: ProductDeps) {
         if (users.length)
           await ctx.notifications.notify(users, {
             kind: 'product.obsolete',
-            title: `Kullanım dışı: ${t.code} · ${t.name}`,
-            body: 'Ürün yeni satış ve satın alma belgelerinde seçilemez.',
+            title: sourceText('Kullanım dışı: {code} · {name}', { code: t.code, name: t.name }),
+            body: sourceText('Ürün yeni satış ve satın alma belgelerinde seçilemez.'),
             link: `/product/products/${t.id}`,
             resource: { type: 'product.template', id: t.id },
           })
@@ -1041,7 +1041,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const v = await deps.t.variants.findOne({ id: input.variantId })
-      if (!v) throw new NotFoundError('Varyant bulunamadı.')
+      if (!v) throw new NotFoundError(__('Varyant bulunamadı.'))
       const t = await loadTemplate(deps, v.template_id, true)
       const prefix = (await loadSettings(deps)).internal_barcode_prefix
       // Mağaza içi aralık (2xx) + 9 haneli sıra + EAN-13 kontrol hanesi; doluysa sonraki sıra.
@@ -1055,7 +1055,7 @@ export function pricingCommandHandlers(deps: ProductDeps) {
         const candidate = `${body}${gs1CheckDigit(body)}`
         if (!(await deps.t.barcodes.findOne({ barcode: candidate }))) barcode = candidate
       }
-      if (!barcode) throw new ConflictError('Boş iç barkod bulunamadı; ürün ayarlarındaki öneki değiştirin.')
+      if (!barcode) throw new ConflictError(__('Boş iç barkod bulunamadı; ürün ayarlarındaki öneki değiştirin.'))
       const first = (await deps.t.barcodes.count({ variant_id: v.id })) === 0
       await deps.t.barcodes.insert({
         id: ctx.newId(),

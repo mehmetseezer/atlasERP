@@ -3,6 +3,7 @@
  * süreçler, sayfalar, ilişki haritası, denetim ve rehber. Dosya yazmaz; tanım dosyalarını okur. Kaydetme adımı
  * builder_routes.ts içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import { CHECK_TITLES, describeModule, PROGRAM_TEMPLATES, validateModule, type EntitySummary } from '@atlas/cli'
@@ -52,7 +53,7 @@ interface IconChoice {
 export function programWizard(ctx: HttpContext, icon: { readonly shapes: readonly IconChoice[]; readonly colors: readonly IconChoice[]; readonly suggested: { iconShape: string; iconColor: string } }) {
   const from = String(ctx.request.input('from') ?? '')
   const template = PROGRAM_TEMPLATES.find((t) => t.id === from)
-  if (from && !template) return ctx.response.status(404).send('Hazır program bulunamadı.')
+  if (from && !template) return ctx.response.status(404).send(__('Hazır program bulunamadı.'))
   // Aynı program ikinci kez açılırsa kodu boş gelir; ad değiştirilince yeniden kurulur.
   const id = template && !places().some((p) => p.id === template.id) ? template.id : ''
   return ctx.view.render('pages/builder/program', {
@@ -60,7 +61,7 @@ export function programWizard(ctx: HttpContext, icon: { readonly shapes: readonl
     colors: icon.colors,
     iconBase: `${HOME}/icons`,
     links: { home: HOME, back: `${HOME}/programs` },
-    title: template?.name ?? 'Boş program',
+    title: template?.name ?? __('Boş program'),
     design: {
       kind: 'program',
       ...(template ? { template: { id, from: template.id, name: template.name, description: template.description, iconShape: template.iconShape, iconColor: template.iconColor, entities: template.entities } } : icon.suggested),
@@ -163,8 +164,8 @@ export function layoutMap(entities: readonly EntitySummary[], nameOf: (target: s
     return { x: BOX.pad + (column - start) * (BOX.width + BOX.gapX), y: BOX.pad + row * (BOX.height + BOX.gapY) }
   }
   const nodes = [
-    ...foreign.map((t) => ({ id: t, label: nameOf(t), href: '', note: 'Başka modül', ...put(0) })),
-    ...entities.map((e) => ({ id: e.name, label: e.label, href: entityHref(e), note: `${e.fields} alan${e.states.length ? `, ${e.states.length} durum` : ''}`, ...put(depth.get(e.name)!) })),
+    ...foreign.map((t) => ({ id: t, label: nameOf(t), href: '', note: __('Başka modül'), ...put(0) })),
+    ...entities.map((e) => ({ id: e.name, label: e.label, href: entityHref(e), note: __('{fields} alan{count}', { fields: e.fields, count: e.states.length ? `, ${e.states.length} durum` : '' }), ...put(depth.get(e.name)!) })),
   ]
   const at = new Map(nodes.map((n) => [n.id, n]))
   const edges = entities.flatMap((e) =>

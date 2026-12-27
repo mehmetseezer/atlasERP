@@ -2,6 +2,7 @@
  * Kontrol listeleri: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/checklist.ts içindedir.
  */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type ChecklistLineKind, type ChecklistLineDto, type ChecklistLineInput } from '../contracts/index.ts'
 
@@ -42,11 +43,11 @@ export const findChecklistLines = async (table: ScopedTable<ChecklistLineRow>, c
 export function readChecklistLines(input: unknown, r: InputReader): ChecklistLineInput[] {
   const raw = (input as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(raw)) {
-    r.issues.push({ path: 'lines', message: 'satır listesi olmalı' })
+    r.issues.push({ path: 'lines', message: __('satır listesi olmalı') })
     return []
   }
   if (raw.length > MAX_LINES) {
-    r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+    r.issues.push({ path: 'lines', message: __('en çok {MAX_LINES} satır olabilir', { MAX_LINES }) })
     return []
   }
   return raw.map((item: unknown, i) => {
@@ -60,11 +61,11 @@ export function readChecklistLines(input: unknown, r: InputReader): ChecklistLin
 function readChecklistLine(r: InputReader): ChecklistLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
   const question = r.text('question', { required: true, max: 200 }) ?? ''
-  const kind = r.text('kind', { required: true, pattern: /^(yes_no|measure|note)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const kind = r.text('kind', { required: true, pattern: /^(yes_no|measure|note)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const mandatory = r.bool('mandatory') ?? true
   const unit = r.text('unit', { max: 200 }) ?? ''
-  const minValue = r.text('minValue', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const maxValue = r.text('maxValue', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const minValue = r.text('minValue', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const maxValue = r.text('maxValue', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   return {
     ...(id ? { id } : {}),
     question,

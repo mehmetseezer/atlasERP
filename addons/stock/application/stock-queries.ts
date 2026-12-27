@@ -2,6 +2,7 @@
  * Stok durumu sorguları (Modül Kitapçığı stock, iş kuralı 4 ve "Sözleşmeler"): kullanılabilir
  * miktar, lokasyon bazında stok, hareketler, lotlar ve birim maliyet.
  */
+import { __ } from '@atlas/kernel'
 import { InputReader, ID, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetAvailability,
@@ -120,7 +121,7 @@ export function stockQueryHandlers(deps: StockDeps) {
         if (inRoot && !inRoot.has(l.id)) continue
         if (!names.has(q.variant_id)) {
           const p = await deps.catalog.product(q.variant_id)
-          names.set(q.variant_id, { code: p?.code ?? '?', name: p?.name ?? 'Bilinmeyen ürün' })
+          names.set(q.variant_id, { code: p?.code ?? '?', name: p?.name ?? __('Bilinmeyen ürün') })
         }
         const lot = q.lot_id ? lots.get(q.lot_id) : undefined
         out.push({
@@ -162,7 +163,7 @@ export function stockQueryHandlers(deps: StockDeps) {
       for (const m of rows) {
         if (!names.has(m.variant_id)) {
           const p = await deps.catalog.product(m.variant_id)
-          names.set(m.variant_id, { code: p?.code ?? '?', name: p?.name ?? 'Bilinmeyen ürün' })
+          names.set(m.variant_id, { code: p?.code ?? '?', name: p?.name ?? __('Bilinmeyen ürün') })
         }
         out.push({
           id: m.id,

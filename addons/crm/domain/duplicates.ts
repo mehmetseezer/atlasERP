@@ -1,4 +1,5 @@
 /** Mükerrer aday ve cari taraması (Modül Kitapçığı crm, iş kuralı 1): e-posta, telefon ya da şirket adı aynı. */
+import { __ } from '@atlas/kernel'
 export interface DuplicateCandidate {
   readonly email: string
   readonly phone: string
@@ -26,6 +27,6 @@ export function duplicateReasons(a: DuplicateCandidate, b: DuplicateCandidate): 
   return [
     ...(same(emailKey, a.email, b.email) ? ['e-posta'] : []),
     ...(same(phoneKey, a.phone, b.phone) ? ['telefon'] : []),
-    ...(same(companyKey, a.name, b.name) ? ['şirket adı'] : []),
+    ...(same(companyKey, a.name, b.name) ? [__('şirket adı')] : []),
   ]
 }

@@ -1,16 +1,16 @@
 /** Stok yönetimi · Depo işleri (toplama, paketleme, sevk, yerleştirme) ve transferde barkod okutma. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { AddPackage, GetTransfer, GetWarehouseWork, ListWarehouses, PickTransfer, RemovePackage, ResolveScan, UndoPick } from '../../../contracts/index.ts'
 import { formFailure, str } from '../form-errors.ts'
 import { headerOf, kindOf, lineFailure, page, readLines } from './transfers.controller.ts'
 
-const TABS = [
+const TABS = translated([
   { id: 'pick', label: 'Toplama', icon: 'ti ti-clipboard-list' },
   { id: 'pack', label: 'Paketleme', icon: 'ti ti-package' },
   { id: 'ship', label: 'Sevke hazır', icon: 'ti ti-truck-delivery' },
   { id: 'putaway', label: 'Yerleştirme', icon: 'ti ti-stack-2' },
-] as const
+] as const)
 const trDate = (iso: string) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '')
 
 export async function work(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -29,9 +29,9 @@ export async function work(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('stock::work/index', {
     tab,
     tabs: TABS.map((t) => ({ ...t, active: t.id === tab, count: t.id === 'pick' ? new Set(jobs.pick.map((p) => p.transferId)).size : jobs[t.id].length, href: href(t.id, warehouseId) })),
-    filters: [{ label: 'Tüm depolar', href: href(tab, ''), active: !warehouseId }, ...warehouses.map((w) => ({ label: w.name, href: href(tab, w.id), active: w.id === warehouseId }))],
+    filters: [{ label: __('Tüm depolar'), href: href(tab, ''), active: !warehouseId }, ...warehouses.map((w) => ({ label: w.name, href: href(tab, w.id), active: w.id === warehouseId }))],
     pick: jobs.pick.map((p) => row(p, p.transferId)),
-    orders: tab === 'pick' ? [] : jobs[tab].map((t) => ({ originNo: '', ...row(t, t.id), stageLabel: 'stage' in t ? (t.stage === 'inspect' ? 'Kontrol' : 'Yerleştirme') : '' })),
+    orders: tab === 'pick' ? [] : jobs[tab].map((t) => ({ originNo: '', ...row(t, t.id), stageLabel: 'stage' in t ? (t.stage === 'inspect' ? __('Kontrol') : __('Yerleştirme')) : '' })),
   })
 }
 
@@ -41,7 +41,7 @@ export async function scan(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     const found = await ctx.queries.ask(ResolveScan, { code: str(ctx.query.code).trim(), transferId: doc.id })
     if (found.kind === 'product' && !found.transferLines.length)
-      return respond.json({ error: { message: `${found.variantCode} · ${found.variantName} bu emirde yok.` } }, 422)
+      return respond.json({ error: { message: __('{variantCode} · {variantName} bu emirde yok.', { variantCode: found.variantCode, variantName: found.variantName }) } }, 422)
     return respond.json(found)
   } catch (error) {
     return respond.json({ error: { message: formFailure(error).message } }, error instanceof NotFoundError ? 404 : 422)
@@ -80,7 +80,7 @@ export async function addPackage(ctx: HttpRequestContext): Promise<HttpResponse>
     return respond.redirect(`${ctx.url('transfers.show', { id: doc.id })}?saved=1`)
   } catch (error) {
     const failure = lineFailure(error, doc)
-    return page(ctx, kindOf(doc.type), doc, headerOf(doc), { failure: failure.fields.lines ? { ...failure, message: `Koli kapatılamadı: ${failure.fields.lines}.` } : failure }, 422)
+    return page(ctx, kindOf(doc.type), doc, headerOf(doc), { failure: failure.fields.lines ? { ...failure, message: __('Koli kapatılamadı: {lines}.', { lines: failure.fields.lines }) } : failure }, 422)
   }
 }
 

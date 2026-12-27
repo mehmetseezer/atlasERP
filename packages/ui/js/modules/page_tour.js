@@ -5,6 +5,7 @@
  * Katman <body> dışına eklenir: Turbo'nun sayfa değişimi ve canlı yenileme ona dokunmaz, sayfa önbelleğine girmez.
  * Hedef her karede yeniden ölçülür; kaydırma, açılan bölüm ya da yenilenen satır vurguyu kaydırmaz.
  */
+import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
 import { PARTS, placeCard, tourSteps } from '../lib/tour_steps.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
@@ -107,9 +108,9 @@ export function installPageTour(Alpine) {
     const head = el('div', 'ax-tour__head')
     head.append(title, close)
     const foot = el('div', 'ax-tour__foot')
-    const next = button(last ? 'Bitir' : 'İleri', 'primary', () => (last ? stop(true) : show(index + 1)))
+    const next = button(last ? __('Bitir') : __('İleri'), 'primary', () => (last ? stop(true) : show(index + 1)))
     foot.append(el('span', 'ax-tour__count', { textContent: `${index + 1} / ${steps.length}` }))
-    if (index > 0) foot.append(button('Geri', 'secondary', () => show(index - 1)))
+    if (index > 0) foot.append(button(__('Geri'), 'secondary', () => show(index - 1)))
     foot.append(next)
     card.replaceChildren(head, el('p', 'ax-tour__text', { id: 'ax-tour-text', textContent: step.text }), foot)
     next.focus({ preventScroll: true })

@@ -2,6 +2,7 @@
  * Ürün çalışma alanı (Modül Kitapçığı product, "Ekranlar"): taslak, eksik bilgili, fiyatsız ve
  * son eklenen ürünler.
  */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetProductWorkspace } from '../../../contracts/index.ts'
 import { LIFECYCLE_BADGES, LIFECYCLE_LABELS, TYPE_LABELS, dmy } from './products.controller.ts'
@@ -27,23 +28,23 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
   ])
   const c = data.counts
   const tiles: Tile[] = [
-    { title: 'Etkin ürün', value: String(c.active), icon: 'ti ti-package', href: ctx.url('products.index') },
-    { title: 'Taslak', value: String(c.draft), icon: 'ti ti-pencil', href: '#draft', highlight: c.draft > 0 },
+    { title: __('Etkin ürün'), value: String(c.active), icon: 'ti ti-package', href: ctx.url('products.index') },
+    { title: __('Taslak'), value: String(c.draft), icon: 'ti ti-pencil', href: '#draft', highlight: c.draft > 0 },
     {
-      title: 'Eksik bilgili',
+      title: __('Eksik bilgili'),
       value: String(c.missing),
       icon: 'ti ti-alert-triangle',
       href: '#missing',
       highlight: c.missing > 0,
     },
     {
-      title: 'Fiyatı olmayan',
+      title: __('Fiyatı olmayan'),
       value: String(c.unpriced),
       icon: 'ti ti-tag',
       href: '#unpriced',
       alert: c.unpriced > 0,
     },
-    { title: 'Bu ay eklenen', value: String(c.newThisMonth), icon: 'ti ti-plus', href: '#recent' },
+    { title: __('Bu ay eklenen'), value: String(c.newThisMonth), icon: 'ti ti-plus', href: '#recent' },
   ]
   const links: Array<{ label: string; href: string }> = []
   // atlas:tiles
@@ -52,25 +53,25 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
     tiles,
     sideLinks: [
       {
-        title: 'Ürünler',
+        title: __('Ürünler'),
         links: [
-          { label: 'Tüm ürünler', href: ctx.url('products.index') },
-          { label: 'Varyantlar', href: ctx.url('variants.index') },
-          { label: 'Hizmetler', href: ctx.url('products.services') },
-          ...(canPrice ? [{ label: 'Fiyat listeleri', href: ctx.url('pricelists.index') }] : []),
+          { label: __('Tüm ürünler'), href: ctx.url('products.index') },
+          { label: __('Varyantlar'), href: ctx.url('variants.index') },
+          { label: __('Hizmetler'), href: ctx.url('products.services') },
+          ...(canPrice ? [{ label: __('Fiyat listeleri'), href: ctx.url('pricelists.index') }] : []),
         ],
       },
       {
-        title: 'İşlemler ve kurulum',
+        title: __('İşlemler ve kurulum'),
         links: [
-          ...(canImport ? [{ label: 'Ürünleri içe aktar', href: ctx.url('products.import') }] : []),
-          ...(canExport ? [{ label: 'Ürünleri dışa aktar', href: ctx.url('products.export') }] : []),
-          { label: 'Kategoriler', href: ctx.url('categories.index') },
-          { label: 'Vergi grupları', href: ctx.url('tax-groups.index') },
-          ...(canSettings ? [{ label: 'Ürün ayarları', href: ctx.url('settings.show') }] : []),
+          ...(canImport ? [{ label: __('Ürünleri içe aktar'), href: ctx.url('products.import') }] : []),
+          ...(canExport ? [{ label: __('Ürünleri dışa aktar'), href: ctx.url('products.export') }] : []),
+          { label: __('Kategoriler'), href: ctx.url('categories.index') },
+          { label: __('Vergi grupları'), href: ctx.url('tax-groups.index') },
+          ...(canSettings ? [{ label: __('Ürün ayarları'), href: ctx.url('settings.show') }] : []),
         ],
       },
-      ...(links.length ? [{ title: 'Diğer kayıtlar', links }] : []),
+      ...(links.length ? [{ title: __('Diğer kayıtlar'), links }] : []),
     ],
     canCreate,
     canImport,

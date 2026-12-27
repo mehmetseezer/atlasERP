@@ -43,7 +43,7 @@ export interface RealtimeRelayOptions {
   /** Manifest'te realtime: true işaretli olay adları (ör. sales.order-confirmed.v1). */
   readonly realtimeEvents: () => ReadonlySet<string>
   /** Bildirimi tarayıcı yüküne çevirir (ör. Edge ile render edilmiş <turbo-stream>). */
-  readonly formatNotification?: (n: RealtimeNotification) => RealtimePayload
+  readonly formatNotification?: (n: RealtimeNotification) => RealtimePayload | Promise<RealtimePayload>
   readonly pollIntervalMs?: number
   /**
    * Zaman damgası commit'ten önce alınır; daha erken damgalı bir satır daha geç görünür hale
@@ -139,7 +139,7 @@ export class RealtimeRelay {
         link: r.link,
         createdAt: r.created_at,
       }
-      const payload = this.#o.formatNotification?.(n) ?? {
+      const payload = (await this.#o.formatNotification?.(n)) ?? {
         type: 'notification',
         id: n.id,
         kind: n.kind,

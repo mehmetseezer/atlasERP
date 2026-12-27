@@ -1,15 +1,16 @@
 /** Satın alma · Eşleştirme farkları (Modül Kitapçığı 15.7 "Eşleştirme"): liste, kabul ve ret. */
+import { __, translated } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListMatchExceptions, ResolveMatchException, type MatchStatusDto } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
-const STATUS: Record<string, { text: string; variant: string }> = {
+const STATUS: Record<string, { text: string; variant: string }> = translated({
   open: { text: 'Açık', variant: 'warning' },
   accepted: { text: 'Kabul edildi', variant: 'success' },
   rejected: { text: 'Reddedildi', variant: 'danger' },
   void: { text: 'Fatura iptal', variant: 'neutral' },
-}
-const TYPE: Record<string, string> = { price: 'Fiyat', qty: 'Miktar' }
+})
+const TYPE: Record<string, string> = translated({ price: 'Fiyat', qty: 'Miktar' })
 
 async function page(ctx: HttpRequestContext, extra: { saved?: string; failure?: FormFailure }, status?: number) {
   const filter = str(ctx.query.status) || 'open'
@@ -38,19 +39,19 @@ async function page(ctx: HttpRequestContext, extra: { saved?: string; failure?: 
           badge: STATUS[e.status] ?? { text: e.status, variant: 'neutral' },
         })),
         [
-          { value: 'orderNo', label: 'Sipariş' },
-          { value: 'supplier', label: 'Tedarikçi' },
-          { value: 'billNo', label: 'Fatura' },
-          { value: 'code', label: 'Ürün kodu' },
+          { value: 'orderNo', label: __('Sipariş') },
+          { value: 'supplier', label: __('Tedarikçi') },
+          { value: 'billNo', label: __('Fatura') },
+          { value: 'code', label: __('Ürün kodu') },
         ]
       ),
       canResolve,
       filter,
       filters: [
-        { label: 'Açık', href: `${ctx.url('match.index')}?status=open`, active: filter === 'open' },
-        { label: 'Kabul edilen', href: `${ctx.url('match.index')}?status=accepted`, active: filter === 'accepted' },
-        { label: 'Reddedilen', href: `${ctx.url('match.index')}?status=rejected`, active: filter === 'rejected' },
-        { label: 'Tümü', href: `${ctx.url('match.index')}?status=all`, active: filter === 'all' },
+        { label: __('Açık'), href: `${ctx.url('match.index')}?status=open`, active: filter === 'open' },
+        { label: __('Kabul edilen'), href: `${ctx.url('match.index')}?status=accepted`, active: filter === 'accepted' },
+        { label: __('Reddedilen'), href: `${ctx.url('match.index')}?status=rejected`, active: filter === 'rejected' },
+        { label: __('Tümü'), href: `${ctx.url('match.index')}?status=all`, active: filter === 'all' },
       ],
       links: { resolve: (id: string) => ctx.url('match.resolve', { id }) },
       ...extra,
@@ -62,7 +63,7 @@ async function page(ctx: HttpRequestContext, extra: { saved?: string; failure?: 
 export const index = (ctx: HttpRequestContext): Promise<HttpResponse> =>
   page(
     ctx,
-    str(ctx.query.saved) ? { saved: str(ctx.query.saved) === 'accept' ? 'Fark kabul edildi.' : 'Fark reddedildi.' } : {}
+    str(ctx.query.saved) ? { saved: str(ctx.query.saved) === 'accept' ? __('Fark kabul edildi.') : __('Fark reddedildi.') } : {}
   )
 
 export async function resolve(ctx: HttpRequestContext): Promise<HttpResponse> {

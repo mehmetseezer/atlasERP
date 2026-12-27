@@ -1,8 +1,9 @@
 /** Sürücüler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Ehliyet sınıfı seçenekleri */
-export const DriverLicenseClassOptions = [
+export const DriverLicenseClassOptions = translated([
   { value: 'M', label: 'M' },
   { value: 'A1', label: 'A1' },
   { value: 'A2', label: 'A2' },
@@ -20,7 +21,7 @@ export const DriverLicenseClassOptions = [
   { value: 'DE', label: 'DE' },
   { value: 'F', label: 'F' },
   { value: 'G', label: 'G' },
-] as const
+] as const)
 export type DriverLicenseClass = (typeof DriverLicenseClassOptions)[number]['value']
 
 export interface DriverDto {

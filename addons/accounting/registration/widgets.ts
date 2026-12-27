@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { widgetAlarm, type WidgetRegistry } from '@atlas/sdk'
 import { ListJournalEntries, ListPostingEvents } from '../contracts/index.ts'
 
@@ -14,7 +15,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     async load(ctx) {
       const drafts = await ctx.queries.ask(ListJournalEntries, { status: 'draft' })
       const unbalanced = drafts.filter((e) => !e.isBalanced).length
-      return { value: String(drafts.length), ...(unbalanced ? { note: `${unbalanced} dengesiz` } : {}), tone: widgetAlarm(unbalanced, 'warning'), href: `${ctx.url('entries.index')}?status=draft` }
+      return { value: String(drafts.length), ...(unbalanced ? { note: __('{unbalanced} dengesiz', { unbalanced }) } : {}), tone: widgetAlarm(unbalanced, 'warning'), href: `${ctx.url('entries.index')}?status=draft` }
     },
   })
   widgets.define({

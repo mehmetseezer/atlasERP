@@ -1,5 +1,5 @@
 /** Sabit kıymetler: bağlı kayıtlar kendi modüllerinin sorgularıyla okunur (üreten: atlas make:entity). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import { ListUsers as BaseListUsers } from '@atlas/addon-base/contracts'
 import { GetVendorBill as FinanceGetVendorBill, ListVendorBills as FinanceListVendorBills } from '@atlas/addon-finance/contracts'
@@ -17,7 +17,7 @@ async function optional<T>(load: () => Promise<T>): Promise<T | undefined> {
 
 function text(value: unknown): string {
   if (value === null || value === undefined) return ''
-  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
+  if (typeof value === 'boolean') return value ? __('Evet') : __('Hayır')
   const s = String(value)
   // Ondalık değerler sözleşmelerde metindir: 1250.50
   if (/^-?\d+\.\d+$/.test(s)) return Number(s).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
@@ -36,7 +36,7 @@ export const assetLinks = (bus: () => QueryBus): AssetLinks => ({
     const vendorBillId = row.vendor_bill_id
     if (vendorBillId) {
       const d = await optional(() => bus().ask(FinanceGetVendorBill, { id: vendorBillId }))
-      if (d) out.push({ label: 'Tedarikçi', value: text(d.partnerName) })
+      if (d) out.push({ label: __('Tedarikçi'), value: text(d.partnerName) })
     }
     return out
   },

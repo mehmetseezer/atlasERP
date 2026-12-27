@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Kıymet transferleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTransfer,
@@ -39,7 +39,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const locationOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -68,7 +68,7 @@ async function process(ctx: HttpRequestContext, record: TransferDetailDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -82,10 +82,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'İşlem no' },
-    { value: 'locationId', label: 'Yeni yer', options: locationChoices },
-    { value: 'custodianUserId', label: 'Yeni sorumlu', options: baseUserChoices },
-    { value: 'costCenter', label: 'Yeni masraf merkezi kodu' },
+    { value: 'number', label: __('İşlem no') },
+    { value: 'locationId', label: __('Yeni yer'), options: locationChoices },
+    { value: 'custodianUserId', label: __('Yeni sorumlu'), options: baseUserChoices },
+    { value: 'costCenter', label: __('Yeni masraf merkezi kodu') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTransfers, { grid })
@@ -125,7 +125,7 @@ async function form(
     'assets::transfers/form',
     {
       record: record ?? null,
-      title: record ? record.costCenter : 'Yeni kıymet transferi',
+      title: record ? record.costCenter : __('Yeni kıymet transferi'),
       number: record ? record.number : '',
       values,
       options: {
@@ -199,7 +199,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

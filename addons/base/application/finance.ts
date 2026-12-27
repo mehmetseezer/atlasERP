@@ -1,4 +1,4 @@
-import { ConflictError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError, __, currentLocale, translated, sourceText } from '@atlas/kernel'
 import {
   auditDiff,
   defineJob,
@@ -98,9 +98,9 @@ const SHORT_CODE = /^[0-9A-Z]{1,10}$/
 const TRY = 'TRY'
 const ONE = 1_000_000
 
-const currencyNotFound = (code: string) => new NotFoundError(`Para birimi bulunamadı: ${code}`, { details: { code } })
-const taxNotFound = (id: string) => new NotFoundError('Vergi bulunamadı.', { details: { id } })
-const termNotFound = (id: string) => new NotFoundError('Ödeme koşulu bulunamadı.', { details: { id } })
+const currencyNotFound = (code: string) => new NotFoundError(__('Para birimi bulunamadı: {code}', { code }), { details: { code } })
+const taxNotFound = (id: string) => new NotFoundError(__('Vergi bulunamadı.'), { details: { id } })
+const termNotFound = (id: string) => new NotFoundError(__('Ödeme koşulu bulunamadı.'), { details: { id } })
 
 // --- Eşleme -------------------------------------------------------------------------------
 
@@ -162,15 +162,15 @@ function toTaxDto(r: TaxRow): TaxDto {
 const percentText = (p: number) => `%${formatAmount(p, 2).replace(/\.00$/, '').replace('.', ',')}`
 
 function lineText(l: PaymentTermLine): string {
-  const when = l.days === 0 && l.dayOfMonth === 0 ? 'peşin' : l.days === 0 ? '' : `${l.days} gün`
-  const shift = l.dayOfMonth > 0 ? `ayın ${l.dayOfMonth}. günü` : ''
+  const when = l.days === 0 && l.dayOfMonth === 0 ? __('peşin') : l.days === 0 ? '' : __('{days} gün', { days: l.days })
+  const shift = l.dayOfMonth > 0 ? __('ayın {dayOfMonth}. günü', { dayOfMonth: l.dayOfMonth }) : ''
   return [when, shift].filter(Boolean).join(', ')
 }
 
 export function paymentTermSummary(lines: readonly PaymentTermLine[]): string {
   if (lines.length === 1 && lines[0]!.percent === 10000) {
     const t = lineText(lines[0]!)
-    return t.charAt(0).toLocaleUpperCase('tr') + t.slice(1)
+    return t.charAt(0).toLocaleUpperCase(currentLocale()) + t.slice(1)
   }
   return lines.map((l) => `${percentText(l.percent)} ${lineText(l)}`).join(', ')
 }
@@ -194,12 +194,12 @@ function toTermDto(r: PaymentTermRow, lineRows: readonly PaymentTermLineRow[]): 
 // --- Yardımcılar --------------------------------------------------------------------------
 
 function checkDate(r: InputReader, path: string, required: boolean): string | undefined {
-  const value = r.text(path, { required, pattern: DATE, patternMessage: 'YYYY-MM-DD olmalı' })
+  const value = r.text(path, { required, pattern: DATE, patternMessage: __('YYYY-MM-DD olmalı') })
   if (value && DATE.test(value)) {
     try {
       parseIsoDate(value)
     } catch {
-      r.issues.push({ path, message: 'geçerli bir tarih değil' })
+      r.issues.push({ path, message: __('geçerli bir tarih değil') })
     }
   }
   return value || undefined
@@ -207,7 +207,7 @@ function checkDate(r: InputReader, path: string, required: boolean): string | un
 
 function oneOf<T extends string>(r: InputReader, path: string, values: readonly T[], required: boolean): T | undefined {
   const value = r.text(path, { required })
-  if (value && !values.includes(value as T)) r.issues.push({ path, message: 'geçersiz değer' })
+  if (value && !values.includes(value as T)) r.issues.push({ path, message: __('geçersiz değer') })
   return (value || undefined) as T | undefined
 }
 
@@ -240,7 +240,7 @@ async function rateOrFail(
   if (currencyCode === TRY) return { currencyCode, date, type, rate: formatRate(ONE), source: 'manual' }
   const row = await effectiveRate(deps, currencyCode, date, type)
   if (!row)
-    throw new NotFoundError(`${date} veya öncesi için ${currencyCode} kuru yok.`, {
+    throw new NotFoundError(__('{date} veya öncesi için {currencyCode} kuru yok.', { date, currencyCode }), {
       details: { currencyCode, date, type },
     })
   return toRateDto(row)
@@ -285,7 +285,7 @@ async function assertNoOverlap(
     if (t.name.toLocaleLowerCase('tr') !== candidate.name.toLocaleLowerCase('tr')) continue
     if (t.valid_from <= end(candidate.valid_to) && candidate.valid_from <= end(t.valid_to)) {
       throw new ConflictError(
-        `"${candidate.name}" adlı vergi ${t.valid_from} – ${t.valid_to || 'süresiz'} aralığında zaten tanımlı.`
+        __('"{name}" adlı vergi {valid_from} – {valid_to} aralığında zaten tanımlı.', { name: candidate.name, valid_from: t.valid_from, valid_to: t.valid_to || __('süresiz') })
       )
     }
   }
@@ -296,13 +296,13 @@ async function assertTaxCodes(
   input: { gibCode?: string | undefined; exemptionCode?: string | undefined; withholdingCode?: string | undefined }
 ): Promise<void> {
   if (input.gibCode && !(await deps.f.taxCodes.findOne({ code: input.gibCode }))) {
-    throw new ValidationError('Geçersiz girdi', [{ path: 'gibCode', message: 'GİB vergi kodu listesinde yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'gibCode', message: __('GİB vergi kodu listesinde yok') }])
   }
   if (input.exemptionCode && !(await deps.f.exemptions.findOne({ code: input.exemptionCode }))) {
-    throw new ValidationError('Geçersiz girdi', [{ path: 'exemptionCode', message: 'istisna kodu listesinde yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'exemptionCode', message: __('istisna kodu listesinde yok') }])
   }
   if (input.withholdingCode && !(await deps.f.withholdingTypes.findOne({ code: input.withholdingCode }))) {
-    throw new ValidationError('Geçersiz girdi', [{ path: 'withholdingCode', message: 'tevkifat kodu listesinde yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'withholdingCode', message: __('tevkifat kodu listesinde yok') }])
   }
 }
 
@@ -316,8 +316,8 @@ async function assertWithholdingRate(
   if (!code) return
   const type = await deps.f.withholdingTypes.findOne({ code })
   if (type && type.numerator * denominator !== numerator * type.denominator) {
-    throw new ValidationError('Geçersiz girdi', [
-      { path: 'rateNumerator', message: `${code} kodunun tevkifat oranı ${type.numerator}/${type.denominator}` },
+    throw new ValidationError(__('Geçersiz girdi'), [
+      { path: 'rateNumerator', message: __('{code} kodunun tevkifat oranı {numerator}/{denominator}', { code, numerator: type.numerator, denominator: type.denominator }) },
     ])
   }
 }
@@ -325,7 +325,7 @@ async function assertWithholdingRate(
 function readRate(r: InputReader): { numerator: number; denominator: number } {
   const numerator = r.int('rateNumerator', { required: true, min: 0, max: 1_000_000 }) ?? 0
   const denominator = r.int('rateDenominator', { required: true, min: 1, max: 1_000_000 }) ?? 1
-  if (numerator > denominator) r.issues.push({ path: 'rateNumerator', message: 'oran %100’ü aşamaz' })
+  if (numerator > denominator) r.issues.push({ path: 'rateNumerator', message: __('oran %100’ü aşamaz') })
   return { numerator, denominator }
 }
 
@@ -335,13 +335,13 @@ const VAT_HISTORY_START = '2008-01-01'
 // 2023/7346 sayılı Cumhurbaşkanı Kararı: %8 → %10, %18 → %20 (10.07.2023).
 const VAT_2023 = '2023-07-10'
 const STOPAJ_2009 = '2009-02-03'
-const STOPAJ_RATES: ReadonlyArray<readonly [string, number]> = [
+const STOPAJ_RATES: ReadonlyArray<readonly [string, number]> = translated([
   ['Stopaj %20 (serbest meslek)', 20],
   ['Stopaj %17 (telif)', 17],
   ['Stopaj %2 (esnaf, hurda ve imalat)', 2],
   ['Stopaj %5 (esnaf, diğer mal)', 5],
   ['Stopaj %10 (esnaf, hizmet)', 10],
-]
+])
 
 /**
  * Yeni şirkete varsayılan KDV oranlarını (geçmiş oranlar dahil) ve sık kullanılan ödeme
@@ -388,12 +388,12 @@ export async function seedFinanceDefaults(
   for (const row of rows) await deps.f.taxes.insert(row)
 
   const terms: Array<[string, Array<[number, number]>]> = [
-    ['Peşin', [[10000, 0]]],
-    ['15 gün', [[10000, 15]]],
-    ['30 gün', [[10000, 30]]],
-    ['60 gün', [[10000, 60]]],
+    [sourceText('Peşin'), [[10000, 0]]],
+    [sourceText('15 gün'), [[10000, 15]]],
+    [sourceText('30 gün'), [[10000, 30]]],
+    [sourceText('60 gün'), [[10000, 60]]],
     [
-      '%50 peşin, %50 30 gün',
+      sourceText('%50 peşin, %50 30 gün'),
       [
         [5000, 0],
         [5000, 30],
@@ -537,7 +537,7 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     validate(input) {
       const r = new InputReader(input)
       const amount =
-        r.text('amount', { required: true, pattern: DECIMAL, patternMessage: 'ondalık sayı olmalı (ör. 1250.50)' }) ??
+        r.text('amount', { required: true, pattern: DECIMAL, patternMessage: __('ondalık sayı olmalı (ör. 1250.50)') }) ??
         ''
       const from = r.text('from', { required: true, pattern: CURRENCY_CODE }) ?? ''
       const to = r.text('to', { required: true, pattern: CURRENCY_CODE }) ?? ''
@@ -657,11 +657,11 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     validate(input) {
       const r = new InputReader(input)
       const taxIds = r.list('taxIds', { pattern: ID, max: 50 })
-      if (taxIds.length === 0) r.issues.push({ path: 'taxIds', message: 'en az bir vergi gerekli' })
+      if (taxIds.length === 0) r.issues.push({ path: 'taxIds', message: __('en az bir vergi gerekli') })
       const date = checkDate(r, 'date', true) ?? ''
       const direction = r.text('direction', { required: true }) ?? ''
       if (direction && direction !== 'sale' && direction !== 'purchase') {
-        r.issues.push({ path: 'direction', message: 'sale ya da purchase olmalı' })
+        r.issues.push({ path: 'direction', message: __('sale ya da purchase olmalı') })
       }
       r.done()
       return { taxIds, date, direction: direction as 'sale' | 'purchase' }
@@ -692,11 +692,11 @@ export function financeQueryHandlers(deps: FinanceDeps) {
           .map((x) => byId.get(x)!)
           .find((t) => t.valid_from <= input.date && (!t.valid_to || t.valid_to >= input.date))
         if (!valid)
-          throw new NotFoundError(`${start.name} için ${input.date} tarihinde geçerli oran yok.`, { details: { id } })
+          throw new NotFoundError(__('{name} için {date} tarihinde geçerli oran yok.', { name: start.name, date: input.date }), { details: { id } })
         if (valid.scope !== 'both' && valid.scope !== input.direction) {
           throw new ValidationError(
-            `${valid.name} ${input.direction === 'sale' ? 'satışta' : 'alışta'} kullanılamaz.`,
-            [{ path: 'taxIds', message: 'yönle uyumsuz vergi' }]
+            __('{name} {direction} kullanılamaz.', { name: valid.name, direction: input.direction === 'sale' ? __('satışta') : __('alışta') }),
+            [{ path: 'taxIds', message: __('yönle uyumsuz vergi') }]
           )
         }
         return toTaxDto(valid)
@@ -752,7 +752,7 @@ export function financeQueryHandlers(deps: FinanceDeps) {
       const r = new InputReader(input)
       const termId = r.text('termId', { required: true, pattern: ID }) ?? ''
       const date = checkDate(r, 'date', true) ?? ''
-      const amount = r.text('amount', { required: true, pattern: DECIMAL, patternMessage: 'ondalık sayı olmalı' }) ?? ''
+      const amount = r.text('amount', { required: true, pattern: DECIMAL, patternMessage: __('ondalık sayı olmalı') }) ?? ''
       const currency = r.text('currency', { required: true, pattern: CURRENCY_CODE }) ?? ''
       r.done()
       return { termId, date, amount, currency }
@@ -842,7 +842,7 @@ export function financeCommandHandlers(deps: FinanceDeps) {
       const name = r.text('name', { max: 100 })
       const symbol = r.text('symbol', { max: 8 })
       const isActive = r.bool('isActive')
-      if (name === '') r.issues.push({ path: 'name', message: 'zorunlu' })
+      if (name === '') r.issues.push({ path: 'name', message: __('zorunlu') })
       r.done()
       return {
         code,
@@ -854,7 +854,7 @@ export function financeCommandHandlers(deps: FinanceDeps) {
     },
     async handle(input, ctx) {
       const before = await requireCurrency(deps, input.code)
-      if (input.code === TRY && input.isActive === false) throw new ConflictError('Türk lirası pasife alınamaz.')
+      if (input.code === TRY && input.isActive === false) throw new ConflictError(__('Türk lirası pasife alınamaz.'))
       const patch = {
         name: input.name ?? before.name,
         symbol: input.symbol ?? before.symbol,
@@ -887,13 +887,13 @@ export function financeCommandHandlers(deps: FinanceDeps) {
         r.text('rate', {
           required: true,
           pattern: /^\d+([.,]\d{1,6})?$/,
-          patternMessage: 'pozitif sayı, en çok 6 ondalık',
+          patternMessage: __('pozitif sayı, en çok 6 ondalık'),
         }) ?? ''
       r.done()
       return { currencyCode, date, type, rate: rate.replace(',', '.') }
     },
     async handle(input, ctx) {
-      if (input.currencyCode === TRY) throw new ValidationError('Türk lirası için kur girilmez.')
+      if (input.currencyCode === TRY) throw new ValidationError(__('Türk lirası için kur girilmez.'))
       await requireCurrency(deps, input.currencyCode)
       const rate = parseRate(input.rate)
       const key = { currency_code: input.currencyCode, rate_date: input.date, type: input.type, source: 'manual' }
@@ -916,7 +916,7 @@ export function financeCommandHandlers(deps: FinanceDeps) {
         r.text('amount', {
           required: true,
           pattern: /^\d{1,12}([.,]\d{1,2})?$/,
-          patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+          patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar'),
         }) ?? ''
       r.done()
       return { validFrom, amount: Money.parse(text.replace(',', '.'), TRY).toDecimalString() }
@@ -970,7 +970,7 @@ export function financeCommandHandlers(deps: FinanceDeps) {
       const r = new InputReader(input)
       const date = checkDate(r, 'date', true) ?? ''
       const raw = (input as { rates?: unknown } | null)?.rates
-      if (!Array.isArray(raw) || raw.length === 0) r.issues.push({ path: 'rates', message: 'en az bir kur olmalı' })
+      if (!Array.isArray(raw) || raw.length === 0) r.issues.push({ path: 'rates', message: __('en az bir kur olmalı') })
       const rates: TcmbRateInput[] = []
       for (const [i, item] of (Array.isArray(raw) ? raw : []).entries()) {
         const ir = new InputReader(item)
@@ -1039,15 +1039,15 @@ export function financeCommandHandlers(deps: FinanceDeps) {
     const name = r.text('name', { required: true, max: 100 }) ?? ''
     const rate = readRate(r)
     const scope = oneOf<TaxScope>(r, 'scope', TAX_SCOPES, true) ?? 'both'
-    const gibCode = r.text('gibCode', { pattern: TAX_CODE, patternMessage: '4 haneli GİB vergi kodu' })
+    const gibCode = r.text('gibCode', { pattern: TAX_CODE, patternMessage: __('4 haneli GİB vergi kodu') })
     const exemptionCode = r.text('exemptionCode', { pattern: SHORT_CODE })
     const withholdingCode = r.text('withholdingCode', { pattern: SHORT_CODE })
     const validFrom = checkDate(r, 'validFrom', true) ?? ''
     const validTo = checkDate(r, 'validTo', false)
     if (validTo && validFrom && validTo < validFrom)
-      r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+      r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
     if (type === 'withholding_vat' && !withholdingCode)
-      r.issues.push({ path: 'withholdingCode', message: 'tevkifatta zorunlu' })
+      r.issues.push({ path: 'withholdingCode', message: __('tevkifatta zorunlu') })
     r.done()
     return {
       type,
@@ -1119,12 +1119,12 @@ export function financeCommandHandlers(deps: FinanceDeps) {
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const name = r.text('name', { max: 100 })
-      if (name === '') r.issues.push({ path: 'name', message: 'zorunlu' })
+      if (name === '') r.issues.push({ path: 'name', message: __('zorunlu') })
       const scope = oneOf<TaxScope>(r, 'scope', TAX_SCOPES, false)
-      const gibCode = r.text('gibCode', { pattern: TAX_CODE, patternMessage: '4 haneli GİB vergi kodu' })
+      const gibCode = r.text('gibCode', { pattern: TAX_CODE, patternMessage: __('4 haneli GİB vergi kodu') })
       const exemptionCode = r.text('exemptionCode', { pattern: SHORT_CODE })
       const withholdingCode = r.text('withholdingCode', { pattern: SHORT_CODE })
-      const validTo = r.text('validTo', { pattern: DATE, patternMessage: 'YYYY-MM-DD olmalı' })
+      const validTo = r.text('validTo', { pattern: DATE, patternMessage: __('YYYY-MM-DD olmalı') })
       const isActive = r.bool('isActive')
       r.done()
       const out: TaxUpdate = { id, version }
@@ -1156,10 +1156,10 @@ export function financeCommandHandlers(deps: FinanceDeps) {
         updated_at: ctx.now().toISOString(),
       }
       if (patch.valid_to && patch.valid_to < before.valid_from) {
-        throw new ValidationError('Geçersiz girdi', [{ path: 'validTo', message: 'başlangıçtan önce olamaz' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'validTo', message: __('başlangıçtan önce olamaz') }])
       }
       if (before.type === 'withholding_vat' && !patch.withholding_code) {
-        throw new ValidationError('Geçersiz girdi', [{ path: 'withholdingCode', message: 'tevkifatta zorunlu' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'withholdingCode', message: __('tevkifatta zorunlu') }])
       }
       await assertNoOverlap(deps, companyId, { ...before, ...patch })
       const version = await deps.f.taxes.updateVersioned({ id: input.id, company_id: companyId }, input.version, patch)
@@ -1206,20 +1206,20 @@ export function financeCommandHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       const old = await findTax(deps, companyId, input.id)
-      if (old.replaced_by_id) throw new ConflictError('Bu verginin oranı zaten değiştirilmiş; güncel kaydı kullanın.')
+      if (old.replaced_by_id) throw new ConflictError(__('Bu verginin oranı zaten değiştirilmiş; güncel kaydı kullanın.'))
       if (input.validFrom <= old.valid_from) {
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'validFrom', message: `${old.valid_from} tarihinden sonra olmalı` },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'validFrom', message: __('{valid_from} tarihinden sonra olmalı', { valid_from: old.valid_from }) },
         ])
       }
       if (old.valid_to && input.validFrom > addDays(old.valid_to, 1)) {
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'validFrom', message: `verginin geçerliliği ${old.valid_to} tarihinde bitiyor` },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'validFrom', message: __('verginin geçerliliği {valid_to} tarihinde bitiyor', { valid_to: old.valid_to }) },
         ])
       }
       if (old.rate_numerator * input.rateDenominator === input.rateNumerator * old.rate_denominator) {
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'rateNumerator', message: 'yeni oran mevcut oranla aynı' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'rateNumerator', message: __('yeni oran mevcut oranla aynı') },
         ])
       }
       if (old.type === 'withholding_vat') {
@@ -1267,7 +1267,7 @@ export function financeCommandHandlers(deps: FinanceDeps) {
     const clash = (await deps.f.paymentTerms.find({ company_id: companyId })).find(
       (t) => t.id !== exceptId && t.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr')
     )
-    if (clash) throw new ConflictError(`"${name}" adlı bir ödeme koşulu zaten var.`)
+    if (clash) throw new ConflictError(__('"{name}" adlı bir ödeme koşulu zaten var.', { name }))
   }
 
   const createTerm: CommandHandlerRegistration<PaymentTermInput, PaymentTermDto> = {
@@ -1360,14 +1360,14 @@ function readTermInput(r: InputReader, input: unknown): PaymentTermInput {
   const isActive = r.bool('isActive')
   const raw = (input as { lines?: unknown } | null)?.lines
   const items = Array.isArray(raw) ? raw : []
-  if (items.length === 0) r.issues.push({ path: 'lines', message: 'en az bir satır olmalı' })
+  if (items.length === 0) r.issues.push({ path: 'lines', message: __('en az bir satır olmalı') })
   const lines: Array<{ percent: string; days: number; dayOfMonth: number }> = []
   for (const [i, item] of items.entries()) {
     const lr = new InputReader(item)
     const percent = lr.text('percent', {
       required: true,
       pattern: PERCENT,
-      patternMessage: 'yüzde olmalı (ör. 50 veya 33,33)',
+      patternMessage: __('yüzde olmalı (ör. 50 veya 33,33)'),
     })
     const days = lr.int('days', { min: 0, max: 3650 }) ?? 0
     const dayOfMonth = lr.int('dayOfMonth', { min: 0, max: 31 }) ?? 0
@@ -1410,7 +1410,7 @@ export function financeJobs(source: RateSource): {
         validate(payload) {
           const date = (payload as { date?: unknown } | null)?.date
           if (date !== undefined && (typeof date !== 'string' || !DATE.test(date)))
-            throw new ValidationError('Geçersiz tarih')
+            throw new ValidationError(__('Geçersiz tarih'))
           return date ? { date } : {}
         },
         maxAttempts: 4,

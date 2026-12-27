@@ -1,5 +1,5 @@
 /** Üretim · Satış tahminleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateForecast,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListForecastLinkChoices, { source: 'productVariant' }))
@@ -46,7 +46,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('manufacturing.forecast.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -60,8 +60,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     stockWarehouseOptions(ctx),
   ])
   const fields = [
-    { value: 'variantId', label: 'Ürün', options: productVariantChoices },
-    { value: 'warehouseId', label: 'Depo', options: stockWarehouseChoices },
+    { value: 'variantId', label: __('Ürün'), options: productVariantChoices },
+    { value: 'warehouseId', label: __('Depo'), options: stockWarehouseChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageForecasts, { grid })
@@ -70,7 +70,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(productVariantChoices, d.variantId), optionLabel(stockWarehouseChoices, d.warehouseId), d.active ? 'Evet' : 'Hayır'],
+      cells: [optionLabel(productVariantChoices, d.variantId), optionLabel(stockWarehouseChoices, d.warehouseId), d.active ? __('Evet') : __('Hayır')],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -98,7 +98,7 @@ async function form(
     'manufacturing::forecasts/form',
     {
       record: record ?? null,
-      title: record ? 'Satış tahmini' : 'Yeni satış tahmini',
+      title: record ? __('Satış tahmini') : __('Yeni satış tahmini'),
       number: record ? '' : '',
       values,
       options: {
@@ -167,7 +167,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetForecast, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -189,7 +189,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetForecast, { id: ctx.params.id! })
   return respond.view('manufacturing::forecasts/delete', {
     record,
-    title: 'Satış tahmini',
+    title: __('Satış tahmini'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

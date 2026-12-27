@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 import { cssRect } from '../lib/zoom.js'
 import { getCsrfToken } from '../lib/csrf.js'
 
@@ -155,7 +156,7 @@ export function registerGanttTimeline(Alpine) {
         this.$nextTick(() => {
           this.calculateDependencies()
           if (this.isFullscreen) {
-            window.Atlas.toast.info('Tam ekran moduna geçildi. (Çıkış: ESC)')
+            window.Atlas.toast.info(__('Tam ekran moduna geçildi. (Çıkış: ESC)'))
           }
         })
       },
@@ -165,7 +166,7 @@ export function registerGanttTimeline(Alpine) {
         const todayEl = this.$el.querySelector('[data-today-col="true"]')
         if (todayEl) {
           todayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-          window.Atlas.toast.info('Bugünün tarihine odaklanıldı.')
+          window.Atlas.toast.info(__('Bugünün tarihine odaklanıldı.'))
         } else {
           const container = this.$refs.ganttScrollContainer
           if (container) {
@@ -174,7 +175,7 @@ export function registerGanttTimeline(Alpine) {
                 container.scrollWidth * (this.todayLeftPercent / 100) - container.clientWidth / 2,
               behavior: 'smooth',
             })
-            window.Atlas.toast.info('Bugün çizgisine odaklanıldı.')
+            window.Atlas.toast.info(__('Bugün çizgisine odaklanıldı.'))
           }
         }
       },
@@ -338,12 +339,12 @@ export function registerGanttTimeline(Alpine) {
 
           const data = await response.json().catch(() => ({}))
           if (response.ok && data.success !== false) {
-            window.Atlas.toast.success(`"${task.title}" zaman planı kaydedildi.`)
+            window.Atlas.toast.success(__('"{title}" zaman planı kaydedildi.', { title: task.title }))
           } else {
-            throw new Error(data.message || 'Güncelleme başarısız')
+            throw new Error(data.message || __('Güncelleme başarısız'))
           }
         } catch (err) {
-          window.Atlas.toast.error(err.message || 'Zaman planı güncellenirken hata oluştu.')
+          window.Atlas.toast.error(err.message || __('Zaman planı güncellenirken hata oluştu.'))
         }
 
         this.calculateDependencies()
@@ -394,7 +395,7 @@ export function registerGanttTimeline(Alpine) {
               id: `${t.dependsOnId}-${t.id}`,
               path,
               isConflict,
-              fromTitle: t.dependsOnTitle || 'Öncel Görev',
+              fromTitle: t.dependsOnTitle || __('Öncel Görev'),
               toTitle: t.title,
             })
           }

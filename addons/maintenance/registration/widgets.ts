@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { stateTone, widgetAlarm, widgetDate, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ListEquipmentList, ListRequests, ListWorkOrders, WorkOrderMachine } from '../contracts/index.ts'
 
@@ -40,7 +41,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
           note: widgetDate(o.dueOn),
           late: !!o.dueOn && o.dueOn < ctx.today,
         })),
-      empty: 'Üzerinizde bakım iş emri yok.',
+      empty: __('Üzerinizde bakım iş emri yok.'),
       href: ctx.url('work-orders.board'),
     }),
   })

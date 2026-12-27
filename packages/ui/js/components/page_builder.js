@@ -5,6 +5,7 @@
  * bırakılacak yer çizgiyle görünür (page_drop.js). Ağaç değişince tuval hemen yeniden dizilir (arrange), içerik ardından
  * sunucudan gelir. Klavyeyle: paletteki düğme ekler, bloktaki düğme seçer, panelden taşınır ve silinir.
  */
+import { __ } from '../lib/i18n.js'
 import Sortable from 'sortablejs'
 import { words } from './module_builder.js'
 import { withSaving } from './module_builder_save.js'
@@ -14,16 +15,16 @@ import { heightOf, levelOf, listUnder, placeIn } from './page_drop.js'
 const DATA = ['stat-card', 'data-table', 'chart', 'form-field', 'progress', 'records', 'board', 'calendar', 'summary']
 const GROUPABLE = ['enum', 'ref', 'bool', 'date']
 const DEFAULTS = {
-  'alert': { variant: 'info', message: 'Açıklama' },
-  'badge': { text: 'Etiket', variant: 'info' },
-  'button': { text: 'Düğme', variant: 'secondary', href: '/' },
-  'empty-state': { title: 'Başlık' },
-  'heading': { text: 'Başlık' },
-  'paragraph': { text: 'Metin' },
-  'text-list': { items: 'İlk madde\nİkinci madde' },
-  'tag': { text: 'Künye' },
-  'shortcuts': { title: 'Kısayollar', items: 'Ana sayfa | /' },
-  'progress-bar': { label: 'İlerleme', value: '50', showValue: true },
+  'alert': { variant: 'info', message: __('Açıklama') },
+  'badge': { text: __('Etiket'), variant: 'info' },
+  'button': { text: __('Düğme'), variant: 'secondary', href: '/' },
+  'empty-state': { title: __('Başlık') },
+  'heading': { text: __('Başlık') },
+  'paragraph': { text: __('Metin') },
+  'text-list': { items: __('İlk madde\nİkinci madde') },
+  'tag': { text: __('Künye') },
+  'shortcuts': { title: __('Kısayollar'), items: __('Ana sayfa | /') },
+  'progress-bar': { label: __('İlerleme'), value: '50', showValue: true },
 }
 /** Boş değerler tanıma yazılmaz. */
 const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null))
@@ -38,9 +39,9 @@ const SNIPPETS = {
     phone: '@media (max-width: 639px) {\n  font-size: 13px;\n}',
   },
   js: {
-    click: "el.addEventListener('click', () => {\n  window.dispatchEvent(new CustomEvent('atlas:toast', { detail: { type: 'info', message: 'Tıklandı' } }))\n}, { signal })",
-    refresh: "// Sayfayı dakikada bir yeniler\nconst timer = setInterval(() => location.reload(), 60_000)\nsignal.addEventListener('abort', () => clearInterval(timer))",
-    mark: "// İçinde \"Gecikti\" geçen satırları kalın yazar\nfor (const row of el.querySelectorAll('tbody tr')) {\n  if (row.textContent.includes('Gecikti')) row.style.fontWeight = '600'\n}",
+    click: __('el.addEventListener(\'click\', () => {\n  window.dispatchEvent(new CustomEvent(\'atlas:toast\', { detail: { type: \'info\', message: \'Tıklandı\' } }))\n}, { signal })'),
+    refresh: __('// Sayfayı dakikada bir yeniler\nconst timer = setInterval(() => location.reload(), 60_000)\nsignal.addEventListener(\'abort\', () => clearInterval(timer))'),
+    mark: __('// İçinde "Gecikti" geçen satırları kalın yazar\nfor (const row of el.querySelectorAll(\'tbody tr\')) {\n  if (row.textContent.includes(\'Gecikti\')) row.style.fontWeight = \'600\'\n}'),
   },
 }
 
@@ -120,7 +121,7 @@ export function registerPageBuilder(Alpine) {
       /** Adsız sayfa kaydedilmez; ad kutusuna dönülür. */
       review() {
         if (this.head.title.trim()) return this.preview()
-        this.error = 'Kaydetmeden önce sayfaya bir ad verin.'
+        this.error = __('Kaydetmeden önce sayfaya bir ad verin.')
         this.$refs.name?.focus()
       },
 
@@ -288,10 +289,10 @@ export function registerPageBuilder(Alpine) {
         const visit = (list, prefix, name) =>
           list.flatMap((b, i) =>
             b.type === 'section' && !inside(`${prefix}${i}`)
-              ? [{ value: `${prefix}${i}.`, label: `${name}${b.title || `Bölüm ${i + 1}`}` }, ...visit(b.blocks, `${prefix}${i}.`, `${name}${b.title || `Bölüm ${i + 1}`} / `)]
+              ? [{ value: `${prefix}${i}.`, label: `${name}${b.title || __('Bölüm {value}', { value: i + 1 })}` }, ...visit(b.blocks, `${prefix}${i}.`, `${name}${b.title || __('Bölüm {value}', { value: i + 1 })} / `)]
               : []
           )
-        return [{ value: '', label: 'Sayfa' }, ...visit(this.blocks, '', '')]
+        return [{ value: '', label: __('Sayfa') }, ...visit(this.blocks, '', '')]
       },
       get home() {
         return this.at === '' ? '' : this.place(this.at).parent
@@ -461,7 +462,7 @@ export function registerPageBuilder(Alpine) {
         visit(this.blocks, '')
         this.drawing = keys
         const form = this.$refs.drawing
-        form.elements.payload.value = JSON.stringify({ ...this.payload(), id: 'tuval', title: this.head.title.trim() || 'Sayfa' })
+        form.elements.payload.value = JSON.stringify({ ...this.payload(), id: 'tuval', title: this.head.title.trim() || __('Sayfa') })
         form.requestSubmit()
       },
       /** Denetimden geçmeyen ağaçta son çizim kalır, neden üstte yazar. */
@@ -475,7 +476,7 @@ export function registerPageBuilder(Alpine) {
         }
         event.preventDefault()
         fetchResponse.responseText.then((text) => {
-          this.error = text.slice(0, 300) || 'Tuval çizilemedi.'
+          this.error = text.slice(0, 300) || __('Tuval çizilemedi.')
           this.refused = true
           if (!this.dragged) return
           this.dragged = false

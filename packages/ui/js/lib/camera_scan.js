@@ -2,6 +2,7 @@
  * Telefon kamerasıyla barkod okutma. Tarayıcının kendi BarcodeDetector'ı kullanılır (Chrome/Android); olmayan
  * tarayıcıda düğme görünmez, el terminali okuyucusu ya da elle giriş kullanılır.
  */
+import { __ } from '../lib/i18n.js'
 export const cameraSupported = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia
 
 /** Kamerayı tam ekran açar; ilk okunan kodda kapanır ve kodu döner, vazgeçilirse null. */
@@ -12,7 +13,7 @@ export async function scanWithCamera() {
   box.style.cssText = 'border:0;padding:0;margin:auto;background:#000;max-width:100vw;max-height:100dvh'
   const video = Object.assign(document.createElement('video'), { srcObject: stream, playsInline: true, muted: true })
   video.style.cssText = 'display:block;max-width:100vw;max-height:calc(100dvh - 56px)'
-  const close = Object.assign(document.createElement('button'), { type: 'button', className: 'ax-btn ax-btn--lg', textContent: 'Vazgeç' })
+  const close = Object.assign(document.createElement('button'), { type: 'button', className: 'ax-btn ax-btn--lg', textContent: __('Vazgeç') })
   close.style.cssText = 'width:100%'
   box.append(video, close)
   document.body.append(box)

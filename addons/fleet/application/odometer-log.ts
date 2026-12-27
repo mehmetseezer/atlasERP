@@ -2,7 +2,7 @@
  * Km okumaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -74,8 +74,8 @@ export function toOdometerLog(r: OdometerLogRow): OdometerLogDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readOdometerLogInput(r: InputReader): OdometerLogInput {
-  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const readOn = r.text('readOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const readOn = r.text('readOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const value = r.int('value', { required: true, min: 0 })
   const replaced = r.bool('replaced') ?? false
   const note = r.text('note', { max: 200 }) ?? ''
@@ -113,9 +113,9 @@ async function assertRefs(refs: OdometerLogRefs, input: OdometerLogInput, before
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'fleet.odometer-log.read-all'
@@ -168,7 +168,7 @@ export function odometerLogQueryHandlers(table: ScopedTable<OdometerLogRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleOdometerLog(ctx))(row)) throw new NotFoundError('Km okuması bulunamadı.')
+      if (!row || !(await visibleOdometerLog(ctx))(row)) throw new NotFoundError(__('Km okuması bulunamadı.'))
       return toOdometerLog(row)
     },
   }
@@ -222,7 +222,7 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleOdometerLog(ctx))(before)) throw new NotFoundError('Km okuması bulunamadı.')
+      if (!before || !(await visibleOdometerLog(ctx))(before)) throw new NotFoundError(__('Km okuması bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -244,14 +244,14 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleOdometerLog(ctx))(row)) throw new NotFoundError('Km okuması bulunamadı.')
+      if (!row || !(await visibleOdometerLog(ctx))(row)) throw new NotFoundError(__('Km okuması bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await rules.removed?.(row, ctx)

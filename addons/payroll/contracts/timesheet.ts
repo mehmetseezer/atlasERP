@@ -1,15 +1,16 @@
 /** Puantajlar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
-export const TimesheetSourceOptions = [
+export const TimesheetSourceOptions = translated([
   { value: 'auto', label: 'Otomatik' },
   { value: 'manual', label: 'Elle düzeltildi' },
-] as const
+] as const)
 export type TimesheetSource = (typeof TimesheetSourceOptions)[number]['value']
 
 /** Eksik gün nedeni seçenekleri */
-export const TimesheetMissingDayCodeOptions = [
+export const TimesheetMissingDayCodeOptions = translated([
   { value: '01', label: 'İstirahat' },
   { value: '03', label: 'Disiplin cezası' },
   { value: '04', label: 'Gözaltına alınma' },
@@ -35,7 +36,7 @@ export const TimesheetMissingDayCodeOptions = [
   { value: '25', label: 'Diğer belge ya da kanun türlerinden gün tamamlama' },
   { value: '26', label: 'Kısmi istihdama izin verilen yabancı' },
   { value: '27', label: 'Kısa çalışma ödeneği ve diğer nedenler' },
-] as const
+] as const)
 export type TimesheetMissingDayCode = (typeof TimesheetMissingDayCodeOptions)[number]['value']
 
 export interface TimesheetDto {

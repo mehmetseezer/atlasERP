@@ -1,3 +1,4 @@
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse, type SequenceReset } from '@atlas/sdk'
 import {
   ChangeSequenceTemplate,
@@ -19,26 +20,26 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const saved = (ctx: HttpRequestContext, message: string) => (ctx.query.saved === '1' ? { saved: message } : {})
 
-export const RESET_LABELS: Record<SequenceReset, string> = {
+export const RESET_LABELS: Record<SequenceReset, string> = translated({
   yearly: 'Her yıl',
   monthly: 'Her ay',
   never: 'Sıfırlanmaz',
-}
+})
 
-const STATE_LABELS: Record<string, { text: string; variant: string }> = {
+const STATE_LABELS: Record<string, { text: string; variant: string }> = translated({
   READY: { text: 'Çalışıyor', variant: 'success' },
   FAILED: { text: 'Hata', variant: 'danger' },
   DISABLED: { text: 'Kapalı', variant: 'neutral' },
   VALIDATED: { text: 'Kurulu değil', variant: 'neutral' },
   REGISTERED: { text: 'Kayıtlı', variant: 'info' },
   BOOTING: { text: 'Açılıyor', variant: 'info' },
-}
+})
 
-const OUTCOME_LABELS: Record<string, { text: string; variant: string }> = {
+const OUTCOME_LABELS: Record<string, { text: string; variant: string }> = translated({
   success: { text: 'Başarılı', variant: 'success' },
   denied: { text: 'Yetkisiz', variant: 'warning' },
   failed: { text: 'Hata', variant: 'danger' },
-}
+})
 
 /** 2026-12-17T16:19:53.336Z → 17.12.2026 19:19:53 (İstanbul) */
 const localTime = (iso: string | null) =>
@@ -109,7 +110,7 @@ export async function sequenceShow(ctx: HttpRequestContext): Promise<HttpRespons
     sequence,
     { pattern: sequence.pending?.pattern ?? sequence.pattern, reset: sequence.pending?.reset ?? sequence.reset },
     ctx.query.saved === '1'
-      ? { saved: from ? `Değişiklik ${longDate(from)} itibarıyla geçerli olacak.` : 'Numara serisi kaydedildi.' }
+      ? { saved: from ? __('Değişiklik {from} itibarıyla geçerli olacak.', { from: longDate(from) }) : __('Numara serisi kaydedildi.') }
       : {}
   )
 }
@@ -167,7 +168,7 @@ export async function settings(ctx: HttpRequestContext): Promise<HttpResponse> {
     ctx,
     list,
     Object.fromEntries(list.map((s) => [s.key, s.value])),
-    saved(ctx, 'Şirket ayarları kaydedildi.')
+    saved(ctx, __('Şirket ayarları kaydedildi.'))
   )
 }
 
@@ -198,9 +199,9 @@ function moduleRow(m: ModuleInfoDto, name: (id: string) => string) {
   const on = isOn(m)
   const others = (on ? m.closesWith : m.opensWith).map(name).join(', ')
   const badge = isPending(m)
-    ? { text: on ? 'Açılacak' : 'Kapanacak', variant: 'warning' }
+    ? { text: on ? __('Açılacak') : __('Kapanacak'), variant: 'warning' }
     : !on && m.state !== 'FAILED'
-      ? { text: m.nextState === 'DISABLED' ? 'Kapalı' : 'Kurulu değil', variant: 'neutral' }
+      ? { text: m.nextState === 'DISABLED' ? __('Kapalı') : __('Kurulu değil'), variant: 'neutral' }
       : (STATE_LABELS[m.state] ?? { text: m.state, variant: 'neutral' })
   return {
     ...m,
@@ -211,12 +212,12 @@ function moduleRow(m: ModuleInfoDto, name: (id: string) => string) {
     canToggle: on || m.state !== 'FAILED',
     confirm: on
       ? {
-          title: `${m.name} modülünü kapat`,
-          message: `Bütün şirketlerde menüsü ve ekranları kalkar, verisi silinmez.${others ? ` Bağlı olduğu için şunlar da kapanır: ${others}.` : ''}`,
+          title: __('{name} modülünü kapat', { name: m.name }),
+          message: __('Bütün şirketlerde menüsü ve ekranları kalkar, verisi silinmez.{others}', { others: others ? __(' Bağlı olduğu için şunlar da kapanır: {others}.', { others }) : '' }),
         }
       : {
-          title: `${m.name} modülünü aç`,
-          message: `Bütün şirketlerde kullanılabilir olur.${others ? ` Gerekli olduğu için şunlar da açılır: ${others}.` : ''}`,
+          title: __('{name} modülünü aç', { name: m.name }),
+          message: __('Bütün şirketlerde kullanılabilir olur.{others}', { others: others ? __(' Gerekli olduğu için şunlar da açılır: {others}.', { others }) : '' }),
         },
   }
 }
@@ -249,7 +250,7 @@ async function modulesView(ctx: HttpRequestContext, extra: { failure?: FormFailu
 }
 
 export const modules = (ctx: HttpRequestContext): Promise<HttpResponse> =>
-  modulesView(ctx, ctx.query.restarted === '1' ? { saved: 'Sunucu yeniden başladı; modül değişiklikleri geçerli.' } : {})
+  modulesView(ctx, ctx.query.restarted === '1' ? { saved: __('Sunucu yeniden başladı; modül değişiklikleri geçerli.') } : {})
 
 export async function moduleToggle(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
@@ -324,12 +325,12 @@ export async function audit(ctx: HttpRequestContext): Promise<HttpResponse> {
       fact: JSON.stringify({
         title: e.action,
         items: [
-          { label: 'Zaman', value: localTime(e.occurredAt) },
-          { label: 'Kullanıcı', value: e.actorName },
-          { label: 'Sonuç', value: OUTCOME_LABELS[e.outcome]?.text ?? e.outcome },
-          ...(e.resourceType ? [{ label: 'Kayıt', value: `${e.resourceType} · ${e.resourceId ?? ''}` }] : []),
-          ...(e.reason ? [{ label: 'Neden', value: e.reason }] : []),
-          ...(e.ip ? [{ label: 'IP', value: e.ip }] : []),
+          { label: __('Zaman'), value: localTime(e.occurredAt) },
+          { label: __('Kullanıcı'), value: e.actorName },
+          { label: __('Sonuç'), value: OUTCOME_LABELS[e.outcome]?.text ?? e.outcome },
+          ...(e.resourceType ? [{ label: __('Kayıt'), value: `${e.resourceType} · ${e.resourceId ?? ''}` }] : []),
+          ...(e.reason ? [{ label: __('Neden'), value: e.reason }] : []),
+          ...(e.ip ? [{ label: __('IP'), value: e.ip }] : []),
           ...e.changes.map((c) => ({ label: c.field, value: `${c.before || '–'} → ${c.after || '–'}` })),
         ],
       }),
@@ -341,10 +342,10 @@ export async function audit(ctx: HttpRequestContext): Promise<HttpResponse> {
     filter,
     failure,
     outcomeLabels: OUTCOME_LABELS,
-    userOptions: [{ value: '', label: 'Hepsi' }, ...users.map((u) => ({ value: u.id, label: u.name }))],
-    moduleOptions: [{ value: '', label: 'Hepsi' }, ...mods.map((m) => ({ value: m.id, label: m.name }))],
+    userOptions: [{ value: '', label: __('Hepsi') }, ...users.map((u) => ({ value: u.id, label: u.name }))],
+    moduleOptions: [{ value: '', label: __('Hepsi') }, ...mods.map((m) => ({ value: m.id, label: m.name }))],
     outcomeOptions: [
-      { value: '', label: 'Hepsi' },
+      { value: '', label: __('Hepsi') },
       ...Object.entries(OUTCOME_LABELS).map(([value, o]) => ({ value, label: o.text })),
     ],
     links: { index: ctx.url('audit.index') },

@@ -1,5 +1,5 @@
 /** Fiş ve vardiya kayıtlarının ayrıntısı: satırlar, ödemeler, iadeler, kasa hareketleri. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetReceiptDetail, GetShiftDetail, type ReceiptDetailDto, type ShiftDetailDto } from '../contracts/index.ts'
 import type { PosDeps } from './deps.ts'
@@ -26,7 +26,7 @@ export function detailQueryHandlers({ t, s }: PosDeps, teams: ReceiptTeams) {
     validate: readId,
     async handle({ id }, ctx) {
       const row = await t.receipts.findOne({ id })
-      if (!row || !(await visibleReceipt(ctx, teams))(row)) throw new NotFoundError('Fiş bulunamadı.')
+      if (!row || !(await visibleReceipt(ctx, teams))(row)) throw new NotFoundError(__('Fiş bulunamadı.'))
       const [store, register, shift, original, returns, lines, payments] = await Promise.all([
         t.stores.findOne({ id: row.store_id }),
         t.registers.findOne({ id: row.register_id! }),
@@ -57,7 +57,7 @@ export function detailQueryHandlers({ t, s }: PosDeps, teams: ReceiptTeams) {
     validate: readId,
     async handle({ id }, ctx) {
       const row = await t.shifts.findOne({ id })
-      if (!row || !(await visibleShift(ctx, teams))(row)) throw new NotFoundError('Vardiya bulunamadı.')
+      if (!row || !(await visibleShift(ctx, teams))(row)) throw new NotFoundError(__('Vardiya bulunamadı.'))
       const [store, register, moves] = await Promise.all([
         t.stores.findOne({ id: row.store_id }),
         t.registers.findOne({ id: row.register_id }),

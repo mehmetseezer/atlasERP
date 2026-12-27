@@ -1,4 +1,5 @@
 /** İzin talepleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -66,7 +67,7 @@ export type LeaveRequestStatus = 'draft' | 'submitted' | 'pending_approval' | 'a
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const LeaveRequestMachine = {
+export const LeaveRequestMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -86,7 +87,7 @@ export const LeaveRequestMachine = {
   initial: LeaveRequestStatus
   states: ReadonlyArray<{ id: LeaveRequestStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly LeaveRequestStatus[]; to: LeaveRequestStatus; group: string }>
-}
+})
 
 /** İzin: hr.leave-request.submit. Onaya gönder: draft → submitted */
 export const SubmitLeaveRequest = defineCommand<{ readonly id: string; readonly version: number }, LeaveRequestDto>(

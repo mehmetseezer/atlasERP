@@ -1,5 +1,5 @@
 /** Kalite · Muayeneler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateInspection,
@@ -48,7 +48,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const planOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -97,7 +97,7 @@ async function process(ctx: HttpRequestContext, record: InspectionDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -107,9 +107,9 @@ async function process(ctx: HttpRequestContext, record: InspectionDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('quality.inspection.report'), ctx.can('quality.inspection.export')])
   return [
-    ...(canReport ? [{ text: 'Muayene sonuçları', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Muayene sonuçları'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -147,11 +147,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     contactsPartnerOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Muayene no' },
-    { value: 'planId', label: 'Kontrol planı', options: planChoices },
-    { value: 'variantId', label: 'Ürün', options: productVariantChoices },
-    { value: 'lotNo', label: 'Lot no' },
-    { value: 'supplierId', label: 'Tedarikçi', options: contactsPartnerChoices },
+    { value: 'number', label: __('Muayene no') },
+    { value: 'planId', label: __('Kontrol planı'), options: planChoices },
+    { value: 'variantId', label: __('Ürün'), options: productVariantChoices },
+    { value: 'lotNo', label: __('Lot no') },
+    { value: 'supplierId', label: __('Tedarikçi'), options: contactsPartnerChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageInspections, { grid })
@@ -196,7 +196,7 @@ async function form(
     'quality::inspections/form',
     {
       record: record ?? null,
-      title: record ? optionLabel(productVariantChoices, record.variantId) || record.number : 'Yeni muayene',
+      title: record ? optionLabel(productVariantChoices, record.variantId) || record.number : __('Yeni muayene'),
       number: record ? record.number : '',
       values,
       options: {
@@ -209,7 +209,7 @@ async function form(
       locked: !!record && isLocked(record),
       sheet: record ? await sheetView(ctx, record, extra.typed) : null,
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { trigger: optionLabel(InspectionTriggerOptions, record.trigger), sourceNo: record.sourceNo, blocksShipment: record.blocksShipment ? 'Evet' : 'Hayır', held: record.held ? 'Evet' : 'Hayır', serials: record.serials, sampleSize: record.sampleSize === null ? '' : String(record.sampleSize), acceptNumber: record.acceptNumber === null ? '' : String(record.acceptNumber), qtyAccepted: num(record.qtyAccepted), qtyRejected: num(record.qtyRejected), rejectedSerials: record.rejectedSerials, decidedOn: dmy(record.decidedOn), decisionNote: record.decisionNote } : {},
+      system: record ? { trigger: optionLabel(InspectionTriggerOptions, record.trigger), sourceNo: record.sourceNo, blocksShipment: record.blocksShipment ? __('Evet') : __('Hayır'), held: record.held ? __('Evet') : __('Hayır'), serials: record.serials, sampleSize: record.sampleSize === null ? '' : String(record.sampleSize), acceptNumber: record.acceptNumber === null ? '' : String(record.acceptNumber), qtyAccepted: num(record.qtyAccepted), qtyRejected: num(record.qtyRejected), rejectedSerials: record.rejectedSerials, decidedOn: dmy(record.decidedOn), decisionNote: record.decisionNote } : {},
       asking: null,
       askValues: record ? askValues(record) : {},
       deletable: !!record && canDelete && record.status === InspectionMachine.initial && !isLocked(record),
@@ -294,7 +294,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetInspection, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

@@ -3,6 +3,7 @@
  * Düzenin tek kaynağı ızgaradaki kutulardır: sıra DOM sırasıdır, ayarlar data-* değerleridir. Eklenen ya da satır sayısı
  * değişen kutunun HTML'i sunucudan gelir (/home/widget).
  */
+import { __ } from '../lib/i18n.js'
 
 /** Izgaradaki kutuları kaydedilecek düzene çevirir. */
 export function layoutOf(cells) {
@@ -72,13 +73,13 @@ export function registerHomeEditor(Alpine) {
         if (this.linkCell === cell) this.closeLinks()
         const next = cell.nextElementSibling || cell.previousElementSibling
         cell.remove()
-        this.message = `${name} kaldırıldı.`
+        this.message = __('{name} kaldırıldı.', { name })
         next?.querySelector('[data-act="remove"]')?.focus()
       } else {
         if (act === 'back') cell.previousElementSibling?.before(cell)
         else cell.nextElementSibling?.after(cell)
         button.focus()
-        this.message = `${name} ${[...this.cells()].indexOf(cell) + 1}. sıraya taşındı.`
+        this.message = __('{name} {cell}. sıraya taşındı.', { name, cell: [...this.cells()].indexOf(cell) + 1 })
       }
       this.sync()
     },
@@ -100,7 +101,7 @@ export function registerHomeEditor(Alpine) {
 
     async add(id) {
       if (this.has(id) || this.busy) return
-      if (this.ids.length >= this.limits.widgets) return window.Atlas?.toast?.error(`Ana sayfaya en çok ${this.limits.widgets} bileşen eklenebilir.`, 'Bileşen eklenemedi')
+      if (this.ids.length >= this.limits.widgets) return window.Atlas?.toast?.error(__('Ana sayfaya en çok {widgets} bileşen eklenebilir.', { widgets: this.limits.widgets }), __('Bileşen eklenemedi'))
       const cell = await this.load({ widget: id })
       if (!cell) return
       this.$refs.grid.append(cell)
@@ -117,12 +118,12 @@ export function registerHomeEditor(Alpine) {
         if (rows) query.set('rows', rows)
         for (const link of JSON.parse(links || '[]')) query.append('links[]', link)
         const res = await fetch(`/home/widget?${query}`, { headers: { Accept: 'text/html' } })
-        if (!res.ok) throw new Error('Bileşen yüklenemedi. Sayfayı yenileyip yeniden deneyin.')
+        if (!res.ok) throw new Error(__('Bileşen yüklenemedi. Sayfayı yenileyip yeniden deneyin.'))
         const template = document.createElement('template')
         template.innerHTML = await res.text()
         return template.content.querySelector('.ax-dash__cell')
       } catch (error) {
-        window.Atlas?.toast?.error(error.message, 'Bileşen yüklenemedi')
+        window.Atlas?.toast?.error(error.message, __('Bileşen yüklenemedi'))
         return null
       } finally {
         this.busy = false

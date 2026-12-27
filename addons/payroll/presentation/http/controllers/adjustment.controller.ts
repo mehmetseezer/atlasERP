@@ -1,5 +1,5 @@
 /** Bordro · Değişken girişler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAdjustment,
@@ -38,7 +38,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const periodOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -55,7 +55,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('payroll.adjustment.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -70,10 +70,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     itemOptions(ctx),
   ])
   const fields = [
-    { value: 'periodId', label: 'Dönem', options: periodChoices },
-    { value: 'employeeId', label: 'Personel', options: hrEmployeeChoices },
-    { value: 'itemId', label: 'Ödeme ya da kesinti türü', options: itemChoices },
-    { value: 'note', label: 'Açıklama' },
+    { value: 'periodId', label: __('Dönem'), options: periodChoices },
+    { value: 'employeeId', label: __('Personel'), options: hrEmployeeChoices },
+    { value: 'itemId', label: __('Ödeme ya da kesinti türü'), options: itemChoices },
+    { value: 'note', label: __('Açıklama') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageAdjustments, { grid })
@@ -109,7 +109,7 @@ async function form(
     'payroll::adjustments/form',
     {
       record: record ?? null,
-      title: record ? record.note : 'Yeni değişken giriş',
+      title: record ? record.note : __('Yeni değişken giriş'),
       number: record ? record.note : '',
       values,
       options: {
@@ -173,7 +173,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetAdjustment, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

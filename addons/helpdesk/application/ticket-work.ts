@@ -1,4 +1,5 @@
 /** Birleştirilen biletin asıl kaydı ve anket yanıtının yazılması; gelen e-posta ile ekran ortak kullanır. */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import type { SurveyAnswer } from '../domain/survey.ts'
 import type { TicketRow } from './rows.ts'
@@ -28,7 +29,7 @@ export async function keepAnswer(t: Pick<HelpdeskTables, 'tickets' | 'teams'>, c
   if (users.length)
     await ctx.notifications.notify(users, {
       kind: 'helpdesk.low-score',
-      title: `Müşteri düşük puan verdi: ${answer.score} / 5`,
+      title: sourceText('Müşteri düşük puan verdi: {score} / 5', { score: answer.score }),
       body: `${ticket.number} · ${ticket.subject}`,
       link: `/helpdesk/tickets/${ticket.id}`,
       resource: { type: 'helpdesk.ticket', id: ticket.id },

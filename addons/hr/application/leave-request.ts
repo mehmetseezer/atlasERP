@@ -2,7 +2,7 @@
  * İzin talepleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated, sourceText } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -48,12 +48,12 @@ const UPDATE = { permission: 'hr.leave-request.update' } as const
 const DELETE = { permission: 'hr.leave-request.delete' } as const
 const RESOURCE = 'hr.leave-request'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const LeaveRequestSequence = {
+export const LeaveRequestSequence = translated({
   code: RESOURCE,
   pattern: 'IZ-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'İzin talebi',
-} as const
+} as const)
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toLeaveRequest(r: LeaveRequestRow): LeaveRequestDto {
@@ -81,10 +81,10 @@ export function toLeaveRequest(r: LeaveRequestRow): LeaveRequestDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readLeaveRequestInput(r: InputReader): LeaveRequestInput {
-  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const startDate = r.text('startDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const endDate = r.text('endDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const employeeId = r.text('employeeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const typeId = r.text('typeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const startDate = r.text('startDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const endDate = r.text('endDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const halfDay = r.bool('halfDay') ?? false
   const documentNo = r.text('documentNo', { max: 200 }) ?? ''
   const reason = r.text('reason', { max: 2000 }) ?? ''
@@ -114,7 +114,7 @@ function withCustom<T extends LeaveRequestInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -143,9 +143,9 @@ async function assertRefs(refs: LeaveRequestRefs, input: LeaveRequestInput, befo
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /**
@@ -158,10 +158,10 @@ async function applyLinks<T extends Pick<LeaveRequestInput, 'typeId' | 'document
   if (out.typeId) {
     const source = await refs.typeIdValues(out.typeId)
     if (source?.requiresDocument && !out.documentNo) {
-      issues.push({ path: 'documentNo', message: `"${source.label}" için zorunlu` })
-      missing.push('Rapor ya da belge no')
+      issues.push({ path: 'documentNo', message: __('"{label}" için zorunlu', { label: source.label }) })
+      missing.push(__('Rapor ya da belge no'))
     }
-    if (issues.length) throw new ValidationError(`"${source?.label}" için önce şu alanları doldurun: ${missing.join(', ')}.`, issues)
+    if (issues.length) throw new ValidationError(__('"{label}" için önce şu alanları doldurun: {missing}.', { label: source?.label, missing: missing.join(', ') }), issues)
   }
   return out
 }
@@ -176,7 +176,7 @@ const statusLabel = (id: string) => LeaveRequestMachine.states.find((st) => st.i
 function assertEditable(row: LeaveRequestRow) {
   if (row.status !== LeaveRequestMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(LeaveRequestMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(LeaveRequestMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -236,7 +236,7 @@ interface StepInput {
   readonly rejectReason?: string
 }
 
-const DECIDERS = 'Bunu personelin yöneticisi ya da insan kaynakları yapar; kişi kendi izni için yapamaz.'
+const DECIDERS = sourceText('Bunu personelin yöneticisi ya da insan kaynakları yapar; kişi kendi izni için yapamaz.')
 
 /** Düğmenin iş kuralı ve durumla birlikte yazdığı alanlar. */
 async function stepValues(t: LeaveTables, ctx: HandlerContext, row: LeaveRequestRow, id: LeaveRequestTransitionId, input: StepInput): Promise<Partial<LeaveRequestRow>> {
@@ -244,15 +244,15 @@ async function stepValues(t: LeaveTables, ctx: HandlerContext, row: LeaveRequest
   if (id === 'submit') {
     // Onaya giderken gün yeniden hesaplanır: taslaktan sonra tatil ya da ayar değişmiş olabilir.
     const total = await planLeave(t, row)
-    if (total !== row.days) throw new ValidationError(`İzin günü ${row.days ?? '0'} yerine ${total} oldu; talebi kaydedip yeniden gönderin.`, [])
+    if (total !== row.days) throw new ValidationError(__('İzin günü {days} yerine {total} oldu; talebi kaydedip yeniden gönderin.', { days: row.days ?? '0', total }), [])
     return { approver_user_id: (employee && (await managerOf(t, employee))?.user_id) ?? null }
   }
   if (id === 'approve' || id === 'reject') {
-    if (!(await canDecide(ctx, row, employee))) throw new ValidationError(DECIDERS, [])
+    if (!(await canDecide(ctx, row, employee))) throw new ValidationError(__(DECIDERS), [])
     return id === 'reject' ? { reject_reason: input.rejectReason ?? '' } : {}
   }
   if (row.status === 'approved' && row.start_date <= localDate(ctx.now()))
-    throw new ValidationError('Başlamış izin iptal edilemez; erken dönüş için izni kısaltın.', [])
+    throw new ValidationError(__('Başlamış izin iptal edilemez; erken dönüş için izni kısaltın.'), [])
   return {}
 }
 
@@ -265,18 +265,18 @@ function shorten(t: LeaveTables): CommandHandlerRegistration<{ id: string; versi
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const endDate = r.text('endDate', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) ?? ''
+      const endDate = r.text('endDate', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) ?? ''
       r.done()
       return { id, version, endDate }
     },
     async handle(input, ctx) {
       const before = await t.leaveRequests.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleLeaveRequest(ctx, t))(before)) throw new NotFoundError('İzin talebi bulunamadı.')
-      if (before.status !== 'approved') throw new ValidationError('Yalnızca onaylı izin kısaltılır.', [])
+      if (!before || !(await visibleLeaveRequest(ctx, t))(before)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
+      if (before.status !== 'approved') throw new ValidationError(__('Yalnızca onaylı izin kısaltılır.'), [])
       if (input.endDate < before.start_date || input.endDate >= before.end_date)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'endDate', message: 'başlangıçtan önce ya da bugünkü bitişten sonra olamaz; iznin tamamı için iptal edin' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'endDate', message: __('başlangıçtan önce ya da bugünkü bitişten sonra olamaz; iznin tamamı için iptal edin') }])
       // Kullanılmış izni bakiyeye geri çevirdiği için kişi kendi iznini kısaltamaz.
-      if (!(await canDecide(ctx, before, await t.employees.findOne({ id: before.employee_id })))) throw new ValidationError(DECIDERS, [])
+      if (!(await canDecide(ctx, before, await t.employees.findOne({ id: before.employee_id })))) throw new ValidationError(__(DECIDERS), [])
       const patch = { end_date: input.endDate, days: await planLeave(t, { ...before, end_date: input.endDate }), updated_at: ctx.now().toISOString() }
       const version = await t.leaveRequests.updateVersioned({ id: before.id }, input.version, patch)
       const after: LeaveRequestRow = { ...before, ...patch, version }
@@ -309,9 +309,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleLeaveRequest(ctx, t))(before)) throw new NotFoundError('İzin talebi bulunamadı.')
+      if (!before || !(await visibleLeaveRequest(ctx, t))(before)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const values = await stepValues(t, ctx, before, id, input)
       const after = await applyLeaveRequestStep({ t, actions }, ctx, before, id, { version: input.version, values })
       ctx.audit.resource(RESOURCE, before.id, leaveRequestChanges(before, after))
@@ -354,7 +354,7 @@ export function leaveRequestQueryHandlers(t: PeopleTables & { readonly leaveRequ
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError('İzin talebi bulunamadı.')
+      if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
       return toLeaveRequest(row)
     },
   }
@@ -366,7 +366,7 @@ export function leaveRequestCommandHandlers(t: LeaveTables, refs: LeaveRequestRe
   /** Kişi yalnızca kendisi ve ekibi için izin açar; başkası bulunamaz. */
   async function assertOwn(ctx: HandlerContext, input: LeaveRequestInput) {
     if (!(await visibleLeaveRequest(ctx, t))({ employee_id: input.employeeId, approver_user_id: null }))
-      throw new ValidationError('Geçersiz girdi', [{ path: 'employeeId', message: 'kayıt bulunamadı' }])
+      throw new ValidationError(__('Geçersiz girdi'), [{ path: 'employeeId', message: __('kayıt bulunamadı') }])
   }
   const create: CommandHandlerRegistration<LeaveRequestInput, LeaveRequestDto> = {
     command: CreateLeaveRequest,
@@ -419,7 +419,7 @@ export function leaveRequestCommandHandlers(t: LeaveTables, refs: LeaveRequestRe
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleLeaveRequest(ctx, t))(before)) throw new NotFoundError('İzin talebi bulunamadı.')
+      if (!before || !(await visibleLeaveRequest(ctx, t))(before)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
       assertEditable(before)
       const input = await applyLinks(refs, given)
       await assertRefs(refs, input, before)
@@ -446,14 +446,14 @@ export function leaveRequestCommandHandlers(t: LeaveTables, refs: LeaveRequestRe
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError('İzin talebi bulunamadı.')
+      if (!row || !(await visibleLeaveRequest(ctx, t))(row)) throw new NotFoundError(__('İzin talebi bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

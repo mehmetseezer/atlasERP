@@ -2,6 +2,7 @@
  * DÖF aksiyonları: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { type CapaActionDto } from '../contracts/index.ts'
 
@@ -22,5 +23,5 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
 }
 
 export async function signalCapaAction(ctx: HandlerContext, on: CapaActionSignal, after: CapaActionDto, _before?: CapaActionDto): Promise<void> {
-  if (on === 'create') await notify(ctx, [after.ownerId], 'quality.capa-action-assigned', 'Size DÖF aksiyonu atandı', after)
+  if (on === 'create') await notify(ctx, [after.ownerId], 'quality.capa-action-assigned', sourceText('Size DÖF aksiyonu atandı'), after)
 }

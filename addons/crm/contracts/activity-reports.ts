@@ -1,4 +1,5 @@
 /** Aktiviteler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { ActivityDto } from './activity.ts'
 
@@ -18,7 +19,7 @@ export const ActivityReports: ReadonlyArray<{
   readonly filters: readonly Named[]
   readonly groups: readonly Named[]
   readonly totals: readonly Named[]
-}> = [
+}> = translated([
   {
     id: 'summary',
     label: 'Aktivite raporu',
@@ -27,7 +28,7 @@ export const ActivityReports: ReadonlyArray<{
     groups: [{ name: 'ownerId', label: 'Sahip' }, { name: 'kind', label: 'Tür' }, { name: 'month', label: 'Ay' }],
     totals: [{ name: 'durationMin', label: 'Süre (dk)' }],
   },
-]
+])
 
 export interface ActivityReportInput {
   readonly report: ActivityReportId

@@ -1,5 +1,5 @@
 /** Filo · Km okumaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateOdometerLog,
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -50,7 +50,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canExport] = await Promise.all([ctx.can('fleet.odometer-log.export')])
   return [
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -64,8 +64,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'vehicleId', label: 'Araç', options: vehicleChoices },
-    { value: 'driverUserId', label: 'Sürücünün kullanıcısı', options: baseUserChoices },
+    { value: 'vehicleId', label: __('Araç'), options: vehicleChoices },
+    { value: 'driverUserId', label: __('Sürücünün kullanıcısı'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageOdometerLogs, { grid })
@@ -74,7 +74,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(vehicleChoices, d.vehicleId), optionLabel(baseUserChoices, d.driverUserId), dmy(d.readOn), d.value === null ? '' : String(d.value), d.replaced ? 'Evet' : 'Hayır', d.totalKm === null ? '' : String(d.totalKm)],
+      cells: [optionLabel(vehicleChoices, d.vehicleId), optionLabel(baseUserChoices, d.driverUserId), dmy(d.readOn), d.value === null ? '' : String(d.value), d.replaced ? __('Evet') : __('Hayır'), d.totalKm === null ? '' : String(d.totalKm)],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -101,7 +101,7 @@ async function form(
     'fleet::odometer-logs/form',
     {
       record: record ?? null,
-      title: record ? [optionLabel(vehicleChoices, record.vehicleId), 'km okuması', dmy(record.readOn)].join(' ') : 'Yeni km okuması',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), __('km okuması'), dmy(record.readOn)].join(' ') : __('Yeni km okuması'),
       number: record ? record.sourceId : '',
       values,
       options: {
@@ -170,7 +170,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetOdometerLog, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -192,7 +192,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetOdometerLog, { id: ctx.params.id! })
   return respond.view('fleet::odometer-logs/delete', {
     record,
-    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), 'km okuması', dmy(record.readOn)].join(' '),
+    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), __('km okuması'), dmy(record.readOn)].join(' '),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

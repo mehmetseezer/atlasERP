@@ -2,7 +2,7 @@
  * Amortisman çalıştırmaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -38,12 +38,12 @@ const UPDATE = { permission: 'assets.depreciation-run.update' } as const
 const DELETE = { permission: 'assets.depreciation-run.delete' } as const
 const RESOURCE = 'assets.depreciation-run'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const DepreciationRunSequence = {
+export const DepreciationRunSequence = translated({
   code: RESOURCE,
   pattern: 'AM-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Amortisman çalıştırması',
-} as const
+} as const)
 
 export function toDepreciationRun(r: DepreciationRunRow): DepreciationRunDto {
   return {
@@ -61,7 +61,7 @@ export function toDepreciationRun(r: DepreciationRunRow): DepreciationRunDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readDepreciationRunInput(r: InputReader): DepreciationRunInput {
-  const period = r.text('period', { required: true, max: 7, pattern: PERIOD, patternMessage: 'YYYY-AA biçiminde dönem (örnek: 2026-01)' }) ?? ''
+  const period = r.text('period', { required: true, max: 7, pattern: PERIOD, patternMessage: __('YYYY-AA biçiminde dönem (örnek: 2026-01)') }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     period,
@@ -84,7 +84,7 @@ const statusLabel = (id: string) => DepreciationRunMachine.states.find((st) => s
 function assertEditable(row: DepreciationRunRow) {
   if (row.status !== DepreciationRunMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(DepreciationRunMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(DepreciationRunMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -93,13 +93,13 @@ type RunTables = ScheduleTables & { readonly depreciationRuns: ScopedTable<Depre
 
 /** Dönemin tek çalıştırması olur; dönemler sırayla kesinleşir ve gelecek dönem kesinleşmez (iş kuralı 6). */
 async function assertPeriod(t: RunTables, ctx: Pick<HandlerContext, 'now'>, period: string, selfId?: string) {
-  const fail = (message: string) => new ValidationError('Geçersiz girdi', [{ path: 'period', message }])
+  const fail = (message: string) => new ValidationError(__('Geçersiz girdi'), [{ path: 'period', message }])
   const same = await t.depreciationRuns.findOne({ period })
   if (same && same.id !== selfId)
-    throw fail(`bu dönemin çalıştırması var: ${same.number} (${statusLabel(same.status)})`)
-  if (period > periodOf(localDate(ctx.now()))) throw fail('gelecek dönem seçilemez')
+    throw fail(__('bu dönemin çalıştırması var: {number} ({status})', { number: same.number, status: statusLabel(same.status) }))
+  if (period > periodOf(localDate(ctx.now()))) throw fail(__('gelecek dönem seçilemez'))
   const [last] = await t.depreciationRuns.find({ status: 'posted' }, { orderBy: [['period', 'desc']], limit: 1 })
-  if (last && last.period > period) throw fail(`${last.period} dönemi kesinleşmiş; daha eski dönem çalıştırılamaz`)
+  if (last && last.period > period) throw fail(__('{period} dönemi kesinleşmiş; daha eski dönem çalıştırılamaz', { period: last.period }))
 }
 
 /** Planlı satırı kalmayan kıymetin amortismanı bitmiştir; kart aktif kalır. */
@@ -130,13 +130,13 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Amortisman çalıştırması bulunamadı.')
+      if (!before) throw new NotFoundError(__('Amortisman çalıştırması bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       await assertPeriod(t, ctx, before.period, before.id)
       await ctx.extensions.require(CanPostAssetOnDate, { date: periodEnd(before.period) })
       const due = await dueUpTo(t, before.period)
-      if (!due.length) throw new ValidationError(`${before.period} dönemine kadar kesinleşecek amortisman yok.`, [])
+      if (!due.length) throw new ValidationError(__('{period} dönemine kadar kesinleşecek amortisman yok.', { period: before.period }), [])
       const total = await postLines(t, ctx, before.period, { run_id: before.id }, before.number, due)
       await finishAssets(t, ctx, due)
       const patch = { status: step.to, total: total.toDecimalString(), updated_at: ctx.now().toISOString() }
@@ -167,7 +167,7 @@ export function depreciationRunQueryHandlers(table: ScopedTable<DepreciationRunR
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Amortisman çalıştırması bulunamadı.')
+      if (!row) throw new NotFoundError(__('Amortisman çalıştırması bulunamadı.'))
       return toDepreciationRun(row)
     },
   }
@@ -218,7 +218,7 @@ export function depreciationRunCommandHandlers(t: RunTables) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Amortisman çalıştırması bulunamadı.')
+      if (!before) throw new NotFoundError(__('Amortisman çalıştırması bulunamadı.'))
       assertEditable(before)
       await assertPeriod(t, ctx, input.period, before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -240,14 +240,14 @@ export function depreciationRunCommandHandlers(t: RunTables) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Amortisman çalıştırması bulunamadı.')
+      if (!row) throw new NotFoundError(__('Amortisman çalıştırması bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

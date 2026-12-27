@@ -1,4 +1,5 @@
 /** Vardiya hesabı: süre, çalışma günü ve tarih aralıklarının çakışması. */
+import { __ } from '@atlas/kernel'
 
 export interface ShiftTimes {
   readonly startTime: string
@@ -20,10 +21,10 @@ export const weekdayOf = (date: string): number => (new Date(date).getUTCDay() +
 
 export function shiftProblems(s: ShiftTimes & { readonly days: ShiftDays }): Array<{ path: string; message: string }> {
   const span = spanMinutes(s)
-  if (!span) return [{ path: 'endTime', message: 'başlangıçla aynı olamaz' }]
+  if (!span) return [{ path: 'endTime', message: __('başlangıçla aynı olamaz') }]
   return [
-    ...(s.breakMinutes >= span ? [{ path: 'breakMinutes', message: 'vardiya süresinden kısa olmalı' }] : []),
-    ...(s.days.some(Boolean) ? [] : [{ path: 'monday', message: 'en az bir gün seçin' }]),
+    ...(s.breakMinutes >= span ? [{ path: 'breakMinutes', message: __('vardiya süresinden kısa olmalı') }] : []),
+    ...(s.days.some(Boolean) ? [] : [{ path: 'monday', message: __('en az bir gün seçin') }]),
   ]
 }
 

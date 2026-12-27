@@ -2,7 +2,7 @@
  * Yasal parametreler (Modül Kitapçığı payroll, iş kuralı 1): kodların biçimi, tarihe göre seçim ve hesapların
  * beklediği tipli değerler. Hiçbir oran ya da tutar burada yazılı değildir. Saf TypeScript: I/O yok.
  */
-import { DomainError, Money, ratio, type Ratio } from '@atlas/kernel'
+import { DomainError, Money, ratio, type Ratio, __ } from '@atlas/kernel'
 
 export const CURRENCY = 'TRY'
 export const tl = (text: string | null | undefined): Money => Money.parse(text || '0', CURRENCY)
@@ -59,12 +59,12 @@ export function parseBrackets(text: string): Bracket[] {
   let last = 0
   for (const [i, [bound = '', value = '', ...rest]] of rows.entries()) {
     const open = bound === '*'
-    if (rest.length || !NUMBER.test(value) || (!open && !NUMBER.test(bound)) || open !== (i === rows.length - 1)) throw new DomainError('dilimler "üst sınır:değer; … ; *:değer" biçiminde olmalı')
-    if (!open && Number(bound) <= last) throw new DomainError('dilim sınırları artan sırada olmalı')
+    if (rest.length || !NUMBER.test(value) || (!open && !NUMBER.test(bound)) || open !== (i === rows.length - 1)) throw new DomainError(__('dilimler "üst sınır:değer; … ; *:değer" biçiminde olmalı'))
+    if (!open && Number(bound) <= last) throw new DomainError(__('dilim sınırları artan sırada olmalı'))
     last = Number(bound)
     out.push({ upTo: open ? null : bound, value })
   }
-  if (!out.length) throw new DomainError('en az bir dilim gerekli')
+  if (!out.length) throw new DomainError(__('en az bir dilim gerekli'))
   return out
 }
 
@@ -74,12 +74,12 @@ export function parameterIssue(code: ParameterCode, value: string): string | und
   if (kind === 'tariff' || kind === 'notice') {
     try {
       const rows = parseBrackets(value)
-      return kind === 'tariff' && rows.some((b) => Number(b.value) > 100) ? 'oran 100’den büyük olamaz' : undefined
+      return kind === 'tariff' && rows.some((b) => Number(b.value) > 100) ? __('oran 100’den büyük olamaz') : undefined
     } catch (error) {
       return (error as Error).message
     }
   }
-  return NUMBER.test(value) ? undefined : 'sıfır ya da büyük sayı (en çok 4 ondalık)'
+  return NUMBER.test(value) ? undefined : __('sıfır ya da büyük sayı (en çok 4 ondalık)')
 }
 
 export interface ParameterVersion {
@@ -104,7 +104,7 @@ export class Legal {
   }
   text(code: ParameterCode): string {
     const value = this.#values.get(code)
-    if (value === undefined) throw new DomainError(`"${code}" parametresinin ${this.date} tarihinde geçerli değeri yok.`)
+    if (value === undefined) throw new DomainError(__('"{code}" parametresinin {date} tarihinde geçerli değeri yok.', { code, date: this.date }))
     return value
   }
   money(code: ParameterCode): Money {

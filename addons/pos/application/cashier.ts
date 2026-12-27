@@ -2,7 +2,7 @@
  * Kasiyer yetkileri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -66,10 +66,10 @@ export function toCashier(r: CashierRow): CashierDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readCashierInput(r: InputReader): CashierInput {
-  const storeId = r.text('storeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const role = r.text('role', { required: true, pattern: /^(cashier|manager)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const discountLimit = r.text('discountLimit', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const storeId = r.text('storeId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const userId = r.text('userId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const role = r.text('role', { required: true, pattern: /^(cashier|manager)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const discountLimit = r.text('discountLimit', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('discountLimit', discountLimit, { min: '0', max: '100' })
   return {
     storeId: storeId as string,
@@ -105,9 +105,9 @@ async function assertRefs(refs: CashierRefs, input: CashierInput, before?: Cashi
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function cashierQueryHandlers(table: ScopedTable<CashierRow>) {
@@ -143,7 +143,7 @@ export function cashierQueryHandlers(table: ScopedTable<CashierRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Kasiyer yetkisi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kasiyer yetkisi bulunamadı.'))
       return toCashier(row)
     },
   }
@@ -194,7 +194,7 @@ export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: Cas
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kasiyer yetkisi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kasiyer yetkisi bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -214,14 +214,14 @@ export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: Cas
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kasiyer yetkisi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kasiyer yetkisi bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

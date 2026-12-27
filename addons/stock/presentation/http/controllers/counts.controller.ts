@@ -2,6 +2,7 @@
  * Stok yönetimi · Sayım: sayım listesi ve kayıt. Kayıt ekranı: taslakta kapsam, sayılırken her
  * satıra sayılan miktar (listede olmayan ürün için yeni satır), incelemede fark listesi.
  */
+import { __, translated } from '@atlas/kernel'
 import { gridPage, localDate, openRows, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCount,
@@ -23,14 +24,14 @@ import {
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 
-export const COUNT_BADGE: Record<CountStatus, { text: string; variant: string }> = {
+export const COUNT_BADGE: Record<CountStatus, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   in_progress: { text: 'Sayılıyor', variant: 'primary' },
   review: { text: 'İncelemede', variant: 'warning' },
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'danger' },
-}
-const TYPE_LABEL: Record<CountType, string> = { full: 'Tam sayım', cycle: 'Döngüsel (lokasyon)', product: 'Ürün sayımı' }
+})
+const TYPE_LABEL: Record<CountType, string> = translated({ full: 'Tam sayım', cycle: 'Döngüsel (lokasyon)', product: 'Ürün sayımı' })
 const STATUSES: readonly CountStatus[] = ['draft', 'in_progress', 'review', 'done', 'cancelled']
 const FLOW: readonly CountStatus[] = ['draft', 'in_progress', 'review', 'done']
 const trDate = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '')
@@ -46,11 +47,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       openRows(ctx.query, rows, ['draft', 'in_progress', 'review']).map((c) => ({ ...c, typeLabel: TYPE_LABEL[c.type], badge: COUNT_BADGE[c.status], day: trDate(c.countDate) })),
       [
-        { value: 'number', label: 'Numara' },
-        { value: 'locationPath', label: 'Lokasyon' },
+        { value: 'number', label: __('Numara') },
+        { value: 'locationPath', label: __('Lokasyon') },
       ]
     ),
-    filters: [{ value: '', label: 'Tümü' }, ...STATUSES.map((s) => ({ value: s, label: COUNT_BADGE[s].text }))].map((f) => ({
+    filters: [{ value: '', label: __('Tümü') }, ...STATUSES.map((s) => ({ value: s, label: COUNT_BADGE[s].text }))].map((f) => ({
       ...f,
       href: `${ctx.url('counts.index')}${f.value ? `?status=${f.value}` : ''}`,
       active: f.value === (status ?? ''),
@@ -85,11 +86,11 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
   const s = doc?.status
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc && canCreate) {
-    if (s === 'draft') actions.push({ text: 'Sayımı başlat', icon: 'ti ti-arrow-right', form: 'act-start' })
-    if (s === 'in_progress') actions.push({ text: 'İncelemeye al', icon: 'ti ti-list-details', form: 'act-review' })
+    if (s === 'draft') actions.push({ text: __('Sayımı başlat'), icon: 'ti ti-arrow-right', form: 'act-start' })
+    if (s === 'in_progress') actions.push({ text: __('İncelemeye al'), icon: 'ti ti-list-details', form: 'act-review' })
   }
-  if (doc && s === 'review' && canValidate) actions.push({ text: 'Doğrula', icon: 'ti ti-circle-check', form: 'act-validate' })
-  if (doc && canCreate && (s === 'draft' || s === 'in_progress' || s === 'review')) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+  if (doc && s === 'review' && canValidate) actions.push({ text: __('Doğrula'), icon: 'ti ti-circle-check', form: 'act-validate' })
+  if (doc && canCreate && (s === 'draft' || s === 'in_progress' || s === 'review')) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   const current = FLOW.indexOf(s ?? 'draft')
   const scoped = doc ? locations.filter((l) => l.id === doc.locationId || l.path.startsWith(`${doc.locationPath}/`)) : []
   const panels = doc ? await ctx.panels(CountPanel, { countId: doc.id, status: doc.status }) : []
@@ -188,7 +189,7 @@ const headerOf = (d: CountDto): Header => ({
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await ctx.queries.ask(GetCount, { id: ctx.params.id! })
-  return page(ctx, doc, headerOf(doc), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return page(ctx, doc, headerOf(doc), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 /** Satırlardaki sayılan miktarlar (`counted_<satır>`) ve isteğe bağlı yeni satır. Boş alan sayılmadı demektir. */

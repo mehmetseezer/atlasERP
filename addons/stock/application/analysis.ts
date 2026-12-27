@@ -2,6 +2,7 @@
  * Stok analiz raporları: yaşlandırma, ABC, devir hızı, ölü stok (Modül Kitapçığı stock, "Raporlar").
  * Hepsi hareketlerden hesaplanır; quants yalnızca anlık durumdur, geçmişi bilmez.
  */
+import { __ } from '@atlas/kernel'
 import { localDate, ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AGING_BUCKETS,
@@ -88,7 +89,7 @@ export function analysisQueryHandlers(deps: StockDeps) {
   const cells = (p: StockProduct | undefined, variantId: string) => ({
     variantId,
     variantCode: p?.code ?? '?',
-    variantName: p?.name ?? 'Bilinmeyen ürün',
+    variantName: p?.name ?? __('Bilinmeyen ürün'),
     uomCode: p?.uomCode ?? '',
   })
   const warehouseCodes = async () => new Map((await deps.t.warehouses.find()).map((w) => [w.id, w.code]))

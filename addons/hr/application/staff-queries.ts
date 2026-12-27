@@ -1,5 +1,5 @@
 /** Belge takibi, vardiya planı, organizasyon şeması ve çıkış uyarısı (contracts/staff.ts). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetAssetHandover,
@@ -66,7 +66,7 @@ export async function shiftWeek(t: StaffTables, employees: readonly EmployeeRow[
     id: s.id,
     code: s.code,
     name: s.name,
-    hours: `${s.start_time} - ${s.end_time}${spanMinutes({ startTime: s.start_time, endTime: s.end_time }) > 0 && s.end_time < s.start_time ? ' (ertesi gün)' : ''}, ${workHours({ startTime: s.start_time, endTime: s.end_time, breakMinutes: s.break_minutes })} saat`,
+    hours: `${s.start_time} - ${s.end_time}${spanMinutes({ startTime: s.start_time, endTime: s.end_time }) > 0 && s.end_time < s.start_time ? (' ' + __('(ertesi gün)')) : ''}, ${__('{hours} saat', { hours: workHours({ startTime: s.start_time, endTime: s.end_time, breakMinutes: s.break_minutes }) })}`,
   })
   return {
     from,
@@ -115,7 +115,7 @@ export function staffQueryHandlers(t: StaffTables, source: HandoverSource) {
     validate(input) {
       const r = new InputReader(input)
       const date = r.text('date', { max: 10 }) || undefined
-      if (date && !isDate(date)) r.issues.push({ path: 'date', message: 'geçerli bir tarih değil' })
+      if (date && !isDate(date)) r.issues.push({ path: 'date', message: __('geçerli bir tarih değil') })
       r.done()
       return date ? { date } : {}
     },
@@ -160,13 +160,13 @@ export function staffQueryHandlers(t: StaffTables, source: HandoverSource) {
     },
     async handle({ id }) {
       const row = await t.employments.findOne({ id })
-      if (!row) throw new NotFoundError('İstihdam dönemi bulunamadı.')
+      if (!row) throw new NotFoundError(__('İstihdam dönemi bulunamadı.'))
       if (row.status !== 'active') return []
       const assets = await t.assetIssues.find({ employee_id: row.employee_id, status: 'issued' })
       const expenses = await t.expenses.select({ where: { employee_id: row.employee_id, status: { in: ['submitted', 'pending_approval', 'approved'] } } })
       return [
-        ...(assets.length ? [`İade edilmemiş zimmet var: ${assets.map((a) => `${a.item} (${a.number})`).join(', ')}. İşten çıkarmadan önce iade alın.`] : []),
-        ...(expenses.length ? [`Sonuçlanmamış ya da ödenmemiş masraf talebi var: ${expenses.map((x) => x.number).join(', ')}.`] : []),
+        ...(assets.length ? [__('İade edilmemiş zimmet var: {assets}. İşten çıkarmadan önce iade alın.', { assets: assets.map((a) => `${a.item} (${a.number})`).join(', ') })] : []),
+        ...(expenses.length ? [__('Sonuçlanmamış ya da ödenmemiş masraf talebi var: {number}.', { number: expenses.map((x) => x.number).join(', ') })] : []),
       ]
     },
   }
@@ -182,7 +182,7 @@ export function staffQueryHandlers(t: StaffTables, source: HandoverSource) {
     async handle({ id }, ctx) {
       const row = await t.assetIssues.findOne({ id })
       const employee = row && (await t.employees.findOne({ id: row.employee_id }))
-      if (!employee || !(await visibleAssetIssue(ctx, t))(row)) throw new NotFoundError('Zimmet bulunamadı.')
+      if (!employee || !(await visibleAssetIssue(ctx, t))(row)) throw new NotFoundError(__('Zimmet bulunamadı.'))
       const [department, position, issuedBy, company] = await Promise.all([
         t.departments.findOne({ id: employee.department_id ?? '' }),
         t.positions.findOne({ id: employee.position_id ?? '' }),

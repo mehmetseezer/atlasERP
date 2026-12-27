@@ -1,19 +1,20 @@
 /** Puanlama kuralları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Ölçüt seçenekleri */
-export const ScoringRuleCriterionOptions = [
+export const ScoringRuleCriterionOptions = translated([
   { value: 'source', label: 'Kaynak' },
   { value: 'industry', label: 'Sektör' },
   { value: 'companySize', label: 'Şirket büyüklüğü' },
   { value: 'activity', label: 'Yapılan aktivite sayısı' },
   { value: 'contactInfo', label: 'E-posta ve telefon dolu' },
   { value: 'consent', label: 'Pazarlama rızası var' },
-] as const
+] as const)
 export type ScoringRuleCriterion = (typeof ScoringRuleCriterionOptions)[number]['value']
 
 /** Sektör seçenekleri */
-export const ScoringRuleIndustryOptions = [
+export const ScoringRuleIndustryOptions = translated([
   { value: 'manufacturing', label: 'Üretim' },
   { value: 'trade', label: 'Ticaret ve perakende' },
   { value: 'food', label: 'Gıda' },
@@ -25,16 +26,16 @@ export const ScoringRuleIndustryOptions = [
   { value: 'public', label: 'Kamu' },
   { value: 'services', label: 'Hizmet' },
   { value: 'other', label: 'Diğer' },
-] as const
+] as const)
 export type ScoringRuleIndustry = (typeof ScoringRuleIndustryOptions)[number]['value']
 
 /** Şirket büyüklüğü seçenekleri */
-export const ScoringRuleCompanySizeOptions = [
+export const ScoringRuleCompanySizeOptions = translated([
   { value: 'micro', label: '1-9 çalışan' },
   { value: 'small', label: '10-49 çalışan' },
   { value: 'medium', label: '50-249 çalışan' },
   { value: 'large', label: '250 ve üstü çalışan' },
-] as const
+] as const)
 export type ScoringRuleCompanySize = (typeof ScoringRuleCompanySizeOptions)[number]['value']
 
 export interface ScoringRuleDto {

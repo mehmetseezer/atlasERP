@@ -1,13 +1,14 @@
 /** Sayaçlar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Birim seçenekleri */
-export const MeterUnitOptions = [
+export const MeterUnitOptions = translated([
   { value: 'hour', label: 'Saat' },
   { value: 'km', label: 'Kilometre' },
   { value: 'piece', label: 'Adet' },
   { value: 'cycle', label: 'Çevrim' },
-] as const
+] as const)
 export type MeterUnit = (typeof MeterUnitOptions)[number]['value']
 
 export interface MeterDto {

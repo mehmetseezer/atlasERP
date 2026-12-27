@@ -1,5 +1,5 @@
 /** Masraf talebi: satır ve belge kuralları. Saf TypeScript, I/O yok. Tutarlar KDV dahil ve TL'dir. */
-import { Money } from '@atlas/kernel'
+import { Money, __ } from '@atlas/kernel'
 
 const CURRENCY = 'TRY'
 const DECIMALS = /^\d{1,13}(\.\d{1,2})?0*$/
@@ -26,11 +26,11 @@ export function expenseTotals(lines: readonly ExpenseLineValues[]) {
 export function expenseLineIssues(lines: readonly ExpenseLineValues[], today: string): Array<{ path: string; message: string }> {
   return lines.flatMap((l, i) => {
     const at = (field: string, message: string) => ({ path: `lines.${i}.${field}`, message })
-    if (!DECIMALS.test(l.amount)) return [at('amount', 'en çok 2 ondalıklı tutar')]
-    if (l.taxAmount && !DECIMALS.test(l.taxAmount)) return [at('taxAmount', 'en çok 2 ondalıklı tutar')]
+    if (!DECIMALS.test(l.amount)) return [at('amount', __('en çok 2 ondalıklı tutar'))]
+    if (l.taxAmount && !DECIMALS.test(l.taxAmount)) return [at('taxAmount', __('en çok 2 ondalıklı tutar'))]
     return [
-      ...(tl(l.amount).isZero() ? [at('amount', 'sıfırdan büyük olmalı')] : []),
-      ...(tl(l.amount).subtract(tl(l.taxAmount)).isNegative() ? [at('taxAmount', 'tutardan büyük olamaz')] : []),
+      ...(tl(l.amount).isZero() ? [at('amount', __('sıfırdan büyük olmalı'))] : []),
+      ...(tl(l.amount).subtract(tl(l.taxAmount)).isNegative() ? [at('taxAmount', __('tutardan büyük olamaz'))] : []),
       ...(l.spentOn > today ? [at('spentOn', 'gelecekte olamaz')] : []),
     ]
   })
@@ -38,7 +38,7 @@ export function expenseLineIssues(lines: readonly ExpenseLineValues[], today: st
 
 /** Onaya giderken çalışır; boş liste belgenin uygun olduğunu söyler. */
 export function expenseProblems(lines: readonly ExpenseLineValues[]): string[] {
-  return lines.length ? [] : ['En az bir satır girin.']
+  return lines.length ? [] : [__('En az bir satır girin.')]
 }
 
 /** Aynı gün ve türde üst sınırı aşan toplamlar */

@@ -1,4 +1,5 @@
 /** Bekleyen edinimler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult, type StateTone } from '@atlas/sdk'
 
 export interface PendingAcquisitionDto {
@@ -45,7 +46,7 @@ export type PendingAcquisitionStatus = 'pending' | 'carded' | 'ignored'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const PendingAcquisitionMachine = {
+export const PendingAcquisitionMachine = translated({
   initial: 'pending',
   states: [
     { id: 'pending', label: 'Bekliyor', tone: 'warning' },
@@ -61,7 +62,7 @@ export const PendingAcquisitionMachine = {
   initial: PendingAcquisitionStatus
   states: ReadonlyArray<{ id: PendingAcquisitionStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly PendingAcquisitionStatus[]; to: PendingAcquisitionStatus; group: string }>
-}
+})
 
 export interface CardPendingAcquisitionInput {
   readonly id: string

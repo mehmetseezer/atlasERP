@@ -2,6 +2,7 @@
  * DÖF kayıtları: dışa aktarma ve raporlar (üreten: atlas make:entity).
  * Hesaplanan ölçüler (kâr, yaş gibi) RULES içindeki `totals` işlevlerine elle eklenir.
  */
+import { __ } from '@atlas/kernel'
 import { InputReader, localDate, reportCuts, summarize, type QueryHandlerRegistration, type ReportValue, type ScopedTable, type TableWhere } from '@atlas/sdk'
 import {
   ExportCapas,
@@ -56,8 +57,8 @@ function readInput(input: unknown): CapaReportInput {
   // Rapor geçersizse öbür girdiler onun kurallarıyla denetlenemez.
   r.done()
   const rule = RULES[report]
-  if (group && !Object.hasOwn(rule.groups, group)) r.issues.push({ path: 'group', message: 'bu raporda böyle bir gruplama yok' })
-  if (split && (!group || split === group || !Object.hasOwn(rule.groups, split))) r.issues.push({ path: 'split', message: 'bu gruplamayla kullanılamaz' })
+  if (group && !Object.hasOwn(rule.groups, group)) r.issues.push({ path: 'group', message: __('bu raporda böyle bir gruplama yok') })
+  if (split && (!group || split === group || !Object.hasOwn(rule.groups, split))) r.issues.push({ path: 'split', message: __('bu gruplamayla kullanılamaz') })
   const nested = r.nested('filters')
   const filters: Record<string, string> = {}
   for (const name of Object.keys(rule.filters)) {

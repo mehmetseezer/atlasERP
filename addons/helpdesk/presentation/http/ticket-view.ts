@@ -1,4 +1,5 @@
 /** Bilet ekranlarının ortak gösterimi: zaman, SLA durumu ve yazışma. */
+import { __, translated } from '@atlas/kernel'
 import type { TicketMessageDto, TicketSlaDto } from '../../contracts/index.ts'
 
 export const when = (iso: string | null): string =>
@@ -11,12 +12,12 @@ interface Badge {
 /** Listedeki tek rozet: sıradaki hedef. İlk yanıt verilmediyse o, sonra çözüm. İptal edilen bilette hedef kalmaz. */
 export function slaBadge(sla: TicketSlaDto | undefined, status: string, now = new Date()): Badge | null {
   if (!sla?.policyName || status === 'cancelled') return null
-  if (sla.firstResponseBreached || sla.resolutionBreached) return { text: 'Süre aşıldı', variant: 'danger' }
-  if (sla.resolvedAt) return { text: 'Süresinde', variant: 'success' }
-  if (sla.paused) return { text: 'Duraklatıldı', variant: 'neutral' }
+  if (sla.firstResponseBreached || sla.resolutionBreached) return { text: __('Süre aşıldı'), variant: 'danger' }
+  if (sla.resolvedAt) return { text: __('Süresinde'), variant: 'success' }
+  if (sla.paused) return { text: __('Duraklatıldı'), variant: 'neutral' }
   const due = sla.firstRespondedAt ? sla.resolutionDue : sla.firstResponseDue
   if (!due) return null
-  if (due < now.toISOString()) return { text: 'Süre aşıldı', variant: 'danger' }
+  if (due < now.toISOString()) return { text: __('Süre aşıldı'), variant: 'danger' }
   return { text: when(due), variant: Date.parse(due) - now.getTime() < 3_600_000 ? 'warning' : 'info' }
 }
 
@@ -26,21 +27,21 @@ export function slaFigures(sla: TicketSlaDto | undefined) {
   const figure = (label: string, due: string | null, doneAt: string | null, done: string, breached: boolean) => ({
     label,
     value: when(due) || '—',
-    sub: [doneAt ? `${done}: ${when(doneAt)}` : sla.paused ? 'Süre duraklatıldı' : '', breached || (!doneAt && !sla.paused && due && due < new Date().toISOString()) ? 'Süre aşıldı' : ''].filter(Boolean).join(' · '),
+    sub: [doneAt ? `${done}: ${when(doneAt)}` : sla.paused ? __('Süre duraklatıldı') : '', breached || (!doneAt && !sla.paused && due && due < new Date().toISOString()) ? __('Süre aşıldı') : ''].filter(Boolean).join(' · '),
   })
   return [
-    figure('İlk yanıt hedefi', sla.firstResponseDue, sla.firstRespondedAt, 'Yanıtlandı', sla.firstResponseBreached),
-    figure('Çözüm hedefi', sla.resolutionDue, sla.resolvedAt, 'Tamamlandı', sla.resolutionBreached),
+    figure(__('İlk yanıt hedefi'), sla.firstResponseDue, sla.firstRespondedAt, __('Yanıtlandı'), sla.firstResponseBreached),
+    figure(__('Çözüm hedefi'), sla.resolutionDue, sla.resolvedAt, __('Tamamlandı'), sla.resolutionBreached),
   ]
 }
 
-const AUTHORS = { customer: 'Müşteri', agent: 'Temsilci', system: 'Sistem' } as const
-const DELIVERY: Readonly<Record<TicketMessageDto['delivery'], Badge | null>> = {
+const AUTHORS = translated({ customer: 'Müşteri', agent: 'Temsilci', system: 'Sistem' } as const)
+const DELIVERY: Readonly<Record<TicketMessageDto['delivery'], Badge | null>> = translated({
   none: null,
   queued: { text: 'Gönderiliyor', variant: 'neutral' },
   sent: { text: 'E-posta gönderildi', variant: 'success' },
   failed: { text: 'Gönderilemedi', variant: 'danger' },
-}
+})
 export const messageView = (m: TicketMessageDto) => ({
   id: m.id,
   icon: m.isInternal ? 'ti ti-lock' : m.authorType === 'customer' ? 'ti ti-user' : 'ti ti-message-forward',
@@ -48,7 +49,7 @@ export const messageView = (m: TicketMessageDto) => ({
   detail: [m.authorName ? m.authorEmail : '', AUTHORS[m.authorType]].filter(Boolean).join(' · '),
   time: when(m.createdAt),
   body: m.body,
-  attachments: m.attachments.length ? `Ekler (posta kutusunda): ${m.attachments.join(', ')}` : '',
+  attachments: m.attachments.length ? __('Ekler (posta kutusunda): {attachments}', { attachments: m.attachments.join(', ') }) : '',
   internal: m.isInternal,
   delivery: DELIVERY[m.delivery],
   error: m.deliveryError,

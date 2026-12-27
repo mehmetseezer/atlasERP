@@ -1,5 +1,5 @@
 /** Proje · Ekip ve ücretler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMember,
@@ -37,7 +37,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -63,9 +63,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         cells: [optionLabel(projectChoices, d.projectId), optionLabel(baseUserChoices, d.userId), d.role, money(d.billRate), money(d.costRate)],
       })),
       [
-        { value: 'projectId', label: 'Proje', text: (r) => r.cells[0]! },
-        { value: 'userId', label: 'Kullanıcı', text: (r) => r.cells[1]! },
-        { value: 'role', label: 'Projedeki görevi', text: (r) => r.cells[2]! },
+        { value: 'projectId', label: __('Proje'), text: (r) => r.cells[0]! },
+        { value: 'userId', label: __('Kullanıcı'), text: (r) => r.cells[1]! },
+        { value: 'role', label: __('Projedeki görevi'), text: (r) => r.cells[2]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -93,7 +93,7 @@ async function form(
     'project::members/form',
     {
       record: record ?? null,
-      title: record ? optionLabel(baseUserChoices, record.userId) || 'Ekip üyesi' : 'Yeni ekip üyesi',
+      title: record ? optionLabel(baseUserChoices, record.userId) || __('Ekip üyesi') : __('Yeni ekip üyesi'),
       number: '',
       seesCost: await ctx.can('project.cost.read'),
       values,
@@ -157,7 +157,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetMember, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -179,7 +179,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetMember, { id: ctx.params.id! })
   return respond.view('project::members/delete', {
     record,
-    title: record.role || 'Ekip üyesi',
+    title: record.role || __('Ekip üyesi'),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

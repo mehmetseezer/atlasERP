@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Masraf talepleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateExpense,
@@ -47,7 +47,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const employeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -90,7 +90,7 @@ async function process(ctx: HttpRequestContext, record: ExpenseDetailDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -99,7 +99,7 @@ async function process(ctx: HttpRequestContext, record: ExpenseDetailDto) {
 /** Onay bandı: bekleyen talebin bağlantısı ya da son reddin nedeni. */
 const approvalState = (d: ExpenseDetailDto) =>
   d.approvalRequestId
-    ? { variant: 'info', text: 'Kayıt onay bekliyor.', href: `/base/approvals/${d.approvalRequestId}` }
+    ? { variant: 'info', text: __('Kayıt onay bekliyor.'), href: `/base/approvals/${d.approvalRequestId}` }
     : d.approvalNote
       ? { variant: 'warning', text: d.approvalNote, href: '' }
       : null
@@ -108,9 +108,9 @@ const approvalState = (d: ExpenseDetailDto) =>
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('hr.expense.report'), ctx.can('hr.expense.export')])
   return [
-    ...(canReport ? [{ text: 'Masraf raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Masraf raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -147,12 +147,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Talep no' },
-    { value: 'employeeId', label: 'Personel', options: employeeChoices },
-    { value: 'subject', label: 'Konu' },
-    { value: 'approverUserId', label: 'Onaylayan', options: baseUserChoices },
-    { value: 'rejectReason', label: 'Ret nedeni' },
-    { value: 'paymentNo', label: 'Ödeme fişi' },
+    { value: 'number', label: __('Talep no') },
+    { value: 'employeeId', label: __('Personel'), options: employeeChoices },
+    { value: 'subject', label: __('Konu') },
+    { value: 'approverUserId', label: __('Onaylayan'), options: baseUserChoices },
+    { value: 'rejectReason', label: __('Ret nedeni') },
+    { value: 'paymentNo', label: __('Ödeme fişi') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageExpenses, { grid })
@@ -193,14 +193,14 @@ async function form(
     ...steps,
     actions: steps.actions
       .filter((a) => a.id !== 'pay' || !check?.financePays)
-      .map((a) => ((DECISIONS.includes(a.id) || (a.id === 'cancel' && record?.status === 'approved')) && !check?.canDecide ? { ...a, disabled: true, title: 'Personelin yöneticisi ya da insan kaynakları yapar' } : a)),
+      .map((a) => ((DECISIONS.includes(a.id) || (a.id === 'cancel' && record?.status === 'approved')) && !check?.canDecide ? { ...a, disabled: true, title: __('Personelin yöneticisi ya da insan kaynakları yapar') } : a)),
   }
   const editable = record ? canUpdate && open : canCreate
   return respond.view(
     'hr::expenses/form',
     {
       record: record ?? null,
-      title: record ? record.subject : 'Yeni masraf talebi',
+      title: record ? record.subject : __('Yeni masraf talebi'),
       number: record ? record.number : '',
       values,
       options: {
@@ -208,7 +208,7 @@ async function form(
       },
       editable,
       lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable),
-      totals: record ? { rows: [{ label: 'KDV toplamı', value: money(record.taxAmountTotal) }], grand: { label: 'Toplam', value: money(record.amountTotal) } } : null,
+      totals: record ? { rows: [{ label: __('KDV toplamı'), value: money(record.taxAmountTotal) }], grand: { label: __('Toplam'), value: money(record.amountTotal) } } : null,
       system: record ? { approverUserId: optionLabel(baseUserChoices, record.approverUserId), rejectReason: record.rejectReason, paymentNo: record.paymentNo } : {},
       asking: null,
       askValues: record ? askValues(record) : {},
@@ -274,7 +274,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetExpense, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

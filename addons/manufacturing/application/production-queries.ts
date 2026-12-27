@@ -1,5 +1,5 @@
 /** İş emrinin üretim ayrıntısı ve çalışma alanının özeti. */
-import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, openStates, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetProductionOverview,
@@ -94,7 +94,7 @@ export function productionQueryHandlers(deps: ProductionDeps) {
     },
     async handle(input, ctx) {
       const wo = await deps.t.workOrders.findOne({ id: input.id })
-      if (!wo) throw new NotFoundError('İş emri bulunamadı.')
+      if (!wo) throw new NotFoundError(__('İş emri bulunamadı.'))
       const now = ctx.now().toISOString()
       const [rows, operations, reports, centers, operators, settings, product] = await Promise.all([
         materialsOf(deps, wo.id),
@@ -123,7 +123,7 @@ export function productionQueryHandlers(deps: ProductionDeps) {
               id: m.id,
               variantId: m.variant_id,
               variantCode: names.get(m.variant_id)?.code ?? '',
-              variantName: names.get(m.variant_id)?.name ?? 'Görme izniniz olmayan ürün',
+              variantName: names.get(m.variant_id)?.name ?? __('Görme izniniz olmayan ürün'),
               uomCode: m.uom_code,
               operationNo: m.operation_no,
               required: m.qty_required,

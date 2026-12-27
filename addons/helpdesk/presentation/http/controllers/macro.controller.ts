@@ -1,4 +1,5 @@
 /** Destek · Yanıt şablonları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMacro,
@@ -33,10 +34,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.name, optionLabel(MacroNextStatusOptions, d.nextStatus), d.active ? 'Evet' : 'Hayır'],
+        cells: [d.name, optionLabel(MacroNextStatusOptions, d.nextStatus), d.active ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'name', label: 'Şablon adı', text: (r) => r.cells[0]! },
+        { value: 'name', label: __('Şablon adı'), text: (r) => r.cells[0]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -62,7 +63,7 @@ async function form(
     'helpdesk::macros/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni yanıt şablonu',
+      title: record ? record.name : __('Yeni yanıt şablonu'),
       number: record ? record.name : '',
       values,
       options: {
@@ -126,7 +127,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetMacro, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

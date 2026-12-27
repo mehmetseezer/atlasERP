@@ -2,7 +2,7 @@
  * Uygunsuzluklar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -46,12 +46,12 @@ const UPDATE = { permission: 'quality.ncr.update' } as const
 const DELETE = { permission: 'quality.ncr.delete' } as const
 const RESOURCE = 'quality.ncr'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const NcrSequence = {
+export const NcrSequence = translated({
   code: RESOURCE,
   pattern: 'UYG-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Uygunsuzluk',
-} as const
+} as const)
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 
 export function toNcr(r: NcrRow): NcrDto {
@@ -89,18 +89,18 @@ export function toNcr(r: NcrRow): NcrDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readNcrInput(r: InputReader): NcrInput {
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
-  const sourceType = r.text('sourceType', { required: true, pattern: /^(supplier|production|customer|internal)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const sourceType = r.text('sourceType', { required: true, pattern: /^(supplier|production|customer|internal)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const sourceRef = r.text('sourceRef', { max: 200 }) ?? ''
-  const typeId = r.text('typeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const severity = r.text('severity', { required: true, pattern: /^(minor|major|critical)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const variantId = r.text('variantId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const typeId = r.text('typeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const severity = r.text('severity', { required: true, pattern: /^(minor|major|critical)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const variantId = r.text('variantId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const lotNo = r.text('lotNo', { max: 200 }) ?? ''
-  const qty = r.text('qty', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const qty = r.text('qty', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('qty', qty, { min: '0.001' })
-  const supplierId = r.text('supplierId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const customerId = r.text('customerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const responsibleId = r.text('responsibleId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const capaId = r.text('capaId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const supplierId = r.text('supplierId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const customerId = r.text('customerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const responsibleId = r.text('responsibleId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const capaId = r.text('capaId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const description = r.text('description', { max: 2000 }) ?? ''
   return {
     subject,
@@ -140,7 +140,7 @@ function withCustom<T extends NcrInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -171,9 +171,9 @@ async function assertRefs(refs: NcrRefs, input: NcrInput, before?: NcrRow) {
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -184,19 +184,19 @@ const statusLabel = (id: string) => NcrMachine.states.find((st) => st.id === id)
 
 function assertEditable(row: NcrRow) {
   if (!(NcrMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: NcrRow) {
   if (row.status !== NcrMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(NcrMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(NcrMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
 const ASKED: Partial<Record<(typeof NcrMachine.transitions)[number]['id'], (r: InputReader) => Partial<NcrRow>>> = {
   'disposition': (r) => {
-    const disposition = r.text('disposition', { required: true, pattern: /^(return|rework|scrap|use_as_is)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+    const disposition = r.text('disposition', { required: true, pattern: /^(return|rework|scrap|use_as_is)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
     const dispositionNote = r.text('dispositionNote', { max: 2000 }) ?? ''
     return {
       disposition: disposition as string,
@@ -204,7 +204,7 @@ const ASKED: Partial<Record<(typeof NcrMachine.transitions)[number]['id'], (r: I
     }
   },
   'close': (r) => {
-    const cost = r.text('cost', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+    const cost = r.text('cost', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
     r.range('cost', cost, { min: '0' })
     return {
       ...(r.has('cost') ? { cost: cost ?? null } : {}),
@@ -239,9 +239,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Uygunsuzluk bulunamadı.')
+      if (!before) throw new NotFoundError(__('Uygunsuzluk bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const effects = await applyNcrStep(deps, ctx, id, { ...before, ...input.asked })
       const patch = { ...input.asked, ...effects, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -286,7 +286,7 @@ export function ncrQueryHandlers(table: ScopedTable<NcrRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Uygunsuzluk bulunamadı.')
+      if (!row) throw new NotFoundError(__('Uygunsuzluk bulunamadı.'))
       return toNcr(row)
     },
   }
@@ -364,7 +364,7 @@ export function ncrCommandHandlers(deps: QualityDeps, refs: NcrRefs) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Uygunsuzluk bulunamadı.')
+      if (!before) throw new NotFoundError(__('Uygunsuzluk bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       assertSameGoods(before, columnsOf(input))
@@ -389,15 +389,15 @@ export function ncrCommandHandlers(deps: QualityDeps, refs: NcrRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Uygunsuzluk bulunamadı.')
+      if (!row) throw new NotFoundError(__('Uygunsuzluk bulunamadı.'))
       assertDeletable(row)
-      if (row.inspection_id || row.held === 1) throw new ConflictError('Muayeneden açılan ya da malı karantinada olan uygunsuzluk silinemez.')
+      if (row.inspection_id || row.held === 1) throw new ConflictError(__('Muayeneden açılan ya da malı karantinada olan uygunsuzluk silinemez.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

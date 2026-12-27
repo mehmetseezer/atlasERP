@@ -3,7 +3,7 @@
  * yönde aynıdır; dosya biçimi sunum katmanındadır. İçe aktarma ya hep ya hiç çalışır: bir satır
  * bile hatalıysa hiçbir kayıt yazılmaz ve hatalar satır numarasıyla döner. Maliyet aktarılmaz.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __, translated, sourceText, spellings } from '@atlas/kernel'
 import { foldTr, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ExportProducts,
@@ -25,24 +25,24 @@ import type { TemplateRow } from './rows.ts'
 export const MAX_IMPORT_ROWS = 1000
 
 export const PRODUCT_COLUMNS = [
-  { key: 'code', label: 'Kod' },
-  { key: 'name', label: 'Ad' },
-  { key: 'type', label: 'Tür' },
-  { key: 'category', label: 'Kategori kodu' },
-  { key: 'brand', label: 'Marka' },
-  { key: 'uom', label: 'Stok birimi' },
-  { key: 'sale_uom', label: 'Satış birimi' },
-  { key: 'purchase_uom', label: 'Alış birimi' },
-  { key: 'tax_group', label: 'Vergi grubu kodu' },
-  { key: 'gtip', label: 'GTİP' },
-  { key: 'sold', label: 'Satılır' },
-  { key: 'purchased', label: 'Satın alınır' },
-  { key: 'manufactured', label: 'Üretilir' },
-  { key: 'tracking', label: 'Takip' },
-  { key: 'weight', label: 'Ağırlık (kg)' },
-  { key: 'volume', label: 'Hacim (m³)' },
-  { key: 'description', label: 'Açıklama' },
-  { key: 'active', label: 'Etkin' },
+  { key: 'code', label: sourceText('Kod') },
+  { key: 'name', label: sourceText('Ad') },
+  { key: 'type', label: sourceText('Tür') },
+  { key: 'category', label: sourceText('Kategori kodu') },
+  { key: 'brand', label: sourceText('Marka') },
+  { key: 'uom', label: sourceText('Stok birimi') },
+  { key: 'sale_uom', label: sourceText('Satış birimi') },
+  { key: 'purchase_uom', label: sourceText('Alış birimi') },
+  { key: 'tax_group', label: sourceText('Vergi grubu kodu') },
+  { key: 'gtip', label: sourceText('GTİP') },
+  { key: 'sold', label: sourceText('Satılır') },
+  { key: 'purchased', label: sourceText('Satın alınır') },
+  { key: 'manufactured', label: sourceText('Üretilir') },
+  { key: 'tracking', label: sourceText('Takip') },
+  { key: 'weight', label: sourceText('Ağırlık (kg)') },
+  { key: 'volume', label: sourceText('Hacim (m³)') },
+  { key: 'description', label: sourceText('Açıklama') },
+  { key: 'active', label: sourceText('Etkin') },
 ] as const
 export type ProductColumnKey = (typeof PRODUCT_COLUMNS)[number]['key']
 
@@ -54,9 +54,10 @@ const TYPE_TEXT: Record<string, ProductTypeDto> = {
   'sarf': 'consumable',
   'sarf malzemesi': 'consumable',
   'service': 'service',
+  'stocked': 'stockable',
   'hizmet': 'service',
 }
-const TYPE_LABEL: Record<ProductTypeDto, string> = { stockable: 'Stoklu', consumable: 'Sarf', service: 'Hizmet' }
+const TYPE_LABEL: Record<ProductTypeDto, string> = translated({ stockable: 'Stoklu', consumable: 'Sarf', service: 'Hizmet' })
 const TRACKING_TEXT: Record<string, TrackingDto> = {
   '': 'none',
   'none': 'none',
@@ -66,17 +67,19 @@ const TRACKING_TEXT: Record<string, TrackingDto> = {
   'serial': 'serial',
   'seri': 'serial',
   'seri no': 'serial',
+  'serial no': 'serial',
+  'serial no.': 'serial',
 }
-const TRACKING_LABEL: Record<TrackingDto, string> = { none: 'Yok', lot: 'Parti', serial: 'Seri no' }
-const YES = new Set(['evet', 'e', '1', 'true', 'yes', 'etkin'])
-const NO = new Set(['hayır', 'h', '0', 'false', 'no', 'pasif'])
+const TRACKING_LABEL: Record<TrackingDto, string> = translated({ none: 'Yok', lot: 'Parti', serial: 'Seri no' })
+const YES = new Set(['evet', 'e', '1', 'true', 'yes', 'y', 'etkin', 'active'])
+const NO = new Set(['hayır', 'h', '0', 'false', 'no', 'n', 'pasif', 'inactive'])
 
 export function columnKey(header: string): ProductColumnKey | undefined {
   const h = header.trim().toLocaleLowerCase('tr')
-  return PRODUCT_COLUMNS.find((c) => c.key === h || c.label.toLocaleLowerCase('tr') === h)?.key
+  return PRODUCT_COLUMNS.find((c) => c.key === h || spellings(c.label).includes(h))?.key
 }
 
-const yesNo = (v: number) => (v === 1 ? 'Evet' : 'Hayır')
+const yesNo = (v: number) => (v === 1 ? __('Evet') : __('Hayır'))
 /** Excel formül koruması için dışa aktarmada eklenen `'` öneki geri alınır. */
 const unprotect = (v: string) => (/^'[=+\-@]/.test(v) ? v.slice(1) : v)
 
@@ -103,7 +106,7 @@ export function transferQueryHandlers(deps: ProductDeps) {
       const category = new Map(categories.map((c) => [c.id, c.code]))
       const group = new Map(groups.map((g) => [g.id, g.code]))
       return {
-        columns: PRODUCT_COLUMNS.map((c) => ({ key: c.key, label: c.label })),
+        columns: PRODUCT_COLUMNS.map((c) => ({ key: c.key, label: __(c.label) })),
         rows: rows
           .filter((t) => input.includeInactive || t.is_active === 1)
           .map((t): Record<ProductColumnKey, string> => ({
@@ -142,10 +145,10 @@ export function transferCommandHandlers(deps: ProductDeps) {
     validate(input) {
       const v = (input ?? {}) as { rows?: unknown; dryRun?: unknown }
       if (!Array.isArray(v.rows) || v.rows.some((r) => typeof r !== 'object' || r === null))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'rows', message: 'satır listesi olmalı' }])
-      if (v.rows.length === 0) throw new ValidationError('Dosyada aktarılacak satır yok.')
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'rows', message: __('satır listesi olmalı') }])
+      if (v.rows.length === 0) throw new ValidationError(__('Dosyada aktarılacak satır yok.'))
       if (v.rows.length > MAX_IMPORT_ROWS)
-        throw new ValidationError(`Bir dosyada en çok ${MAX_IMPORT_ROWS} satır aktarılabilir (${v.rows.length}).`)
+        throw new ValidationError(__('Bir dosyada en çok {MAX_IMPORT_ROWS} satır aktarılabilir ({count}).', { MAX_IMPORT_ROWS, count: v.rows.length }))
       return { rows: v.rows as ProductImportRow[], ...(v.dryRun === true ? { dryRun: true } : {}) }
     },
     async handle(input, ctx) {
@@ -166,13 +169,13 @@ export function transferCommandHandlers(deps: ProductDeps) {
       const headers = new Set(input.rows.flatMap((r) => Object.keys(r)))
       const unknown = [...headers].filter((h) => h.trim() !== '' && !columnKey(h))
       if (unknown.length > 0)
-        errors.push({ row: 1, field: 'başlık', message: `tanınmayan sütun: ${unknown.join(', ')}` })
+        errors.push({ row: 1, field: __('başlık'), message: __('tanınmayan sütun: {unknown}', { unknown: unknown.join(', ') }) })
       for (const need of ['name', 'type', 'uom'] as const)
         if (![...headers].some((h) => columnKey(h) === need))
           errors.push({
             row: 1,
-            field: 'başlık',
-            message: `"${PRODUCT_COLUMNS.find((c) => c.key === need)!.label}" sütunu yok`,
+            field: __('başlık'),
+            message: __('"{label}" sütunu yok', { label: __(PRODUCT_COLUMNS.find((c) => c.key === need)!.label) }),
           })
 
       const planned: Array<{ input: ProductInput; target?: TemplateRow }> = []
@@ -191,23 +194,23 @@ export function transferCommandHandlers(deps: ProductDeps) {
           if (!t) return fallback
           if (YES.has(t)) return true
           if (NO.has(t)) return false
-          issue(k, '"Evet" ya da "Hayır" olmalı')
+          issue(k, __('"Evet" ya da "Hayır" olmalı'))
           return fallback
         }
         const typeText = cell('type').toLocaleLowerCase('tr')
         const type = TYPE_TEXT[typeText]
-        if (typeText && !type) issue('type', '"Stoklu", "Sarf" ya da "Hizmet" olmalı')
+        if (typeText && !type) issue('type', __('"Stoklu", "Sarf" ya da "Hizmet" olmalı'))
         const tracking = TRACKING_TEXT[cell('tracking').toLocaleLowerCase('tr')]
-        if (!tracking) issue('tracking', '"Yok", "Parti" ya da "Seri no" olmalı')
+        if (!tracking) issue('tracking', __('"Yok", "Parti" ya da "Seri no" olmalı'))
         const categoryCode = cell('category').toUpperCase()
         const categoryId = categoryCode ? categoryByCode.get(categoryCode) : undefined
-        if (categoryCode && !categoryId) issue('category', `kategori bulunamadı (${categoryCode})`)
+        if (categoryCode && !categoryId) issue('category', __('kategori bulunamadı ({categoryCode})', { categoryCode }))
         const brandName = cell('brand')
         const brandId = brandName ? brandByName.get(foldTr(brandName)) : undefined
-        if (brandName && !brandId) issue('brand', `marka bulunamadı (${brandName})`)
+        if (brandName && !brandId) issue('brand', __('marka bulunamadı ({brandName})', { brandName }))
         const groupCode = cell('tax_group').toUpperCase()
         const taxGroupId = groupCode ? groupByCode.get(groupCode) : undefined
-        if (groupCode && !taxGroupId) issue('tax_group', `etkin vergi grubu bulunamadı (${groupCode})`)
+        if (groupCode && !taxGroupId) issue('tax_group', __('etkin vergi grubu bulunamadı ({groupCode})', { groupCode }))
 
         const reader = new InputReader({
           code: cell('code'),
@@ -236,10 +239,10 @@ export function transferCommandHandlers(deps: ProductDeps) {
         const target = value.code ? byCode.get(value.code) : undefined
         if (value.code) {
           const prev = fileCodes.get(value.code)
-          if (prev) issue('code', `kod dosyada tekrar ediyor (satır ${prev})`)
+          if (prev) issue('code', __('kod dosyada tekrar ediyor (satır {prev})', { prev }))
           else fileCodes.set(value.code, rowNo)
           const owner = variantCodes.get(value.code)
-          if (!target && owner) issue('code', `${value.code} kodu bir varyantta kullanılıyor`)
+          if (!target && owner) issue('code', __('{code} kodu bir varyantta kullanılıyor', { code: value.code }))
         }
         try {
           await checkProduct(deps, value, target?.id)
@@ -268,7 +271,7 @@ export function transferCommandHandlers(deps: ProductDeps) {
       const created = planned.filter((p) => !p.target).length
       const updated = [...changes.values()].filter((names) => names.length > 0).length
       const unchanged = changes.size - updated
-      const label = (f: string) => PRODUCT_COLUMNS.find((c) => c.key === f)?.label ?? f
+      const label = (f: string) => __(PRODUCT_COLUMNS.find((c) => c.key === f)?.label ?? f)
       if (errors.length > 0)
         return { created: 0, updated: 0, unchanged: 0, errors: errors.map((e) => ({ ...e, field: label(e.field) })) }
       if (input.dryRun) return { created, updated, unchanged, errors }

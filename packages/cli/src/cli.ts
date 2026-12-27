@@ -3,8 +3,8 @@
  * manifestler okunur/yazılır. Çıkış kodları 9.6: 0 başarı, 1 genel hata, 2 doğrulama hatası.
  * Runtime komutları (modules:install, upgrade, outbox, ...) apps/server/bin/console.ts'tedir.
  */
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
 import { readDefinition, readSeeds, readSettingsDefinition } from './definition.ts'
 import { FieldSpecError } from './fields.ts'
 import { parseApprovals, parseLookups, parsePanels, type AccessInput, type ListenInput } from './access.ts'
@@ -18,6 +18,8 @@ import { readPageInput } from './pages.ts'
 import { PlanError, type Plan } from './plan.ts'
 import { readFeatures, type FeaturesInput } from './features.ts'
 import type { ReportInput } from './reports.ts'
+import { checkCatalogs, syncCatalogs } from './i18n/catalog.ts'
+import { markSource } from './i18n/mark.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
 export interface CliIo {
@@ -96,6 +98,16 @@ Alanlar: ad:tür[!][~varsayılan][=Etiket], virgülle ayrılır. "!" zorunlu dem
   atlas module:validate [<modül>...] [--strict]
                     Mimari Kitapçık 5.7 kontrol listesi; modül verilmezse hepsi denetlenir.
                     Hata varsa 2 ile çıkar; --strict uyarıları da hata sayar.
+
+Dil desteği (ADR-0064):
+  atlas i18n:sync [--locale <kod>]
+                    Çeviri dosyalarını koddaki metinlerle eşitler: yeni metni boş çeviriyle ekler, kullanılmayanı siler.
+                    --locale yeni dil başlatır (ör. --locale de).
+  atlas i18n:check [--strict]
+                    Eksik, çelişkili ya da bozuk çevirileri ve çeviriye bağlanmamış metinleri listeler.
+                    Hata varsa 2 ile çıkar; --strict uyarıları da hata sayar.
+  atlas i18n:mark <dosya>...
+                    Elle yazılmış .ts dosyasındaki metinleri çeviri çağrısına çevirir (şablonlarda gerekmez).
 
 Ortak bayraklar:
   --dry-run   Dosyaları yazmadan ne üretileceğini gösterir
@@ -191,6 +203,12 @@ export function run(argv: readonly string[], io: CliIo): number {
         return 0
       case 'module:validate':
         return validate(args, flags, io)
+      case 'i18n:sync':
+        return syncTexts(flags, io)
+      case 'i18n:check':
+        return checkTexts(flags, io)
+      case 'i18n:mark':
+        return markFiles(args, flags, io)
       case 'contracts:list': {
         if (!args[0]) throw new PlanError('kullanım: atlas contracts:list <modül>')
         if (!existsSync(resolve(io.cwd, text(flags.addons) ?? 'addons', args[0], 'module.json')))
@@ -429,4 +447,42 @@ function validate(ids: string[], flags: Record<string, string | true>, io: CliIo
   const warnings = reports.reduce((n, r) => n + r.warnings, 0)
   io.out(`\n${reports.length} modül denetlendi: ${errors} hata, ${warnings} uyarı.`)
   return failed ? 2 : 0
+}
+
+function syncTexts(flags: Parsed['flags'], io: CliIo): number {
+  const locale = text(flags.locale)
+  if (locale && !/^[a-z]{2}$/.test(locale)) throw new PlanError('dil iki harfli kod olmalı: --locale de')
+  const { written, missing } = syncCatalogs(io.cwd, { write: flags['dry-run'] !== true, ...(locale ? { locales: [locale] } : {}) })
+  if (flags.json === true) io.out(JSON.stringify({ ok: true, files: written, missing }))
+  else {
+    for (const file of written) io.out(`  değişti  ${file}`)
+    io.out(missing ? `${missing} metnin çevirisi yok; "atlas i18n:check" listeler.` : 'Bütün metinler çevrilmiş.')
+  }
+  return 0
+}
+
+function checkTexts(flags: Parsed['flags'], io: CliIo): number {
+  const findings = checkCatalogs(io.cwd)
+  const errors = findings.filter((f) => f.severity === 'error').length
+  const failed = errors > 0 || (flags.strict === true && findings.length > 0)
+  if (flags.json === true) io.out(JSON.stringify({ ok: !failed, findings }))
+  else {
+    for (const f of findings) io.out(`${f.severity === 'error' ? 'hata' : 'uyarı'}: ${f.file}: ${f.message}`)
+    io.out(`Çeviriler denetlendi: ${errors} hata, ${findings.length - errors} uyarı.`)
+  }
+  return failed ? 2 : 0
+}
+
+function markFiles(files: readonly string[], flags: Parsed['flags'], io: CliIo): number {
+  if (!files.length) throw new PlanError('kullanım: atlas i18n:mark <dosya>...')
+  for (const file of files) {
+    const path = resolve(io.cwd, file)
+    if (!existsSync(path) || !/\.ts$/.test(path)) throw new PlanError(`${file} bir .ts dosyası değil.`)
+    const source = readFileSync(path, 'utf8')
+    const { text: marked, unresolved } = markSource(source, { path: relative(io.cwd, path).replace(/\\/g, '/') })
+    if (marked !== source && flags['dry-run'] !== true) writeFileSync(path, marked)
+    io.out(`${marked === source ? '  aynı    ' : '  değişti '} ${file}`)
+    for (const u of unresolved) io.out(`      elle karar verin (satır ${u.line}): ${u.text}`)
+  }
+  return 0
 }

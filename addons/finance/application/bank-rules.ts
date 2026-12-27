@@ -1,5 +1,5 @@
 /** Eşleştirme kuralları (Modül Kitapçığı finance, "Kurulum"): ekstre satırındaki metne göre cari, fiş ya da yok sayma önerisi. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type HandlerContext, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CreateBankRule, DeleteBankRule, ListBankRules, UpdateBankRule, type BankRuleDto, type BankRuleInput } from '../contracts/index.ts'
 import type { FinanceDeps } from './deps.ts'
@@ -13,14 +13,14 @@ const RECONCILE = { permission: 'finance.bank.reconcile' } as const
 function readRule(r: InputReader): BankRuleInput {
   const choice = <T extends string>(path: string, values: readonly T[], fallback?: T): T => {
     const v = (r.text(path, { required: !fallback }) || fallback || values[0]) as T
-    if (!values.includes(v)) r.issues.push({ path, message: 'geçersiz' })
+    if (!values.includes(v)) r.issues.push({ path, message: __('geçersiz') })
     return v
   }
   const partnerId = readId(r, 'partnerId')
   const action = choice('action', ['partner', 'entry', 'ignore'])
-  if (action === 'partner' && !partnerId) r.issues.push({ path: 'partnerId', message: 'zorunlu' })
+  if (action === 'partner' && !partnerId) r.issues.push({ path: 'partnerId', message: __('zorunlu') })
   const pattern = r.text('pattern', { required: true, max: 120 }) ?? ''
-  if (pattern && pattern.length < 3) r.issues.push({ path: 'pattern', message: 'en az 3 karakter olmalı' })
+  if (pattern && pattern.length < 3) r.issues.push({ path: 'pattern', message: __('en az 3 karakter olmalı') })
   return {
     field: choice('field', ['description', 'name', 'reference', 'iban']),
     pattern,
@@ -60,9 +60,9 @@ const toRule = (r: BankRuleRow, partnerName: string): BankRuleDto => ({
 export function bankRuleCommandHandlers(deps: FinanceDeps) {
   async function save(ctx: HandlerContext, input: BankRuleInput & Partial<Ref>): Promise<BankRuleDto> {
     const before = input.id ? await deps.t.bankRules.lockForUpdate({ id: input.id }) : undefined
-    if (input.id && !before) throw new NotFoundError('Kural bulunamadı.')
+    if (input.id && !before) throw new NotFoundError(__('Kural bulunamadı.'))
     const partner = input.partnerId ? await deps.partners.get(input.partnerId) : undefined
-    if (input.partnerId && !partner) failOn([{ path: 'partnerId', message: 'cari bulunamadı' }])
+    if (input.partnerId && !partner) failOn([{ path: 'partnerId', message: __('cari bulunamadı') }])
     const now = ctx.now().toISOString()
     const values = {
       priority: input.priority!,
@@ -97,7 +97,7 @@ export function bankRuleCommandHandlers(deps: FinanceDeps) {
     access: RECONCILE,
     validate: validator((r) => ({ id: r.text('id', { required: true, pattern: ID }) ?? '' })),
     async handle({ id }, ctx) {
-      if (!(await deps.t.bankRules.delete({ id }))) throw new NotFoundError('Kural bulunamadı.')
+      if (!(await deps.t.bankRules.delete({ id }))) throw new NotFoundError(__('Kural bulunamadı.'))
       ctx.audit.resource('finance.bank-rule', id)
     },
   }

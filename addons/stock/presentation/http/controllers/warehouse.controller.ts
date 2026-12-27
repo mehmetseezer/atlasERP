@@ -1,4 +1,5 @@
 /** Stok yönetimi · Kurulum · Depolar: liste, kayıt ve silme (iskelet: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWarehouse,
@@ -15,14 +16,14 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'warehouses'
 const MANAGE = 'stock.warehouse.manage'
 
-export const TYPE_LABEL: Record<string, string> = {
+export const TYPE_LABEL: Record<string, string> = translated({
   main: 'Ana depo',
   store: 'Mağaza',
   transit: 'Transit',
   consignment: 'Konsinye',
-}
-const TYPE_OPTIONS = Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))
-const STEP_OPTIONS = {
+})
+const typeOptions = () => Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))
+const STEP_OPTIONS = translated({
   receipt: [
     { value: '1', label: 'Tek adım: doğrudan rafa' },
     { value: '2', label: 'İki adım: kabul, yerleştirme' },
@@ -33,7 +34,7 @@ const STEP_OPTIONS = {
     { value: '2', label: 'İki adım: topla, sevk et' },
     { value: '3', label: 'Üç adım: topla, paketle, sevk et' },
   ],
-}
+})
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, canCreate] = await Promise.all([ctx.queries.ask(ListWarehouses, {}), ctx.can(MANAGE)])
@@ -41,7 +42,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     rows: rows.map((d) => ({
       id: d.id,
-      cells: [d.code, d.name, TYPE_LABEL[d.type] ?? d.type, String(d.locationCount), d.isActive ? 'Etkin' : 'Pasif'],
+      cells: [d.code, d.name, TYPE_LABEL[d.type] ?? d.type, String(d.locationCount), d.isActive ? __('Etkin') : __('Pasif')],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -69,10 +70,10 @@ async function form(
     'stock::warehouses/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni depo',
+      title: record ? record.name : __('Yeni depo'),
       number: record ? record.code : '',
       values,
-      typeOptions: TYPE_OPTIONS,
+      typeOptions: typeOptions(),
       stepOptions: STEP_OPTIONS,
       editable: canManage,
       deletable: !!record && canManage,
@@ -139,7 +140,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetWarehouse, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

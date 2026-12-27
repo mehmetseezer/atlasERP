@@ -158,6 +158,7 @@
               </form>
             @end
           @end
+          @include('ui::partials/locale_menu')
           <div class="ax-menu__divider"></div>
           <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.ui.isDark.toString()" x-on:click="$store.ui.toggleTheme()">
             <i class="ti" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i>

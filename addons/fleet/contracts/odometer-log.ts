@@ -1,13 +1,14 @@
 /** Km okumaları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
-export const OdometerLogSourceOptions = [
+export const OdometerLogSourceOptions = translated([
   { value: 'manual', label: 'Elle' },
   { value: 'fuel', label: 'Yakıt' },
   { value: 'service', label: 'Servis' },
   { value: 'assignment', label: 'Atama' },
-] as const
+] as const)
 export type OdometerLogSource = (typeof OdometerLogSourceOptions)[number]['value']
 
 export interface OdometerLogDto {

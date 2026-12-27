@@ -2,7 +2,7 @@
  * Satış hedefleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -73,11 +73,11 @@ export function toTarget(r: TargetRow): TargetDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readTargetInput(r: InputReader): TargetInput {
-  const scope = r.text('scope', { required: true, pattern: /^(team|user)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const teamId = r.text('teamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const userId = r.text('userId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const scope = r.text('scope', { required: true, pattern: /^(team|user)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const teamId = r.text('teamId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const userId = r.text('userId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const year = r.int('year', { required: true, min: 2000, max: 2100 })
-  const annualRevenue = r.text('annualRevenue', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const annualRevenue = r.text('annualRevenue', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('annualRevenue', annualRevenue, { min: '0' })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   // Koşulu sağlanmayan alan formda görünmez ve boş kaydedilir.
@@ -85,8 +85,8 @@ export function readTargetInput(r: InputReader): TargetInput {
     teamId: ['team'].includes(scope ?? ''),
     userId: ['user'].includes(scope ?? ''),
   }
-  if (shown.teamId && !teamId) r.issues.push({ path: 'teamId', message: 'zorunlu' })
-  if (shown.userId && !userId) r.issues.push({ path: 'userId', message: 'zorunlu' })
+  if (shown.teamId && !teamId) r.issues.push({ path: 'teamId', message: __('zorunlu') })
+  if (shown.userId && !userId) r.issues.push({ path: 'userId', message: __('zorunlu') })
   return {
     scope: scope as TargetScope,
     ...(shown.teamId && teamId !== undefined ? { teamId } : {}),
@@ -109,13 +109,13 @@ const columnsOf = (input: TargetInput) => ({
 /** Birlikte benzersiz alanlar; biri boşsa kayıt kurala girmez. Eşzamanlı kaydı tablodaki benzersiz indeks durdurur. */
 async function assertUniqueSets(table: ScopedTable<TargetRow>, input: TargetInput, selfId?: string) {
   const sets: ReadonlyArray<{ where: Partial<TargetRow>; paths: readonly string[]; message: string }> = [
-    { where: { team_id: input.teamId ?? null, year: input.year }, paths: ['teamId', 'year'], message: 'aynı Ekip + Yıl ile kayıt var' },
-    { where: { user_id: input.userId ?? null, year: input.year }, paths: ['userId', 'year'], message: 'aynı Kişi + Yıl ile kayıt var' },
+    { where: { team_id: input.teamId ?? null, year: input.year }, paths: ['teamId', 'year'], message: __('aynı Ekip + Yıl ile kayıt var') },
+    { where: { user_id: input.userId ?? null, year: input.year }, paths: ['userId', 'year'], message: __('aynı Kişi + Yıl ile kayıt var') },
   ]
   for (const { where, paths, message } of sets) {
     if (Object.values(where).some((v) => v === null || v === '')) continue
     const clash = await table.findOne(where)
-    if (clash && clash.id !== selfId) throw new ValidationError('Geçersiz girdi', paths.map((path) => ({ path, message })))
+    if (clash && clash.id !== selfId) throw new ValidationError(__('Geçersiz girdi'), paths.map((path) => ({ path, message })))
   }
 }
 
@@ -138,9 +138,9 @@ async function assertRefs(refs: TargetRefs, input: TargetInput, before?: TargetR
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Kayıt ve satırları */
@@ -191,7 +191,7 @@ export function targetQueryHandlers(table: ScopedTable<TargetRow>, lines: Scoped
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Satış hedefi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Satış hedefi bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -243,7 +243,7 @@ export function targetCommandHandlers(table: ScopedTable<TargetRow>, lines: Scop
     async handle(given, ctx) {
       const input = withMonths(given)
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Satış hedefi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Satış hedefi bulunamadı.'))
       await assertUniqueSets(table, input, before.id)
       await assertRefs(refs, input, before)
       assertComplete(input.lines)
@@ -266,14 +266,14 @@ export function targetCommandHandlers(table: ScopedTable<TargetRow>, lines: Scop
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Satış hedefi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Satış hedefi bulunamadı.'))
       try {
         await lines.delete({ target_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

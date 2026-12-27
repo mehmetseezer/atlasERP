@@ -2,7 +2,7 @@
  * Yıl sonu kapanışı (iş kuralı 9, kabul 7; ADR-0038): giderlerin yansıtılması, vergi karşılığı, sonucun 590/591'e
  * aktarılması, bilanço hesaplarının kapanışı ve yeni yılın açılışı. Hepsi tek işlemde kesinleşir ve geri alınır.
  */
-import { ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, __, sourceText, translated } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CloseFiscalYear,
@@ -38,14 +38,14 @@ import { loadSettings } from './settings.ts'
 import { INCOME_EXCLUDES, amountsOfLines, centerTypesOf, reversedBalances } from './statements.ts'
 
 const CLOSE = { permission: 'accounting.year.close' } as const
-const TITLES: Record<YearEndStep, string> = {
+const TITLES: Record<YearEndStep, string> = translated({
   cost: 'Giderlerin yansıtılması ve kapatılması',
   tax: 'Dönem kârı vergi karşılığı',
   result: 'Gelir ve gider hesaplarının kapatılması',
   closing: 'Kapanış fişi',
   opening: 'Açılış fişi',
   transfer: 'Dönem sonucunun geçmiş yıllara devri',
-}
+})
 const text = (m: Money) => m.toDecimalString()
 
 /** Doğrudan kayıt alan hesap; alt hesapları varsa kırılım istemeyen ilk etkin alt hesap */
@@ -113,7 +113,7 @@ interface Situation {
 
 async function readSituation(deps: AccountingDeps, id: string): Promise<Situation> {
   const year = await deps.t.years.findOne({ id })
-  if (!year) throw new NotFoundError('Mali yıl bulunamadı.')
+  if (!year) throw new NotFoundError(__('Mali yıl bulunamadı.'))
   const next = await deps.t.years.findOne({ year: year.year + 1 })
   const accounts = await accountMap(deps)
   return {
@@ -144,26 +144,26 @@ async function activeEntries(deps: AccountingDeps, year: FiscalYearRow): Promise
 async function closeProblems(deps: AccountingDeps, ctx: Ctx, s: Situation, plan: YearEndPlan): Promise<string[]> {
   const { year, next } = s
   const problems: string[] = []
-  if (today(ctx) <= year.end_date) problems.push(`${year.year} mali yılı henüz bitmedi.`)
+  if (today(ctx) <= year.end_date) problems.push(__('{year} mali yılı henüz bitmedi.', { year: year.year }))
   if (await openingMissing(deps, year))
-    problems.push(`${year.year - 1} mali yılı kapatılmadı ve ${year.year} açılış fişi yok; önce ${year.year - 1} yılını kapatın.`)
-  if (!next) problems.push(`${year.year + 1} mali yılı açılmamış; açılış fişi için önce yeni yılı açın.`)
+    problems.push(__('{year} mali yılı kapatılmadı ve {year2} açılış fişi yok; önce {year3} yılını kapatın.', { year: year.year - 1, year2: year.year, year3: year.year - 1 }))
+  if (!next) problems.push(__('{year} mali yılı açılmamış; açılış fişi için önce yeni yılı açın.', { year: year.year + 1 }))
   else if (await activeOpening(deps, next.id))
-    problems.push(`${next.year} yılında açılış fişi var; kapanış yeni açılış fişi oluşturacağından önce onu ters kaydedin.`)
+    problems.push(__('{year} yılında açılış fişi var; kapanış yeni açılış fişi oluşturacağından önce onu ters kaydedin.', { year: next.year }))
   for (const p of [s.december, s.january])
-    if (p?.status === 'locked') problems.push(`${periodName(p.start_date)} dönemi kilitli; fiş yazılabilmesi için yeniden açın.`)
+    if (p?.status === 'locked') problems.push(__('{start_date} dönemi kilitli; fiş yazılabilmesi için yeniden açın.', { start_date: periodName(p.start_date) }))
   let drafts = 0
   for (const p of await periodsOf(deps, year)) drafts += await deps.t.entries.count({ period_id: p.id, status: 'draft' })
-  if (drafts) problems.push(`Yılda ${drafts} taslak fiş var; kesinleştirin ya da silin.`)
+  if (drafts) problems.push(__('Yılda {drafts} taslak fiş var; kesinleştirin ya da silin.', { drafts }))
   const failed = (await deps.t.postingLog.find({ status: 'failed' })).filter(
     (e) => year.start_date <= e.document_date && e.document_date <= year.end_date
   ).length
-  if (failed) problems.push(`Yılda ${failed} eşlenemeyen olay var; yeniden işleyin ya da kapsam dışı bırakın.`)
+  if (failed) problems.push(__('Yılda {failed} eşlenemeyen olay var; yeniden işleyin ya da kapsam dışı bırakın.', { failed }))
   for (const code of ['697', '698']) {
     const balance = s.lines.reduce((t, l) => (isUnder(l.account.code, code) ? t.add(l.debit).subtract(l.credit) : t), ZERO)
-    if (!balance.isZero()) problems.push(`${code} enflasyon düzeltme hesabı bakiye veriyor; önce elle kapatın.`)
+    if (!balance.isZero()) problems.push(__('{code} enflasyon düzeltme hesabı bakiye veriyor; önce elle kapatın.', { code }))
   }
-  for (const code of plan.missing) problems.push(`${code} hesabı kayıt almıyor; etkin, cari ve masraf merkezi istemeyen bir hesap gerekir.`)
+  for (const code of plan.missing) problems.push(__('{code} hesabı kayıt almıyor; etkin, cari ve masraf merkezi istemeyen bir hesap gerekir.', { code }))
   return problems
 }
 
@@ -178,9 +178,9 @@ function closeWarnings(s: Situation): string[] {
     return [...slots.values()].some((m) => !m.isZero())
   }
   if (has('191') || has('391'))
-    warnings.push('Aralık KDV mahsubu yapılmamış; 191 ve 391 bakiyeleri yeni yıla olduğu gibi devreder.')
+    warnings.push(__('Aralık KDV mahsubu yapılmamış; 191 ve 391 bakiyeleri yeni yıla olduğu gibi devreder.'))
   if (has('590') || has('591'))
-    warnings.push('590 ya da 591 hesabında önceki yılın sonucu duruyor; bu yılın sonucuyla birlikte devreder.')
+    warnings.push(__('590 ya da 591 hesabında önceki yılın sonucu duruyor; bu yılın sonucuyla birlikte devreder.'))
   const production = s.lines.reduce(
     (t, l) =>
       l.account.code.startsWith('7') &&
@@ -190,10 +190,10 @@ function closeWarnings(s: Situation): string[] {
     ZERO
   )
   if (!production.isZero())
-    warnings.push('Yansıtılmamış üretim giderleri 151 hesabına aktarılır; satılan mamule düşen payı kapanıştan önce elle dağıtın.')
+    warnings.push(__('Yansıtılmamış üretim giderleri 151 hesabına aktarılır; satılan mamule düşen payı kapanıştan önce elle dağıtın.'))
   const reversed = reversedBalances(s.lines)
   if (reversed.length)
-    warnings.push(`Ters bakiye veren hesaplar var (${reversed.map((r) => r.accountCode).join(', ')}); bilançodan inceleyin.`)
+    warnings.push(__('Ters bakiye veren hesaplar var ({accountCode}); bilançodan inceleyin.', { accountCode: reversed.map((r) => r.accountCode).join(', ') }))
   return warnings
 }
 
@@ -208,9 +208,9 @@ async function newYearEntryCount(deps: AccountingDeps, s: Situation): Promise<nu
 }
 
 function reopenProblems(s: Situation): string[] {
-  if (s.next?.status === 'closed') return [`${s.next.year} mali yılı da kapalı; önce onun kapanışını geri alın.`]
+  if (s.next?.status === 'closed') return [__('{year} mali yılı da kapalı; önce onun kapanışını geri alın.', { year: s.next.year })]
   if (s.january?.status === 'locked')
-    return [`${periodName(s.january.start_date)} dönemi kilitli; açılış fişini geri almak için yeniden açın.`]
+    return [__('{start_date} dönemi kilitli; açılış fişini geri almak için yeniden açın.', { start_date: periodName(s.january.start_date) })]
   return []
 }
 
@@ -309,7 +309,7 @@ async function closedDetail(deps: AccountingDeps, s: Situation): Promise<YearEnd
     netProfit: text(net),
     problems: reopenProblems(s),
     warnings: later
-      ? [`${s.year.year + 1} yılında ${later} fiş var; geri alınca o yılın devir bakiyeleri kapanış yenilenene kadar eksik kalır.`]
+      ? [__('{year} yılında {later} fiş var; geri alınca o yılın devir bakiyeleri kapanış yenilenene kadar eksik kalır.', { year: s.year.year + 1, later })]
       : [],
   }
 }
@@ -324,13 +324,13 @@ export function yearEndHandlers(deps: AccountingDeps) {
   const readTax = (r: InputReader) => {
     const tax = r.text('tax', {
       pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/,
-      patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+      patternMessage: __('binlik ayırıcı olmadan, en çok 2 ondalıklı tutar'),
     })
     return tax ? { tax: tax.replace(',', '.') } : {}
   }
   const lockYear = async (id: string) => {
     const year = await deps.t.years.lockForUpdate({ id })
-    if (!year) throw new NotFoundError('Mali yıl bulunamadı.')
+    if (!year) throw new NotFoundError(__('Mali yıl bulunamadı.'))
     return year
   }
 
@@ -358,11 +358,11 @@ export function yearEndHandlers(deps: AccountingDeps) {
     }),
     async handle(input, ctx) {
       const locked = await lockYear(input.fiscalYearId)
-      if (locked.status === 'closed') throw new ConflictError(`${locked.year} mali yılı zaten kapalı.`)
+      if (locked.status === 'closed') throw new ConflictError(__('{year} mali yılı zaten kapalı.', { year: locked.year }))
       const { situation: s, plan, dto } = await previewClose(deps, ctx, await readSituation(deps, locked.id), input.tax)
       if (dto.problems.length) throw new DomainError(dto.problems.join(' '))
       if (input.profitBeforeTax !== undefined && input.profitBeforeTax !== dto.profitBeforeTax)
-        throw new ConflictError('Siz incelerken deftere yeni kayıt girildi ve kâr değişti; önizlemeyi ve vergi karşılığını yeniden kontrol edin.')
+        throw new ConflictError(__('Siz incelerken deftere yeni kayıt girildi ve kâr değişti; önizlemeyi ve vergi karşılığını yeniden kontrol edin.'))
       for (const { step, lines } of plan.entries) {
         const isClosing = CLOSING_STEPS.includes(step)
         const description = `${isClosing ? s.year.year : s.next!.year} ${TITLES[step].toLocaleLowerCase('tr')}`
@@ -375,7 +375,7 @@ export function yearEndHandlers(deps: AccountingDeps) {
             description,
             source_type: yearEndSource(step),
             source_id: s.year.id,
-            source_no: `${s.year.year} yıl sonu kapanışı`,
+            source_no: sourceText('{year} yıl sonu kapanışı', { year: s.year.year }),
           },
           isClosing ? s.december : s.january!,
           lines.map((l) => toNewLine(l, description))
@@ -400,7 +400,7 @@ export function yearEndHandlers(deps: AccountingDeps) {
         netProfit: { after: dto.netProfit },
         tax: { after: dto.totalTax },
       })
-      await ctx.activity.note(FISCAL_YEAR_RESOURCE, s.year.id, `${s.year.year} mali yılı kapatıldı.`)
+      await ctx.activity.note(FISCAL_YEAR_RESOURCE, s.year.id, sourceText('{year} mali yılı kapatıldı.', { year: s.year.year }))
       return detail(deps, ctx, s.year.id)
     },
   }
@@ -414,7 +414,7 @@ export function yearEndHandlers(deps: AccountingDeps) {
     })),
     async handle({ fiscalYearId, reason }, ctx) {
       const year = await lockYear(fiscalYearId)
-      if (year.status !== 'closed') throw new ConflictError(`${year.year} mali yılı kapalı değil.`)
+      if (year.status !== 'closed') throw new ConflictError(__('{year} mali yılı kapalı değil.', { year: year.year }))
       const s = await readSituation(deps, year.id)
       const [problem] = reopenProblems(s)
       if (problem) throw new DomainError(problem)
@@ -439,7 +439,7 @@ export function yearEndHandlers(deps: AccountingDeps) {
         status: { before: 'closed', after: 'open' },
         reason: { after: reason },
       })
-      await ctx.activity.note(FISCAL_YEAR_RESOURCE, year.id, `${year.year} mali yılının kapanışı geri alındı. Gerekçe: ${reason}`)
+      await ctx.activity.note(FISCAL_YEAR_RESOURCE, year.id, sourceText('{year} mali yılının kapanışı geri alındı. Gerekçe: {reason}', { year: year.year, reason }))
       return detail(deps, ctx, year.id)
     },
   }

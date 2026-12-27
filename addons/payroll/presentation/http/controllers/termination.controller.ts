@@ -1,5 +1,5 @@
 /** Bordro · Kıdem ve ihbar hesabı: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTermination,
@@ -41,7 +41,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const hrEmployeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTerminationLinkChoices, { source: 'hrEmployee' }))
@@ -72,7 +72,7 @@ async function process(ctx: HttpRequestContext, record: TerminationDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -85,8 +85,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     hrEmployeeOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Hesap no' },
-    { value: 'employeeId', label: 'Personel', options: hrEmployeeChoices },
+    { value: 'number', label: __('Hesap no') },
+    { value: 'employeeId', label: __('Personel'), options: hrEmployeeChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTerminations, { grid })
@@ -128,7 +128,7 @@ async function form(
     'payroll::terminations/form',
     {
       record: record ?? null,
-      title: record ? record.number : 'Yeni çıkış hesabı',
+      title: record ? record.number : __('Yeni çıkış hesabı'),
       number: record ? record.number : '',
       values,
       options: {
@@ -214,7 +214,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTermination, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

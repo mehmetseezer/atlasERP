@@ -1,5 +1,5 @@
 import { argon2 as argon2Cb, randomBytes, timingSafeEqual } from 'node:crypto'
-import { ValidationError, type Clock } from '@atlas/kernel'
+import { ValidationError, type Clock, __ } from '@atlas/kernel'
 import type { TransactionManager } from '@atlas/core-data'
 
 /** Argon2id parametreleri (PDF 8.5; OWASP: m=19 MiB, t=2, p=1). */
@@ -49,13 +49,13 @@ export interface PasswordPolicyIssue {
 /** Parola kuralı (PDF 8.5): 12-256 karakter, yaygın parola olamaz, e-postayı içeremez. */
 export function checkPassword(password: string, context: { email?: string } = {}): PasswordPolicyIssue[] {
   const issues: PasswordPolicyIssue[] = []
-  if (password.length < MIN_LENGTH) issues.push({ path: 'password', message: `en az ${MIN_LENGTH} karakter olmalı` })
-  if (password.length > MAX_LENGTH) issues.push({ path: 'password', message: `en çok ${MAX_LENGTH} karakter olabilir` })
-  if (password.trim().length === 0) issues.push({ path: 'password', message: 'yalnızca boşluktan oluşamaz' })
-  else if (isCommon(password)) issues.push({ path: 'password', message: 'çok yaygın bir parola; tahmin edilmesi kolay' })
+  if (password.length < MIN_LENGTH) issues.push({ path: 'password', message: __('en az {MIN_LENGTH} karakter olmalı', { MIN_LENGTH }) })
+  if (password.length > MAX_LENGTH) issues.push({ path: 'password', message: __('en çok {MAX_LENGTH} karakter olabilir', { MAX_LENGTH }) })
+  if (password.trim().length === 0) issues.push({ path: 'password', message: __('yalnızca boşluktan oluşamaz') })
+  else if (isCommon(password)) issues.push({ path: 'password', message: __('çok yaygın bir parola; tahmin edilmesi kolay') })
   const local = context.email?.split('@')[0]?.toLowerCase()
   if (local && local.length >= 4 && password.toLowerCase().includes(local)) {
-    issues.push({ path: 'password', message: 'e-posta adresinizi içeremez' })
+    issues.push({ path: 'password', message: __('e-posta adresinizi içeremez') })
   }
   return issues
 }
@@ -107,7 +107,7 @@ export class CredentialStore {
 
   async setPassword(userId: string, password: string, options: { mustChange?: boolean; email?: string } = {}): Promise<void> {
     const issues = checkPassword(password, options)
-    if (issues.length > 0) throw new ValidationError('Parola kurala uymuyor.', issues)
+    if (issues.length > 0) throw new ValidationError(__('Parola kurala uymuyor.'), issues)
     const hash = await hashPassword(password, this.#cost)
     await this.#tx.transaction(async (uow) => {
       await uow.connection.run(

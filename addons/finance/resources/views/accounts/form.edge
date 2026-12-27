@@ -4,13 +4,13 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
-    tabs: [{ label: doc ? k.single : 'Yeni ' + k.single.toLocaleLowerCase('tr'), active: true }],
+    tabs: [{ label: doc ? k.single : `Yeni ${k.single.toLocaleLowerCase(locale())}`, active: true }],
     groups: locked ? [] : [
       { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'account-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] },
       ...(doc && doc.isActive ? [{ caption: 'İşlem', items: [{ text: 'Yeni fiş', icon: 'ti ti-receipt', href: links.entry }] }] : [])
     ]
   })
-  @!component('ui::components/page_header', { title: doc ? doc.name : 'Yeni ' + k.single.toLocaleLowerCase('tr'), breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: doc ? doc.code : 'Yeni' }], meta: balance ? [{ text: 'Bakiye ' + balance }] : [] })
+  @!component('ui::components/page_header', { title: doc ? doc.name : `Yeni ${k.single.toLocaleLowerCase(locale())}`, breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: doc ? doc.code : 'Yeni' }], meta: balance ? [{ text: 'Bakiye ' + balance }] : [] })
   @include('finance::partials/_messages')
   <div class="ax-workarea__main">
   <form id="account-form" method="POST" action="{{ links.action }}">

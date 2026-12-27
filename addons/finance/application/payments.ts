@@ -4,7 +4,7 @@
  * yazılır, tutar faturalara dağıtılır, `finance.payment-posted.v1` yayımlanır. İptal kapatmaları
  * geri alır ve iki deftere ters kayıt yazar.
  */
-import { ConflictError, DomainError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -68,9 +68,9 @@ import { loadSettings } from './settings.ts'
 import { releaseBankLines } from './bank-release.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
-const LABEL: Record<PaymentDirection, string> = { in: 'Tahsilat', out: 'Ödeme' }
-const STATUS: Record<DocumentStatus, string> = { draft: 'Taslak', posted: 'Kesinleşti', cancelled: 'İptal' }
-const METHOD: Record<PaymentMethod, string> = { cash: 'Nakit', bank: 'Banka', credit_card: 'Kredi kartı / POS' }
+const LABEL: Record<PaymentDirection, string> = translated({ in: 'Tahsilat', out: 'Ödeme' })
+const STATUS: Record<DocumentStatus, string> = translated({ draft: 'Taslak', posted: 'Kesinleşti', cancelled: 'İptal' })
+const METHOD: Record<PaymentMethod, string> = translated({ cash: 'Nakit', bank: 'Banka', credit_card: 'Kredi kartı / POS' })
 const READ = { permission: 'finance.payment.read' } as const
 const CREATE = { permission: 'finance.payment.create' } as const
 const POST = { permission: 'finance.payment.post' } as const
@@ -116,7 +116,7 @@ function toPayment(
 async function load(deps: FinanceDeps, ctx: Ctx, id: string, lock = false): Promise<PaymentRow> {
   const r = lock ? await deps.t.payments.lockForUpdate({ id }) : await deps.t.payments.findOne({ id })
   if (!r || (r.cashbox_id && (await hiddenCashboxes(deps, ctx)).has(r.cashbox_id)))
-    throw new NotFoundError('Tahsilat/ödeme bulunamadı.')
+    throw new NotFoundError(__('Tahsilat/ödeme bulunamadı.'))
   return r
 }
 
@@ -162,7 +162,7 @@ function readPayment(r: InputReader, input: unknown): PaymentInput {
   }
   const method = r.text('method') || undefined
   if (method && !PAYMENT_METHODS.includes(method as PaymentMethod))
-    r.issues.push({ path: 'method', message: 'desteklenmeyen ödeme yöntemi' })
+    r.issues.push({ path: 'method', message: __('desteklenmeyen ödeme yöntemi') })
   put('method', method)
   put('date', readDate(r, 'date'))
   put('cashboxId', readId(r, 'cashboxId'))
@@ -172,7 +172,7 @@ function readPayment(r: InputReader, input: unknown): PaymentInput {
   put('notes', r.text('notes', { max: 2000 }))
   const raw = (input as { allocations?: unknown } | null)?.allocations
   if (raw !== undefined && raw !== null) {
-    if (!Array.isArray(raw) || raw.length > 500) r.issues.push({ path: 'allocations', message: 'liste olmalı' })
+    if (!Array.isArray(raw) || raw.length > 500) r.issues.push({ path: 'allocations', message: __('liste olmalı') })
     else
       out.allocations = raw.map((item, i) => {
         const a = new InputReader(item)
@@ -191,7 +191,7 @@ function readPayment(r: InputReader, input: unknown): PaymentInput {
 
 function readDirection(r: InputReader): PaymentDirection {
   const d = r.text('direction', { required: true })
-  if (d && d !== 'in' && d !== 'out') r.issues.push({ path: 'direction', message: 'in veya out' })
+  if (d && d !== 'in' && d !== 'out') r.issues.push({ path: 'direction', message: __('in veya out') })
   return d as PaymentDirection
 }
 
@@ -217,14 +217,14 @@ function planMatches(
   planned.forEach((a, index) => {
     const path = `allocations.${index}`
     const amount = Money.parse(a.amount, currency)
-    if (amount.isZero()) return issues.push({ path: `${path}.amount`, message: 'sıfırdan büyük olmalı' })
+    if (amount.isZero()) return issues.push({ path: `${path}.amount`, message: __('sıfırdan büyük olmalı') })
     const items = candidates
       .filter((i) => i.entry.doc_id === a.invoiceId && (!a.installmentId || i.installmentId === a.installmentId))
       .map((i) => ({ ...i, residual: left.get(key(i))! }))
     if (!items.length)
-      return issues.push({ path: `${path}.invoiceId`, message: 'bu cari ve para biriminde açık fatura kalemi değil' })
+      return issues.push({ path: `${path}.invoiceId`, message: __('bu cari ve para biriminde açık fatura kalemi değil') })
     if (amount.compare(remaining) > 0)
-      return issues.push({ path: `${path}.amount`, message: 'dağıtım toplamı tutarı aşıyor' })
+      return issues.push({ path: `${path}.amount`, message: __('dağıtım toplamı tutarı aşıyor') })
     const slice = {
       entryId: own.entryId,
       installmentId: null,
@@ -236,7 +236,7 @@ function planMatches(
     const found = own.direction === 'in' ? matchSlices(items, [slice]) : matchSlices([slice], items)
     const total = found.reduce((s, m) => s.add(m.amount), Money.zero(currency))
     if (total.compare(amount) < 0)
-      return issues.push({ path: `${path}.amount`, message: `açık tutarı aşıyor (${total.toDecimalString()})` })
+      return issues.push({ path: `${path}.amount`, message: __('açık tutarı aşıyor ({toDecimalString})', { toDecimalString: total.toDecimalString() }) })
     for (const m of found) {
       const item = own.direction === 'in' ? m.debit : m.credit
       const k = `${item.entryId}|${item.installmentId ?? ''}`
@@ -253,29 +253,29 @@ function planMatches(
 
 async function resolve(deps: FinanceDeps, ctx: Ctx, direction: PaymentDirection, input: PaymentInput) {
   const issues: InputIssue[] = []
-  if (!(await deps.partners.get(input.partnerId))) issues.push({ path: 'partnerId', message: 'cari bulunamadı' })
+  if (!(await deps.partners.get(input.partnerId))) issues.push({ path: 'partnerId', message: __('cari bulunamadı') })
   const account =
     !!input.cashboxId === !!input.bankAccountId
       ? undefined
       : await findAccount(deps, ctx, { cashboxId: input.cashboxId, bankAccountId: input.bankAccountId })
   const method = account && methodOf(account, direction)
-  if (!account) issues.push({ path: 'account', message: 'bir kasa ya da banka hesabı seçin' })
-  else if (!account.isActive) issues.push({ path: 'account', message: 'pasif hesap seçilemez' })
+  if (!account) issues.push({ path: 'account', message: __('bir kasa ya da banka hesabı seçin') })
+  else if (!account.isActive) issues.push({ path: 'account', message: __('pasif hesap seçilemez') })
   else if (!method)
     issues.push({
       path: 'account',
       message:
         direction === 'in'
-          ? 'tahsilat kredi kartı veya kredi hesabına yazılamaz'
-          : 'ödeme kredi hesabından yapılamaz',
+          ? __('tahsilat kredi kartı veya kredi hesabına yazılamaz')
+          : __('ödeme kredi hesabından yapılamaz'),
     })
   else if (input.method && input.method !== method)
-    issues.push({ path: 'method', message: 'ödeme yöntemi seçilen hesapla uyuşmuyor' })
+    issues.push({ path: 'method', message: __('ödeme yöntemi seçilen hesapla uyuşmuyor') })
   if (input.isAdvance && input.allocations?.length)
-    issues.push({ path: 'isAdvance', message: 'avans kaydı faturaya dağıtılamaz' })
+    issues.push({ path: 'isAdvance', message: __('avans kaydı faturaya dağıtılamaz') })
   failOn(issues)
   const amount = Money.parse(input.amount, account!.currency)
-  if (amount.isZero()) failOn([{ path: 'amount', message: 'sıfırdan büyük olmalı' }])
+  if (amount.isZero()) failOn([{ path: 'amount', message: __('sıfırdan büyük olmalı') }])
   const date = input.date ?? today(ctx)
   const { rate, local } = await localAmount(deps, amount, date)
   const values = {
@@ -350,11 +350,11 @@ async function createDraft(
 // --- Kesinleştirme ve iptal ---------------------------------------------------------------------
 
 async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow, version: number): Promise<void> {
-  if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak kayıt kesinleştirilebilir.')
+  if (r.status !== 'draft') throw new ConflictError(__('Yalnızca taslak kayıt kesinleştirilebilir.'))
   await ctx.extensions.require(CanPostOnDate, { date: r.date, documentType: 'payment', documentId: r.id })
   const account = await findAccount(deps, ctx, accountOf(r), true)
-  if (!account) throw new NotFoundError('Kasa veya banka hesabı bulunamadı.')
-  if (!account.isActive) throw new DomainError(`${account.name} hesabı pasif; kayıt kesinleştirilemez.`)
+  if (!account) throw new NotFoundError(__('Kasa veya banka hesabı bulunamadı.'))
+  if (!account.isActive) throw new DomainError(__('{name} hesabı pasif; kayıt kesinleştirilemez.', { name: account.name }))
   const amount = Money.parse(r.amount, r.currency_code)
   const now = ctx.now().toISOString()
   const number = await ctx.sequences.next(PAYMENT_SEQUENCES[r.direction].code, { date: r.date })
@@ -409,7 +409,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
     )
     if (issues.length)
       throw new ValidationError(
-        'Dağıtılan faturaların açık tutarı taslaktan sonra değişmiş; dağıtımı güncelleyin.',
+        __('Dağıtılan faturaların açık tutarı taslaktan sonra değişmiş; dağıtımı güncelleyin.'),
         issues
       )
     await applyMatches(deps, ctx, matches, false)
@@ -443,7 +443,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
     status: { before: r.status, after: 'posted' },
     number: { after: number },
   })
-  await ctx.activity.note(PAYMENT_RESOURCE, r.id, `${LABEL[r.direction]} kesinleşti: ${number}.`)
+  await ctx.activity.note(PAYMENT_RESOURCE, r.id, sourceText('{direction} kesinleşti: {number}.', { direction: LABEL[r.direction], number }))
 }
 
 /** Kaydı açar ve hemen kesinleştirir; aynı anahtarla ikinci çağrı ilk kaydı döner. İzni çağıran denetler. */
@@ -451,7 +451,7 @@ export async function registerPayment(deps: FinanceDeps, ctx: HandlerContext, in
   const existing = input.idempotencyKey ? await deps.t.payments.findOne({ idempotency_key: input.idempotencyKey }) : undefined
   if (existing) {
     if (existing.direction !== input.direction || existing.partner_id !== input.partnerId)
-      throw new ConflictError('Bu idempotency anahtarı başka bir kayıt için kullanılmış.')
+      throw new ConflictError(__('Bu idempotency anahtarı başka bir kayıt için kullanılmış.'))
     return detail(deps, existing)
   }
   const id = await createDraft(deps, ctx, input.direction, input, input)
@@ -460,11 +460,11 @@ export async function registerPayment(deps: FinanceDeps, ctx: HandlerContext, in
 }
 
 async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow, input: Ref & { reason: string }) {
-  if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş kayıt iptal edilebilir.')
+  if (r.status !== 'posted') throw new ConflictError(__('Yalnızca kesinleşmiş kayıt iptal edilebilir.'))
   await requireCancelDates(ctx, { date: r.date, type: 'payment', id: r.id })
   const entry = await deps.t.ledger.findOne({ doc_type: 'payment', doc_id: r.id })
   const account = await findAccount(deps, ctx, accountOf(r), true)
-  if (!entry || !account) throw new NotFoundError('Kaydın cari veya kasa/banka hareketi bulunamadı.')
+  if (!entry || !account) throw new NotFoundError(__('Kaydın cari veya kasa/banka hareketi bulunamadı.'))
   const now = ctx.now().toISOString()
   const number = r.number ?? ''
   const date = reversalDate(ctx, r.date)
@@ -537,7 +537,7 @@ type Table = { columns: Array<{ key: string; label: string }>; rows: Array<Recor
 export function paymentQueryHandlers(deps: FinanceDeps) {
   const filter = validator((r) => {
     const status = (r.text('status') || undefined) as DocumentStatus | undefined
-    if (status && !(status in STATUS)) r.issues.push({ path: 'status', message: 'geçersiz' })
+    if (status && !(status in STATUS)) r.issues.push({ path: 'status', message: __('geçersiz') })
     const partnerId = readId(r, 'partnerId')
     return {
       direction: readDirection(r),
@@ -598,18 +598,18 @@ export function paymentQueryHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       return {
         columns: [
-          { key: 'number', label: 'Numara' },
-          { key: 'date', label: 'Tarih' },
-          { key: 'partner_code', label: 'Cari kodu' },
-          { key: 'partner', label: 'Cari' },
-          { key: 'method', label: 'Yöntem' },
-          { key: 'account', label: 'Kasa / banka' },
-          { key: 'status', label: 'Durum' },
-          { key: 'currency', label: 'Para birimi' },
-          { key: 'amount', label: 'Tutar' },
-          { key: 'amount_local', label: 'Tutar (yerel)' },
-          { key: 'residual', label: 'Dağıtılmamış' },
-          { key: 'reference', label: 'Referans' },
+          { key: 'number', label: __('Numara') },
+          { key: 'date', label: __('Tarih') },
+          { key: 'partner_code', label: __('Cari kodu') },
+          { key: 'partner', label: __('Cari') },
+          { key: 'method', label: __('Yöntem') },
+          { key: 'account', label: __('Kasa / banka') },
+          { key: 'status', label: __('Durum') },
+          { key: 'currency', label: __('Para birimi') },
+          { key: 'amount', label: __('Tutar') },
+          { key: 'amount_local', label: __('Tutar (yerel)') },
+          { key: 'residual', label: __('Dağıtılmamış') },
+          { key: 'reference', label: __('Referans') },
         ],
         rows: (await listOf(deps, ctx, input)).map((p) => ({
           number: p.number,
@@ -652,7 +652,7 @@ export function paymentCommandHandlers(deps: FinanceDeps) {
     validate: validator((r, input) => ({ ...readPayment(r, input), ...readRef(r) })),
     async handle(input, ctx) {
       const r = await load(deps, ctx, input.id, true)
-      if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş kayıt değiştirilemez; iptal edip yeniden girin.')
+      if (r.status !== 'draft') throw new ConflictError(__('Kesinleşmiş kayıt değiştirilemez; iptal edip yeniden girin.'))
       const values = await resolve(deps, ctx, r.direction, input)
       await deps.t.payments.updateVersioned({ id: r.id }, input.version, {
         ...values,
@@ -670,7 +670,7 @@ export function paymentCommandHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const r = await load(deps, ctx, input.id, true)
       if (r.status !== 'draft')
-        throw new ConflictError('Yalnızca taslak kayıt silinebilir; kesinleşmiş kayıt iptal edilir.')
+        throw new ConflictError(__('Yalnızca taslak kayıt silinebilir; kesinleşmiş kayıt iptal edilir.'))
       await deps.t.allocations.delete({ payment_id: r.id })
       await deps.t.payments.delete({ id: r.id })
       ctx.audit.resource(PAYMENT_RESOURCE, r.id, { status: { before: r.status } })

@@ -1,4 +1,4 @@
-import { ValidationError, type IdGenerator } from '@atlas/kernel'
+import { ValidationError, type IdGenerator, __, translateStored } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { NotificationAccess, NotificationInput } from '@atlas/sdk'
@@ -39,8 +39,9 @@ interface Row {
 const toRecord = (r: Row): NotificationRecord => ({
   id: r.id,
   kind: r.kind,
-  title: r.title,
-  body: r.body,
+  // Bildirim kaynak dilde saklanır, okuyanın dilinde gösterilir (ADR-0064).
+  title: translateStored(r.title),
+  body: r.body && translateStored(r.body),
   link: r.link,
   resourceType: r.resource_type,
   resourceId: r.resource_id,
@@ -92,10 +93,10 @@ export class NotificationService {
   }
 
   async notify(userIds: readonly string[], input: NotificationInput): Promise<number> {
-    if (!KIND.test(input.kind)) throw new ValidationError(`Bildirim türü "<modül>.<olay>" biçiminde olmalı: "${input.kind}"`)
-    if (!input.title || input.title.length > 200) throw new ValidationError('Bildirim başlığı 1-200 karakter olmalı.')
-    if (input.body && input.body.length > 2000) throw new ValidationError('Bildirim metni en fazla 2000 karakter olabilir.')
-    if (input.link && (!input.link.startsWith('/') || input.link.startsWith('//'))) throw new ValidationError('Bildirim bağlantısı uygulama içi yol olmalı.')
+    if (!KIND.test(input.kind)) throw new ValidationError(__('Bildirim türü "<modül>.<olay>" biçiminde olmalı: "{kind}"', { kind: input.kind }))
+    if (!input.title || input.title.length > 200) throw new ValidationError(__('Bildirim başlığı 1-200 karakter olmalı.'))
+    if (input.body && input.body.length > 2000) throw new ValidationError(__('Bildirim metni en fazla 2000 karakter olabilir.'))
+    if (input.link && (!input.link.startsWith('/') || input.link.startsWith('//'))) throw new ValidationError(__('Bildirim bağlantısı uygulama içi yol olmalı.'))
     const companyId = this.#o.context.requireCompanyId()
     const actor = this.#o.context.current()?.principal
     const actorId = actor ? (actor.onBehalfOf ?? actor.userId ?? actor.id) : null
@@ -216,7 +217,7 @@ export class NotificationService {
   }
 
   async setPreference(userId: string, kind: string, channel: 'in_app' | 'email', enabled: boolean): Promise<void> {
-    if (!KIND.test(kind)) throw new ValidationError(`Geçersiz bildirim türü: ${kind}`)
+    if (!KIND.test(kind)) throw new ValidationError(__('Geçersiz bildirim türü: {kind}', { kind }))
     await this.#o.tx.transaction((uow) =>
       uow.connection.run(
         'INSERT INTO core_notification_prefs (user_id, kind, channel, enabled) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, kind, channel) DO UPDATE SET enabled = excluded.enabled',
@@ -237,7 +238,7 @@ export class NotificationService {
   accessFor(owner: string): NotificationAccess {
     return {
       notify: async (userIds, input) => {
-        if (!input.kind.startsWith(`${owner}.`)) throw new ValidationError(`"${owner}" yalnızca kendi bildirim türlerini gönderebilir: ${input.kind}`)
+        if (!input.kind.startsWith(`${owner}.`)) throw new ValidationError(__('"{owner}" yalnızca kendi bildirim türlerini gönderebilir: {kind}', { owner, kind: input.kind }))
         return this.notify(userIds, input)
       },
     }

@@ -6,6 +6,7 @@
  * Tetikleyici: 'create', 'step:<düğme anahtarı>' ya da 'change:<alan anahtarı>'.
  * Tutar: 'total:<anahtar>', 'field:<alan anahtarı>' ya da 'measure:<ölçü anahtarı>'.
  */
+import { __ } from '../lib/i18n.js'
 let counter = 0
 const key = () => `f${++counter}`
 const USER = 'base.user'
@@ -45,9 +46,9 @@ export const featureMethods = {
   },
   triggers() {
     return [
-      { value: 'create', label: 'Kayıt açılınca' },
-      ...(this.hasMachine ? this.transitions.map((t) => ({ value: `step:${t.key}`, label: `Düğme: ${t.label || t.id}` })) : []),
-      ...this.fields.filter((f) => f.name && !['number', 'secret'].includes(f.type) && this.isOpen(f)).map((f) => ({ value: `change:${f.key}`, label: `Değişince: ${f.label || f.name}` })),
+      { value: 'create', label: __('Kayıt açılınca') },
+      ...(this.hasMachine ? this.transitions.map((t) => ({ value: `step:${t.key}`, label: __('Düğme: {id}', { id: t.label || t.id }) })) : []),
+      ...this.fields.filter((f) => f.name && !['number', 'secret'].includes(f.type) && this.isOpen(f)).map((f) => ({ value: `change:${f.key}`, label: __('Değişince: {name}', { name: f.label || f.name }) })),
     ]
   },
   triggerFrom(on) {

@@ -1,4 +1,5 @@
 /** Bakım · Kontrol listesi kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { ChecklistLineKindOptions, type ChecklistLineDto, type ChecklistLineInput } from '../../../contracts/index.ts'
 import { flag, str } from '../form-errors.ts'
@@ -91,7 +92,7 @@ export async function lineScreen(
   return {
     blank,
     rows: rows.map((l) => ({ ...l, amountText: '' })),
-    cells: saved.map((l) => [l.question, optionLabel(ChecklistLineKindOptions, l.kind), l.mandatory ? 'Evet' : 'Hayır', l.unit, num(l.minValue), num(l.maxValue)]),
+    cells: saved.map((l) => [l.question, optionLabel(ChecklistLineKindOptions, l.kind), l.mandatory ? __('Evet') : __('Hayır'), l.unit, num(l.minValue), num(l.maxValue)]),
     options: {
       kind: ChecklistLineKindOptions,
     },

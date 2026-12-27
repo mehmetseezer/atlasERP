@@ -2,7 +2,7 @@
  * Proje masrafları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -69,14 +69,14 @@ export function toExpense(r: ExpenseRow): ExpenseDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readExpenseInput(r: InputReader): ExpenseInput {
-  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const spentOn = r.text('spentOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const projectId = r.text('projectId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const spentOn = r.text('spentOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const description = r.text('description', { required: true, max: 200 }) ?? ''
   const documentNo = r.text('documentNo', { max: 200 }) ?? ''
-  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0' })
   const billable = r.bool('billable') ?? false
-  const markup = r.text('markup', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const markup = r.text('markup', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('markup', markup, { min: '0', max: '1000' })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -119,9 +119,9 @@ async function assertRefs(refs: ExpenseRefs, input: ExpenseInput, before?: Expen
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -134,13 +134,13 @@ const statusLabel = (id: string) => ExpenseMachine.states.find((st) => st.id ===
 function assertEditable(row: ExpenseRow) {
   if (row.status !== ExpenseMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(ExpenseMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(ExpenseMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
 
 async function invoiceExpense(t: ProjectAppTables, ctx: HandlerContext, invoicing: Invoicing, row: ExpenseRow): Promise<string> {
-  if (row.billable !== 1) throw new ValidationError('Bu masraf müşteriye yansıtılmıyor.', [])
+  if (row.billable !== 1) throw new ValidationError(__('Bu masraf müşteriye yansıtılmıyor.'), [])
   const project = (await t.projects.findOne({ id: row.project_id }))!
   const amount = billedExpense(row, project.currency_code)
   return invoiceItem(t, ctx, invoicing, { type: RESOURCE, id: row.id, version: row.version, projectId: row.project_id, description: row.description, amount })
@@ -150,10 +150,10 @@ async function invoiceExpense(t: ProjectAppTables, ctx: HandlerContext, invoicin
 async function assertRules(t: ProjectAppTables, ctx: HandlerContext, input: ExpenseInput): Promise<void> {
   const issues: Array<{ path: string; message: string }> = []
   const project = await openProject(t, ctx, input.projectId, issues)
-  if (!isDate(input.spentOn)) issues.push({ path: 'spentOn', message: 'geçerli bir tarih değil' })
-  if (Number(input.amount) === 0) issues.push({ path: 'amount', message: 'sıfırdan büyük olmalı' })
-  if (input.billable && project?.billing_type === 'internal') issues.push({ path: 'billable', message: 'iç projenin masrafı müşteriye yansıtılmaz' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (!isDate(input.spentOn)) issues.push({ path: 'spentOn', message: __('geçerli bir tarih değil') })
+  if (Number(input.amount) === 0) issues.push({ path: 'amount', message: __('sıfırdan büyük olmalı') })
+  if (input.billable && project?.billing_type === 'internal') issues.push({ path: 'billable', message: __('iç projenin masrafı müşteriye yansıtılmaz') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -177,9 +177,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Proje masrafı bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Proje masrafı bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const announceBudget = id === 'approve' ? await watchBudgets(t, ctx, [before.project_id]) : undefined
       const patch = { status: step.to, ...(id === 'invoice' ? { invoice_id: await invoiceExpense(t, ctx, invoicing, before) } : {}), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -225,7 +225,7 @@ export function expenseQueryHandlers(t: ProjectAppTables) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Proje masrafı bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Proje masrafı bulunamadı.'))
       return toExpense(row)
     },
   }
@@ -276,7 +276,7 @@ export function expenseCommandHandlers(t: ProjectAppTables, refs: ExpenseRefs, i
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError('Proje masrafı bulunamadı.')
+      if (!before || !(await visibleItem(ctx, t))(before)) throw new NotFoundError(__('Proje masrafı bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       await assertRules(t, ctx, input)
@@ -299,14 +299,14 @@ export function expenseCommandHandlers(t: ProjectAppTables, refs: ExpenseRefs, i
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError('Proje masrafı bulunamadı.')
+      if (!row || !(await visibleItem(ctx, t))(row)) throw new NotFoundError(__('Proje masrafı bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

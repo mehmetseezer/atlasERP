@@ -1,3 +1,4 @@
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCompany,
@@ -91,7 +92,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
     },
     {
       canManage: await ctx.can('base.company.manage'),
-      ...(ctx.query.saved === '1' ? { saved: 'Şirket kaydedildi.' } : {}),
+      ...(ctx.query.saved === '1' ? { saved: __('Şirket kaydedildi.') } : {}),
     }
   )
 }

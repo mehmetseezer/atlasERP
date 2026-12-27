@@ -56,7 +56,9 @@
     @if(record && score.automatic)
       @component('ui::components/accordion', { title: 'Puan dökümü', open: true, summary: [{ label: 'Puan', value: String(record.score || 0) }, { label: 'Sıcak aday eşiği', value: String(score.hotScore) }] })
         @if(score.hot)
-          <p style="margin: 0 0 8px">@!component('ui::components/badge', { text: 'Sıcak aday', variant: 'warning', icon: 'ti ti-flame' })</p>
+          <p style="margin: 0 0 8px">
+            @!component('ui::components/badge', { text: 'Sıcak aday', variant: 'warning', icon: 'ti ti-flame' })
+          </p>
         @end
         @if(score.parts.length)
           @!component('ui::components/kv_list', { items: score.parts.map((p) => ({ label: p.name, value: (p.points > 0 ? '+' : '') + p.points })) })

@@ -2,7 +2,7 @@
  * Kontrol planları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -71,20 +71,20 @@ export function toPlan(r: PlanRow): PlanDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readPlanInput(r: InputReader): PlanInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const trigger = r.text('trigger', { required: true, pattern: /^(receipt|operation|delivery|manual)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const productId = r.text('productId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const supplierId = r.text('supplierId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const trigger = r.text('trigger', { required: true, pattern: /^(receipt|operation|delivery|manual)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const productId = r.text('productId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const categoryId = r.text('categoryId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const supplierId = r.text('supplierId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const workcenterId = r.text('workcenterId', { max: 200 }) ?? ''
-  const sampling = r.text('sampling', { required: true, pattern: /^(all|fixed|percent|aql)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const sampleValue = r.text('sampleValue', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const sampling = r.text('sampling', { required: true, pattern: /^(all|fixed|percent|aql)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const sampleValue = r.text('sampleValue', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('sampleValue', sampleValue, { min: '0.001' })
-  const aqlTableId = r.text('aqlTableId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const aqlTableId = r.text('aqlTableId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const blocksShipment = r.bool('blocksShipment') ?? true
-  const inspectorId = r.text('inspectorId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const rejectNotifyId = r.text('rejectNotifyId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const inspectorId = r.text('inspectorId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const rejectNotifyId = r.text('rejectNotifyId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const certificateNo = r.text('certificateNo', { max: 200 }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   const active = r.bool('active') ?? true
@@ -95,11 +95,11 @@ export function readPlanInput(r: InputReader): PlanInput {
     sampleValue: ['fixed', 'percent'].includes(sampling ?? ''),
     aqlTableId: ['aql'].includes(sampling ?? ''),
   }
-  if (productId && categoryId) r.issues.push({ path: 'categoryId', message: 'ürün ya da kategoriden yalnızca birini seçin' })
-  if (trigger && trigger !== 'manual' && !productId && !categoryId) r.issues.push({ path: 'productId', message: 'ürün ya da kategori seçin' })
-  if (sampling === 'percent' && Number(sampleValue) > 100) r.issues.push({ path: 'sampleValue', message: 'en çok 100' })
-  if (shown.sampleValue && !sampleValue) r.issues.push({ path: 'sampleValue', message: 'zorunlu' })
-  if (shown.aqlTableId && !aqlTableId) r.issues.push({ path: 'aqlTableId', message: 'zorunlu' })
+  if (productId && categoryId) r.issues.push({ path: 'categoryId', message: __('ürün ya da kategoriden yalnızca birini seçin') })
+  if (trigger && trigger !== 'manual' && !productId && !categoryId) r.issues.push({ path: 'productId', message: __('ürün ya da kategori seçin') })
+  if (sampling === 'percent' && Number(sampleValue) > 100) r.issues.push({ path: 'sampleValue', message: __('en çok 100') })
+  if (shown.sampleValue && !sampleValue) r.issues.push({ path: 'sampleValue', message: __('zorunlu') })
+  if (shown.aqlTableId && !aqlTableId) r.issues.push({ path: 'aqlTableId', message: __('zorunlu') })
   return {
     code,
     name,
@@ -144,7 +144,7 @@ function withCustom<T extends PlanInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -152,7 +152,7 @@ function withCustom<T extends PlanInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<PlanRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/plan-refs.ts). */
@@ -182,9 +182,9 @@ async function assertRefs(refs: PlanRefs, input: PlanInput, before?: PlanRow) {
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -235,7 +235,7 @@ export function planQueryHandlers(table: ScopedTable<PlanRow>, lines: ScopedTabl
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Kontrol planı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kontrol planı bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -288,7 +288,7 @@ export function planCommandHandlers(deps: QualityDeps, refs: PlanRefs) {
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Kontrol planı bulunamadı.')
+      if (!before) throw new NotFoundError(__('Kontrol planı bulunamadı.'))
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       assertComplete(input.lines)
@@ -314,14 +314,14 @@ export function planCommandHandlers(deps: QualityDeps, refs: PlanRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Kontrol planı bulunamadı.')
+      if (!row) throw new NotFoundError(__('Kontrol planı bulunamadı.'))
       try {
         await lines.delete({ plan_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

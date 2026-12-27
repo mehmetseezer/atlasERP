@@ -2,6 +2,7 @@
  * Filonun günlük işi (06.30, ATLAS_FLEET_DAILY_CRON): süresi dolan atamalar, MTV taksitleri, yasal takip ve servis
  * hatırlatmaları (iş kuralı 3, Bildirimler). Aynı gün ikinci kez çalışırsa yeniden bildirim gitmez.
  */
+import { __, sourceText } from '@atlas/kernel'
 import { defineJob, localDate, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { ComplianceExpiringV1, ComplianceTypeOptions, RunFleetDaily, type ComplianceType, type DailyRunDto } from '../contracts/index.ts'
 import { dueReminder, mtvInstallment, parseReminderDays } from '../domain/compliance.ts'
@@ -61,8 +62,8 @@ async function remindCompliance(t: FleetTables, ctx: HandlerContext, today: stri
     if (to.length)
       await ctx.notifications.notify(to, {
         kind: 'fleet.compliance-expiring',
-        title: `${vehicle.plate}: ${label} ${daysLeft === 0 ? 'bugün bitiyor' : `için ${daysLeft} gün kaldı`}`,
-        body: `${row.type === 'mtv' ? 'Son ödeme' : 'Bitiş'}: ${dmy(validTo)}`,
+        title: `${vehicle.plate}: ${label} ${daysLeft === 0 ? sourceText('bugün bitiyor') : sourceText('için {daysLeft} gün kaldı', { daysLeft })}`,
+        body: `${row.type === 'mtv' ? sourceText('Son ödeme') : sourceText('Bitiş')}: ${dmy(validTo)}`,
         link: `/fleet/compliances/${row.id}`,
         resource: { type: 'fleet.compliance', id: row.id },
       })
@@ -77,11 +78,11 @@ async function remindServices(t: FleetTables, ctx: HandlerContext, today: string
     if (row.reminded_on) continue
     await t.services.update({ id: row.id }, { reminded_on: today })
     const type = await t.serviceTypes.findOne({ id: row.type_id })
-    const when = [row.next_due_on && daysLeft !== null ? dmy(row.next_due_on) : '', kmLeft === null ? '' : kmLeft > 0 ? `${kmLeft} km kaldı` : `${-kmLeft} km geçti`].filter(Boolean).join(', ')
+    const when = [row.next_due_on && daysLeft !== null ? dmy(row.next_due_on) : '', kmLeft === null ? '' : kmLeft > 0 ? __('{kmLeft} km kaldı', { kmLeft }) : __('{kmLeft} km geçti', { kmLeft: -kmLeft })].filter(Boolean).join(', ')
     if (vehicle.manager_id)
       await ctx.notifications.notify([vehicle.manager_id], {
         kind: 'fleet.service-due',
-        title: `${vehicle.plate}: ${type?.name ?? 'servis'} zamanı geldi`,
+        title: sourceText('{plate}: {name} zamanı geldi', { plate: vehicle.plate, name: type?.name ?? 'servis' }),
         body: when,
         link: `/fleet/services/${row.id}`,
         resource: { type: 'fleet.service', id: row.id },

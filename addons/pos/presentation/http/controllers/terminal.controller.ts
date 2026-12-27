@@ -2,7 +2,7 @@
  * Perakende satış · Kasa ekranı. Sayfa bir kez açılır; satış, iade ve vardiya işlemleri JSON uçlarıyla yapılır
  * (packages/ui/js/components/pos_terminal.js). Bağlantı kesilince satışlar tarayıcıda bekler ve `sync` ile aktarılır.
  */
-import { AtlasError, AuthorizationError, ConflictError, DomainError, InfrastructureError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { AtlasError, AuthorizationError, ConflictError, DomainError, InfrastructureError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AddCashMove,
@@ -69,7 +69,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     registers: registers.map((r) => ({
       ...r,
       href: ctx.url('terminal.show', { registerId: r.id }),
-      badge: r.shift ? { text: r.shift.mine ? 'Vardiyanız açık' : 'Başka kasiyerde', variant: r.shift.mine ? 'success' : 'warning' } : { text: 'Vardiya kapalı', variant: 'neutral' },
+      badge: r.shift ? { text: r.shift.mine ? __('Vardiyanız açık') : __('Başka kasiyerde'), variant: r.shift.mine ? 'success' : 'warning' } : { text: __('Vardiya kapalı'), variant: 'neutral' },
     })),
     links: { exit: ctx.url('workspace.index') },
   })
@@ -100,7 +100,7 @@ export const prices = (ctx: HttpRequestContext) => answer(() => ctx.queries.ask(
 export const shiftSummary = (ctx: HttpRequestContext) =>
   answer(async () => {
     const { shift } = await ctx.queries.ask(GetTerminal, { registerId: registerId(ctx) })
-    if (!shift) throw new ConflictError('Bu kasada açık vardiya yok.')
+    if (!shift) throw new ConflictError(__('Bu kasada açık vardiya yok.'))
     return ctx.queries.ask(GetShiftDetail, { id: shift.id })
   })
 
@@ -137,7 +137,7 @@ export async function sync(ctx: HttpRequestContext): Promise<HttpResponse> {
     const uuid = str(sale?.uuid)
     const offlineAt = str(sale?.offlineAt)
     try {
-      if (!offlineAt) throw new ValidationError('Satış saati eksik.')
+      if (!offlineAt) throw new ValidationError(__('Satış saati eksik.'))
       const receipt = await syncSale(ctx, { ...sale, registerId: registerId(ctx), offlineAt } as unknown as CheckoutInput & { offlineAt: string })
       results.push({ uuid, ok: true, number: receipt.number })
       if (Date.now() - Date.parse(offlineAt) > LATE_MS) late.push(offlineAt)

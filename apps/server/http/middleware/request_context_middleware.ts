@@ -5,7 +5,7 @@ import { SESSION_USER_KEY, SecurityTokens } from '@atlas/core-security'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { FoundationTokens } from '@atlas/core-kernel'
 import { atlasApplication } from '../atlas_state.ts'
-import { BUILDER_MENU, BUILDER_PERMISSION, menusFor } from '../shell.ts'
+import { builderMenu, BUILDER_PERMISSION, menusFor } from '../shell.ts'
 import { pageTourOf } from '../tours.ts'
 import { ServicesTokens, notificationChannel } from '@atlas/core-services'
 
@@ -16,12 +16,14 @@ export const isApiRequest = (ctx: HttpContext): boolean => ctx.request.url().sta
 export const SESSION_COMPANY_KEY = 'atlas.companyId'
 /** Kullanıcı parolasını değiştirmeden ilerleyemez (ADR-0057); girişte yazılır, değişince silinir. */
 export const SESSION_MUST_CHANGE_KEY = 'atlas.mustChangePassword'
-const MUST_CHANGE_PATHS = new Set(['/account/password', '/logout', '/health'])
+const MUST_CHANGE_PATHS = new Set(['/account/password', '/account/locale', '/logout', '/health'])
 
 export interface AtlasRequestState {
   readonly correlationId: string
   readonly principal: Principal | undefined
   readonly companyId: string | undefined
+  /** İsteğin dili (ADR-0064) */
+  readonly locale: string
 }
 
 declare module '@adonisjs/core/http' {
@@ -29,6 +31,9 @@ declare module '@adonisjs/core/http' {
     atlas: AtlasRequestState
   }
 }
+
+/** Oturum açılmadan seçilen dil; giriş ekranı ve dışarıya açık sayfalar kullanır. */
+export const LOCALE_COOKIE = 'atlas_locale'
 
 const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/
 
@@ -57,14 +62,16 @@ export default class RequestContextMiddleware {
     const bearer = api ? await this.#bearer(ctx) : undefined
     const principal = api ? bearer?.principal : await this.#principal(ctx)
     const companyId = api ? bearer?.companyId : principal ? await this.#company(ctx, principal) : undefined
-    ctx.atlas = Object.freeze({ correlationId, principal, companyId })
+    const locales = atlas.container.resolve(ServicesTokens.Locales)
+    const locale = await this.#locale(ctx, principal, api)
+    ctx.atlas = Object.freeze({ correlationId, principal, companyId, locale })
 
     if (api) {
       // API isteği: oturum, menü ve görünüm paylaşımı yok; yalnızca bağlam kurulur.
       const userAgent = ctx.request.header('user-agent')
       const client = { ip: ctx.request.ip(), userAgent: userAgent ? userAgent.slice(0, 200) : undefined }
       return atlas.context.run(
-        { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
+        { correlationId, client, locale, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
         () => next()
       )
     }
@@ -80,8 +87,8 @@ export default class RequestContextMiddleware {
     const companies = principal?.userId ? await identity.companiesOf(principal.userId) : []
     const active = companies.find((c) => c.id === companyId)
     const menus = [
-      ...(await menusFor(presentation.navigation(), principal, identity, companyId)),
-      ...(atlas.config.moduleBuilder && principal && (await identity.can(principal, BUILDER_PERMISSION, companyId)) ? [BUILDER_MENU] : []),
+      ...(await locales.run(locale, () => menusFor(presentation.navigation(), principal, identity, companyId))),
+      ...(atlas.config.moduleBuilder && principal && (await identity.can(principal, BUILDER_PERMISSION, companyId)) ? [locales.run(locale, builderMenu)] : []),
     ]
     ctx.view.share({
       auth: principal
@@ -89,6 +96,7 @@ export default class RequestContextMiddleware {
         : null,
       activeCompany: companyId ? { id: companyId, ...(active ? { name: active.name } : {}) } : null,
       userCompanies: companies,
+      localeChoices: locales.choices(),
       sidebarMenus: menus,
       // Yalnızca yerleşim çağırır; JSON, indirme ve Turbo Stream yanıtlarında tur okunmaz.
       pageTour: () => pageTourOf(ctx, menus),
@@ -100,12 +108,23 @@ export default class RequestContextMiddleware {
     const userAgent = ctx.request.header('user-agent')
     const client = { ip: ctx.request.ip(), userAgent: userAgent ? userAgent.slice(0, 200) : undefined }
     return atlas.context.run(
-      { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
+      { correlationId, client, locale, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
       async () => {
         await this.#shareNotifications(ctx, principal, companyId)
         return next()
       }
     )
+  }
+
+  /**
+   * İsteğin dili: kullanıcının seçimi, oturum yoksa çerez, o da yoksa varsayılan. API isteği `Accept-Language`
+   * başlığıyla da dil seçebilir.
+   */
+  async #locale(ctx: HttpContext, principal: Principal | undefined, api: boolean): Promise<string> {
+    const locales = atlasApplication().container.resolve(ServicesTokens.Locales)
+    if (api) return (ctx.request.header('accept-language') ?? '').split(',').map((l) => locales.supported(l.trim())).find(Boolean) ?? locales.defaultLocale
+    const chosen = principal?.userId ? await locales.chosen(principal.userId) : undefined
+    return chosen ?? locales.supported(String(ctx.request.plainCookie(LOCALE_COOKIE) ?? '')) ?? locales.defaultLocale
   }
 
   /** Zil sayacı ve canlı iletim kanalı (PDF 14.5). Bildirim servisi yoksa zil eski hâliyle kalır. */

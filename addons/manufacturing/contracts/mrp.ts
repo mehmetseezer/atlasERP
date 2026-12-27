@@ -1,4 +1,5 @@
 /** İhtiyaç planlaması (MRP): çalıştırma, öneriler, kabul ve ihtiyaç profili (Modül Kitapçığı manufacturing, iş kuralı 8). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** `shortfall` eksi stok, `safety` emniyet stoğu, `planned` üst önerinin malzemesi */
@@ -6,21 +7,21 @@ export type DemandKind = 'sales' | 'forecast' | 'work_order' | 'planned' | 'rese
 export type SupplyKind = 'on_hand' | 'work_order' | 'purchase' | 'transfer' | 'planned'
 
 /** `advance`, `postpone`, `decrease` ve `cancel` açık belge içindir */
-export const MrpSuggestionKindOptions = [
+export const MrpSuggestionKindOptions = translated([
   { value: 'produce', label: 'Üret' },
   { value: 'buy', label: 'Satın al' },
   { value: 'advance', label: 'Öne al' },
   { value: 'postpone', label: 'Ertele' },
   { value: 'decrease', label: 'Azalt' },
   { value: 'cancel', label: 'İptal et' },
-] as const
+] as const)
 export type MrpSuggestionKind = (typeof MrpSuggestionKindOptions)[number]['value']
 
-export const MrpSuggestionStatusOptions = [
+export const MrpSuggestionStatusOptions = translated([
   { value: 'new', label: 'Bekliyor' },
   { value: 'accepted', label: 'Kabul edildi' },
   { value: 'ignored', label: 'Yok sayıldı' },
-] as const
+] as const)
 export type MrpSuggestionStatus = (typeof MrpSuggestionStatusOptions)[number]['value']
 
 /** `late` geciken sipariş, `overdue` tarihi geçmiş açık belge; diğerleri öneri üretilemeyen eksiktir */

@@ -1,5 +1,5 @@
 /** Satış ve pazarlama · İskonto anlaşmaları: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportDiscountAgreements,
@@ -16,8 +16,8 @@ interface Option {
 }
 const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
-const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
+const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
 
 /** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
 async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
@@ -59,22 +59,22 @@ interface Column {
   readonly text: (d: DiscountAgreementDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Kod', listed: true, text: (d) => d.code },
-  { label: 'Ad', listed: true, text: (d) => d.name },
-  { label: 'Müşteri kapsamı', listed: true, text: (d) => labelOf(o.customerScope, d.customerScope) },
-  { label: 'Müşteri grubu', listed: true, text: (d) => labelOf(o.partnerGroupId, d.partnerGroupId) },
-  { label: 'Müşteri', listed: true, text: (d) => labelOf(o.customerId, d.customerId) },
-  { label: 'Ürün kapsamı', listed: true, text: (d) => labelOf(o.productScope, d.productScope) },
-  { label: 'Kategori', listed: false, text: (d) => labelOf(o.categoryId, d.categoryId) },
-  { label: 'Ürün', listed: false, text: (d) => labelOf(o.variantId, d.variantId) },
-  { label: 'İskonto (%)', listed: false, digits: 0, text: (d) => d.percent },
-  { label: 'En az miktar', listed: false, digits: 0, text: (d) => d.minQty ?? '' },
-  { label: 'En az satır tutarı', listed: false, digits: 2, text: (d) => d.minAmount ?? '' },
-  { label: 'Başlangıç', listed: false, text: (d) => dmy(d.validFrom) },
-  { label: 'Bitiş', listed: false, text: (d) => dmy(d.validTo) },
-  { label: 'Diğer anlaşmalarla birleşir', listed: false, text: (d) => labelOf(o.stackable, String(d.stackable)) },
-  { label: 'Etkin', listed: false, text: (d) => labelOf(o.active, String(d.active)) },
-  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: __('Kod'), listed: true, text: (d) => d.code },
+  { label: __('Ad'), listed: true, text: (d) => d.name },
+  { label: __('Müşteri kapsamı'), listed: true, text: (d) => labelOf(o.customerScope, d.customerScope) },
+  { label: __('Müşteri grubu'), listed: true, text: (d) => labelOf(o.partnerGroupId, d.partnerGroupId) },
+  { label: __('Müşteri'), listed: true, text: (d) => labelOf(o.customerId, d.customerId) },
+  { label: __('Ürün kapsamı'), listed: true, text: (d) => labelOf(o.productScope, d.productScope) },
+  { label: __('Kategori'), listed: false, text: (d) => labelOf(o.categoryId, d.categoryId) },
+  { label: __('Ürün'), listed: false, text: (d) => labelOf(o.variantId, d.variantId) },
+  { label: __('İskonto (%)'), listed: false, digits: 0, text: (d) => d.percent },
+  { label: __('En az miktar'), listed: false, digits: 0, text: (d) => d.minQty ?? '' },
+  { label: __('En az satır tutarı'), listed: false, digits: 2, text: (d) => d.minAmount ?? '' },
+  { label: __('Başlangıç'), listed: false, text: (d) => dmy(d.validFrom) },
+  { label: __('Bitiş'), listed: false, text: (d) => dmy(d.validTo) },
+  { label: __('Diğer anlaşmalarla birleşir'), listed: false, text: (d) => labelOf(o.stackable, String(d.stackable)) },
+  { label: __('Etkin'), listed: false, text: (d) => labelOf(o.active, String(d.active)) },
+  { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

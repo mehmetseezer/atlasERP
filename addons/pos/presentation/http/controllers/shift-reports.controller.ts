@@ -1,4 +1,5 @@
 /** Perakende satış · Vardiyalar: dışa aktarma (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportShifts,
@@ -14,7 +15,7 @@ interface Option {
   readonly label: string
 }
 const labelOf = (options: readonly Option[], value: string | null) =>
-  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+  value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
 /** Seçenekli alanların etiketleri */
 async function optionsOf(ctx: HttpRequestContext) {
@@ -30,27 +31,27 @@ interface Column {
   readonly text: (d: ShiftDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Vardiya no', text: (d) => d.number },
-  { label: 'Kasa', text: (d) => labelOf(o.registerId, d.registerId) },
-  { label: 'Mağaza', text: (d) => labelOf(o.storeId, d.storeId) },
-  { label: 'Kasiyer', text: (d) => labelOf(o.cashierId, d.cashierId) },
-  { label: 'Durum', text: (d) => labelOf(o.status, d.status) },
-  { label: 'Açılış', text: (d) => moment(d.openedAt) },
-  { label: 'Kasa devir tutarı (TL)', digits: 2, text: (d) => d.openingCash },
-  { label: 'Kapanış', text: (d) => moment(d.closedAt) },
-  { label: 'Beklenen nakit (TL)', digits: 2, text: (d) => d.expectedCash ?? '' },
-  { label: 'Sayılan nakit (TL)', digits: 2, text: (d) => d.countedCash ?? '' },
-  { label: 'Fark (TL)', digits: 2, text: (d) => d.difference ?? '' },
-  { label: 'Farkı onaylayan', text: (d) => labelOf(o.cashierId, d.approvedById) },
-  { label: 'Z raporu no', text: (d) => d.zReportNo },
-  { label: 'Fiş sayısı', digits: 0, text: (d) => String(d.receiptCount ?? '') },
-  { label: 'Satış (TL)', digits: 2, text: (d) => d.salesTotal ?? '' },
-  { label: 'İade (TL)', digits: 2, text: (d) => d.returnTotal ?? '' },
-  { label: 'Net nakit (TL)', digits: 2, text: (d) => d.cashTotal ?? '' },
-  { label: 'Net kart (TL)', digits: 2, text: (d) => d.cardTotal ?? '' },
-  { label: 'Hediye çeki (TL)', digits: 2, text: (d) => d.giftTotal ?? '' },
-  { label: 'Aktarım hatası', text: (d) => d.postError },
-  { label: 'Not', text: (d) => d.note },
+  { label: __('Vardiya no'), text: (d) => d.number },
+  { label: __('Kasa'), text: (d) => labelOf(o.registerId, d.registerId) },
+  { label: __('Mağaza'), text: (d) => labelOf(o.storeId, d.storeId) },
+  { label: __('Kasiyer'), text: (d) => labelOf(o.cashierId, d.cashierId) },
+  { label: __('Durum'), text: (d) => labelOf(o.status, d.status) },
+  { label: __('Açılış'), text: (d) => moment(d.openedAt) },
+  { label: __('Kasa devir tutarı (TL)'), digits: 2, text: (d) => d.openingCash },
+  { label: __('Kapanış'), text: (d) => moment(d.closedAt) },
+  { label: __('Beklenen nakit (TL)'), digits: 2, text: (d) => d.expectedCash ?? '' },
+  { label: __('Sayılan nakit (TL)'), digits: 2, text: (d) => d.countedCash ?? '' },
+  { label: __('Fark (TL)'), digits: 2, text: (d) => d.difference ?? '' },
+  { label: __('Farkı onaylayan'), text: (d) => labelOf(o.cashierId, d.approvedById) },
+  { label: __('Z raporu no'), text: (d) => d.zReportNo },
+  { label: __('Fiş sayısı'), digits: 0, text: (d) => String(d.receiptCount ?? '') },
+  { label: __('Satış (TL)'), digits: 2, text: (d) => d.salesTotal ?? '' },
+  { label: __('İade (TL)'), digits: 2, text: (d) => d.returnTotal ?? '' },
+  { label: __('Net nakit (TL)'), digits: 2, text: (d) => d.cashTotal ?? '' },
+  { label: __('Net kart (TL)'), digits: 2, text: (d) => d.cardTotal ?? '' },
+  { label: __('Hediye çeki (TL)'), digits: 2, text: (d) => d.giftTotal ?? '' },
+  { label: __('Aktarım hatası'), text: (d) => d.postError },
+  { label: __('Not'), text: (d) => d.note },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

@@ -3,7 +3,7 @@
  * risk kullanımı, bakiye listesi ve cari ekstre. Defter yalnızca ekleme ile değişir; bakiye
  * hareketlerin toplamıdır (yerel para, borç − alacak).
  */
-import { Money } from '@atlas/kernel'
+import { Money, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPartnerBalance,
@@ -79,7 +79,7 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
     validate(input) {
       const r = new InputReader(input)
       const partnerId = r.text('partnerId', { required: true, pattern: ID }) ?? ''
-      const date = r.text('date', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const date = r.text('date', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       r.done()
       return date ? { partnerId, date } : { partnerId }
     },
@@ -145,8 +145,8 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
     validate(input) {
       const r = new InputReader(input)
       const partnerId = r.text('partnerId', { required: true, pattern: ID }) ?? ''
-      const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
-      const to = r.text('to', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const from = r.text('from', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
+      const to = r.text('to', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       const currencyCode = r.text('currencyCode', { pattern: /^[A-Z]{3}$/ })
       r.done()
       return {

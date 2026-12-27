@@ -1,5 +1,5 @@
 /** Planlama önerisinin kabulü ve yok sayılması: iş emri açar, ikmal önerisi yayımlar ya da açık iş emrini değiştirir. */
-import { ConcurrencyError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, DomainError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { AcceptMrpSuggestion, AcceptMrpSuggestions, IgnoreMrpSuggestions, ReopenMrpSuggestion, type MrpSuggestionDto } from '../contracts/index.ts'
 import { QTY, format, isDecimal, parse } from '../domain/decimal.ts'
@@ -24,28 +24,28 @@ type Result = Pick<MrpSuggestionRow, 'result_type' | 'result_id' | 'result_no'>
 
 async function lock(deps: ProductionDeps, id: string): Promise<MrpSuggestionRow> {
   const row = await deps.t.mrpSuggestions.lockForUpdate({ id })
-  if (!row) throw new NotFoundError('Öneri bulunamadı; planlama yeniden çalıştırılmış olabilir, listeyi yenileyin.')
+  if (!row) throw new NotFoundError(__('Öneri bulunamadı; planlama yeniden çalıştırılmış olabilir, listeyi yenileyin.'))
   return row
 }
 const assertNew = (row: MrpSuggestionRow) => {
-  if (row.status !== 'new') throw new DomainError('Bu öneri zaten işlenmiş.')
+  if (row.status !== 'new') throw new DomainError(__('Bu öneri zaten işlenmiş.'))
 }
 
 /** İş emrinin tarihini, miktarını ya da durumunu önerildiği gibi değiştirir. */
 async function changeWorkOrder(deps: ProductionDeps, ctx: HandlerContext, s: MrpSuggestionRow): Promise<Result> {
   const wo = await deps.t.workOrders.lockForUpdate({ id: s.order_id })
-  if (!wo || wo.status === 'done' || wo.status === 'cancelled') throw new DomainError(`${s.order_no} artık açık değil; planlamayı yeniden çalıştırın.`)
-  const note = (text: string) => ctx.activity.note(WORK_ORDER, wo.id, `${s.run_no} planlama önerisiyle ${text}.`)
+  if (!wo || wo.status === 'done' || wo.status === 'cancelled') throw new DomainError(__('{order_no} artık açık değil; planlamayı yeniden çalıştırın.', { order_no: s.order_no }))
+  const note = (text: string) => ctx.activity.note(WORK_ORDER, wo.id, sourceText('{run_no} planlama önerisiyle {text}.', { run_no: s.run_no, text }))
   if (s.kind === 'cancel') {
     await moveWorkOrder(deps, ctx, wo, 'cancel')
     await note('iptal edildi')
   } else if (s.kind === 'decrease') {
-    if (wo.status !== 'planned') throw new DomainError(`${wo.number} serbest bırakılmış; miktarı değiştirilemez.`)
+    if (wo.status !== 'planned') throw new DomainError(__('{number} serbest bırakılmış; miktarı değiştirilemez.', { number: wo.number }))
     await writeWorkOrder(deps, ctx, wo, wo.version, { qty_planned: s.qty })
-    await note('miktarı azaltıldı')
+    await note(sourceText('miktarı azaltıldı'))
   } else {
     await writeWorkOrder(deps, ctx, wo, wo.version, { planned_start: s.start_date, planned_end: s.due_date })
-    await note(s.kind === 'advance' ? 'öne alındı' : 'ertelendi')
+    await note(s.kind === 'advance' ? sourceText('öne alındı') : sourceText('ertelendi'))
   }
   return { result_type: WORK_ORDER, result_id: wo.id, result_no: wo.number }
 }
@@ -58,7 +58,7 @@ async function carryOut(deps: ProductionDeps, ctx: HandlerContext, s: MrpSuggest
       { variantId: s.variant_id, qtyPlanned: s.qty, warehouseId: s.warehouse_id, plannedStart: s.start_date, plannedEnd: s.due_date },
       { source: 'mrp', sourceId: s.id, sourceLineId: '', sourceNo: s.run_no }
     )
-    await ctx.activity.note(WORK_ORDER, wo.id, `${s.run_no} planlama önerisinden açıldı.`)
+    await ctx.activity.note(WORK_ORDER, wo.id, sourceText('{run_no} planlama önerisinden açıldı.', { run_no: s.run_no }))
     return { result_type: WORK_ORDER, result_id: wo.id, result_no: wo.number }
   }
   if (s.kind === 'buy') {
@@ -78,7 +78,7 @@ async function accept(deps: ProductionDeps, ctx: HandlerContext, before: MrpSugg
   // Yalnızca bitiş değiştiyse üretim süresi korunur; dün kabul edilmeyen öneri bugünden başlar.
   const shifted = edit.dueDate ? fromDay(toDay(edit.dueDate) - (toDay(before.due_date) - toDay(before.start_date))) : before.start_date
   const start = later(edit.startDate ?? shifted, today)
-  if (edit.startDate && start > due) throw new ValidationError('Geçersiz girdi', [{ path: 'dueDate', message: 'başlangıçtan önce olamaz' }])
+  if (edit.startDate && start > due) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'dueDate', message: __('başlangıçtan önce olamaz') }])
   const now = ctx.now().toISOString()
   const next: MrpSuggestionRow = {
     ...before,
@@ -99,7 +99,7 @@ async function accept(deps: ProductionDeps, ctx: HandlerContext, before: MrpSugg
 function readIds(input: unknown): { ids: readonly string[] } {
   const r = new InputReader(input)
   const ids = [...new Set(r.list('ids', { max: MAX_IDS }))]
-  if (!ids.length) r.issues.push({ path: 'ids', message: 'en az bir öneri seçin' })
+  if (!ids.length) r.issues.push({ path: 'ids', message: __('en az bir öneri seçin') })
   r.done()
   return { ids }
 }
@@ -113,16 +113,16 @@ export function mrpSuggestionCommandHandlers(deps: ProductionDeps) {
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const qty = r.text('qty', { max: 20 })?.replace(',', '.') || undefined
-      if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
-      const startDate = r.text('startDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-      const dueDate = r.text('dueDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+      if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalık') })
+      const startDate = r.text('startDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+      const dueDate = r.text('dueDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
       r.done()
       return { id, version, ...(qty ? { qty } : {}), ...(startDate ? { startDate } : {}), ...(dueDate ? { dueDate } : {}) }
     },
     async handle({ id, version, ...edit }, ctx) {
       const row = await lock(deps, id)
-      if (row.version !== version) throw new ConcurrencyError('Öneri siz çalışırken değişti; sayfayı yenileyin.')
-      if (Object.keys(edit).length && row.kind !== 'produce' && row.kind !== 'buy') throw new DomainError('Açık belge için öneri olduğu gibi kabul edilir.')
+      if (row.version !== version) throw new ConcurrencyError(__('Öneri siz çalışırken değişti; sayfayı yenileyin.'))
+      if (Object.keys(edit).length && row.kind !== 'produce' && row.kind !== 'buy') throw new DomainError(__('Açık belge için öneri olduğu gibi kabul edilir.'))
       const after = await accept(deps, ctx, row, edit)
       ctx.audit.resource(RESOURCE, id)
       return toSuggestion(after)
@@ -141,7 +141,7 @@ export function mrpSuggestionCommandHandlers(deps: ProductionDeps) {
           if (!(error instanceof ValidationError || error instanceof DomainError)) throw error
           const product = await deps.products.find(row.variant_id)
           const reason = error instanceof ValidationError && error.issues.length ? error.issues.map((i) => i.message).join('; ') : error.message
-          throw new ValidationError(`${product?.code ?? 'Öneri'} kabul edilemedi, hiçbir öneri işlenmedi: ${reason}`, [])
+          throw new ValidationError(__('{code} kabul edilemedi, hiçbir öneri işlenmedi: {reason}', { code: product?.code ?? __('Öneri'), reason }), [])
         }
         ctx.audit.resource(RESOURCE, id)
       }
@@ -179,7 +179,7 @@ export function mrpSuggestionCommandHandlers(deps: ProductionDeps) {
     },
     async handle({ id }, ctx) {
       const row = await lock(deps, id)
-      if (row.status !== 'ignored') throw new DomainError('Yalnızca yok sayılan öneri yeniden açılır.')
+      if (row.status !== 'ignored') throw new DomainError(__('Yalnızca yok sayılan öneri yeniden açılır.'))
       return toSuggestion(await decide(ctx, row, 'new'))
     },
   }

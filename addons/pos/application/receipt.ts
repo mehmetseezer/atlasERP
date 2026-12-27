@@ -1,7 +1,7 @@
 /**
  * Fişler: liste, kayıt ve not (üreten: atlas make:entity). Fişi kasa ekranı açar (sale.ts, returns.ts, gift-cards.ts).
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -68,12 +68,12 @@ const READ = { permission: 'pos.receipt.read' } as const
 const UPDATE = { permission: 'pos.receipt.update' } as const
 const RESOURCE = 'pos.receipt'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const ReceiptSequence = {
+export const ReceiptSequence = translated({
   code: RESOURCE,
   pattern: 'PF-{YYYY}-{SEQ:6}',
   reset: 'yearly',
   label: 'Fiş',
-} as const
+} as const)
 
 
 export function toReceipt(r: ReceiptRow): ReceiptDto {
@@ -115,7 +115,7 @@ function withCustom<T extends ReceiptInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -185,7 +185,7 @@ export function receiptQueryHandlers(table: ScopedTable<ReceiptRow>, shifts: Sco
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleReceipt(ctx, teams))(row)) throw new NotFoundError('Fiş bulunamadı.')
+      if (!row || !(await visibleReceipt(ctx, teams))(row)) throw new NotFoundError(__('Fiş bulunamadı.'))
       return toReceipt(row)
     },
   }
@@ -207,7 +207,7 @@ export function receiptCommandHandlers(table: ScopedTable<ReceiptRow>, teams: Re
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleReceipt(ctx, teams))(before)) throw new NotFoundError('Fiş bulunamadı.')
+      if (!before || !(await visibleReceipt(ctx, teams))(before)) throw new NotFoundError(__('Fiş bulunamadı.'))
       const patch = { notes: input.notes ?? '', updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })

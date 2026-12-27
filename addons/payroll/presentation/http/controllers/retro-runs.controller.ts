@@ -1,22 +1,23 @@
 /** Bordro · Fark bordroları: liste, personel ücretleri, ay ay fark ve onay. */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ApproveRetroRun, CreateRetroRun, DeleteRetroRun, GetRetroRun, PageRetroRuns, RemoveRetroPerson, ReopenRetroRun, UpdateRetroRun, type RetroRunDetailDto, type RetroRunDto } from '../../../contracts/index.ts'
 import { formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'reason', label: 'Açıklama' },
   { value: 'fromMonth', label: 'İlk ay' },
-]
+])
 const badge = (d: RetroRunDto) =>
-  d.status === 'draft' ? { text: 'Taslak', variant: 'info' } : d.periodStatus === 'posted' ? { text: 'Bordroya geçti', variant: 'success' } : { text: `${d.periodMonth} bordrosunda`, variant: 'warning' }
-const SAVED: Record<string, string> = {
+  d.status === 'draft' ? { text: __('Taslak'), variant: 'info' } : d.periodStatus === 'posted' ? { text: __('Bordroya geçti'), variant: 'success' } : { text: __('{periodMonth} bordrosunda', { periodMonth: d.periodMonth }), variant: 'warning' }
+const SAVED: Record<string, string> = translated({
   created: 'Fark hesaplandı. Yeni ücretleri denetleyin.',
   updated: 'Ücretler kaydedildi, fark yeniden hesaplandı.',
   removed: 'Personel listeden çıkarıldı.',
   approve: 'Fark onaylandı; dönemin bordrosu hesaplanınca ödenir.',
   reopen: 'Onay geri alındı; fark dönemden çıkarıldı.',
-}
+})
 type Values = Record<string, string>
 interface Attempt {
   readonly failure?: FormFailure
@@ -46,7 +47,7 @@ async function form(ctx: HttpRequestContext, doc: RetroRunDetailDto | undefined,
       canApprove: canApprove && doc?.status === 'draft' && doc.people.length > 0,
       canReopen: canApprove && doc?.status === 'approved' && doc.periodStatus === 'open',
       badge: doc ? badge(doc) : null,
-      meta: doc ? [{ icon: 'ti ti-calendar', text: `${doc.fromMonth} – ${doc.toMonth}` }, { icon: 'ti ti-coins', text: `Brüt fark ${trMoney(doc.grossTotal)} TL` }] : [],
+      meta: doc ? [{ icon: 'ti ti-calendar', text: `${doc.fromMonth} – ${doc.toMonth}` }, { icon: 'ti ti-coins', text: __('Brüt fark {grossTotal} TL', { grossTotal: trMoney(doc.grossTotal) }) }] : [],
       values: attempt.values ?? { fromMonth: doc?.fromMonth ?? '', percent: '', reason: doc?.reason ?? '' },
       people: (doc?.people ?? []).map((p) => ({
         id: p.employeeId,

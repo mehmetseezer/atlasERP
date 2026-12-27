@@ -1,4 +1,5 @@
 /** Tek Düzen Hesap Planı kuralları: seviye, tür, normal bakiye ve cari zorunluluğu. */
+import { __ } from '@atlas/kernel'
 import { CHART } from './chart-data.ts'
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense' | 'cost' | 'memo'
@@ -80,7 +81,7 @@ export function chartTemplate(): TemplateAccount[] {
 export function costSetIssue(code: string, set: CostSet): string | undefined {
   if (!code.startsWith('7')) return undefined
   const isB = code.startsWith('79')
-  if (set === '7A' && isB) return 'mali yıl 7/A seçeneğinde; 79 grubu kullanılamaz'
-  if (set === '7B' && !isB) return 'mali yıl 7/B seçeneğinde; yalnızca 79 grubu kullanılabilir'
+  if (set === '7A' && isB) return __('mali yıl 7/A seçeneğinde; 79 grubu kullanılamaz')
+  if (set === '7B' && !isB) return __('mali yıl 7/B seçeneğinde; yalnızca 79 grubu kullanılabilir')
   return undefined
 }

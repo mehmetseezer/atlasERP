@@ -1,5 +1,5 @@
 /** Finans ayarları (Modül Kitapçığı finance, "Ayarlar"): otomatik kapatma, kasa eksi bakiye izni, faturalama süresi, çek/senet. */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetFinanceSettings, UpdateFinanceSettings, type FinanceSettingsDto } from '../contracts/index.ts'
 import type { FinanceDeps } from './deps.ts'
@@ -74,7 +74,7 @@ export function settingsHandlers(deps: FinanceDeps) {
     async handle(input, ctx) {
       const before = await loadSettings(deps)
       if (before.version !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const auto = input.autoReconcile ?? before.autoReconcile
       const negative = input.allowNegativeCash ?? before.allowNegativeCash
       const dueDays = input.invoiceDueDays ?? before.invoiceDueDays
@@ -83,7 +83,7 @@ export function settingsHandlers(deps: FinanceDeps) {
       const noticeDays = input.instrumentNoticeDays ?? before.instrumentNoticeDays
       const owner = input.instrumentOwnerUserId === undefined ? before.instrumentOwnerUserId : input.instrumentOwnerUserId || null
       if (owner && owner !== before.instrumentOwnerUserId && !(await deps.refs.users()).some((u) => u.id === owner))
-        throw new ValidationError('Geçersiz girdi', [{ path: 'instrumentOwnerUserId', message: 'kullanıcı bulunamadı' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'instrumentOwnerUserId', message: __('kullanıcı bulunamadı') }])
       const matchDays = input.bankMatchDays ?? before.bankMatchDays
       const matchTolerance = input.bankMatchTolerance ?? before.bankMatchTolerance
       const patch = {

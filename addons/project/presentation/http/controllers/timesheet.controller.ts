@@ -1,5 +1,5 @@
 /** Proje · Zaman kayıtları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTimesheet,
@@ -44,11 +44,11 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
 
 const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -60,7 +60,7 @@ const taskOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   )
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTimesheetLinkChoices, { source: 'baseUser' }))
-const titleOf = (d: TimesheetDto) => `${dmy(d.workDate)} · ${num(d.hours)} saat`
+const titleOf = (d: TimesheetDto) => `${dmy(d.workDate)} · ${__('{hours} saat', { hours: num(d.hours) })}`
 const statusLabel = (id: string) => TimesheetMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS = {
   'submit': SubmitTimesheet,
@@ -85,7 +85,7 @@ async function process(ctx: HttpRequestContext, record: TimesheetDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -95,9 +95,9 @@ async function process(ctx: HttpRequestContext, record: TimesheetDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('project.timesheet.report'), ctx.can('project.timesheet.export')])
   return [
-    ...(canReport ? [{ text: 'Zaman raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-time`) }] : []),
+    ...(canReport ? [{ text: __('Zaman raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-time`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -107,12 +107,12 @@ export function timesheetViews(ctx: HttpRequestContext, current: 'index' | 'boar
   const mine = ctx.query.mine === '1'
   const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
   const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
   ]
   return [
-    { text: 'Haftalık çizelge', icon: 'ti ti-calendar-time', href: ctx.url(`${PREFIX}.week`) },
+    { text: __('Haftalık çizelge'), icon: 'ti ti-calendar-time', href: ctx.url(`${PREFIX}.week`) },
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
+    ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Yalnızca benimkiler'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -152,9 +152,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     baseUserOptions(ctx),
   ])
   const fields = [
-    { value: 'projectId', label: 'Proje', options: projectChoices },
-    { value: 'taskId', label: 'Görev', options: taskChoices },
-    { value: 'userId', label: 'Kişi', options: baseUserChoices },
+    { value: 'projectId', label: __('Proje'), options: projectChoices },
+    { value: 'taskId', label: __('Görev'), options: taskChoices },
+    { value: 'userId', label: __('Kişi'), options: baseUserChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageTimesheets, { grid })
@@ -164,7 +164,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(projectChoices, d.projectId), optionLabel(taskChoices, d.taskId), optionLabel(baseUserChoices, d.userId), dmy(d.workDate), num(d.hours), d.billable ? 'Evet' : 'Hayır', statusLabel(d.status)],
+      cells: [optionLabel(projectChoices, d.projectId), optionLabel(taskChoices, d.taskId), optionLabel(baseUserChoices, d.userId), dmy(d.workDate), num(d.hours), d.billable ? __('Evet') : __('Hayır'), statusLabel(d.status)],
       tone: stateTone(TimesheetMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -197,7 +197,7 @@ async function form(
     'project::timesheets/form',
     {
       record: record ?? null,
-      title: record ? titleOf(record) : 'Yeni zaman kaydı',
+      title: record ? titleOf(record) : __('Yeni zaman kaydı'),
       number: record ? optionLabel(projectChoices, record.projectId).split(' · ')[0] : '',
       system: record ? { billRate: num(record.billRate), rejectReason: record.rejectReason, fromHelpdesk: record.source === 'helpdesk' } : null,
       canReject: flow.actions.some((a) => a.id === 'reject' && !a.disabled),
@@ -283,7 +283,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTimesheet, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

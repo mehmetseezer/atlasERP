@@ -1,5 +1,5 @@
 /** Proje · Proje masrafları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateExpense,
@@ -41,7 +41,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -70,7 +70,7 @@ async function process(ctx: HttpRequestContext, record: ExpenseDto) {
           text: t.label,
           group: t.group,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -80,9 +80,9 @@ async function process(ctx: HttpRequestContext, record: ExpenseDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('project.expense.report'), ctx.can('project.expense.export')])
   return [
-    ...(canReport ? [{ text: 'Proje masraf raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Proje masraf raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -95,9 +95,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     projectOptions(ctx),
   ])
   const fields = [
-    { value: 'projectId', label: 'Proje', options: projectChoices },
-    { value: 'description', label: 'Açıklama' },
-    { value: 'documentNo', label: 'Belge no' },
+    { value: 'projectId', label: __('Proje'), options: projectChoices },
+    { value: 'description', label: __('Açıklama') },
+    { value: 'documentNo', label: __('Belge no') },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageExpenses, { grid })
@@ -106,7 +106,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(projectChoices, d.projectId), dmy(d.spentOn), d.description, d.documentNo, money(d.amount), d.billable ? 'Evet' : 'Hayır', statusLabel(d.status)],
+      cells: [optionLabel(projectChoices, d.projectId), dmy(d.spentOn), d.description, d.documentNo, money(d.amount), d.billable ? __('Evet') : __('Hayır'), statusLabel(d.status)],
       tone: stateTone(ExpenseMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -139,7 +139,7 @@ async function form(
     'project::expenses/form',
     {
       record: record ?? null,
-      title: record ? record.description : 'Yeni proje masrafı',
+      title: record ? record.description : __('Yeni proje masrafı'),
       number: record ? record.description : '',
       values,
       options: {
@@ -219,7 +219,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetExpense, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

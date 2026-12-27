@@ -1,4 +1,5 @@
 /** Cari hesaplar (Modül Kitapçığı finance, "Ekranlar ve menü · Cari"): bakiye listesi, cari ekstre ve yaşlandırma. */
+import { __, translated } from '@atlas/kernel'
 import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAgingReport,
@@ -15,7 +16,7 @@ import {
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { invoiceHref, settlementRows } from '../settlements.ts'
 
-const DOC: Record<string, string> = {
+const DOC: Record<string, string> = translated({
   invoice: 'Fatura',
   invoice_cancel: 'Fatura iptali',
   payment: 'Tahsilat / ödeme',
@@ -26,10 +27,10 @@ const DOC: Record<string, string> = {
   opening: 'Açılış',
   fx_difference: 'Kur farkı',
   fx_difference_cancel: 'Kur farkı iptali',
-}
+})
 const docText = (i: OpenItemDto) =>
   i.invoiceType === 'sale_return' || i.invoiceType === 'purchase_return'
-    ? 'İade faturası'
+    ? __('İade faturası')
     : (DOC[i.docType] ?? i.docType)
 const side = (v: string) => (Number(v) > 0 ? 'B' : Number(v) < 0 ? 'A' : '')
 const abs = (v: string) => (v.startsWith('-') ? v.slice(1) : v)
@@ -49,8 +50,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         href: ctx.url('partners.show', { id: r.partnerId }),
       })),
       [
-        { value: 'partnerName', label: 'Cari' },
-        { value: 'partnerCode', label: 'Cari kodu' },
+        { value: 'partnerName', label: __('Cari') },
+        { value: 'partnerCode', label: __('Cari kodu') },
       ]
     ),
     links: { export: ctx.url('partners.export') },
@@ -68,7 +69,7 @@ export async function exportList(ctx: HttpRequestContext): Promise<HttpResponse>
   const rows = await ctx.queries.ask(ListPartnerBalances, {})
   return csv(
     'cari-hesaplar',
-    ['Cari kodu', 'Cari', 'Borç', 'Alacak', 'Bakiye', 'Vadesi geçen', 'Son hareket'],
+    [__('Cari kodu'), __('Cari'), __('Borç'), __('Alacak'), __('Bakiye'), __('Vadesi geçen'), __('Son hareket')],
     rows.map((r) => [r.partnerCode, r.partnerName, r.debit, r.credit, r.balance, r.overdue, r.lastDate])
   )
 }
@@ -78,7 +79,7 @@ const dateOf = (v: unknown) => (DATE.test(str(v)) ? str(v) : '')
 
 // --- Yaşlandırma --------------------------------------------------------------------------------
 
-const AGING: ReadonlyArray<{ key: keyof AgingAmountsDto; label: string }> = [
+const AGING: ReadonlyArray<{ key: keyof AgingAmountsDto; label: string }> = translated([
   { key: 'notDue', label: 'Vadesi gelmemiş' },
   { key: 'd30', label: '1–30 gün' },
   { key: 'd60', label: '31–60 gün' },
@@ -87,7 +88,7 @@ const AGING: ReadonlyArray<{ key: keyof AgingAmountsDto; label: string }> = [
   { key: 'total', label: 'Açık fatura' },
   { key: 'unapplied', label: 'Düşülecek' },
   { key: 'net', label: 'Net' },
-]
+])
 
 function agingFilter(ctx: HttpRequestContext) {
   const side = ctx.query.side === 'payable' ? ('payable' as const) : ('receivable' as const)
@@ -110,10 +111,10 @@ export async function aging(ctx: HttpRequestContext): Promise<HttpResponse> {
     side: report.side,
     asOf: report.asOf,
     asOfText: dmy(report.asOf),
-    title: report.side === 'receivable' ? 'Alacak yaşlandırma' : 'Borç yaşlandırma',
+    title: report.side === 'receivable' ? __('Alacak yaşlandırma') : __('Borç yaşlandırma'),
     tabs: [
-      { label: 'Alacaklar', href: `${self}${query('receivable')}`, active: report.side === 'receivable' },
-      { label: 'Borçlar', href: `${self}${query('payable')}`, active: report.side === 'payable' },
+      { label: __('Alacaklar'), href: `${self}${query('receivable')}`, active: report.side === 'receivable' },
+      { label: __('Borçlar'), href: `${self}${query('payable')}`, active: report.side === 'payable' },
     ],
     columns: AGING.map((c) => c.label),
     tiles: AGING.slice(0, 5).map((c) => ({
@@ -138,7 +139,7 @@ export async function agingExport(ctx: HttpRequestContext): Promise<HttpResponse
   const report = await ctx.queries.ask(GetAgingReport, agingFilter(ctx))
   return csv(
     `${report.side === 'receivable' ? 'alacak' : 'borc'}-yaslandirma-${report.asOf}`,
-    ['Cari kodu', 'Cari', ...AGING.map((c) => c.label), 'En eski gecikme (gün)'],
+    [__('Cari kodu'), __('Cari'), ...AGING.map((c) => c.label), __('En eski gecikme (gün)')],
     report.rows.map((r) => [r.partnerCode, r.partnerName, ...AGING.map((c) => r[c.key]), String(r.oldestDays)])
   )
 }
@@ -162,19 +163,19 @@ export async function statementExport(ctx: HttpRequestContext): Promise<HttpResp
   return csv(
     `cari-ekstre-${s.partnerCode || s.partnerId}`,
     [
-      'Tarih',
-      'Belge türü',
-      'Belge no',
-      'Açıklama',
-      'Vade',
-      `Borç (${s.currencyCode})`,
-      `Alacak (${s.currencyCode})`,
-      'Belge para birimi',
-      'Belge tutarı',
-      `Bakiye (${s.currencyCode})`,
+      __('Tarih'),
+      __('Belge türü'),
+      __('Belge no'),
+      __('Açıklama'),
+      __('Vade'),
+      __('Borç ({currencyCode})', { currencyCode: s.currencyCode }),
+      __('Alacak ({currencyCode})', { currencyCode: s.currencyCode }),
+      __('Belge para birimi'),
+      __('Belge tutarı'),
+      __('Bakiye ({currencyCode})', { currencyCode: s.currencyCode }),
     ],
     [
-      edge('Açılış', s.from, s.opening),
+      edge(__('Açılış'), s.from, s.opening),
       ...s.entries.map((e) => [
         e.date,
         DOC[e.docType] ?? e.docType,
@@ -187,17 +188,17 @@ export async function statementExport(ctx: HttpRequestContext): Promise<HttpResp
         e.amountCurrency,
         e.balance,
       ]),
-      edge('Kapanış', s.to, s.closing),
+      edge(__('Kapanış'), s.to, s.closing),
     ]
   )
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   settled: 'Açık tahsilat ve ödemeler faturalara dağıtıldı.',
   none: 'Dağıtılacak tahsilat/ödeme ya da karşılığında açık fatura yok.',
   matched: 'Seçilen hareketler kapatıldı.',
   undo: 'Kapatma geri alındı.',
-}
+})
 
 export const show = (ctx: HttpRequestContext) => page(ctx, {})
 
@@ -260,7 +261,7 @@ async function page(
         closing: `${trMoney(abs(s.closing))} ${side(s.closing)}`.trim(),
         debit: trMoney(s.debitTotal),
         credit: trMoney(s.creditTotal),
-        period: `${from ? dmy(from) : 'Başlangıç'} – ${dmy(s.to)}`,
+        period: `${from ? dmy(from) : __('Başlangıç')} – ${dmy(s.to)}`,
       },
       entries: s.entries.map((e) => ({
         ...e,

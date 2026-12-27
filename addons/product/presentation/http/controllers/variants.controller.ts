@@ -1,4 +1,5 @@
 /** Varyant listesi ve varyant kartı (kod, ağırlık, etkinlik, barkodlar). */
+import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetProductTemplate, ListVariants, UpdateVariant, type VariantDto } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -10,11 +11,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('product::variants/index', {
     ...gridPage(
       ctx.query,
-      variants.map((v) => ({ ...v, weightText: v.weight ? `${trDecimal(v.weight)} kg` : '' })),
+      variants.map((v) => ({ ...v, weightText: v.weight ? __('{weight} kg', { weight: trDecimal(v.weight) }) : '' })),
       [
-        { value: 'code', label: 'Varyant kodu' },
-        { value: 'name', label: 'Ad' },
-        { value: 'barcodePrimary', label: 'Barkod' },
+        { value: 'code', label: __('Varyant kodu') },
+        { value: 'name', label: __('Ad') },
+        { value: 'barcodePrimary', label: __('Barkod') },
       ]
     ),
     includeInactive,
@@ -70,7 +71,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
     ctx,
     variant,
     { code: variant.code, weight: trDecimal(variant.weight), isActive: variant.isActive },
-    ctx.query.saved === '1' ? { saved: 'Varyant kaydedildi.' } : {}
+    ctx.query.saved === '1' ? { saved: __('Varyant kaydedildi.') } : {}
   )
 }
 

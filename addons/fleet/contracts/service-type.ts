@@ -1,4 +1,5 @@
 /** Servis türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface ServiceTypeDto {
@@ -36,12 +37,12 @@ export const UpdateServiceType = defineCommand<
 export const DeleteServiceType = defineCommand<{ readonly id: string }, void>('fleet.delete-service-type.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultServiceTypes: readonly ServiceTypeInput[] = [
+export const DefaultServiceTypes: readonly ServiceTypeInput[] = translated([
   { code: 'BAKIM', name: 'Periyodik bakım', intervalKm: 15000, intervalMonths: 12, active: true },
   { code: 'LASTIK', name: 'Lastik değişimi', intervalMonths: 6, active: true },
   { code: 'FREN', name: 'Fren bakımı', active: true },
   { code: 'AKU', name: 'Akü değişimi', active: true },
   { code: 'ONARIM', name: 'Onarım', active: true },
-]
+])
 /** İzin: fleet.service-type.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultServiceTypes = defineCommand<Record<string, never>, { readonly added: number }>('fleet.load-default-service-types.v1')

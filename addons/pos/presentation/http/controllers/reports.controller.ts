@@ -1,4 +1,5 @@
 /** Perakende satış · Raporlar: ekran ve CSV. */
+import { __ } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { PosReportOptions, RunPosReport, type PosReportDto } from '../../../contracts/index.ts'
 import { formFailure, str } from '../form-errors.ts'
@@ -44,7 +45,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       failure: loaded.failure,
       title: PosReportOptions.find((o) => o.value === input.kind)!.label,
       values: input,
-      stores: [{ value: '', label: 'Hepsi' }, ...names.stores],
+      stores: [{ value: '', label: __('Hepsi') }, ...names.stores],
       heads: report ? report.columns.map((c) => ({ label: c.label, num: isNumber(c.type) })) : [],
       rows: report ? report.rows.map((r) => ({ href: linkOf(r.link), cells: r.cells.map((v, i) => show(report.columns[i]!.type, v)) })) : [],
       totals: report ? report.totals.map((v, i) => (i === 0 ? v : show(report.columns[i]!.type, v))) : [],

@@ -51,6 +51,7 @@ describe('SqliteDatabaseManager', () => {
       'core_sequences',
       'core_sessions',
       'core_tour_seen',
+      'core_user_locales',
     ])
   })
 })

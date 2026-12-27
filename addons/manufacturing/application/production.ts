@@ -3,7 +3,7 @@
  * kapanış ve maliyet. Durum düğmeleri (work-order.ts) ve atölye komutları (shopfloor.ts) buradaki adımları çağırır;
  * hepsi iş emri satırı kilitliyken çalışır.
  */
-import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { DomainError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { localDate, type HandlerContext } from '@atlas/sdk'
 import { OperationDoneV1 } from '../contracts/index.ts'
 import { COST, MINUTES, QTY, VALUE, format, max, min, parse } from '../domain/decimal.ts'
@@ -66,7 +66,7 @@ async function reportShortage(deps: ProductionDeps, wo: WorkOrderRow): Promise<v
 /** Serbest bırakma: malzeme ve operasyonlar iş emrine kopyalanır, standart maliyet hesaplanır, malzeme rezerve edilir. */
 export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: WorkOrderRow): Promise<WorkOrderPatch> {
   const bom = await deps.t.boms.findOne({ id: wo.bom_id })
-  if (!bom || bom.status !== 'active') throw new ValidationError('Reçete kullanımda değil; önce reçeteyi kullanıma alın.', [])
+  if (!bom || bom.status !== 'active') throw new ValidationError(__('Reçete kullanımda değil; önce reçeteyi kullanıma alın.'), [])
   const planned = qty(wo.qty_planned)
   const needs = await explode(deps, bom, planned, today(ctx))
   const base = { company_id: ctx.companyId!, work_order_id: wo.id }
@@ -140,7 +140,7 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
 /** Fason hizmetin liste fiyatı (ölçek 4); satın alma ya da fiyat yoksa sıfır, sipariş açılınca güncellenir. */
 async function serviceRate(deps: ProductionDeps, step: { readonly name: string; readonly service_variant_id: string | null }, partnerId: string, planned: string): Promise<bigint> {
   const service = step.service_variant_id ? await deps.products.find(step.service_variant_id) : undefined
-  if (service?.type !== 'service') throw new ValidationError(`"${step.name}" fason operasyonu için rotada türü hizmet olan bir "Fason hizmeti" ürünü seçin.`, [])
+  if (service?.type !== 'service') throw new ValidationError(__('"{name}" fason operasyonu için rotada türü hizmet olan bir "Fason hizmeti" ürünü seçin.', { name: step.name }), [])
   const { rates } = await deps.stock.services([], [{ partnerId, variantId: service.variantId, qty: planned }])
   return parse(rates[0]?.unitCost || '0', COST)
 }
@@ -159,7 +159,7 @@ export async function consume(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
   const vendorOf = (row: WoMaterialRow) => (row.is_stocked === 1 && row.operation_no !== null ? vendors.get(row.operation_no) : undefined)
   for (const { row, qty: q } of used)
     if (vendorOf(row) && q > qty(row.qty_at_vendor))
-      throw new ValidationError(`Fasoncuda yeterli malzeme yok (${(await deps.products.find(row.variant_id))?.name ?? ''}: ${show(qty(row.qty_at_vendor))} var, ${show(q)} gerekli). Önce sevk emrini depoda doğrulayın.`, [])
+      throw new ValidationError(__('Fasoncuda yeterli malzeme yok ({name}: {qty_at_vendor} var, {show} gerekli). Önce sevk emrini depoda doğrulayın.', { name: (await deps.products.find(row.variant_id))?.name ?? '', qty_at_vendor: show(qty(row.qty_at_vendor)), show: show(q) }), [])
   const values = new Map<string, string>()
   for (const vendor of new Set(used.map((i) => vendorOf(i.row)))) {
     const lines = used.filter((i) => vendorOf(i.row) === vendor).map(({ row, qty: q }) => ({ lineId: row.id, variantId: row.variant_id, qty: format(q, QTY) }))
@@ -249,11 +249,11 @@ export const start = async (_deps: ProductionDeps, ctx: HandlerContext, wo: Work
 export async function complete(deps: ProductionDeps, ctx: HandlerContext, wo: WorkOrderRow, date = today(ctx)): Promise<WorkOrderPatch> {
   const produced = qty(wo.qty_produced)
   const output = produced + qty(wo.qty_scrapped)
-  if (output === 0n) throw new ValidationError('Önce üretim ya da fire bildirin; hiç üretim yoksa iş emrini iptal edin.', [])
+  if (output === 0n) throw new ValidationError(__('Önce üretim ya da fire bildirin; hiç üretim yoksa iş emrini iptal edin.'), [])
   const now = ctx.now().toISOString()
   const open = (await operationsOf(deps, wo.id)).filter((o) => o.status !== 'done')
   const outside = open.find(isSubcontract)
-  if (outside) throw new ValidationError(`"${outside.name}" fasondan teslim alınmadı; kalan gelmeyecekse "Son teslimat" ile kapatın.`, [])
+  if (outside) throw new ValidationError(__('"{name}" fasondan teslim alınmadı; kalan gelmeyecekse "Son teslimat" ile kapatın.', { name: outside.name }), [])
   for (const op of open) {
     // Atölyede hiç başlatılmamış operasyonun süresi standart süredir.
     const minutes = op.started_at ? workedMinutes(op, now) : planOf(op, output)
@@ -294,9 +294,9 @@ async function freeReservation(deps: ProductionDeps, wo: WorkOrderRow, materials
 export async function cancel(deps: ProductionDeps, _ctx: HandlerContext, wo: WorkOrderRow): Promise<WorkOrderPatch> {
   const materials = await materialsOf(deps, wo.id)
   if (materials.some((m) => qty(m.qty_consumed) > 0n) || qty(wo.qty_produced) + qty(wo.qty_scrapped) > 0n)
-    throw new ValidationError('Malzeme tüketilmiş ya da üretim bildirilmiş iş emri iptal edilemez; "Tamamla" ile kapatın.', [])
+    throw new ValidationError(__('Malzeme tüketilmiş ya da üretim bildirilmiş iş emri iptal edilemez; "Tamamla" ile kapatın.'), [])
   const operations = await operationsOf(deps, wo.id)
-  if (operations.some((o) => qty(o.qty_done) + qty(o.qty_scrap) > 0n && isSubcontract(o))) throw new ValidationError('Fasondan iş teslim alınmış iş emri iptal edilemez; "Tamamla" ile kapatın.', [])
+  if (operations.some((o) => qty(o.qty_done) + qty(o.qty_scrap) > 0n && isSubcontract(o))) throw new ValidationError(__('Fasondan iş teslim alınmış iş emri iptal edilemez; "Tamamla" ile kapatın.'), [])
   await clearVendor(deps, wo, operations, materials)
   for (const op of operations.filter(isSubcontract)) await reportService(deps, wo, op, 0n, true)
   await freeReservation(deps, wo, materials)
@@ -321,7 +321,7 @@ export async function report(deps: ProductionDeps, ctx: HandlerContext, wo: Work
   const scrapped = qty(wo.qty_scrapped) + input.scrap
   const limit = maxOutput(planned, overTolerance)
   if (produced > limit)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'qty', message: `en çok ${show(limit - qty(wo.qty_produced))} bildirilebilir (planlanan ${show(planned)}, tolerans %${show(parse(overTolerance, QTY))})` }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'qty', message: __('en çok {qty_produced} bildirilebilir (planlanan {planned}, tolerans %{QTY})', { qty_produced: show(limit - qty(wo.qty_produced)), planned: show(planned), QTY: show(parse(overTolerance, QTY)) }) }])
 
   assertReturned(await operationsOf(deps, wo.id), produced + scrapped, show)
   // Operasyona bağlı malzeme operasyon bitince düşer; bağlı olmayan burada.
@@ -330,9 +330,9 @@ export async function report(deps: ProductionDeps, ctx: HandlerContext, wo: Work
   let lotNo = ''
   if (input.qty > 0n) {
     const product = await deps.products.find(wo.variant_id)
-    if (!product) throw new NotFoundError('Mamul ürün bulunamadı.')
+    if (!product) throw new NotFoundError(__('Mamul ürün bulunamadı.'))
     if (product.tracking === 'serial' && BigInt(new Set(input.serials).size) * 1000n !== input.qty)
-      throw new ValidationError('Geçersiz girdi', [{ path: 'serials', message: 'her adet için farklı bir seri numarası girin' }])
+      throw new ValidationError(__('Geçersiz girdi'), [{ path: 'serials', message: __('her adet için farklı bir seri numarası girin') }])
     if (product.tracking === 'lot') lotNo = input.lotNo || wo.lot_no || wo.number
     transferNo = await deps.stock.receive({
       order: orderRef(wo),
@@ -382,7 +382,7 @@ export async function reserveWaiting(deps: ProductionDeps, ctx: HandlerContext, 
   for (const wo of open) {
     if (!(await reserveMissing(deps, wo))) continue
     count++
-    await ctx.activity.note('manufacturing.work-order', wo.id, 'Gelen malzeme iş emrine rezerve edildi.')
+    await ctx.activity.note('manufacturing.work-order', wo.id, sourceText('Gelen malzeme iş emrine rezerve edildi.'))
   }
   return count
 }
@@ -393,6 +393,6 @@ export async function defaultBom(deps: ProductionDeps, ctx: HandlerContext, vari
 }
 
 export function assertWorking(wo: WorkOrderRow): void {
-  if (wo.status !== 'released' && wo.status !== 'in_progress') throw new DomainError('Bu işlem yalnızca serbest ya da üretimdeki iş emrinde yapılır.')
+  if (wo.status !== 'released' && wo.status !== 'in_progress') throw new DomainError(__('Bu işlem yalnızca serbest ya da üretimdeki iş emrinde yapılır.'))
 }
 

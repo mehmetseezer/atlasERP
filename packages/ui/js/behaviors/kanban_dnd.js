@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
 
 export function installKanbanDnd() {
@@ -76,12 +77,12 @@ export function installKanbanDnd() {
               body: JSON.stringify({ [moveField || 'status']: newStage, _csrf: getCsrfToken() }),
             })
             const body = await res.json().catch(() => ({}))
-            if (!res.ok) throw new Error(body.error?.message || 'Kart taşınamadı.')
+            if (!res.ok) throw new Error(body.error?.message || __('Kart taşınamadı.'))
             // Onaya giden kayıt bırakıldığı sütunda durmaz.
             if (body.column && body.column !== newStage) window.location.reload()
           } catch (err) {
             revert()
-            window.Atlas?.toast?.error(err.message, 'Kart taşınamadı')
+            window.Atlas?.toast?.error(err.message, __('Kart taşınamadı'))
             console.error('[Atlas Kanban DnD]', err)
           }
         },

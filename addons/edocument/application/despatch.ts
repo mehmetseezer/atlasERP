@@ -2,7 +2,7 @@
  * Stok sevkinden e-İrsaliye (iş kuralı 11; ADR-0044). Sevk doğrulanınca düzenlenir; plaka ve sürücü eksikse belge
  * `error` olur, transferde tamamlanıp yeniden gönderilir. Alıcı kullanıcı değilse belge GİB sanal alıcısına iletilir.
  */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __ } from '@atlas/kernel'
 import { defineCommand, ID, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { IssueDespatch, type EDocumentDto } from '../contracts/index.ts'
 import { isActiveOn } from '../domain/document.ts'
@@ -24,7 +24,7 @@ export function despatchHandlers(deps: EDocumentDeps, lifecycle: DocumentLifecyc
 
   async function issue(ctx: HandlerContext, t: DespatchSource, actorId: string): Promise<DocumentRow> {
     const receiver = await deps.receivers.get(t.partnerId!)
-    if (!receiver) throw new NotFoundError('Alıcı carisi bulunamadı.')
+    if (!receiver) throw new NotFoundError(__('Alıcı carisi bulunamadı.'))
     const customer = receiverParty(receiver)
     const d = await lifecycle.open(ctx, {
       kind: 'eirsaliye',
@@ -68,12 +68,12 @@ export function despatchHandlers(deps: EDocumentDeps, lifecycle: DocumentLifecyc
     validate: validator((r) => ({ transferId: r.text('transferId', { required: true, pattern: ID }) ?? '' })),
     async handle({ transferId }, ctx) {
       if (!(await loadSettings(deps)).eirsaliyeSince)
-        throw new ConflictError('e-İrsaliye kullanımı kapalı; e-Belge ayarlarından başlangıç tarihi girin.')
-      if (await lifecycle.bySource(sourceOf(transferId))) throw new ConflictError('Bu sevkin e-İrsaliyesi zaten düzenlenmiş.')
+        throw new ConflictError(__('e-İrsaliye kullanımı kapalı; e-Belge ayarlarından başlangıç tarihi girin.'))
+      if (await lifecycle.bySource(sourceOf(transferId))) throw new ConflictError(__('Bu sevkin e-İrsaliyesi zaten düzenlenmiş.'))
       const t = await deps.stock.despatch(transferId)
-      if (!t) throw new NotFoundError('Sevk bulunamadı.')
-      if (!OUTGOING.has(t.type) || t.status !== 'done') throw new DomainError('e-İrsaliye yalnızca tamamlanmış sevkten düzenlenir.')
-      if (!t.partnerId) throw new DomainError('Sevkin carisi yok; e-İrsaliye düzenlenemez.')
+      if (!t) throw new NotFoundError(__('Sevk bulunamadı.'))
+      if (!OUTGOING.has(t.type) || t.status !== 'done') throw new DomainError(__('e-İrsaliye yalnızca tamamlanmış sevkten düzenlenir.'))
+      if (!t.partnerId) throw new DomainError(__('Sevkin carisi yok; e-İrsaliye düzenlenemez.'))
       const d = await issue(ctx, t, ctx.principal?.userId ?? '')
       return lifecycle.dto((await deps.t.documents.findOne({ id: d.id }))!)
     },

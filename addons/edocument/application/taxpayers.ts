@@ -1,4 +1,5 @@
 /** Mükellef önbelleği (iş kuralı 1): alıcının e-Fatura kullanıcısı olup olmadığı. */
+import { __ } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -155,7 +156,7 @@ export function taxpayerHandlers(deps: EDocumentDeps) {
     validate: validator((r) => {
       const profile = r.text('profile') ?? ''
       if (!['', 'TEMELFATURA', 'TICARIFATURA'].includes(profile))
-        r.issues.push({ path: 'profile', message: 'geçersiz senaryo' })
+        r.issues.push({ path: 'profile', message: __('geçersiz senaryo') })
       return { ...readVkn(r), profile: profile as InvoiceProfile | '' }
     }),
     async handle({ vkn, profile }, ctx) {

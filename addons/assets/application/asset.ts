@@ -2,7 +2,7 @@
  * Sabit kıymetler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -81,24 +81,24 @@ export function toAsset(r: AssetRow): AssetDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readAssetInput(r: InputReader): AssetInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const classId = r.text('classId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const acquisitionDate = r.text('acquisitionDate', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const inServiceDate = r.text('inServiceDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const acquisitionCost = r.text('acquisitionCost', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const salvageValue = r.text('salvageValue', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const classId = r.text('classId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const acquisitionDate = r.text('acquisitionDate', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const inServiceDate = r.text('inServiceDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const acquisitionCost = r.text('acquisitionCost', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const salvageValue = r.text('salvageValue', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const usefulLifeMonths = r.int('usefulLifeMonths', { min: 0 })
-  const method = r.text('method', { pattern: /^(straight|declining)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const method = r.text('method', { pattern: /^(straight|declining)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const isPassengerCar = r.bool('isPassengerCar') ?? false
   const prorata = r.bool('prorata')
-  const locationId = r.text('locationId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const custodianUserId = r.text('custodianUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const locationId = r.text('locationId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const custodianUserId = r.text('custodianUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const costCenter = r.text('costCenter', { max: 200 }) ?? ''
   const serialNo = r.text('serialNo', { max: 200 }) ?? ''
   const barcode = r.text('barcode', { max: 200 }) ?? ''
-  const vendorBillId = r.text('vendorBillId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const warrantyUntil = r.text('warrantyUntil', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const vendorBillId = r.text('vendorBillId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const warrantyUntil = r.text('warrantyUntil', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     code,
@@ -151,7 +151,7 @@ function withCustom<T extends AssetInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -159,14 +159,14 @@ function withCustom<T extends AssetInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<AssetRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Etiket sayımda kıymeti tek başına tanıtır; iki kartta aynı olamaz. */
 async function assertBarcode(table: ScopedTable<AssetRow>, value: string | undefined, selfId?: string) {
   const clash = value ? await table.findOne({ barcode: value }) : undefined
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'barcode', message: `bu etiket ${clash.code} kartında` }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'barcode', message: __('bu etiket {code} kartında', { code: clash.code }) }])
 }
 
 /** Sınıf kaydından okunan değerler */
@@ -199,9 +199,9 @@ async function assertRefs(refs: AssetRefs, input: AssetInput, before?: AssetRow)
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /**
@@ -220,7 +220,7 @@ async function applyLinks<T extends Pick<AssetInput, 'classId' | 'usefulLifeMont
     // Boşaltılan ömür ve yöntem de sınıftan gelir (builder copyFrom'u seçim listesinde üretmez).
     if (source && out.usefulLifeMonths === undefined) out = { ...out, usefulLifeMonths: source.defaultLifeMonths }
     if (source && !out.method) out = { ...out, method: source.defaultMethod as AssetMethod }
-    if (issues.length) throw new ValidationError(`"${source?.label}" için önce şu alanları doldurun: ${missing.join(', ')}.`, issues)
+    if (issues.length) throw new ValidationError(__('"{label}" için önce şu alanları doldurun: {missing}.', { label: source?.label, missing: missing.join(', ') }), issues)
   }
   return out
 }
@@ -233,25 +233,25 @@ const statusLabel = (id: string) => AssetMachine.states.find((st) => st.id === i
 
 function assertEditable(row: AssetRow) {
   if (!(AssetMachine.editable as readonly string[]).includes(row.status))
-    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+    throw new ValidationError(__('"{status}" durumundaki kayıt değiştirilemez.', { status: statusLabel(row.status) }), [])
 }
 
 /** Silme yalnızca başlangıç durumunda. */
 function assertDeletable(row: AssetRow) {
   if (row.status !== AssetMachine.initial)
-    throw new ValidationError(`Yalnızca "${statusLabel(AssetMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+    throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(AssetMachine.initial), status: statusLabel(row.status) }), [])
 }
 
 /** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
-const REQUIRED: Partial<Record<(typeof AssetMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof AssetRow, string]>>> = {
+const REQUIRED: Partial<Record<(typeof AssetMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof AssetRow, string]>>> = translated({
   'commission': [['in_service_date', 'Kullanıma alma tarihi']],
-}
+})
 /** Düğme için doldurulması gereken alanların adları */
 export const missingAssetFields = (row: AssetRow, id: keyof typeof REQUIRED): string[] =>
   (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
 function assertFilled(row: AssetRow, id: keyof typeof REQUIRED) {
   const missing = missingAssetFields(row, id)
-  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+  if (missing.length) throw new ValidationError(__('Önce şu alanları doldurup kaydedin: {missing}.', { missing: missing.join(', ') }), [])
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -274,9 +274,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Sabit kıymet bulunamadı.')
+      if (!before) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       assertFilled(before, id)
       assertInServiceRules(before)
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
@@ -323,7 +323,7 @@ export function assetQueryHandlers(table: ScopedTable<AssetRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Sabit kıymet bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
       return toAsset(row)
     },
   }
@@ -399,7 +399,7 @@ export function assetCommandHandlers(t: ScheduleTables, refs: AssetRefs) {
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before) throw new NotFoundError('Sabit kıymet bulunamadı.')
+      if (!before) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
       assertEditable(before)
       const linked = await applyLinks(refs, given, before)
       const input = { ...linked, prorata: linked.prorata ?? before.prorata === 1 }
@@ -429,7 +429,7 @@ export function assetCommandHandlers(t: ScheduleTables, refs: AssetRefs) {
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Sabit kıymet bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
       assertDeletable(row)
       try {
         await t.depreciationLines.delete({ asset_id: row.id })
@@ -437,7 +437,7 @@ export function assetCommandHandlers(t: ScheduleTables, refs: AssetRefs) {
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

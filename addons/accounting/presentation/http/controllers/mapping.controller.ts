@@ -1,5 +1,5 @@
 /** Genel muhasebe · Kurulum · Hesap belirleme kuralları. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMappingRule,
@@ -31,13 +31,13 @@ type Extra = { failure?: FormFailure; saved?: string }
 /** "Cari grubu: Bayiler · USD"; adı görülemeyen kayıt için genel ifade */
 function conditionText(r: MappingRuleDto, l: MappingLookupsDto): string {
   const name = (items: ReadonlyArray<{ id: string; name: string }>, id: string | null, label: string) =>
-    id ? [`${label}: ${items.find((x) => x.id === id)?.name ?? 'seçili kayıt'}`] : []
+    id ? [`${label}: ${items.find((x) => x.id === id)?.name ?? __('seçili kayıt')}`] : []
   return [
-    ...name(l.partnerGroups, r.partnerGroupId, 'Cari grubu'),
-    ...name(l.categories, r.productCategoryId, 'Kategori'),
-    ...name(l.taxes, r.taxId, 'Vergi'),
+    ...name(l.partnerGroups, r.partnerGroupId, __('Cari grubu')),
+    ...name(l.categories, r.productCategoryId, __('Kategori')),
+    ...name(l.taxes, r.taxId, __('Vergi')),
     ...(r.currencyCode ? [r.currencyCode] : []),
-    ...name(l.costCenters, r.costCenterId, 'Masraf merkezi'),
+    ...name(l.costCenters, r.costCenterId, __('Masraf merkezi')),
     ...(r.eventType ? [EVENT_TYPE[r.eventType] ?? r.eventType] : []),
   ].join(' · ')
 }
@@ -50,11 +50,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const added = str(ctx.query.added)
   const saved =
     ctx.query.deleted === '1'
-      ? 'Kural silindi.'
+      ? __('Kural silindi.')
       : /^\d+$/.test(added)
         ? Number(added)
-          ? `${added} varsayılan kural eklendi.`
-          : 'Eksik varsayılan kural yok.'
+          ? __('{added} varsayılan kural eklendi.', { added })
+          : __('Eksik varsayılan kural yok.')
         : undefined
   return respond.view('accounting::mapping/index', {
     saved,
@@ -62,7 +62,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     missing: lookups.roles.filter((r) => !r.covered).map((r) => r.label),
     rows: rules.map((r) => ({
       role: r.roleLabel,
-      condition: conditionText(r, lookups) || 'Koşulsuz',
+      condition: conditionText(r, lookups) || __('Koşulsuz'),
       account: r.accountCode,
       name: r.accountName,
       costSet: COST_SET[r.costSet] ?? '',
@@ -90,7 +90,7 @@ async function form(
   const named = (items: ReadonlyArray<{ id: string; name: string }>, selected: string) => [
     ...items.map((x) => ({ value: x.id, label: x.name })),
     // Seçili kayıt listede yoksa (izin ya da pasif) kaydederken düşmesin.
-    ...(selected && !items.some((x) => x.id === selected) ? [{ value: selected, label: 'Seçili kayıt' }] : []),
+    ...(selected && !items.some((x) => x.id === selected) ? [{ value: selected, label: __('Seçili kayıt') }] : []),
   ]
   const accounts = lookups.accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))
   if (doc && !accounts.some((a) => a.value === doc.accountCode))
@@ -139,7 +139,7 @@ const valuesOf = (r: MappingRuleDto): Values => ({
 
 async function load(ctx: HttpRequestContext): Promise<MappingRuleDto> {
   const rule = (await ctx.queries.ask(ListMappingRules, {})).find((r) => r.id === ctx.params.id)
-  if (!rule) throw new NotFoundError('Hesap belirleme kuralı bulunamadı.')
+  if (!rule) throw new NotFoundError(__('Hesap belirleme kuralı bulunamadı.'))
   return rule
 }
 
@@ -153,7 +153,7 @@ export const create = (ctx: HttpRequestContext) =>
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
-  const saved = ctx.query.saved === '1' ? { saved: 'Kural kaydedildi. Eşlenemeyen olayları yeniden işleyebilirsiniz.' } : {}
+  const saved = ctx.query.saved === '1' ? { saved: __('Kural kaydedildi. Eşlenemeyen olayları yeniden işleyebilirsiniz.') } : {}
   return form(ctx, doc, valuesOf(doc), saved)
 }
 

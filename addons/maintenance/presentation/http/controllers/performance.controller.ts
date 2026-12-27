@@ -1,4 +1,5 @@
 /** Bakım · Ekipman performansı: arıza, duruş, MTBF, MTTR, plan uyumu ve maliyet. */
+import { __ } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListEquipmentTypes, ListTeams, RunEquipmentPerformance, type EquipmentPerformanceInput } from '../../../contracts/index.ts'
 import { duration, money } from '../outside.ts'
@@ -33,9 +34,9 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
     types,
     count: rows.length,
     tiles: [
-      { title: 'Arıza', value: String(sum((r) => r.failures)), icon: 'ti ti-alert-triangle' },
-      { title: 'Arıza duruşu', value: duration(sum((r) => r.breakdownMinutes)), icon: 'ti ti-clock' },
-      { title: 'Planlı bakım duruşu', value: duration(sum((r) => r.maintenanceMinutes)), icon: 'ti ti-tool' },
+      { title: __('Arıza'), value: String(sum((r) => r.failures)), icon: 'ti ti-alert-triangle' },
+      { title: __('Arıza duruşu'), value: duration(sum((r) => r.breakdownMinutes)), icon: 'ti ti-clock' },
+      { title: __('Planlı bakım duruşu'), value: duration(sum((r) => r.maintenanceMinutes)), icon: 'ti ti-tool' },
     ],
     rows: rows.map((r) => ({
       href: canOpen ? ctx.url('equipment-list.show', { id: r.equipmentId }) : '',
@@ -59,7 +60,7 @@ export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> 
     filename: `equipment-performance-${localDate(new Date())}.csv`,
     contentType: 'text/csv; charset=utf-8',
     body: toCsv(
-      ['Kod', 'Ekipman', 'Arıza', 'Arıza duruşu (dk)', 'Planlı bakım duruşu (dk)', 'MTBF (dk)', 'MTTR (dk)', 'Plan uyumu (%)', 'İşçilik maliyeti', 'Parça maliyeti'],
+      [__('Kod'), __('Ekipman'), __('Arıza'), __('Arıza duruşu (dk)'), __('Planlı bakım duruşu (dk)'), 'MTBF (dk)', 'MTTR (dk)', __('Plan uyumu (%)'), __('İşçilik maliyeti'), __('Parça maliyeti')],
       rows.map((r) => [r.code, r.name, n(r.failures), n(r.breakdownMinutes), n(r.maintenanceMinutes), n(r.mtbf), n(r.mttr), n(r.compliance), n(r.laborCost), n(r.partsCost)])
     ),
   }

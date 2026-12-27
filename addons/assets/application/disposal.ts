@@ -2,7 +2,7 @@
  * Elden çıkarmalar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -66,12 +66,12 @@ const UPDATE = { permission: 'assets.disposal.update' } as const
 const DELETE = { permission: 'assets.disposal.delete' } as const
 const RESOURCE = 'assets.disposal'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const DisposalSequence = {
+export const DisposalSequence = translated({
   code: RESOURCE,
   pattern: 'EC-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Elden çıkarma',
-} as const
+} as const)
 const DECIMAL = /^\d{1,13}([.,]\d{1,2})?$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -98,12 +98,12 @@ export function toDisposal(r: DisposalRow): DisposalDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readDisposalInput(r: InputReader): DisposalInput {
-  const assetId = r.text('assetId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const kind = r.text('kind', { required: true, pattern: /^(sale|scrap|loss)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const disposedOn = r.text('disposedOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const saleAmount = r.text('saleAmount', { max: 20, pattern: DECIMAL, patternMessage: 'eksi olmayan, en çok 2 ondalıklı tutar' })?.replace(',', '.') || undefined
-  const buyerId = r.text('buyerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
-  const saleTaxId = r.text('saleTaxId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
+  const assetId = r.text('assetId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const kind = r.text('kind', { required: true, pattern: /^(sale|scrap|loss)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const disposedOn = r.text('disposedOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const saleAmount = r.text('saleAmount', { max: 20, pattern: DECIMAL, patternMessage: __('eksi olmayan, en çok 2 ondalıklı tutar') })?.replace(',', '.') || undefined
+  const buyerId = r.text('buyerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
+  const saleTaxId = r.text('saleTaxId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     assetId: assetId as string,
@@ -143,9 +143,9 @@ async function assertRefs(refs: DisposalRefs, input: DisposalInput, before?: Dis
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -158,7 +158,7 @@ const statusLabel = (id: string) => DisposalMachine.states.find((st) => st.id ==
 function assertEditable(row: DisposalRow) {
   if (row.status !== DisposalMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(DisposalMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(DisposalMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -173,22 +173,22 @@ export type OpenSaleInvoice = (disposal: DisposalDto, asset: AssetRow) => Promis
  * satışta fatura taslağı açar.
  */
 async function dispose(t: DisposalTables, ctx: HandlerContext, row: DisposalRow, invoice: OpenSaleInvoice) {
-  const fail = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+  const fail = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
   const asset = await t.assets.lockForUpdate({ id: row.asset_id })
-  if (!asset) throw new NotFoundError('Sabit kıymet bulunamadı.')
+  if (!asset) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
   if (asset.status !== 'in_service' && asset.status !== 'fully_depreciated')
-    throw fail('assetId', asset.status === 'draft' ? 'taslak kart elden çıkarılamaz' : 'bu kıymet zaten elden çıkarılmış')
+    throw fail('assetId', asset.status === 'draft' ? __('taslak kart elden çıkarılamaz') : __('bu kıymet zaten elden çıkarılmış'))
   if (row.disposed_on > localDate(ctx.now())) throw fail('disposedOn', 'gelecek tarih olamaz')
-  if (row.disposed_on < asset.in_service_date!) throw fail('disposedOn', 'kullanıma alma tarihinden önce olamaz')
+  if (row.disposed_on < asset.in_service_date!) throw fail('disposedOn', __('kullanıma alma tarihinden önce olamaz'))
   const sale = row.kind === 'sale'
-  if (sale && (!row.sale_amount || Money.parse(row.sale_amount, CURRENCY).isZero())) throw fail('saleAmount', 'satışta zorunlu')
-  if (sale && !row.buyer_id) throw fail('buyerId', 'satışta zorunlu')
+  if (sale && (!row.sale_amount || Money.parse(row.sale_amount, CURRENCY).isZero())) throw fail('saleAmount', __('satışta zorunlu'))
+  if (sale && !row.buyer_id) throw fail('buyerId', __('satışta zorunlu'))
 
   await ctx.extensions.require(CanPostAssetOnDate, { date: row.disposed_on })
 
   const period = periodOf(row.disposed_on)
   const last = (await postedLines(t.depreciationLines, asset.id)).at(-1)
-  if (last && last.period > period) throw fail('disposedOn', `${last.period} döneminin amortismanı kesinleşmiş; daha önceki aya elden çıkarılamaz`)
+  if (last && last.period > period) throw fail('disposedOn', __('{period} döneminin amortismanı kesinleşmiş; daha önceki aya elden çıkarılamaz', { period: last.period }))
   const planned = await t.depreciationLines.find({ asset_id: asset.id, status: 'planned' }, { orderBy: [['period', 'asc']] })
   const lines = planned.filter((l) => l.period <= period)
   if (lines.length) await postLines(t, ctx, period, { disposal_id: row.id }, row.number, [{ asset, lines, amount: sum(lines) }])
@@ -246,9 +246,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Elden çıkarma bulunamadı.')
+      if (!before) throw new NotFoundError(__('Elden çıkarma bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       const result = await dispose(t, ctx, before, invoice)
       const patch = { status: step.to, ...result, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -292,7 +292,7 @@ export function disposalQueryHandlers(table: ScopedTable<DisposalRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Elden çıkarma bulunamadı.')
+      if (!row) throw new NotFoundError(__('Elden çıkarma bulunamadı.'))
       return toDisposal(row)
     },
   }
@@ -345,7 +345,7 @@ export function disposalCommandHandlers(t: DisposalTables, refs: DisposalRefs, i
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Elden çıkarma bulunamadı.')
+      if (!before) throw new NotFoundError(__('Elden çıkarma bulunamadı.'))
       assertEditable(before)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
@@ -367,14 +367,14 @@ export function disposalCommandHandlers(t: DisposalTables, refs: DisposalRefs, i
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Elden çıkarma bulunamadı.')
+      if (!row) throw new NotFoundError(__('Elden çıkarma bulunamadı.'))
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

@@ -1,4 +1,5 @@
 /** Stok yönetimi · Kurulum · Stok ayarları (Modül Kitapçığı stock, "Ayarlar"). */
+import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CheckStockConsistency,
@@ -39,7 +40,7 @@ async function page(ctx: HttpRequestContext, values?: Values, extra: { failure?:
 }
 
 export const show = (ctx: HttpRequestContext): Promise<HttpResponse> =>
-  page(ctx, undefined, ctx.query.saved === '1' ? { saved: 'Stok ayarları kaydedildi.' } : {})
+  page(ctx, undefined, ctx.query.saved === '1' ? { saved: __('Stok ayarları kaydedildi.') } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const b = ctx.body
@@ -77,10 +78,10 @@ export async function consistency(ctx: HttpRequestContext): Promise<HttpResponse
   try {
     const result = await ctx.commands.dispatch(CheckStockConsistency, repair ? { repair: true } : {})
     const saved = result.differences.length === 0
-      ? `${result.checked} stok satırı denetlendi; quants hareketlerle tutarlı.`
+      ? __('{checked} stok satırı denetlendi; quants hareketlerle tutarlı.', { checked: result.checked })
       : repair
-        ? `${result.repaired} stok satırı hareketlere göre düzeltildi.`
-        : `${result.differences.length} stok satırı hareketlerle tutmuyor.`
+        ? __('{repaired} stok satırı hareketlere göre düzeltildi.', { repaired: result.repaired })
+        : __('{count} stok satırı hareketlerle tutmuyor.', { count: result.differences.length })
     return page(ctx, undefined, { saved, consistency: result })
   } catch (error) {
     return page(ctx, undefined, { failure: formFailure(error) })

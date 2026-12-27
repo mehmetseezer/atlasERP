@@ -1,5 +1,5 @@
 /** Defterler, hesap ekstresi, hesap bakiyesi ve mizan (Modül Kitapçığı accounting, "Raporlar"; kabul 4 ve 8). */
-import { NotFoundError, type Money } from '@atlas/kernel'
+import { NotFoundError, type Money, __ } from '@atlas/kernel'
 import { ID, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetAccountBalance,
@@ -31,14 +31,14 @@ const REPORT = { permission: 'accounting.report.read' } as const
 const text = (m: Money) => m.toDecimalString()
 
 export function readRange(r: InputReader): ReportRangeInput {
-  const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
-  const to = r.text('to', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const from = r.text('from', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
+  const to = r.text('to', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
 }
 const readCode = (r: InputReader) =>
-  r.text('accountCode', { required: true, pattern: /^[\d.]{1,40}$/, patternMessage: 'geçersiz hesap kodu' }) ?? ''
+  r.text('accountCode', { required: true, pattern: /^[\d.]{1,40}$/, patternMessage: __('geçersiz hesap kodu') }) ?? ''
 const readPartner = (r: InputReader) => {
-  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: 'cari bulunamadı' })
+  const partnerId = r.text('partnerId', { pattern: ID, patternMessage: __('cari bulunamadı') })
   return partnerId ? { partnerId } : {}
 }
 
@@ -80,7 +80,7 @@ export function reportHandlers(deps: AccountingDeps) {
   /** Hesap ve alt hesapları; hesap yoksa hata */
   const subtree = (accounts: ReadonlyMap<string, AccountRow>, code: string) => {
     const root = [...accounts.values()].find((a) => a.code === code)
-    if (!root) throw new NotFoundError(`${code} hesabı bulunamadı.`)
+    if (!root) throw new NotFoundError(__('{code} hesabı bulunamadı.', { code }))
     return { root, leaves: [...accounts.values()].filter((a) => a.level >= 3 && isUnder(a.code, code)) }
   }
   const costCenterCodes = async () => new Map((await deps.t.costCenters.find({})).map((c) => [c.id, c.code]))
@@ -125,7 +125,7 @@ export function reportHandlers(deps: AccountingDeps) {
     access: REPORT,
     validate: validator((r) => {
       const date = (key: string) =>
-        r.text(key, { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+        r.text(key, { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
       return { accountCode: readCode(r), from: date('from'), to: date('to'), ...readPartner(r) }
     }),
     async handle(input, ctx) {
@@ -197,7 +197,7 @@ export function reportHandlers(deps: AccountingDeps) {
     query: GetGeneralLedger,
     access: REPORT,
     validate: validator((r) => {
-      const accountCode = r.text('accountCode', { pattern: /^\d{1,3}$/, patternMessage: 'sınıf, grup ya da ana hesap kodu' })
+      const accountCode = r.text('accountCode', { pattern: /^\d{1,3}$/, patternMessage: __('sınıf, grup ya da ana hesap kodu') })
       return { ...readRange(r), ...(accountCode ? { accountCode } : {}) }
     }),
     async handle(input, ctx) {
@@ -223,7 +223,7 @@ export function reportHandlers(deps: AccountingDeps) {
     query: GetAccountStatement,
     access: REPORT,
     validate: validator((r) => {
-      const costCenterId = r.text('costCenterId', { pattern: ID, patternMessage: 'masraf merkezi bulunamadı' })
+      const costCenterId = r.text('costCenterId', { pattern: ID, patternMessage: __('masraf merkezi bulunamadı') })
       return {
         accountCode: readCode(r),
         ...readRange(r),
@@ -255,7 +255,7 @@ export function reportHandlers(deps: AccountingDeps) {
     access: REPORT,
     validate: validator((r) => {
       const level = (r.text('level') || undefined) as TrialBalanceLevelDto | undefined
-      if (level && !['main', 'sub', 'partner'].includes(level)) r.issues.push({ path: 'level', message: 'geçersiz' })
+      if (level && !['main', 'sub', 'partner'].includes(level)) r.issues.push({ path: 'level', message: __('geçersiz') })
       return { ...readRange(r), ...(level ? { level } : {}), excludeClosing: r.bool('excludeClosing') ?? false }
     }),
     async handle(input, ctx) {
@@ -295,7 +295,7 @@ export function reportHandlers(deps: AccountingDeps) {
         if (level !== 'partner' || !own.some((l) => l.row.partner_id)) continue
         const partners = [...groupBy(own, (l) => l.row.partner_id ?? '')].map(([id, items]) => {
           const last = items.at(-1)!.row
-          return { id, code: last.partner_code, name: id ? last.partner_name : 'Cari belirtilmemiş', items }
+          return { id, code: last.partner_code, name: id ? last.partner_name : __('Cari belirtilmemiş'), items }
         })
         for (const p of partners.sort((x, y) => x.name.localeCompare(y.name, 'tr')))
           rows.push({

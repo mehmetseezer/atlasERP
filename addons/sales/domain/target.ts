@@ -2,7 +2,7 @@
  * Satış hedefleri: satır ve belge kuralları (üreten: atlas make:entity). Saf TypeScript, I/O yok.
  * İskonto, vergi, maliyet ve denge kuralı buraya yazılır; kaydetme ve durum geçişi bu işlevleri çağırır.
  */
-import { Money } from '@atlas/kernel'
+import { Money, __ } from '@atlas/kernel'
 
 /** Kuralların gördüğü satır alanları */
 export interface TargetLineValues {
@@ -16,10 +16,10 @@ export interface TargetLineValues {
  */
 export function targetProblems(lines: readonly TargetLineValues[]): string[] {
   const problems: string[] = []
-  if (!lines.length) problems.push('Yıllık ciro hedefi ya da en az bir ay satırı girin.')
+  if (!lines.length) problems.push(__('Yıllık ciro hedefi ya da en az bir ay satırı girin.'))
   const months = lines.map((l) => l.month)
   const repeated = months.find((m, i) => months.indexOf(m) !== i)
-  if (repeated) problems.push(`${repeated}. ay iki kez girilmiş.`)
+  if (repeated) problems.push(__('{repeated}. ay iki kez girilmiş.', { repeated }))
   return problems
 }
 

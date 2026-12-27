@@ -4,7 +4,7 @@
  * satır tutarı kuruşa yarıma yuvarlanır, KDV satır bazında hesaplanır, belge toplamı satır
  * toplamlarıdır.
  */
-import { Money, Quantity, UnitPrice, computeLine, divideRounded, ratio, type Ratio } from '@atlas/kernel'
+import { Money, Quantity, UnitPrice, computeLine, divideRounded, ratio, type Ratio, __ } from '@atlas/kernel'
 
 export const QTY_SCALE = 3
 
@@ -226,8 +226,8 @@ export function billStatusOf(lines: readonly ReceivableLine[], policy: BillPolic
 
 /** Kabul veya fatura başlamış sipariş iptal edilemez (15.5 "kabul/fatura yoksa"). */
 export function cancelBlocker(lines: readonly ReceivableLine[]): string | undefined {
-  if (lines.some((l) => !qty(l.qtyReceived).isZero())) return 'Mal kabulü yapılmış sipariş iptal edilemez; kapatın.'
-  if (lines.some((l) => !qty(l.qtyBilled).isZero())) return 'Faturalanmış sipariş iptal edilemez; kapatın.'
+  if (lines.some((l) => !qty(l.qtyReceived).isZero())) return __('Mal kabulü yapılmış sipariş iptal edilemez; kapatın.')
+  if (lines.some((l) => !qty(l.qtyBilled).isZero())) return __('Faturalanmış sipariş iptal edilemez; kapatın.')
   return undefined
 }
 

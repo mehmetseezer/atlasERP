@@ -1,18 +1,19 @@
 /** Kasa ve banka hesabı seçimi: tek listede `cashbox:<id>` / `bank:<id>` değeriyle taşınır. */
+import { translated } from '@atlas/kernel'
 import type { AccountOptionDto } from '../../contracts/index.ts'
 
-export const STATUS: Record<string, { text: string; variant: string }> = {
+export const STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   posted: { text: 'Kesinleşti', variant: 'info' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-export const ACCOUNT_TYPE: Record<string, string> = {
+})
+export const ACCOUNT_TYPE: Record<string, string> = translated({
   cash: 'Kasa',
   current: 'Vadesiz hesap',
   credit_card: 'Kredi kartı',
   pos: 'POS hesabı',
   loan: 'Kredi hesabı',
-}
+})
 
 export const accountOptions = (accounts: readonly AccountOptionDto[]) =>
   accounts.map((a) => ({

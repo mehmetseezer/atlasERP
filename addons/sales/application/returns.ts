@@ -4,7 +4,7 @@
  * `sales.return-confirmed.v1` yayımlanır; stock iade girişini (sağlam → stok, hasarlı →
  * karantina) açar. İade faturası taslağı kullanıcı isteğiyle açılır (`return-invoicing.ts`).
  */
-import { DomainError, NotFoundError, ValidationError, type Quantity } from '@atlas/kernel'
+import { DomainError, NotFoundError, ValidationError, type Quantity, __, sourceText, translated } from '@atlas/kernel'
 import {
   defineCommand,
   draftNumber,
@@ -53,14 +53,14 @@ export const R_READ = p('sales.return.read')
 const R_CREATE = p('sales.return.create')
 const R_CONFIRM = p('sales.return.confirm')
 export const RETURN_RESOURCE = 'sales.return'
-export const RETURN_SEQUENCE = {
+export const RETURN_SEQUENCE = translated({
   code: 'sales.return',
   pattern: 'IA-{YYYY}-{SEQ:5}',
   reset: 'yearly',
   label: 'Satış iadesi',
-} as const
+} as const)
 
-const notFound = () => new NotFoundError('İade bulunamadı.')
+const notFound = () => new NotFoundError(__('İade bulunamadı.'))
 
 /** İade edilebilir: sevk edilen − onaylı iadeler (taslak iadeler sayılmaz). */
 const returnable = (l: OrderLineRow) => qty(l.qty_delivered).subtract(qty(l.qty_returned))
@@ -121,24 +121,24 @@ export async function returnDetail(deps: SalesDeps, ctx: Ctx, id: string): Promi
 function readReturn(input: unknown): SalesReturnInput {
   const r = new InputReader(input)
   const orderId = r.text('orderId', { required: true, pattern: ID }) ?? ''
-  const returnDate = r.text('returnDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const returnDate = r.text('returnDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
   const reasonId = r.text('reasonId', { pattern: ID })
   const refundMethod = r.text('refundMethod')
   if (refundMethod && refundMethod !== 'credit_note' && refundMethod !== 'replacement')
-    r.issues.push({ path: 'refundMethod', message: 'geçersiz' })
+    r.issues.push({ path: 'refundMethod', message: __('geçersiz') })
   const notes = r.text('notes', { max: 1000 })
   const raw = (input as { lines?: unknown } | null)?.lines
   const lines: Array<{ orderLineId: string; qty: string; condition: 'resellable' | 'damaged' }> = []
-  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'dizi olmalı' })
+  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
   else
     raw.forEach((item, i) => {
       const l = new InputReader(item)
       const orderLineId = l.text('orderLineId', { required: true, pattern: ID }) ?? ''
       const q = (l.text('qty', { required: true, max: 16 }) ?? '').replace(',', '.')
-      if (q && !/^\d{1,12}(\.\d{1,3})?$/.test(q)) l.issues.push({ path: 'qty', message: 'en çok 3 ondalıklı miktar' })
+      if (q && !/^\d{1,12}(\.\d{1,3})?$/.test(q)) l.issues.push({ path: 'qty', message: __('en çok 3 ondalıklı miktar') })
       const condition = l.text('condition') || 'resellable'
       if (condition !== 'resellable' && condition !== 'damaged')
-        l.issues.push({ path: 'condition', message: 'geçersiz' })
+        l.issues.push({ path: 'condition', message: __('geçersiz') })
       for (const issue of l.issues) r.issues.push({ ...issue, path: `lines.${i}.${issue.path}` })
       lines.push({ orderLineId, qty: q, condition: condition as 'resellable' | 'damaged' })
     })
@@ -162,14 +162,14 @@ async function buildReturnLines(deps: SalesDeps, orderId: string, input: SalesRe
     if (qty(l.qty).isZero()) return
     const ol = orderLines.get(l.orderLineId)
     if (!ol || ol.type !== 'product') {
-      issues.push({ path: `lines.${i}.orderLineId`, message: 'siparişte böyle bir ürün satırı yok' })
+      issues.push({ path: `lines.${i}.orderLineId`, message: __('siparişte böyle bir ürün satırı yok') })
       return
     }
     const max = returnable(ol)
     if (qty(l.qty).compare(max) > 0) {
       issues.push({
         path: `lines.${i}.qty`,
-        message: `en çok ${qtyText(max)} iade edilebilir (sevk edilen ${ol.qty_delivered})`,
+        message: __('en çok {max} iade edilebilir (sevk edilen {qty_delivered})', { max: qtyText(max), qty_delivered: ol.qty_delivered }),
       })
       return
     }
@@ -183,9 +183,9 @@ async function buildReturnLines(deps: SalesDeps, orderId: string, input: SalesRe
       sequence: ol.sequence,
     })
   })
-  if (issues.length) throw new ValidationError('İade miktarları geçersiz.', issues)
+  if (issues.length) throw new ValidationError(__('İade miktarları geçersiz.'), issues)
   if (lines.length === 0)
-    throw new ValidationError('En az bir satırda iade miktarı girin.', [{ path: 'lines', message: 'boş' }])
+    throw new ValidationError(__('En az bir satırda iade miktarı girin.'), [{ path: 'lines', message: __('boş') }])
   return lines
 }
 
@@ -204,7 +204,7 @@ async function assertReason(deps: SalesDeps, reasonId: string | undefined) {
   if (!reasonId) return
   const reason = await deps.t.returnReasons.findOne({ id: reasonId })
   if (!reason || reason.is_active !== 1)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'reasonId', message: 'iade nedeni bulunamadı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'reasonId', message: __('iade nedeni bulunamadı') }])
 }
 
 const toReason = (r: ReturnReasonRow): ReturnReasonDto => ({
@@ -291,8 +291,8 @@ export function returnQueryHandlers(deps: SalesDeps) {
     access: R_READ,
     async handle(input, ctx) {
       const order = await deps.t.orders.findOne({ id: input.orderId })
-      if (!order) throw new NotFoundError('Sipariş bulunamadı.')
-      await assertVisible(ctx, deps.t, order, 'sipariş')
+      if (!order) throw new NotFoundError(__('Sipariş bulunamadı.'))
+      await assertVisible(ctx, deps.t, order, __('sipariş'))
       const [lines, codes] = await Promise.all([
         deps.t.orderLines.find({ document_id: order.id }, { orderBy: [['sequence', 'asc']] }),
         variantCodes(deps),
@@ -330,10 +330,10 @@ export function returnCommandHandlers(deps: SalesDeps) {
     validate: readReturn,
     async handle(input, ctx) {
       const order = await deps.t.orders.lockForUpdate({ id: input.orderId })
-      if (!order) throw new NotFoundError('Sipariş bulunamadı.')
-      await assertVisible(ctx, deps.t, order, 'sipariş')
+      if (!order) throw new NotFoundError(__('Sipariş bulunamadı.'))
+      await assertVisible(ctx, deps.t, order, __('sipariş'))
       if (order.status !== 'confirmed' && order.status !== 'done')
-        throw new ValidationError('Yalnızca onaylı ya da tamamlanmış siparişten iade açılabilir.', [])
+        throw new ValidationError(__('Yalnızca onaylı ya da tamamlanmış siparişten iade açılabilir.'), [])
       await assertReason(deps, input.reasonId)
       const lines = await buildReturnLines(deps, order.id, input)
       const id = ctx.newId()
@@ -372,7 +372,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const row = await loadReturn(deps, ctx, input.id, true)
-      assertStatus(['draft'], row.status, 'Yalnızca taslak iade düzenlenebilir.')
+      assertStatus(['draft'], row.status, __('Yalnızca taslak iade düzenlenebilir.'))
       await assertReason(deps, input.reasonId)
       const lines = await buildReturnLines(deps, row.order_id, input)
       await deps.t.returns.updateVersioned({ id: row.id }, input.version, {
@@ -398,7 +398,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const draft = await loadReturn(deps, ctx, input.id, true)
-      assertStatus(['draft'], draft.status, 'Yalnızca taslak iade onaylanabilir.')
+      assertStatus(['draft'], draft.status, __('Yalnızca taslak iade onaylanabilir.'))
       const row = { ...draft, number: await issueNumber(draft.number, () => ctx.sequences.next(RETURN_SEQUENCE.code)) }
       await deps.t.orders.lockForUpdate({ id: row.order_id })
       const lines = await deps.t.returnLines.find({ return_id: row.id }, { orderBy: [['sequence', 'asc']] })
@@ -435,7 +435,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
           condition: l.condition,
         })),
       })
-      await ctx.activity.note('sales.order', order.id, `${row.number} iadesi onaylandı (${lines.length} satır).`)
+      await ctx.activity.note('sales.order', order.id, sourceText('{number} iadesi onaylandı ({count} satır).', { number: row.number, count: lines.length }))
       // İş kuralı 10: sağlam iade stoka, hasarlı iade karantinaya girer (stock kuruluysa).
       if (deps.modules.has('stock')) {
         const receipt = await deps.stock.receiveReturn({
@@ -453,7 +453,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
           })),
         })
         if (receipt)
-          await ctx.activity.note('sales.order', order.id, `${row.number} iadesi için stok girişi ${receipt} açıldı.`)
+          await ctx.activity.note('sales.order', order.id, sourceText('{number} iadesi için stok girişi {receipt} açıldı.', { number: row.number, receipt }))
       }
       ctx.audit.resource(RETURN_RESOURCE, row.id, { status: { before: row.status, after: 'confirmed' } })
       return returnDetail(deps, ctx, row.id)
@@ -467,7 +467,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
       // Satıştan açılan iadenin girişi `sales.return` kaynağıyla gelir ve zaten işlenmiştir.
       if (input.sourceType !== 'sales.order') return
       const order = await deps.t.orders.lockForUpdate({ id: input.orderId })
-      if (!order) throw new NotFoundError(`${input.documentNo}: iadenin siparişi bulunamadı.`)
+      if (!order) throw new NotFoundError(__('{documentNo}: iadenin siparişi bulunamadı.', { documentNo: input.documentNo }))
       const orderLines = new Map((await deps.t.orderLines.find({ document_id: order.id })).map((l) => [l.id, l]))
       const totals = new Map<string, Quantity>()
       for (const l of input.lines) totals.set(l.lineId, (totals.get(l.lineId) ?? qty('0')).add(qty(l.qty)))
@@ -475,12 +475,12 @@ export function returnCommandHandlers(deps: SalesDeps) {
       const over: string[] = []
       for (const [lineId, total] of totals) {
         const ol = orderLines.get(lineId)
-        if (!ol) throw new DomainError(`${input.documentNo}: ${order.number} siparişinde olmayan satır.`)
+        if (!ol) throw new DomainError(__('{documentNo}: {number} siparişinde olmayan satır.', { documentNo: input.documentNo, number: order.number }))
         // Aynı mal satıştan da iade edilmişse kalan kadarı işlenir.
         const max = returnable(ol)
         const take = total.compare(max) > 0 ? max : total
         if (total.compare(max) > 0)
-          over.push(`satır ${ol.sequence}: ${qtyText(total)} geldi, ${qtyText(max)} iade edilebilirdi`)
+          over.push(__('satır {sequence}: {total} geldi, {max} iade edilebilirdi', { sequence: ol.sequence, total: qtyText(total), max: qtyText(max) }))
         if (take.isZero() || take.isNegative()) continue
         lines.push({
           order_line_id: ol.id,
@@ -494,7 +494,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
         await deps.t.orderLines.update({ id: ol.id }, { qty_returned: qtyText(qty(ol.qty_returned).add(take)) })
       }
       if (over.length)
-        await ctx.activity.note('sales.order', order.id, `Uyarı: ${input.documentNo} stok iadesi, ${over.join('; ')}.`)
+        await ctx.activity.note('sales.order', order.id, sourceText('Uyarı: {documentNo} stok iadesi, {over}.', { documentNo: input.documentNo, over: over.join('; ') }))
       if (!lines.length) return
       const now = ctx.now().toISOString()
       const row: ReturnRow = {
@@ -508,7 +508,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
         return_date: input.date,
         refund_method: 'credit_note',
         status: 'confirmed',
-        notes: `Stoktan alınan iade: ${input.documentNo}`,
+        notes: sourceText('Stoktan alınan iade: {documentNo}', { documentNo: input.documentNo }),
         confirmed_at: now,
         version: 1,
         created_at: now,
@@ -517,7 +517,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
       await deps.t.returns.insert(row)
       await writeLines(deps, ctx, row.id, lines)
       await recompute(deps, ctx, order.id)
-      await ctx.activity.note('sales.order', order.id, `${input.documentNo} stok iadesi ${row.number} olarak işlendi.`)
+      await ctx.activity.note('sales.order', order.id, sourceText('{documentNo} stok iadesi {number} olarak işlendi.', { documentNo: input.documentNo, number: row.number }))
       ctx.audit.resource(RETURN_RESOURCE, row.id)
     },
   }
@@ -535,7 +535,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
       assertStatus(
         ['draft'],
         row.status,
-        'Yalnızca taslak iade iptal edilebilir; onaylı iade stok ve faturaya işlenmiştir.'
+        __('Yalnızca taslak iade iptal edilebilir; onaylı iade stok ve faturaya işlenmiştir.')
       )
       await deps.t.returns.updateVersioned({ id: row.id }, input.version, {
         status: 'cancelled',
@@ -557,7 +557,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
     },
     async handle(input, ctx) {
       const row = await loadReturn(deps, ctx, input.id, true)
-      assertStatus(['draft', 'cancelled'], row.status, 'Yalnızca taslak veya iptal edilmiş iade silinebilir.')
+      assertStatus(['draft', 'cancelled'], row.status, __('Yalnızca taslak veya iptal edilmiş iade silinebilir.'))
       await deps.t.returnLines.delete({ return_id: row.id })
       await deps.t.returns.delete({ id: row.id })
       ctx.audit.resource(RETURN_RESOURCE, row.id, { number: { before: row.number } })
@@ -579,22 +579,22 @@ export function returnCommandHandlers(deps: SalesDeps) {
           required: true,
           max: 20,
           pattern: /^[A-Z0-9_-]+$/,
-          patternMessage: 'büyük harf, rakam, - _',
+          patternMessage: __('büyük harf, rakam, - _'),
         }) ?? ''
       const name = r.text('name', { required: true, max: 100 }) ?? ''
       const isActive = r.bool('isActive') ?? true
-      if (id && version === undefined) r.issues.push({ path: 'version', message: 'zorunlu' })
+      if (id && version === undefined) r.issues.push({ path: 'version', message: __('zorunlu') })
       r.done()
       return { ...(id ? { id, version: version! } : {}), code, name, isActive }
     },
     async handle(input, ctx) {
       const clash = await deps.t.returnReasons.findOne({ code: input.code })
       if (clash && clash.id !== input.id)
-        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
       const now = ctx.now().toISOString()
       if (input.id) {
         const row = await deps.t.returnReasons.lockForUpdate({ id: input.id })
-        if (!row) throw new NotFoundError('İade nedeni bulunamadı.')
+        if (!row) throw new NotFoundError(__('İade nedeni bulunamadı.'))
         await deps.t.returnReasons.updateVersioned({ id: row.id }, input.version!, {
           code: input.code,
           name: input.name,

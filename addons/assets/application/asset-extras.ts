@@ -1,5 +1,5 @@
 /** Sabit kıymetler: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetAssetCustomFields, GetAssetTimeline, type AssetTimelineItem } from '../contracts/index.ts'
 import { type AssetRow } from './asset.ts'
@@ -8,17 +8,17 @@ const READ = { permission: 'assets.asset.read' } as const
 const RESOURCE = 'assets.asset'
 
 /** Komutun geçmişteki adı ve simgesi */
-const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated({
   'assets.create-asset.v1': ['Kayıt açıldı', 'ti ti-plus'],
   'assets.update-asset.v1': ['Düzenlendi', 'ti ti-pencil'],
   'assets.commission-asset.v1': ['Kullanıma al', 'ti ti-arrow-right'],
-}
-const LABELS: Readonly<Record<string, string>> = { code: 'Kod', name: 'Ad', classId: 'Sınıf', acquisitionDate: 'Edinim tarihi', inServiceDate: 'Kullanıma alma tarihi', acquisitionCost: 'Edinim bedeli (TL)', salvageValue: 'Hurda değeri (TL)', costAdjustment: 'Değer artışı ve yeniden değerleme (TL)', accumulatedAdjustment: 'Birikmiş amortismanın yeniden değerlemesi (TL)', usefulLifeMonths: 'Faydalı ömür (ay)', method: 'Amortisman yöntemi', isPassengerCar: 'Binek otomobil', prorata: 'Kıst amortisman', locationId: 'Yer', custodianUserId: 'Sorumlu', costCenter: 'Masraf merkezi kodu', serialNo: 'Seri no', barcode: 'Etiket (barkod)', vendorBillId: 'Alış faturası', warrantyUntil: 'Garanti bitişi', notes: 'Not' }
+})
+const LABELS: Readonly<Record<string, string>> = translated({ code: 'Kod', name: 'Ad', classId: 'Sınıf', acquisitionDate: 'Edinim tarihi', inServiceDate: 'Kullanıma alma tarihi', acquisitionCost: 'Edinim bedeli (TL)', salvageValue: 'Hurda değeri (TL)', costAdjustment: 'Değer artışı ve yeniden değerleme (TL)', accumulatedAdjustment: 'Birikmiş amortismanın yeniden değerlemesi (TL)', usefulLifeMonths: 'Faydalı ömür (ay)', method: 'Amortisman yöntemi', isPassengerCar: 'Binek otomobil', prorata: 'Kıst amortisman', locationId: 'Yer', custodianUserId: 'Sorumlu', costCenter: 'Masraf merkezi kodu', serialNo: 'Seri no', barcode: 'Etiket (barkod)', vendorBillId: 'Alış faturası', warrantyUntil: 'Garanti bitişi', notes: 'Not' })
 
 export function assetExtraQueryHandlers(table: ScopedTable<AssetRow>) {
   async function assertReadable(id: string, _ctx: unknown) {
     const row = await table.findOne({ id })
-    if (!row) throw new NotFoundError('Sabit kıymet bulunamadı.')
+    if (!row) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
   }
   const timeline: QueryHandlerRegistration<{ id: string }, AssetTimelineItem[]> = {
     query: GetAssetTimeline,
@@ -34,10 +34,10 @@ export function assetExtraQueryHandlers(table: ScopedTable<AssetRow>) {
       return (await ctx.activity.history(RESOURCE, input.id)).map((e) => {
         const base = { by: e.actorName, at: e.at }
         if (e.kind !== 'change')
-          return { ...base, title: { comment: 'Yorum', note: 'Not', attachment: 'Dosya eklendi' }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
-        const [title, icon] = ACTIONS[e.action ?? ''] ?? ['Güncellendi', 'ti ti-refresh']
+          return { ...base, title: { comment: __('Yorum'), note: __('Not'), attachment: __('Dosya eklendi') }[e.kind], icon: 'ti ti-message', text: e.body ?? '' }
+        const [title, icon] = ACTIONS[e.action ?? ''] ?? [__('Güncellendi'), 'ti ti-refresh']
         const changed = Object.keys(e.changes ?? {}).flatMap((name) => LABELS[name] ?? [])
-        return { ...base, title, icon, text: changed.length ? `Değişen: ${changed.join(', ')}` : '' }
+        return { ...base, title, icon, text: changed.length ? __('Değişen: {changed}', { changed: changed.join(', ') }) : '' }
       })
     },
   }

@@ -2,7 +2,7 @@
  * Dönem sonu KDV mahsubu (iş kuralı 8, kabul 6): 191 ve 391'in dönem sonu bakiyesini kapatan fiş. Bakiye yıl
  * başından kümülatiftir; bu yüzden mahsuplar sırayla yapılır ve sondan başa doğru iptal edilir.
  */
-import { DomainError, NotFoundError } from '@atlas/kernel'
+import { DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CancelVatOffset,
@@ -106,9 +106,9 @@ function targetProblem(book: Book): string {
         : account!.requires_cost_center
           ? 'hesap masraf merkezi ister'
           : account!.currency_code && account!.currency_code !== LOCAL_CURRENCY
-            ? 'dövizli hesap kullanılamaz'
+            ? __('dövizli hesap kullanılamaz')
             : undefined)
-    if (issue) return `${code}: ${issue}. Muhasebe parametrelerinden uygun hesabı seçin.`
+    if (issue) return __('{code}: {issue}. Muhasebe parametrelerinden uygun hesabı seçin.', { code, issue })
   }
   return ''
 }
@@ -121,11 +121,11 @@ async function offsetDetail(deps: AccountingDeps, ctx: Ctx, period: PeriodRow): 
   let problem = ''
   for (const p of book.periods)
     if (p.start_date > period.start_date && (await activeEntry(deps, p.id))) {
-      problem = `${periodName(p.start_date)} mahsubu yapılmış; önce onu iptal edin.`
+      problem = __('{start_date} mahsubu yapılmış; önce onu iptal edin.', { start_date: periodName(p.start_date) })
       break
     }
   if (!problem && status.status !== 'done')
-    problem = today(ctx) < period.end_date ? `${name} henüz bitmedi; mahsup dönem sonunda yapılır.` : targetProblem(book)
+    problem = today(ctx) < period.end_date ? __('{name} henüz bitmedi; mahsup dönem sonunda yapılır.', { name }) : targetProblem(book)
 
   const lines = status.entry
     ? (await deps.t.lines.find({ entry_id: status.entry.id }, { orderBy: [['sequence', 'asc']] })).map((l) => ({
@@ -172,7 +172,7 @@ async function offsetDetail(deps: AccountingDeps, ctx: Ctx, period: PeriodRow): 
 
 export function vatOffsetHandlers(deps: AccountingDeps) {
   const found = (p: PeriodRow | undefined) => {
-    if (!p) throw new NotFoundError('Dönem bulunamadı.')
+    if (!p) throw new NotFoundError(__('Dönem bulunamadı.'))
     return p
   }
   const periodIdOf = (r: InputReader) => r.text('periodId', { required: true, pattern: ID }) ?? ''
@@ -209,9 +209,9 @@ export function vatOffsetHandlers(deps: AccountingDeps) {
       const preview = await offsetDetail(deps, ctx, period)
       const { periodName: name } = preview
       if (preview.entry)
-        throw new DomainError(`${name} mahsubu ${preview.entry.number} fişiyle yapılmış; yenilemek için önce iptal edin.`)
+        throw new DomainError(__('{name} mahsubu {number} fişiyle yapılmış; yenilemek için önce iptal edin.', { name, number: preview.entry.number }))
       if (preview.problem) throw new DomainError(preview.problem)
-      if (!preview.lines.length) throw new DomainError(`${name} sonunda 191 ve 391 hesaplarında mahsup edilecek bakiye yok.`)
+      if (!preview.lines.length) throw new DomainError(__('{name} sonunda 191 ve 391 hesaplarında mahsup edilecek bakiye yok.', { name }))
       const ids = new Map([...(await accountMap(deps)).values()].map((a) => [a.code, a.id]))
       const title = `${name} KDV mahsubu`
       const lines = preview.lines.map(
@@ -234,7 +234,7 @@ export function vatOffsetHandlers(deps: AccountingDeps) {
           cost_center_id: null,
         })
       )
-      const head = { date: period.end_date, type: 'general', description: title, source_no: 'KDV mahsubu', source_id: period.id } as const
+      const head = { date: period.end_date, type: 'general', description: title, source_no: sourceText('KDV mahsubu'), source_id: period.id } as const
       await writeSystemEntry(deps, ctx, { ...head, source_type: VAT_OFFSET_SOURCE.source_type }, period, lines)
       return offsetDetail(deps, ctx, period)
     },
@@ -250,7 +250,7 @@ export function vatOffsetHandlers(deps: AccountingDeps) {
       const period = found(await deps.t.periods.lockForUpdate({ id: periodId }))
       const entry = await activeEntry(deps, period.id)
       const name = periodName(period.start_date)
-      if (!entry) throw new DomainError(`${name} için KDV mahsubu yapılmamış.`)
+      if (!entry) throw new DomainError(__('{name} için KDV mahsubu yapılmamış.', { name }))
       const { problem } = await offsetDetail(deps, ctx, period)
       if (problem) throw new DomainError(problem)
       await requirePeriod(deps, ctx, entry.date)

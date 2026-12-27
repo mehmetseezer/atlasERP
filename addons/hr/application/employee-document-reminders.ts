@@ -2,7 +2,7 @@
  * Personel belgeleri: günlük hatırlatmalar (üreten: atlas make:entity). İş her sabah 08.00'de çalışır
  * (ATLAS_HR_EMPLOYEE_DOCUMENT_REMINDERS_CRON ile değişir) ve tarihi gelen kayıtların kişilerine bildirim gönderir.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
 import type { EmployeeDocumentRow } from './employee-document.ts'
 
@@ -21,7 +21,7 @@ interface Rule {
   readonly on: (date: string) => Partial<EmployeeDocumentRow>
   readonly to: (row: EmployeeDocumentRow) => ReadonlyArray<string | null>
 }
-export const employeeDocumentReminderRules: readonly Rule[] = [
+export const employeeDocumentReminderRules: readonly Rule[] = translated([
   {
     id: 'expiring',
     title: 'Personel belgesinin süresi 30 gün sonra doluyor',
@@ -36,14 +36,14 @@ export const employeeDocumentReminderRules: readonly Rule[] = [
     on: (date) => ({ valid_until: date }),
     to: (r) => [r.responsible_user_id],
   },
-]
+])
 
 export function employeeDocumentReminderCommandHandlers(table: ScopedTable<EmployeeDocumentRow>) {
   const send: CommandHandlerRegistration<Record<string, never>, { sent: number }> = {
     command: SendEmployeeDocumentReminders,
     access: UPDATE,
     async handle(_input, ctx) {
-      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca zamanlanmış işe açıktır.')
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca zamanlanmış işe açıktır.'))
       const today = Date.parse(localDate(ctx.now()))
       let sent = 0
       for (const rule of employeeDocumentReminderRules) {

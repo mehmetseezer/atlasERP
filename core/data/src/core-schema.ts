@@ -479,6 +479,16 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         PRIMARY KEY (user_id, item)
       );`,
   },
+  {
+    // Kullanıcının seçtiği arayüz dili (ADR-0064); satır yoksa varsayılan dil geçerlidir
+    id: '0028_core_user_locales',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_user_locales (
+        user_id TEXT PRIMARY KEY NOT NULL,
+        locale TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -509,6 +519,7 @@ export const CORE_TABLES = [
   'core_api_tokens',
   'core_saved_views',
   'core_tour_seen',
+  'core_user_locales',
   'core_schema',
 ] as const
 

@@ -12,7 +12,7 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AuthenticationError, AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, NotFoundError, __, translated } from '@atlas/kernel'
 import { localDate, type ListWidget, type QueryBus, type StatWidget, type WidgetContext, type WidgetDefinition } from '@atlas/sdk'
 import { RuntimeTokens, type RegisteredWidget } from '@atlas/core-runtime'
 import { SecurityTokens } from '@atlas/core-security'
@@ -28,7 +28,7 @@ const COMPANY_LAYOUT = 'home.company-layout'
 const COMPANY_PERMISSION = 'base.settings.manage'
 /** Karşılama alanındaki hızlı işlem sayısı */
 const MAX_ACTIONS = 2
-const SIZE_LABELS = { small: 'Dar', medium: 'Orta', large: 'Tam' } as const
+const SIZE_LABELS = translated({ small: 'Dar', medium: 'Orta', large: 'Tam' } as const)
 
 interface CatalogEntry extends HomeWidget {
   readonly title: string
@@ -54,11 +54,12 @@ export function registerHomeRoutes(): void {
     !!ctx.atlas.principal && (await atlas.container.resolve(SecurityTokens.Authorizer).can(ctx.atlas.principal, permission, ctx.atlas.companyId))
   const userOf = (ctx: HttpContext) => (ctx.atlas.companyId ? ctx.atlas.principal?.userId : undefined)
 
-  const PLATFORM: readonly CatalogEntry[] = [
-    { id: 'platform.notifications', kind: 'list', title: 'Son bildirimler', description: 'Size gelen son bildirimler; okunmayanlar işaretlidir.', icon: 'ti ti-bell', group: 'Genel', suggest: 1, load: notifications },
-    { id: 'platform.links', kind: 'links', title: 'Kısayollarım', description: 'Seçtiğiniz sayfalara tek tıkla gidin.', icon: 'ti ti-star', group: 'Genel' },
-    { id: 'platform.recents', kind: 'recents', title: 'Son açtıklarım', description: 'Bu tarayıcıda en son açtığınız sayfalar.', icon: 'ti ti-history', group: 'Genel' },
-    { id: 'platform.modules', kind: 'modules', title: 'Modüller', description: 'Erişebildiğiniz modüllerin kutucukları.', icon: 'ti ti-apps', group: 'Genel', size: 'large', suggest: 2 },
+  /** Adlar isteğin dilindedir; liste her istekte kurulur. */
+  const platform = (): CatalogEntry[] => [
+    { id: 'platform.notifications', kind: 'list', title: __('Son bildirimler'), description: __('Size gelen son bildirimler; okunmayanlar işaretlidir.'), icon: 'ti ti-bell', group: __('Genel'), suggest: 1, load: notifications },
+    { id: 'platform.links', kind: 'links', title: __('Kısayollarım'), description: __('Seçtiğiniz sayfalara tek tıkla gidin.'), icon: 'ti ti-star', group: __('Genel') },
+    { id: 'platform.recents', kind: 'recents', title: __('Son açtıklarım'), description: __('Bu tarayıcıda en son açtığınız sayfalar.'), icon: 'ti ti-history', group: __('Genel') },
+    { id: 'platform.modules', kind: 'modules', title: __('Modüller'), description: __('Erişebildiğiniz modüllerin kutucukları.'), icon: 'ti ti-apps', group: __('Genel'), size: 'large', suggest: 2 },
   ]
 
   async function notifications(ctx: WidgetContext): Promise<ListWidget> {
@@ -69,15 +70,15 @@ export function registerHomeRoutes(): void {
         href: `/notifications/${n.id}/open`,
         note: formatDisplayDate(n.createdAt, true),
         ...(n.body ? { detail: n.body } : {}),
-        ...(n.readAt ? {} : { badge: { text: 'Yeni', tone: 'info' as const } }),
+        ...(n.readAt ? {} : { badge: { text: __('Yeni'), tone: 'info' as const } }),
       })),
-      empty: 'Bildiriminiz yok.',
+      empty: __('Bildiriminiz yok.'),
     }
   }
 
   /** Kullanıcının ekleyebileceği bileşenler. Şirket bağlamı yoksa modül verisi okunamaz, yalnızca modüller görünür. */
   async function catalogOf(ctx: HttpContext): Promise<CatalogEntry[]> {
-    if (!userOf(ctx)) return PLATFORM.filter((w) => w.kind === 'modules')
+    if (!userOf(ctx)) return platform().filter((w) => w.kind === 'modules')
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
     const names = new Map(presentation.navigation().map((n) => [n.owner, n]))
     const allowed = async (w: RegisteredWidget) => {
@@ -89,10 +90,11 @@ export function registerHomeRoutes(): void {
     for (const w of presentation.widgets()) {
       if (!(await allowed(w))) continue
       const { kind, title, description, icon, size, suggest, brief, load }: WidgetDefinition = w.definition
-      found.push({ id: w.id, kind, title, description, icon, size, suggest, brief, load, owner: w.owner, group: names.get(w.owner)?.label ?? w.owner })
+      const shown = { title: __(title), description: __(description), brief: brief && __(brief), group: __(names.get(w.owner)?.label ?? w.owner) }
+      found.push({ id: w.id, kind, ...shown, icon, size, suggest, load, owner: w.owner })
     }
     const order = (w: CatalogEntry) => names.get(w.owner!)?.order ?? 999
-    return [...PLATFORM, ...found.sort((a, b) => order(a) - order(b))]
+    return [...platform(), ...found.sort((a, b) => order(a) - order(b))]
   }
 
   async function layoutOf(ctx: HttpContext, catalog: readonly CatalogEntry[]): Promise<{ items: HomeItem[]; own: boolean }> {
@@ -138,9 +140,9 @@ export function registerHomeRoutes(): void {
       })
       return { ...base, content }
     } catch (error) {
-      if (error instanceof AuthorizationError) return { ...base, error: 'Bu bilginin tamamını görme izniniz yok.' }
+      if (error instanceof AuthorizationError) return { ...base, error: __('Bu bilginin tamamını görme izniniz yok.') }
       atlas.logger.error('ana sayfa bileşeni yüklenemedi', { widget: id, error })
-      return { ...base, error: 'Bu bileşen şu anda yüklenemiyor.' }
+      return { ...base, error: __('Bu bileşen şu anda yüklenemiyor.') }
     }
   }
 
@@ -166,7 +168,7 @@ export function registerHomeRoutes(): void {
     const actions = []
     for (const a of atlas.container.resolve(RuntimeTokens.Presentation).quickActions()) {
       if (actions.length === MAX_ACTIONS) break
-      if (atlas.modules().isAvailable(a.owner) && (await can(ctx, a.permission))) actions.push(a)
+      if (atlas.modules().isAvailable(a.owner) && (await can(ctx, a.permission))) actions.push({ ...a, label: __(a.label) })
     }
     return {
       ...greeting(new Date()),
@@ -190,7 +192,7 @@ export function registerHomeRoutes(): void {
 
   function signedIn(ctx: HttpContext): string {
     const userId = userOf(ctx)
-    if (!userId) throw new AuthenticationError('Ana sayfayı düzenlemek için oturum açmanız ve bir şirkette çalışmanız gerekiyor.')
+    if (!userId) throw new AuthenticationError(__('Ana sayfayı düzenlemek için oturum açmanız ve bir şirkette çalışmanız gerekiyor.'))
     return userId
   }
 
@@ -206,7 +208,7 @@ export function registerHomeRoutes(): void {
         widgets: await widgetsOf(ctx, catalog, items, queries),
         hero: await heroOf(ctx, catalog, queries),
         canEdit: !!userOf(ctx),
-        saved: { own: 'Ana sayfanız kaydedildi.', company: 'Düzen şirketin varsayılan ana sayfası yapıldı.', reset: 'Ana sayfanız varsayılan düzene döndü.' }[String(ctx.request.qs().saved)] ?? '',
+        saved: { own: __('Ana sayfanız kaydedildi.'), company: __('Düzen şirketin varsayılan ana sayfası yapıldı.'), reset: __('Ana sayfanız varsayılan düzene döndü.') }[String(ctx.request.qs().saved)] ?? '',
       })
     })
     .as('home')
@@ -232,7 +234,7 @@ export function registerHomeRoutes(): void {
       signedIn(ctx)
       const query = ctx.request.qs()
       const entry = (await catalogOf(ctx)).find((w) => w.id === String(query.id ?? ''))
-      if (!entry) throw new NotFoundError('Bileşen bulunamadı.')
+      if (!entry) throw new NotFoundError(__('Bileşen bulunamadı.'))
       const item = itemOf(entry, { size: query.size, rows: query.rows, links: [query.links ?? []].flat() })
       return ctx.view.render('pages/home_widget', { widget: await widgetView(ctx, entry, item, atlas.bus()) })
     })
@@ -242,11 +244,11 @@ export function registerHomeRoutes(): void {
     .post('/home', async (ctx) => {
       const userId = signedIn(ctx)
       const company = ctx.request.input('scope') === 'company'
-      if (company && !(await can(ctx, COMPANY_PERMISSION))) throw new AuthorizationError('Şirketin ana sayfasını yalnızca şirket ayarlarını yönetenler değiştirebilir.')
+      if (company && !(await can(ctx, COMPANY_PERMISSION))) throw new AuthorizationError(__('Şirketin ana sayfasını yalnızca şirket ayarlarını yönetenler değiştirebilir.'))
       const items = parseLayout(String(ctx.request.input('layout') ?? ''), await catalogOf(ctx))
       const listKey = company ? COMPANY_LAYOUT : OWN_LAYOUT
       const existing = (await views().list(listKey)).find((v) => v.ownerId === userId)
-      await views().save({ listKey, name: 'Ana sayfa', state: { items }, shared: company, isDefault: !company, ...(existing ? { id: existing.id } : {}) })
+      await views().save({ listKey, name: __('Ana sayfa'), state: { items }, shared: company, isDefault: !company, ...(existing ? { id: existing.id } : {}) })
       return ctx.response.redirect().status(303).toPath(`/?saved=${company ? 'company' : 'own'}`)
     })
     .as('home.save')

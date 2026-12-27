@@ -1,4 +1,5 @@
 /** Toplu güncellemenin tek kayıtlık komutu: grup, temsilci, ödeme koşulu ve segment; öteki alanlara dokunmaz. */
+import { __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration } from '@atlas/sdk'
 import { PartnerUpdatedV1, PatchPartner, type PartnerChanges } from '../contracts/index.ts'
 import { assertWritable, changedFields, lockPartner, setPartnerSegments, type ContactsDeps } from './partners.ts'
@@ -31,7 +32,7 @@ export function patchCommandHandlers(deps: ContactsDeps) {
         if (value) changes[key] = value
       }
       r.issues.push(...c.issues)
-      if (!Object.keys(changes).length) r.issues.push({ path: 'changes', message: 'değişecek bir alan seçin' })
+      if (!Object.keys(changes).length) r.issues.push({ path: 'changes', message: __('değişecek bir alan seçin') })
       r.done()
       return { id, version, changes: changes as PartnerChanges }
     },
@@ -39,7 +40,7 @@ export function patchCommandHandlers(deps: ContactsDeps) {
       const before = await lockPartner(deps, ctx, id)
       assertWritable(before)
       const r = new InputReader({})
-      const missing = (path: string) => r.issues.push({ path, message: 'listede yok' })
+      const missing = (path: string) => r.issues.push({ path, message: __('listede yok') })
       if (changes.groupId && !(await deps.t.groups.findOne({ id: changes.groupId }))) missing('groupId')
       if (changes.salesRepUserId && !(await deps.refs.user(changes.salesRepUserId))) missing('salesRepUserId')
       for (const key of ['paymentTermCustomerId', 'paymentTermSupplierId'] as const)

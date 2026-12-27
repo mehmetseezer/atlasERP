@@ -6,21 +6,22 @@
  * `[test:gecici-hata]`, `[test:kalici-hata]`, `[test:red]` (alıcı ticari faturayı ya da irsaliyeyi reddeder). Hata
  * işaretleri gelen belgeye verilen yanıtın gerekçesinde de çalışır. Gelen kutusunda sabit örnek belgeler vardır.
  */
+import { __, translated } from '@atlas/kernel'
 import { ProviderError, type EDocumentProvider } from '../../contracts/index.ts'
 import { VIRTUAL_RECEIVER_VKN } from '../../domain/despatch.ts'
 import { sampleInbox } from './test-inbox.ts'
 
 function simulateFailure(text: string): void {
   if (text.includes('[test:gecici-hata]'))
-    throw new ProviderError('Test entegratörü yanıt vermiyor.', { transient: true, code: 'TEST-503' })
+    throw new ProviderError(__('Test entegratörü yanıt vermiyor.'), { transient: true, code: 'TEST-503' })
   if (text.includes('[test:kalici-hata]'))
-    throw new ProviderError('Test entegratörü belgeyi geri çevirdi: şematron denetimi başarısız.', {
+    throw new ProviderError(__('Test entegratörü belgeyi geri çevirdi: şematron denetimi başarısız.'), {
       transient: false,
       code: 'TEST-1150',
     })
 }
 
-export const testProvider: EDocumentProvider = {
+export const testProvider: EDocumentProvider = translated({
   code: 'test',
   name: 'Test entegratörü',
   description: 'Belge GİB’e iletilmez. VKN’li alıcılar e-Fatura ve e-İrsaliye kullanıcısı, TCKN’li alıcılar değil sayılır; gelen kutusuna üç örnek belge düşer.',
@@ -37,11 +38,11 @@ export const testProvider: EDocumentProvider = {
   async getStatus(ref) {
     switch (ref.split(':')[0]) {
       case 'rejected':
-        return { status: 'rejected', code: 'RED', message: 'Test alıcısı belgeyi reddetti.' }
+        return { status: 'rejected', code: 'RED', message: __('Test alıcısı belgeyi reddetti.') }
       case 'accepted':
-        return { status: 'accepted', code: 'KABUL', message: 'Test alıcısı belgeyi kabul etti.' }
+        return { status: 'accepted', code: 'KABUL', message: __('Test alıcısı belgeyi kabul etti.') }
       default:
-        return { status: 'delivered', code: '1300', message: 'Belge alıcıya ulaştı.' }
+        return { status: 'delivered', code: '1300', message: __('Belge alıcıya ulaştı.') }
     }
   },
   async cancel() {},
@@ -62,4 +63,4 @@ export const testProvider: EDocumentProvider = {
       despatch: { isUser: registered, since: registered ? '2020-01-01' : '', aliases: registered ? ['urn:mail:irsaliyepk@test.invalid'] : [] },
     }
   },
-}
+})

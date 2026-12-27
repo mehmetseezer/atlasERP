@@ -1,5 +1,5 @@
 /** Araçlar: bağlı kayıtlar kendi modüllerinin sorgularıyla okunur (üreten: atlas make:entity). */
-import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import { ListUsers as BaseListUsers } from '@atlas/addon-base/contracts'
 import { GetVehicleModel } from '../../contracts/index.ts'
@@ -17,7 +17,7 @@ async function optional<T>(load: () => Promise<T>): Promise<T | undefined> {
 
 function text(value: unknown): string {
   if (value === null || value === undefined) return ''
-  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
+  if (typeof value === 'boolean') return value ? __('Evet') : __('Hayır')
   const s = String(value)
   // Ondalık değerler sözleşmelerde metindir: 1250.50
   if (/^-?\d+\.\d+$/.test(s)) return Number(s).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
@@ -34,7 +34,7 @@ export const vehicleLinks = (bus: () => QueryBus): VehicleLinks => ({
     const modelId = row.model_id
     if (modelId) {
       const d = await optional(() => bus().ask(GetVehicleModel, { id: modelId }))
-      if (d) out.push({ label: 'Marka', value: text(d.brand) })
+      if (d) out.push({ label: __('Marka'), value: text(d.brand) })
     }
     return out
   },

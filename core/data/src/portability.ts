@@ -3,6 +3,7 @@
  * PostgreSQL'e taşınamayacak SQLite'a özgü yapılar reddedilir. `atlas
  * db:check-portability` (Aşama 7) aynı kuralları kullanır.
  */
+import { translated } from '@atlas/kernel'
 export interface PortabilityIssue {
   readonly rule: string
   readonly message: string
@@ -16,7 +17,7 @@ interface Rule {
   readonly message: string
 }
 
-const RULES: readonly Rule[] = [
+const RULES: readonly Rule[] = translated([
   {
     id: 'no-autoincrement',
     pattern: /\bAUTOINCREMENT\b/i,
@@ -46,7 +47,7 @@ const RULES: readonly Rule[] = [
     message: 'SQLite tarih işlevleri yasak; tarih uygulamada ISO-8601 UTC TEXT olarak üretilir.',
   },
   { id: 'no-attach', pattern: /\b(?:ATTACH|DETACH)\s+DATABASE\b/i, message: 'ATTACH DATABASE yasak (tek dosya, tek sahip).' },
-]
+])
 
 /** Yorumları ve metin sabitlerini satır yapısını koruyarak boşaltır. */
 function stripCommentsAndStrings(sql: string): string {

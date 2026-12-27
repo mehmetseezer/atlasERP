@@ -2,7 +2,7 @@
  * Sayaç okumaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -58,9 +58,9 @@ export function toMeterReading(r: MeterReadingRow): MeterReadingDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readMeterReadingInput(r: InputReader): MeterReadingInput {
-  const meterId = r.text('meterId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const readOn = r.text('readOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const value = r.text('value', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const meterId = r.text('meterId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const readOn = r.text('readOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const value = r.text('value', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('value', value, { min: '0' })
   const replaced = r.bool('replaced') ?? false
   const note = r.text('note', { max: 200 }) ?? ''
@@ -98,9 +98,9 @@ async function assertRefs(refs: MeterReadingRefs, input: MeterReadingInput) {
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function meterReadingQueryHandlers(table: ScopedTable<MeterReadingRow>) {
@@ -136,7 +136,7 @@ export function meterReadingQueryHandlers(table: ScopedTable<MeterReadingRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Sayaç okuması bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sayaç okuması bulunamadı.'))
       return toMeterReading(row)
     },
   }
@@ -150,21 +150,21 @@ export function meterReadingQueryHandlers(table: ScopedTable<MeterReadingRow>) {
 const newestFirst: Array<['read_on' | 'created_at', 'desc']> = [['read_on', 'desc'], ['created_at', 'desc']]
 async function lockLatest(deps: MaintenanceDeps, id: string): Promise<{ row: MeterReadingRow; previous: MeterReadingRow | undefined }> {
   const row = await deps.t.meterReadings.lockForUpdate({ id })
-  if (!row) throw new NotFoundError('Sayaç okuması bulunamadı.')
+  if (!row) throw new NotFoundError(__('Sayaç okuması bulunamadı.'))
   await deps.t.meters.lockForUpdate({ id: row.meter_id })
   const [latest, previous] = await deps.t.meterReadings.find({ meter_id: row.meter_id }, { orderBy: newestFirst, limit: 2 })
-  if (latest?.id !== row.id) throw new ConflictError('Yalnızca sayacın son okuması değiştirilebilir ya da silinebilir.')
+  if (latest?.id !== row.id) throw new ConflictError(__('Yalnızca sayacın son okuması değiştirilebilir ya da silinebilir.'))
   return { row, previous }
 }
 
 /** Okumanın toplam çalışmasını hesaplar; tarih ya da gösterge geriye gidiyorsa hata verir. */
 function totalOf(input: MeterReadingInput, previous: MeterReadingRow | undefined, today: string): string {
-  if (input.readOn > today) throw new ValidationError('Geçersiz girdi', [{ path: 'readOn', message: 'ileri tarihli okuma girilemez' }])
+  if (input.readOn > today) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'readOn', message: __('ileri tarihli okuma girilemez') }])
   if (previous && input.readOn < previous.read_on)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'readOn', message: `son okumadan (${previous.read_on.split('-').reverse().join('.')}) eski olamaz` }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'readOn', message: __('son okumadan ({reverse}) eski olamaz', { reverse: previous.read_on.split('-').reverse().join('.') }) }])
   const total = totalAfter(previous && { value: previous.value, total: previous.total_after ?? previous.value }, input.value, input.replaced === true)
   if (total === undefined)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'value', message: `son göstergeden (${previous!.value}) küçük; sayaç değiştiyse ya da sıfırlandıysa işaretleyin` }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'value', message: __('son göstergeden ({value}) küçük; sayaç değiştiyse ya da sıfırlandıysa işaretleyin', { value: previous!.value }) }])
   return total
 }
 
@@ -185,7 +185,7 @@ export function meterReadingCommandHandlers(deps: MaintenanceDeps, refs: MeterRe
     async handle(input, ctx) {
       await assertRefs(refs, input)
       const meter = await deps.t.meters.lockForUpdate({ id: input.meterId })
-      if (meter?.active !== 1) throw new ValidationError('Geçersiz girdi', [{ path: 'meterId', message: 'sayaç kullanımda değil' }])
+      if (meter?.active !== 1) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'meterId', message: __('sayaç kullanımda değil') }])
       const [previous] = await table.find({ meter_id: input.meterId }, { orderBy: newestFirst, limit: 1 })
       const total = totalOf(input, previous, localDate(ctx.now()))
       const now = ctx.now().toISOString()
@@ -219,7 +219,7 @@ export function meterReadingCommandHandlers(deps: MaintenanceDeps, refs: MeterRe
     },
     async handle(input, ctx) {
       const { row: before, previous } = await lockLatest(deps, input.id)
-      if (input.meterId !== before.meter_id) throw new ValidationError('Geçersiz girdi', [{ path: 'meterId', message: 'okumanın sayacı değiştirilemez' }])
+      if (input.meterId !== before.meter_id) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'meterId', message: __('okumanın sayacı değiştirilemez') }])
       const patch = { ...columnsOf(input), total_after: totalOf(input, previous, localDate(ctx.now())), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: MeterReadingRow = { ...before, ...patch, version }

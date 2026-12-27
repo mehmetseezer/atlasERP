@@ -4,7 +4,7 @@
  * müşteri, üretim, fire ve sayım farkı lokasyonları bu çift taraflı kaydın karşı tarafıdır.
  * İskelet `atlas make:entity stock location` ile üretildi.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -40,14 +40,14 @@ const USAGES: readonly LocationUsage[] = [
 ]
 
 /** Şirket düzeyindeki sanal lokasyonlar: hareketin karşı tarafı (kural 1, çift taraflı kayıt). */
-export const VIRTUAL_LOCATIONS: ReadonlyArray<{ key: LocationUsage; code: string; name: string }> = [
+export const VIRTUAL_LOCATIONS: ReadonlyArray<{ key: LocationUsage; code: string; name: string }> = translated([
   { key: 'supplier', code: 'TEDARIKCI', name: 'Tedarikçiler' },
   { key: 'customer', code: 'MUSTERI', name: 'Müşteriler' },
   { key: 'production', code: 'URETIM', name: 'Üretim' },
   { key: 'scrap', code: 'FIRE', name: 'Fire' },
   { key: 'inventory_loss', code: 'SAYIM-FARKI', name: 'Sayım farkı' },
   { key: 'transit', code: 'TRANSIT', name: 'Transit' },
-]
+])
 export const VIRTUAL_ROOT = 'SANAL'
 
 export function toLocation(r: LocationRow, warehouses: ReadonlyMap<string, WarehouseRow>): LocationDto {
@@ -75,20 +75,20 @@ export function readLocationInput(r: InputReader): LocationInput {
   const warehouseId = r.text('warehouseId', { pattern: ID }) ?? ''
   const parentId = r.text('parentId', { pattern: ID })
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const usage = (r.text('usage', { required: true }) ?? '') as LocationInput['usage']
   if (usage && !(USER_LOCATION_USAGES as readonly string[]).includes(usage))
-    r.issues.push({ path: 'usage', message: 'iç lokasyon, karantina ya da transit olmalı' })
+    r.issues.push({ path: 'usage', message: __('iç lokasyon, karantina ya da transit olmalı') })
   const barcode = r.text('barcode', { max: 64 }) ?? ''
   if (barcode && !/^[\x21-\x7E]+$/.test(barcode))
-    r.issues.push({ path: 'barcode', message: 'boşluksuz, yazdırılabilir ASCII' })
+    r.issues.push({ path: 'barcode', message: __('boşluksuz, yazdırılabilir ASCII') })
   const isBlocked = r.bool('isBlocked') ?? false
   const isActive = r.bool('isActive') ?? true
   return { warehouseId, ...(parentId ? { parentId } : {}), code, name, usage, barcode, isBlocked, isActive }
 }
 
-const invalid = (path: string, message: string) => new ValidationError('Geçersiz girdi', [{ path, message }])
+const invalid = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
 
 async function warehouseMap(deps: StockDeps): Promise<Map<string, WarehouseRow>> {
   return new Map((await deps.t.warehouses.find()).map((w) => [w.id, w]))
@@ -103,7 +103,7 @@ export async function ensureVirtualLocations(deps: StockDeps, ctx: Pick<HandlerC
   const base = { company_id: ctx.companyId!, warehouse_id: null, is_blocked: 0, barcode: '', is_active: 1, version: 1, created_at: now, updated_at: now }
   let root = await deps.t.locations.findOne({ system_key: 'virtual', partner_id: null })
   if (!root) {
-    root = { ...base, id: ctx.newId(), parent_id: null, code: VIRTUAL_ROOT, path: VIRTUAL_ROOT, name: 'Sanal lokasyonlar', usage: 'transit', system_key: 'virtual', partner_id: null }
+    root = { ...base, id: ctx.newId(), parent_id: null, code: VIRTUAL_ROOT, path: VIRTUAL_ROOT, name: __('Sanal lokasyonlar'), usage: 'transit', system_key: 'virtual', partner_id: null }
     await deps.t.locations.insert(root)
   }
   for (const v of VIRTUAL_LOCATIONS) {
@@ -125,16 +125,16 @@ export async function ensureVirtualLocations(deps: StockDeps, ctx: Pick<HandlerC
 async function assertBarcodeFree(deps: StockDeps, barcode: string, selfId?: string) {
   if (!barcode) return
   const clash = await deps.t.locations.findOne({ barcode })
-  if (clash && clash.id !== selfId) throw invalid('barcode', `bu barkod ${clash.path} lokasyonunda kullanılıyor`)
+  if (clash && clash.id !== selfId) throw invalid('barcode', __('bu barkod {path} lokasyonunda kullanılıyor', { path: clash.path }))
 }
 
 /** Üst lokasyonu çözer: aynı depodan, kendisi ya da altı olmayan bir lokasyon. */
 async function resolveParent(deps: StockDeps, w: WarehouseRow, parentId: string | undefined, selfId?: string) {
   const parent = await deps.t.locations.findOne({ id: parentId ?? w.stock_location_id })
-  if (!parent || parent.warehouse_id !== w.id) throw invalid('parentId', 'üst lokasyon bu depoda olmalı')
+  if (!parent || parent.warehouse_id !== w.id) throw invalid('parentId', __('üst lokasyon bu depoda olmalı'))
   if (selfId) {
     for (let p: LocationRow | undefined = parent; p; p = p.parent_id ? await deps.t.locations.findOne({ id: p.parent_id }) : undefined)
-      if (p.id === selfId) throw invalid('parentId', 'lokasyon kendi altına taşınamaz')
+      if (p.id === selfId) throw invalid('parentId', __('lokasyon kendi altına taşınamaz'))
   }
   return parent
 }
@@ -147,7 +147,7 @@ export function locationQueryHandlers(deps: StockDeps) {
       const r = new InputReader(input ?? {})
       const warehouseId = r.text('warehouseId', { pattern: ID })
       const usages = r.list('usages') as LocationUsage[]
-      if (usages.some((u) => !USAGES.includes(u))) r.issues.push({ path: 'usages', message: 'bilinmeyen lokasyon türü' })
+      if (usages.some((u) => !USAGES.includes(u))) r.issues.push({ path: 'usages', message: __('bilinmeyen lokasyon türü') })
       r.done()
       return { ...(warehouseId ? { warehouseId } : {}), ...(usages.length ? { usages } : {}) }
     },
@@ -173,7 +173,7 @@ export function locationQueryHandlers(deps: StockDeps) {
     },
     async handle(input) {
       const row = await deps.t.locations.findOne({ id: input.id })
-      if (!row || row.system_key === 'virtual') throw new NotFoundError('Lokasyon bulunamadı.')
+      if (!row || row.system_key === 'virtual') throw new NotFoundError(__('Lokasyon bulunamadı.'))
       return toLocation(row, await warehouseMap(deps))
     },
   }
@@ -192,7 +192,7 @@ export function locationCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       const w = input.warehouseId ? await deps.t.warehouses.findOne({ id: input.warehouseId }) : undefined
-      if (!w) throw invalid('warehouseId', 'depo seçin')
+      if (!w) throw invalid('warehouseId', __('depo seçin'))
       const parent = await resolveParent(deps, w, input.parentId)
       const path = `${parent.path}/${input.code}`
       if (await deps.t.locations.findOne({ path })) throw invalid('code', `${path} zaten var`)
@@ -235,7 +235,7 @@ export function locationCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.locations.lockForUpdate({ id: input.id })
-      if (!before || before.system_key === 'virtual') throw new NotFoundError('Lokasyon bulunamadı.')
+      if (!before || before.system_key === 'virtual') throw new NotFoundError(__('Lokasyon bulunamadı.'))
       await assertBarcodeFree(deps, input.barcode ?? '', before.id)
       const common = {
         name: input.name,
@@ -245,13 +245,13 @@ export function locationCommandHandlers(deps: StockDeps) {
       }
       let patch: Partial<LocationRow> = common
       if (before.system_key === null) {
-        if (input.warehouseId !== before.warehouse_id) throw invalid('warehouseId', 'lokasyonun deposu değiştirilemez')
+        if (input.warehouseId !== before.warehouse_id) throw invalid('warehouseId', __('lokasyonun deposu değiştirilemez'))
         const w = (await deps.t.warehouses.findOne({ id: before.warehouse_id! }))!
         const parent = await resolveParent(deps, w, input.parentId, before.id)
         const path = `${parent.path}/${input.code}`
         if (path !== before.path) {
           if (await deps.t.locations.count({ parent_id: before.id }))
-            throw invalid('code', 'alt lokasyonu olan lokasyonun kodu ve üstü değiştirilemez')
+            throw invalid('code', __('alt lokasyonu olan lokasyonun kodu ve üstü değiştirilemez'))
           if (await deps.t.locations.findOne({ path })) throw invalid('code', `${path} zaten var`)
         }
         patch = { ...common, parent_id: parent.id, code: input.code, path, usage: input.usage, is_active: input.isActive === false ? 0 : 1 }
@@ -273,10 +273,10 @@ export function locationCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       const row = await deps.t.locations.lockForUpdate({ id: input.id })
-      if (!row || row.system_key === 'virtual') throw new NotFoundError('Lokasyon bulunamadı.')
-      if (row.system_key !== null) throw new ConflictError('Sistem lokasyonu silinemez.')
+      if (!row || row.system_key === 'virtual') throw new NotFoundError(__('Lokasyon bulunamadı.'))
+      if (row.system_key !== null) throw new ConflictError(__('Sistem lokasyonu silinemez.'))
       if (await deps.t.locations.count({ parent_id: row.id }))
-        throw new ConflictError('Alt lokasyonu olan lokasyon silinemez; önce alt lokasyonları silin.')
+        throw new ConflictError(__('Alt lokasyonu olan lokasyon silinemez; önce alt lokasyonları silin.'))
       await deps.t.locations.delete({ id: row.id })
       ctx.audit.resource(LOCATION_RESOURCE, row.id)
     },

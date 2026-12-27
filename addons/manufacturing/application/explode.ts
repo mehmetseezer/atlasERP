@@ -1,5 +1,5 @@
 /** Reçete: geçerli reçetenin bulunması ve malzeme ihtiyacı (iş kuralı 2). */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ExplodeBom, FindBom, type BomDetailDto, type MaterialNeedDto } from '../contracts/index.ts'
 import { QTY, format, isDecimal, parse } from '../domain/decimal.ts'
@@ -37,10 +37,10 @@ export async function findBom(deps: ExplodeDeps, variantId: string, date: string
 export async function explode(deps: ExplodeDeps, bom: BomRow, orderQty: bigint, date: string): Promise<MaterialNeed[]> {
   const needs = new Map<string, MaterialNeed>()
   const walk = async (b: BomRow, qty: bigint, operationNo: number | null | undefined, depth: number): Promise<void> => {
-    if (depth > MAX_DEPTH) throw new ValidationError('Reçete çok derin; fantom reçeteler birbirini içeriyor olabilir.', [])
+    if (depth > MAX_DEPTH) throw new ValidationError(__('Reçete çok derin; fantom reçeteler birbirini içeriyor olabilir.'), [])
     for (const line of await deps.t.bomLines.find({ bom_id: b.id }, { orderBy: [['sequence', 'asc']] })) {
       const product = await deps.products.find(line.variant_id)
-      if (!product) throw new ValidationError(`${b.code} reçetesindeki malzemelerden biri artık yok.`, [])
+      if (!product) throw new ValidationError(__('{code} reçetesindeki malzemelerden biri artık yok.', { code: b.code }), [])
       const from = line.uom_code || product.uomCode
       const [fromDecimals, toDecimals] = await Promise.all([deps.products.decimals(from), deps.products.decimals(product.uomCode)])
       let need = materialNeed({ qty: line.qty, scrapPercent: line.scrap_percent }, qty, b.qty, from === product.uomCode ? toDecimals : Math.max(fromDecimals, QTY))
@@ -93,7 +93,7 @@ export function explodeQueryHandlers(deps: ProductionDeps) {
       const r = new InputReader(input)
       const variantId = r.text('variantId', { required: true, pattern: ID }) ?? ''
       const qty = r.text('qty', { required: true }) ?? ''
-      if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+      if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalık') })
       const date = r.text('date', { pattern: DATE })
       r.done()
       return { variantId, qty, ...(date ? { date } : {}) }

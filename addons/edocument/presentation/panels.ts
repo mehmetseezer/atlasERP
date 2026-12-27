@@ -1,4 +1,5 @@
 /** Fatura ekranındaki "e-Belge" panelinin verisi. */
+import { __ } from '@atlas/kernel'
 import type { EDocumentDto, InvoicePlanDto } from '../contracts/index.ts'
 import { DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from './http/labels.ts'
 
@@ -25,9 +26,9 @@ export function documentPanel(doc: EDocumentDto | null, plan: InvoicePlanDto): R
       outcome: plan.outcome,
       text:
         plan.outcome === 'document'
-          ? `Kesinleşince ${KIND[plan.kind]} oluşur: ${PROFILE[plan.profile]}, ${INVOICE_TYPE[plan.invoiceType]}.`
+          ? __('Kesinleşince {kind} oluşur: {profile}, {invoiceType}.', { kind: KIND[plan.kind], profile: PROFILE[plan.profile], invoiceType: INVOICE_TYPE[plan.invoiceType] })
           : plan.outcome === 'unsupported'
-            ? `${plan.reason} Fatura, finans serisinden numara alır; e-belgesini GİB portalından düzenleyin.`
+            ? __('{reason} Fatura, finans serisinden numara alır; e-belgesini GİB portalından düzenleyin.', { reason: plan.reason })
             : '',
       issues: plan.outcome === 'blocked' ? plan.issues : [],
       taxpayerHref:

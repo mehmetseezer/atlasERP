@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import { FieldSpecError, joinedSources, MAX_DEPTH, PAGE_STYLES, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type PageInput, type SourceChoice } from '@atlas/cli'
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, translated } from '@atlas/kernel'
 import { buildPage, CHART_LOOKS, defineQuery, type PageField, type PageRow } from '@atlas/sdk'
 import { atlasApplication } from './atlas_state.ts'
 
@@ -17,7 +17,7 @@ export interface ModuleLocation {
   readonly module: string
 }
 
-const LABELS: Readonly<Record<string, string>> = {
+const LABELS: Readonly<Record<string, string>> = translated({
   'heading': 'Başlık',
   'paragraph': 'Metin',
   'text-list': 'Maddeler',
@@ -31,7 +31,7 @@ const LABELS: Readonly<Record<string, string>> = {
   'button': 'Düğme',
   'divider': 'Ayraç',
   'empty-state': 'Boş durum',
-}
+})
 
 interface PaletteItem {
   readonly id: string
@@ -54,85 +54,85 @@ const ready = (...ids: string[]): PaletteItem[] => {
 /** Paletin grupları; hazır blokların simgesi ve özellikleri kayıt defterinden gelir. */
 const paletteGroups = (): ReadonlyArray<{ readonly title: string; readonly items: readonly PaletteItem[] }> => [
   {
-    title: 'Yerleşim',
+    title: __('Yerleşim'),
     items: [
-      section('section', 'Bölüm', 'ti ti-layout-grid', { columns: 1 }),
-      section('columns-2', 'İki kolon', 'ti ti-layout-list', { columns: 2 }),
-      section('columns-3', 'Üç kolon', 'ti ti-columns-3', { columns: 3 }),
-      section('card', 'Kart', 'ti ti-app-window', { look: 'card', title: 'Kart' }),
-      section('tabs', 'Sekmeler', 'ti ti-layout-navbar', { look: 'tabs', blocks: [tab('Birinci sekme'), tab('İkinci sekme')] }),
-      section('accordion', 'Açılır bölüm', 'ti ti-chevron-down', { look: 'accordion', title: 'Ayrıntılar' }),
+      section('section', __('Bölüm'), 'ti ti-layout-grid', { columns: 1 }),
+      section('columns-2', __('İki kolon'), 'ti ti-layout-list', { columns: 2 }),
+      section('columns-3', __('Üç kolon'), 'ti ti-columns-3', { columns: 3 }),
+      section('card', __('Kart'), 'ti ti-app-window', { look: 'card', title: __('Kart') }),
+      section('tabs', __('Sekmeler'), 'ti ti-layout-navbar', { look: 'tabs', blocks: [tab(__('Birinci sekme')), tab(__('İkinci sekme'))] }),
+      section('accordion', __('Açılır bölüm'), 'ti ti-chevron-down', { look: 'accordion', title: __('Ayrıntılar') }),
       ...ready('divider', 'spacer'),
     ],
   },
   {
-    title: 'Sayılar',
+    title: __('Sayılar'),
     items: [
-      data('stat-card', 'Kutucuk', 'ti ti-gauge', 'stat-card'),
-      data('progress', 'Tamamlanma oranı', 'ti ti-target-arrow', 'progress'),
-      chart('chart-gauge', 'Gösterge', 'gauge', 'gauge', { target: 100, size: 'small' }),
+      data('stat-card', __('Kutucuk'), 'ti ti-gauge', 'stat-card'),
+      data('progress', __('Tamamlanma oranı'), 'ti ti-target-arrow', 'progress'),
+      chart('chart-gauge', __('Gösterge'), 'gauge', 'gauge', { target: 100, size: 'small' }),
     ],
   },
   {
-    title: 'Zaman grafikleri',
+    title: __('Zaman grafikleri'),
     items: [
-      chart('chart-line', 'Çizgi grafik', 'chart-line', 'line', { limit: '' }),
-      chart('chart-area', 'Alan grafiği', 'chart-area', 'area', { limit: '' }),
-      chart('chart-stacked-area', 'Yığılmış alan', 'chart-area', 'stacked-area', { limit: '' }),
-      chart('chart-step', 'Basamak grafiği', 'chart-step', 'step', { limit: '' }),
-      chart('chart-cumulative', 'Birikimli çizgi', 'trending-up', 'cumulative', { limit: '' }),
-      chart('chart-calendar', 'Takvim haritası', 'calendar', 'calendar', { limit: '' }),
+      chart('chart-line', __('Çizgi grafik'), 'chart-line', 'line', { limit: '' }),
+      chart('chart-area', __('Alan grafiği'), 'chart-area', 'area', { limit: '' }),
+      chart('chart-stacked-area', __('Yığılmış alan'), 'chart-area', 'stacked-area', { limit: '' }),
+      chart('chart-step', __('Basamak grafiği'), 'chart-step', 'step', { limit: '' }),
+      chart('chart-cumulative', __('Birikimli çizgi'), 'trending-up', 'cumulative', { limit: '' }),
+      chart('chart-calendar', __('Takvim haritası'), 'calendar', 'calendar', { limit: '' }),
     ],
   },
   {
-    title: 'Karşılaştırma grafikleri',
+    title: __('Karşılaştırma grafikleri'),
     items: [
-      chart('chart', 'Çubuk grafik', 'chart-bar-horizontal', ''),
-      chart('chart-column', 'Dikey çubuk', 'chart-bar', 'column'),
-      chart('chart-stacked', 'Yığılmış çubuk', 'chart-stacked', 'stacked'),
-      chart('chart-percent', 'Yüzde dağılımı', 'chart-percent', 'percent'),
-      chart('chart-heatmap', 'Isı haritası', 'chart-grid', 'heatmap'),
-      chart('chart-radar', 'Radar', 'chart-radar', 'radar', { limit: 8 }),
-      chart('chart-pareto', 'Pareto', 'chart-percent', 'pareto'),
-      chart('chart-waterfall', 'Şelale', 'chart-waterfall', 'waterfall'),
+      chart('chart', __('Çubuk grafik'), 'chart-bar-horizontal', ''),
+      chart('chart-column', __('Dikey çubuk'), 'chart-bar', 'column'),
+      chart('chart-stacked', __('Yığılmış çubuk'), 'chart-stacked', 'stacked'),
+      chart('chart-percent', __('Yüzde dağılımı'), 'chart-percent', 'percent'),
+      chart('chart-heatmap', __('Isı haritası'), 'chart-grid', 'heatmap'),
+      chart('chart-radar', __('Radar'), 'chart-radar', 'radar', { limit: 8 }),
+      chart('chart-pareto', __('Pareto'), 'chart-percent', 'pareto'),
+      chart('chart-waterfall', __('Şelale'), 'chart-waterfall', 'waterfall'),
     ],
   },
   {
-    title: 'Pay ve akış grafikleri',
+    title: __('Pay ve akış grafikleri'),
     items: [
-      chart('chart-donut', 'Halka grafik', 'chart-pie', 'donut', { limit: 6 }),
-      chart('chart-pie', 'Pasta grafik', 'chart-pie', 'pie', { limit: 6 }),
-      chart('chart-rose', 'Gül grafiği', 'chart-sunburst', 'rose', { limit: 6 }),
-      chart('chart-treemap', 'Ağaç haritası', 'chart-treemap', 'treemap', { limit: 24 }),
-      chart('chart-sunburst', 'Güneş grafiği', 'chart-sunburst', 'sunburst'),
-      chart('chart-sankey', 'Akış grafiği', 'chart-flow', 'sankey'),
-      chart('chart-funnel', 'Huni', 'chart-funnel', 'funnel'),
+      chart('chart-donut', __('Halka grafik'), 'chart-pie', 'donut', { limit: 6 }),
+      chart('chart-pie', __('Pasta grafik'), 'chart-pie', 'pie', { limit: 6 }),
+      chart('chart-rose', __('Gül grafiği'), 'chart-sunburst', 'rose', { limit: 6 }),
+      chart('chart-treemap', __('Ağaç haritası'), 'chart-treemap', 'treemap', { limit: 24 }),
+      chart('chart-sunburst', __('Güneş grafiği'), 'chart-sunburst', 'sunburst'),
+      chart('chart-sankey', __('Akış grafiği'), 'chart-flow', 'sankey'),
+      chart('chart-funnel', __('Huni'), 'chart-funnel', 'funnel'),
     ],
   },
   {
-    title: 'Dağılım grafikleri',
+    title: __('Dağılım grafikleri'),
     items: [
-      chart('chart-histogram', 'Histogram', 'chart-histogram', 'histogram'),
-      chart('chart-boxplot', 'Kutu grafiği', 'chart-box', 'boxplot'),
-      chart('chart-scatter', 'Dağılım grafiği', 'chart-dots', 'scatter'),
+      chart('chart-histogram', __('Histogram'), 'chart-histogram', 'histogram'),
+      chart('chart-boxplot', __('Kutu grafiği'), 'chart-box', 'boxplot'),
+      chart('chart-scatter', __('Dağılım grafiği'), 'chart-dots', 'scatter'),
     ],
   },
   {
-    title: 'Kayıtlar',
+    title: __('Kayıtlar'),
     items: [
-      data('data-table', 'Tablo', 'ti ti-table', 'data-table'),
-      data('summary', 'Özet tablo', 'ti ti-sum', 'summary'),
-      data('records', 'Kayıt listesi', 'ti ti-list', 'records'),
-      data('records-cards', 'Kayıt kartları', 'ti ti-id-badge-2', 'records', { look: 'cards' }),
-      data('records-timeline', 'Zaman çizelgesi', 'ti ti-timeline', 'records', { look: 'timeline' }),
-      data('board', 'Pano', 'ti ti-layout-kanban', 'board'),
-      data('calendar', 'Takvim', 'ti ti-calendar', 'calendar'),
+      data('data-table', __('Tablo'), 'ti ti-table', 'data-table'),
+      data('summary', __('Özet tablo'), 'ti ti-sum', 'summary'),
+      data('records', __('Kayıt listesi'), 'ti ti-list', 'records'),
+      data('records-cards', __('Kayıt kartları'), 'ti ti-id-badge-2', 'records', { look: 'cards' }),
+      data('records-timeline', __('Zaman çizelgesi'), 'ti ti-timeline', 'records', { look: 'timeline' }),
+      data('board', __('Pano'), 'ti ti-layout-kanban', 'board'),
+      data('calendar', __('Takvim'), 'ti ti-calendar', 'calendar'),
     ],
   },
-  { title: 'Süzgeç', items: [data('form-field', 'Süzgeç alanı', 'ti ti-filter', 'form-field')] },
-  { title: 'Metin ve görsel', items: ready('heading', 'paragraph', 'text-list', 'image', 'badge', 'tag') },
-  { title: 'Eylem', items: ready('button', 'shortcuts') },
-  { title: 'Geri bildirim', items: ready('alert', 'progress-bar', 'empty-state') },
+  { title: __('Süzgeç'), items: [data('form-field', __('Süzgeç alanı'), 'ti ti-filter', 'form-field')] },
+  { title: __('Metin ve görsel'), items: ready('heading', 'paragraph', 'text-list', 'image', 'badge', 'tag') },
+  { title: __('Eylem'), items: ready('button', 'shortcuts') },
+  { title: __('Geri bildirim'), items: ready('alert', 'progress-bar', 'empty-state') },
 ]
 
 /** Modülün tasarlanmış sayfaları */
@@ -233,7 +233,7 @@ function sample(f: PageField, i: number): unknown {
   return f.kind === 'ref' ? String(i) : `${f.label} ${i + 1}`
 }
 const samples = (s: SourceChoice): PageRow[] =>
-  [0, 1, 2].map((i) => ({ ...Object.fromEntries(s.labels.map((name) => [name, `Örnek ${i + 1}`])), ...Object.fromEntries(s.fields.map((f) => [f.name, sample(f, i)])), id: String(i) }))
+  [0, 1, 2].map((i) => ({ ...Object.fromEntries(s.labels.map((name) => [name, __('Örnek {value}', { value: i + 1 })])), ...Object.fromEntries(s.fields.map((f) => [f.name, sample(f, i)])), id: String(i) }))
 
 /** POST: gönderilen ağacı çizer; geçersizse 422 ve nedeni (düz metin). */
 export async function drawCanvas(ctx: HttpContext, l: ModuleLocation) {

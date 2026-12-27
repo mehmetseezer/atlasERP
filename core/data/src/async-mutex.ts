@@ -1,4 +1,4 @@
-import { ServiceUnavailableError } from '@atlas/kernel'
+import { ServiceUnavailableError, __ } from '@atlas/kernel'
 
 /** Yazma kilidi süre içinde alınamadı: istek tekrarlanabilir (503). */
 export class LockTimeoutError extends ServiceUnavailableError {
@@ -66,7 +66,7 @@ export class AsyncMutex {
                 if (index !== -1) this.#waiters.splice(index, 1)
                 this.#timeouts++
                 reject(
-                  new LockTimeoutError(`Yazma kilidi ${timeoutMs} ms içinde alınamadı.`, {
+                  new LockTimeoutError(__('Yazma kilidi {timeoutMs} ms içinde alınamadı.', { timeoutMs }), {
                     details: { timeoutMs, queueDepth: this.#waiters.length, heldForMs: this.metrics.heldForMs },
                     retryAfterSeconds: 1,
                   })

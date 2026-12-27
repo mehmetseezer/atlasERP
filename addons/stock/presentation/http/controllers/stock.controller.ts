@@ -1,4 +1,5 @@
 /** Stok yönetimi · Stok: stok durumu (ürün × lokasyon) ve stok hareketleri (salt okuma). */
+import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListMoves, ListQuants, ListWarehouses } from '../../../contracts/index.ts'
 
@@ -24,13 +25,13 @@ export async function quants(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((r) => ({ ...r, warehouse: code.get(r.warehouseId) ?? '', expiry: r.expiryDate ? trDate(r.expiryDate) : '' })),
       [
-        { value: 'variantCode', label: 'Ürün kodu' },
-        { value: 'variantName', label: 'Ürün' },
-        { value: 'locationPath', label: 'Lokasyon' },
-        { value: 'lotCode', label: 'Lot / seri' },
+        { value: 'variantCode', label: __('Ürün kodu') },
+        { value: 'variantName', label: __('Ürün') },
+        { value: 'locationPath', label: __('Lokasyon') },
+        { value: 'lotCode', label: __('Lot / seri') },
       ]
     ),
-    filters: [{ id: '', label: 'Tüm depolar' }, ...warehouses.map((w) => ({ id: w.id, label: w.code }))].map((f) => ({
+    filters: [{ id: '', label: __('Tüm depolar') }, ...warehouses.map((w) => ({ id: w.id, label: w.code }))].map((f) => ({
       ...f,
       href: `${ctx.url('quants.index')}${f.id ? `?warehouseId=${f.id}` : ''}`,
       active: f.id === warehouseId,
@@ -54,10 +55,10 @@ export async function moves(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((m) => ({ ...m, day: trDate(m.date) })),
       [
-        { value: 'variantCode', label: 'Ürün kodu' },
-        { value: 'variantName', label: 'Ürün' },
-        { value: 'transferNumber', label: 'Belge' },
-        { value: 'lotCode', label: 'Lot / seri' },
+        { value: 'variantCode', label: __('Ürün kodu') },
+        { value: 'variantName', label: __('Ürün') },
+        { value: 'transferNumber', label: __('Belge') },
+        { value: 'lotCode', label: __('Lot / seri') },
       ]
     ),
     links: { all: ctx.url('moves.index'), transfer: (id: string) => ctx.url('transfers.show', { id }) },

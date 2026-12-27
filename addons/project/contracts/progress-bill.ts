@@ -1,4 +1,5 @@
 /** Hakedişler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface ProgressBillDto {
@@ -52,7 +53,7 @@ export type ProgressBillStatus = 'draft' | 'pending_approval' | 'approved' | 'in
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const ProgressBillMachine = {
+export const ProgressBillMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -69,7 +70,7 @@ export const ProgressBillMachine = {
   initial: ProgressBillStatus
   states: ReadonlyArray<{ id: ProgressBillStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ProgressBillStatus[]; to: ProgressBillStatus; group: string }>
-}
+})
 
 /** İzin: project.progress-bill.approve. Onayla: draft → approved */
 export const ApproveProgressBill = defineCommand<{ readonly id: string; readonly version: number }, ProgressBillDto>(

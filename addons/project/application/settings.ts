@@ -1,5 +1,5 @@
 /** Proje ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -63,12 +63,12 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Pro
 type Input = Partial<{ [K in keyof ProjectSettingsDto]: NonNullable<ProjectSettingsDto[K]> }> & { version: number }
 
 export function readSettingsInput(r: InputReader) {
-  const timeUnit = r.text('timeUnit', { required: true, pattern: /^(15|30|60)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const dailyLimit = r.text('dailyLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const timeUnit = r.text('timeUnit', { required: true, pattern: /^(15|30|60)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const dailyLimit = r.text('dailyLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   const requireApproval = r.bool('requireApproval') ?? true
-  if (dailyLimit && (Number(dailyLimit) <= 0 || Number(dailyLimit) > 24)) r.issues.push({ path: 'dailyLimit', message: '0 ile 24 arasında olmalı' })
+  if (dailyLimit && (Number(dailyLimit) <= 0 || Number(dailyLimit) > 24)) r.issues.push({ path: 'dailyLimit', message: __('0 ile 24 arasında olmalı') })
   const budgetAlert = r.int('budgetAlert', { required: true, min: 0, max: 100 })
-  const linkRule = r.text('linkRule', { required: true, pattern: /^(block|warn)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const linkRule = r.text('linkRule', { required: true, pattern: /^(block|warn)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const weeklyHours = r.int('weeklyHours', { required: true, min: 1, max: 168 })
   const projectFromOrder = r.bool('projectFromOrder') ?? false
   return {
@@ -105,7 +105,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         time_unit: input.timeUnit,
         daily_limit: input.dailyLimit,

@@ -3,7 +3,7 @@
  * çalıştırır; tüketiciler infrastructure/adapters/expense-events.ts içindedir. Hata olayı geri alır ve
  * yeniden denetir; tükenen olay outbox:dead-letter listesine düşer.
  */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __, sourceText } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { ExpenseMachine } from '../contracts/index.ts'
 import { applyExpenseStep, ExpenseApprovals, type ExpenseActions, type ExpenseRow } from './expense.ts'
@@ -14,7 +14,7 @@ const UPDATE = { permission: 'hr.expense.update' } as const
 const RESOURCE = 'hr.expense'
 
 function assertSystem(ctx: HandlerContext) {
-  if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca olay tüketicilerine açıktır.')
+  if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca olay tüketicilerine açıktır.'))
 }
 
 export interface ExpenseApprovalInput {
@@ -38,7 +38,7 @@ export function expenseEventCommandHandlers(people: StaffTables, table: ScopedTa
       if (!row || !step || row.status !== 'pending_approval' || row.approval_request_id !== input.requestId) return
       if (input.decision === 'granted') await applyExpenseStep({ people, table, lines, actions }, ctx, row, step.id, { approved: true })
       else {
-        const text = input.decision === 'rejected' ? 'Onay reddedildi' : 'Onay talebi geri çekildi'
+        const text = input.decision === 'rejected' ? sourceText('Onay reddedildi') : sourceText('Onay talebi geri çekildi')
         const note = input.reason ? `${text}: ${input.reason}` : `${text}.`
         await table.updateVersioned({ id: row.id }, row.version, {
           status: step.from[0],

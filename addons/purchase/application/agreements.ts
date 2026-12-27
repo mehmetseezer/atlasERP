@@ -4,7 +4,7 @@
  * onaylı siparişler çekilen miktara yazılır, taahhüt aşılınca uyarı verilir; süresi dolan
  * sözleşmeden sipariş çekilemez.
  */
-import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { DomainError, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -35,12 +35,12 @@ import type { AgreementLineRow, AgreementRow, OrderLineRow, OrderRow } from './r
 import { supplierNames, variantNames } from './supplier-prices.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
-export const AGREEMENT_SEQUENCE = {
+export const AGREEMENT_SEQUENCE = translated({
   code: 'purchase.agreement',
   pattern: 'CS-{YYYY}-{SEQ:4}',
   reset: 'yearly',
   label: 'Çerçeve sözleşme',
-} as const
+} as const)
 export const AGREEMENT_RESOURCE = 'purchase.agreement'
 const A_READ = { permission: 'purchase.agreement.read' } as const
 const A_MANAGE = { permission: 'purchase.agreement.manage' } as const
@@ -64,7 +64,7 @@ export function usage(l: Pick<AgreementLineRow, 'qty_committed' | 'qty_ordered'>
 
 async function load(deps: PurchaseDeps, id: string, lock = false): Promise<AgreementRow> {
   const row = lock ? await deps.t.agreements.lockForUpdate({ id }) : await deps.t.agreements.findOne({ id })
-  if (!row) throw new NotFoundError('Çerçeve sözleşme bulunamadı.')
+  if (!row) throw new NotFoundError(__('Çerçeve sözleşme bulunamadı.'))
   return row
 }
 
@@ -119,28 +119,28 @@ function read(input: unknown, withRef: boolean): AgreementInput & { id?: string;
   }
   out.supplierId = r.text('supplierId', { required: true, pattern: ID }) ?? ''
   const type = r.text('type', { required: true }) ?? ''
-  if (type && type !== 'price' && type !== 'quantity') r.issues.push({ path: 'type', message: 'price veya quantity' })
+  if (type && type !== 'price' && type !== 'quantity') r.issues.push({ path: 'type', message: __('price veya quantity') })
   out.type = type
-  out.validFrom = r.text('validFrom', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
-  out.validTo = r.text('validTo', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
+  out.validFrom = r.text('validFrom', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
+  out.validTo = r.text('validTo', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
   if (out.validFrom && out.validTo && (out.validTo as string) < (out.validFrom as string))
-    r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+    r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
   const currency = r.text('currencyCode', { pattern: /^[A-Z]{3}$/ })
   if (currency) out.currencyCode = currency
   const notes = r.text('notes', { max: 1000 })
   if (notes) out.notes = notes
   const raw = (input as { lines?: unknown } | null)?.lines
   const lines: Array<Record<string, unknown>> = []
-  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'dizi olmalı' })
+  if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
   else
     for (const [i, item] of raw.entries()) {
       const l = new InputReader(item)
       const line: Record<string, unknown> = {
         variantId: l.text('variantId', { required: true, pattern: ID }) ?? '',
         unitPrice:
-          l.text('unitPrice', { required: true, pattern: PRICE, patternMessage: 'en çok 4 ondalıklı sayı' }) ?? '',
+          l.text('unitPrice', { required: true, pattern: PRICE, patternMessage: __('en çok 4 ondalıklı sayı') }) ?? '',
       }
-      const committed = l.text('qtyCommitted', { pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' })
+      const committed = l.text('qtyCommitted', { pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') })
       if (committed) line.qtyCommitted = committed
       r.absorb(`lines.${i}`, l)
       lines.push(line)
@@ -153,19 +153,19 @@ function read(input: unknown, withRef: boolean): AgreementInput & { id?: string;
 async function build(deps: PurchaseDeps, input: AgreementInput) {
   const issues: InputIssue[] = []
   const supplier = await deps.partners.get(input.supplierId)
-  if (!supplier) issues.push({ path: 'supplierId', message: 'tedarikçi bulunamadı' })
+  if (!supplier) issues.push({ path: 'supplierId', message: __('tedarikçi bulunamadı') })
   const currency = input.currencyCode ?? supplier?.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))
-    issues.push({ path: 'currencyCode', message: 'para birimi tanımlı değil' })
+    issues.push({ path: 'currencyCode', message: __('para birimi tanımlı değil') })
   const variants = new Map((await deps.products.variants()).map((v) => [v.id, v]))
   const seen = new Set<string>()
   const lines: Array<Omit<AgreementLineRow, 'id' | 'company_id' | 'agreement_id' | 'qty_ordered'>> = []
   for (const [i, l] of input.lines.entries()) {
-    if (!variants.has(l.variantId)) issues.push({ path: `lines.${i}.variantId`, message: 'ürün bulunamadı' })
-    if (seen.has(l.variantId)) issues.push({ path: `lines.${i}.variantId`, message: 'ürün sözleşmede iki kez geçiyor' })
+    if (!variants.has(l.variantId)) issues.push({ path: `lines.${i}.variantId`, message: __('ürün bulunamadı') })
+    if (seen.has(l.variantId)) issues.push({ path: `lines.${i}.variantId`, message: __('ürün sözleşmede iki kez geçiyor') })
     seen.add(l.variantId)
     if (input.type === 'quantity' && (!l.qtyCommitted || qty(dot(l.qtyCommitted)).isZero()))
-      issues.push({ path: `lines.${i}.qtyCommitted`, message: 'miktar sözleşmesinde taahhüt miktarı zorunlu' })
+      issues.push({ path: `lines.${i}.qtyCommitted`, message: __('miktar sözleşmesinde taahhüt miktarı zorunlu') })
     lines.push({
       sequence: (i + 1) * 10,
       variant_id: l.variantId,
@@ -173,8 +173,8 @@ async function build(deps: PurchaseDeps, input: AgreementInput) {
       qty_committed: l.qtyCommitted ? normalizeQty(dot(l.qtyCommitted)) : '0',
     })
   }
-  if (!input.lines.length) issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (!input.lines.length) issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
   return { lines, currency }
 }
 
@@ -210,17 +210,17 @@ async function draw(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, lines: readonly O
     await deps.t.agreementLines.update({ id: al.id }, { qty_ordered: qtyText(next) })
     const committed = qty(al.qty_committed)
     if (sign > 0 && a.type === 'quantity' && !committed.isZero() && next.compare(committed) > 0)
-      warnings.push(`${ordered[0]!.description}: çekilen ${qtyText(next)}, taahhüt ${al.qty_committed}`)
+      warnings.push(__('{description}: çekilen {next}, taahhüt {qty_committed}', { description: ordered[0]!.description, next: qtyText(next), qty_committed: al.qty_committed }))
   }
   if (!warnings.length) return
-  const text = `${a.number} sözleşmesinde taahhüt aşıldı: ${warnings.join('; ')}.`
+  const text = __('{number} sözleşmesinde taahhüt aşıldı: {warnings}.', { number: a.number, warnings: warnings.join('; ') })
   await ctx.activity.note(AGREEMENT_RESOURCE, a.id, text)
-  await ctx.activity.note('purchase.order', o.id, `Uyarı: ${text}`)
+  await ctx.activity.note('purchase.order', o.id, sourceText('Uyarı: {text}', { text }))
   const to = [...new Set([o.buyer_user_id, a.buyer_user_id].filter((x): x is string => !!x))]
   if (to.length)
     await ctx.notifications.notify(to, {
       kind: 'purchase.agreement-overdrawn',
-      title: `${a.number}: taahhüt aşıldı`,
+      title: sourceText('{number}: taahhüt aşıldı', { number: a.number }),
       body: text,
       link: orderLink(o.id),
       resource: { type: AGREEMENT_RESOURCE, id: a.id },
@@ -309,7 +309,7 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
     validate: (input) => read(input, true) as AgreementInput & { id: string; version: number },
     async handle(input, ctx) {
       const a = await load(deps, input.id, true)
-      if (a.status !== 'draft') throw new DomainError('Yalnızca taslak sözleşme düzenlenebilir.')
+      if (a.status !== 'draft') throw new DomainError(__('Yalnızca taslak sözleşme düzenlenebilir.'))
       const built = await build(deps, input)
       await deps.t.agreements.updateVersioned({ id: a.id }, input.version, {
         supplier_id: input.supplierId,
@@ -332,14 +332,14 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
     validate: ref,
     async handle(input, ctx) {
       const a = await load(deps, input.id, true)
-      if (a.status !== 'draft') throw new DomainError('Yalnızca taslak sözleşme etkinleştirilebilir.')
-      if (a.valid_to < today(ctx)) throw new DomainError('Geçerlilik bitişi geçmiş sözleşme etkinleştirilemez.')
+      if (a.status !== 'draft') throw new DomainError(__('Yalnızca taslak sözleşme etkinleştirilebilir.'))
+      if (a.valid_to < today(ctx)) throw new DomainError(__('Geçerlilik bitişi geçmiş sözleşme etkinleştirilemez.'))
       const overlap = (
         await deps.t.agreements.find({ supplier_id: a.supplier_id, status: 'active', currency_code: a.currency_code })
       ).find((x) => x.valid_from <= a.valid_to && a.valid_from <= x.valid_to)
       if (overlap)
         throw new DomainError(
-          `${overlap.number} aynı tedarikçi ve dönem için etkin; önce onu iptal edin ya da tarihleri ayırın.`
+          __('{number} aynı tedarikçi ve dönem için etkin; önce onu iptal edin ya da tarihleri ayırın.', { number: overlap.number })
         )
       await deps.t.agreements.updateVersioned({ id: a.id }, input.version, {
         status: 'active',
@@ -356,7 +356,7 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
     validate: ref,
     async handle(input, ctx) {
       const a = await load(deps, input.id, true)
-      if (a.status === 'cancelled') throw new DomainError('Sözleşme zaten iptal edilmiş.')
+      if (a.status === 'cancelled') throw new DomainError(__('Sözleşme zaten iptal edilmiş.'))
       await deps.t.agreements.updateVersioned({ id: a.id }, input.version, {
         status: 'cancelled',
         updated_at: ctx.now().toISOString(),
@@ -378,9 +378,9 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const a = await load(deps, input.id, true)
       if (a.status !== 'draft' && a.status !== 'cancelled')
-        throw new DomainError('Yalnızca taslak veya iptal edilmiş sözleşme silinebilir.')
+        throw new DomainError(__('Yalnızca taslak veya iptal edilmiş sözleşme silinebilir.'))
       if ((await deps.t.orders.count({ agreement_id: a.id })) > 0)
-        throw new DomainError('Sözleşmeden sipariş çekilmiş; silinemez.')
+        throw new DomainError(__('Sözleşmeden sipariş çekilmiş; silinemez.'))
       await deps.t.agreementLines.delete({ agreement_id: a.id })
       await deps.t.agreements.delete({ id: a.id })
       ctx.audit.resource(AGREEMENT_RESOURCE, a.id, { number: { before: a.number } })
@@ -398,13 +398,13 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
       const agreementId = r.text('agreementId', { required: true, pattern: ID }) ?? ''
       const raw = (input as { lines?: unknown } | null)?.lines
       const lines: Array<{ variantId: string; qty: string }> = []
-      if (!Array.isArray(raw) || !raw.length) r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+      if (!Array.isArray(raw) || !raw.length) r.issues.push({ path: 'lines', message: __('en az bir satır gerekli') })
       else
         for (const [i, item] of raw.entries()) {
           const l = new InputReader(item)
           const variantId = l.text('variantId', { required: true, pattern: ID }) ?? ''
           const q =
-            l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
+            l.text('qty', { required: true, pattern: QTY, patternMessage: __('en çok 3 ondalıklı pozitif sayı') }) ?? ''
           r.absorb(`lines.${i}`, l)
           lines.push({ variantId, qty: dot(q) })
         }
@@ -417,9 +417,9 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
       const status = statusOf(a, date)
       // İş kuralı 7: süresi dolan sözleşmeden sipariş çekilemez.
       if (status === 'expired')
-        throw new DomainError(`${a.number} sözleşmesinin süresi ${a.valid_to} tarihinde doldu; sipariş çekilemez.`)
-      if (status !== 'active') throw new DomainError('Yalnızca etkin sözleşmeden sipariş çekilir.')
-      if (a.valid_from > date) throw new DomainError(`${a.number} sözleşmesi ${a.valid_from} tarihinde başlıyor.`)
+        throw new DomainError(__('{number} sözleşmesinin süresi {valid_to} tarihinde doldu; sipariş çekilemez.', { number: a.number, valid_to: a.valid_to }))
+      if (status !== 'active') throw new DomainError(__('Yalnızca etkin sözleşmeden sipariş çekilir.'))
+      if (a.valid_from > date) throw new DomainError(__('{number} sözleşmesi {valid_from} tarihinde başlıyor.', { number: a.number, valid_from: a.valid_from }))
       const lines = new Map((await deps.t.agreementLines.find({ agreement_id: a.id })).map((l) => [l.variant_id, l]))
       const issues: InputIssue[] = []
       const warnings: string[] = []
@@ -427,16 +427,16 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
       for (const [i, l] of input.lines.entries()) {
         const al = lines.get(l.variantId)
         if (!al) {
-          issues.push({ path: `lines.${i}.variantId`, message: 'ürün sözleşmede yok' })
+          issues.push({ path: `lines.${i}.variantId`, message: __('ürün sözleşmede yok') })
           continue
         }
         const committed = qty(al.qty_committed)
         if (a.type === 'quantity' && !committed.isZero() && qty(al.qty_ordered).add(qty(l.qty)).compare(committed) > 0)
           warnings.push(
-            `${variants.get(l.variantId)?.name ?? ''}: taahhüt ${al.qty_committed}, çekilen ${al.qty_ordered}, istenen ${normalizeQty(l.qty)}`
+            __('{name}: taahhüt {qty_committed}, çekilen {qty_ordered}, istenen {qty}', { name: variants.get(l.variantId)?.name ?? '', qty_committed: al.qty_committed, qty_ordered: al.qty_ordered, qty: normalizeQty(l.qty) })
           )
       }
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const orderId = await createOrder(
         deps,
         ctx,
@@ -445,15 +445,15 @@ export function agreementCommandHandlers(deps: PurchaseDeps) {
           orderDate: date,
           currencyCode: a.currency_code,
           ...(ctx.principal?.userId ? { buyerUserId: ctx.principal.userId } : {}),
-          notesInternal: `Çerçeve sözleşme ${a.number}`,
+          notesInternal: sourceText('Çerçeve sözleşme {number}', { number: a.number }),
           lines: input.lines.map((l) => ({ variantId: l.variantId, qty: l.qty })),
         },
         { agreementId: a.id }
       )
       const o = (await deps.t.orders.findOne({ id: orderId }))!
-      await ctx.activity.note(AGREEMENT_RESOURCE, a.id, `${o.number} taslak siparişi çekildi.`)
+      await ctx.activity.note(AGREEMENT_RESOURCE, a.id, sourceText('{number} taslak siparişi çekildi.', { number: o.number }))
       if (warnings.length)
-        await ctx.activity.note('purchase.order', o.id, `Uyarı: taahhüt aşılacak (${warnings.join('; ')}).`)
+        await ctx.activity.note('purchase.order', o.id, sourceText('Uyarı: taahhüt aşılacak ({warnings}).', { warnings: warnings.join('; ') }))
       return { orderId, orderNo: o.number, warnings }
     },
   }

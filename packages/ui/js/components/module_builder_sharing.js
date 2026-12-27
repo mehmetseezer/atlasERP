@@ -2,6 +2,7 @@
  * Module builder · erişim ve paylaşım: ekip görünürlüğü, izne bağlı alan, listede toplu işlem (ADR-0023) ve kayda
  * bağlı yazışma (ADR-0024). Kurallar sunucudadır; burada yalnızca uygun seçenekler sunulur.
  */
+import { __ } from '../lib/i18n.js'
 /** Ekip alanı yerine kaydın kendisi */
 const SELF = 'id'
 const NOT_GUARDED = ['number', 'code', 'secret', 'bool']
@@ -41,7 +42,7 @@ export const sharingMethods = {
     const links = this.fields.filter((f) => f.name && f.type === 'relation' && f.target && !f.target.includes('.') && f.target !== this.head.name && this.isOpen(f) && !f.readOnly && !f.show.on && !f.copy.on)
     return [
       ...links.map((f) => ({ value: f.key, label: f.label || f.name })).filter((x) => this.memberChoices(x.value).length),
-      ...(this.memberChoices(SELF).length ? [{ value: SELF, label: 'Bu kaydın kendisi ekip' }] : []),
+      ...(this.memberChoices(SELF).length ? [{ value: SELF, label: __('Bu kaydın kendisi ekip') }] : []),
     ]
   },
   teamEntity(field = this.team.field) {

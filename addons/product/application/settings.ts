@@ -2,7 +2,7 @@
  * Ürün ayarları (Modül Kitapçığı product, "Ayarlar"). Şirket başına tek satır; satır yoksa
  * varsayılanlar geçerlidir. Ürün kodu serisi base numara serilerinden yönetilir.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetProductSettings,
@@ -70,18 +70,18 @@ export function settingsCommandHandlers(deps: ProductDeps) {
       const version = r.int('version', { required: true, min: 0 }) ?? 0
       const pattern = r.text('variantCodePattern', { required: true, max: 60 }) ?? ''
       if (pattern && (!PATTERN.test(pattern) || !pattern.includes('{kod}')))
-        r.issues.push({ path: 'variantCodePattern', message: '{kod} içermeli; harf, rakam, - . _ ve {özellik}' })
+        r.issues.push({ path: 'variantCodePattern', message: __('{kod} içermeli; harf, rakam, - . _ ve {özellik}') })
       const defaultTaxGroupId = r.text('defaultTaxGroupId', { pattern: ID })
       const defaultUomCode = r.text('defaultUomCode', { required: true, pattern: /^[A-Z0-9]{1,3}$/ }) ?? ''
       const internalBarcodePrefix =
         r.text('internalBarcodePrefix', {
           required: true,
           pattern: /^2\d{2}$/,
-          patternMessage: '2 ile başlayan 3 hane (200–299, mağaza içi aralık)',
+          patternMessage: __('2 ile başlayan 3 hane (200–299, mağaza içi aralık)'),
         }) ?? ''
       const phaseOutPurchase = r.text('phaseOutPurchase') || 'block'
       if (phaseOutPurchase !== 'allow' && phaseOutPurchase !== 'block')
-        r.issues.push({ path: 'phaseOutPurchase', message: 'geçersiz' })
+        r.issues.push({ path: 'phaseOutPurchase', message: __('geçersiz') })
       const priceNotifyUserIds = r.list('priceNotifyUserIds', { pattern: ID, max: 20 })
       const obsoleteNotifyUserIds = r.list('obsoleteNotifyUserIds', { pattern: ID, max: 20 })
       r.done()
@@ -99,16 +99,16 @@ export function settingsCommandHandlers(deps: ProductDeps) {
     async handle(input, ctx) {
       const issues: Array<{ path: string; message: string }> = []
       if (input.defaultTaxGroupId && !(await deps.t.taxGroups.findOne({ id: input.defaultTaxGroupId })))
-        issues.push({ path: 'defaultTaxGroupId', message: 'listede yok' })
+        issues.push({ path: 'defaultTaxGroupId', message: __('listede yok') })
       if (!(await deps.units.list()).some((u) => u.code === input.defaultUomCode))
-        issues.push({ path: 'defaultUomCode', message: 'birim listesinde yok' })
+        issues.push({ path: 'defaultUomCode', message: __('birim listesinde yok') })
       const known = new Set((await deps.refs.users()).map((u) => u.id))
       for (const [path, ids] of [
         ['priceNotifyUserIds', input.priceNotifyUserIds],
         ['obsoleteNotifyUserIds', input.obsoleteNotifyUserIds],
       ] as const)
-        if (ids.some((id) => !known.has(id))) issues.push({ path, message: 'kullanıcı bulunamadı' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+        if (ids.some((id) => !known.has(id))) issues.push({ path, message: __('kullanıcı bulunamadı') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const existing = await deps.t.settings.findOne({})
       const patch = {
         variant_code_pattern: input.variantCodePattern,
@@ -123,7 +123,7 @@ export function settingsCommandHandlers(deps: ProductDeps) {
       let version: number
       if (existing) version = await deps.t.settings.updateVersioned({ id: existing.id }, input.version, patch)
       else {
-        if (input.version !== 0) throw new ValidationError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.', [])
+        if (input.version !== 0) throw new ValidationError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'), [])
         version = 1
         await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...patch, version })
       }

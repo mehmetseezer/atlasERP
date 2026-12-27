@@ -2,6 +2,7 @@
  * Cari kartının alt kayıtları: adres, iletişim kişisi, banka hesabı. Her biri kendi kayıt
  * sayfasında düzenlenir ve kaydedilince cari kartına dönülür.
  */
+import { translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPartner,
@@ -36,7 +37,7 @@ interface KindSpec {
 
 const text = (v: Values, k: string) => (typeof v[k] === 'string' && v[k] !== '' ? { [k]: v[k] as string } : {})
 
-const SPECS: Record<ChildKind, KindSpec> = {
+const SPECS: Record<ChildKind, KindSpec> = translated({
   'addresses': {
     title: { create: 'Yeni adres', edit: 'Adres' },
     view: 'contacts::partners/address',
@@ -155,7 +156,7 @@ const SPECS: Record<ChildKind, KindSpec> = {
       }),
     remove: (ctx, partnerId, id) => ctx.commands.dispatch(RemovePartnerBankAccount, { partnerId, id }),
   },
-}
+})
 
 export function controllers(kind: ChildKind) {
   const spec = SPECS[kind]

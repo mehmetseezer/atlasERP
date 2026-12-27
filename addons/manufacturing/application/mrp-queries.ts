@@ -1,5 +1,5 @@
 /** İhtiyaç planlaması ekranlarının sorguları: çalıştırmalar, öneriler ve ürünün ihtiyaç profili. */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, localDate, pageInput, readPageRequest, tablePage, type PageRequest, type PageResult, type QueryHandlerRegistration, type TableFilter } from '@atlas/sdk'
 import {
   CountMrpSuggestions,
@@ -82,7 +82,7 @@ export function mrpQueryHandlers({ t }: ProductionDeps) {
     },
     async handle({ id }) {
       const row = await t.mrpRuns.findOne(id ? { id } : { status: 'current' })
-      if (!row && id) throw new NotFoundError('Planlama çalıştırması bulunamadı.')
+      if (!row && id) throw new NotFoundError(__('Planlama çalıştırması bulunamadı.'))
       return row ? toRun(row) : null
     },
   }
@@ -126,7 +126,7 @@ export function mrpQueryHandlers({ t }: ProductionDeps) {
     },
     async handle({ id }) {
       const row = await t.mrpSuggestions.findOne({ id })
-      if (!row) throw new NotFoundError('Öneri bulunamadı; planlama yeniden çalıştırılmış olabilir.')
+      if (!row) throw new NotFoundError(__('Öneri bulunamadı; planlama yeniden çalıştırılmış olabilir.'))
       return toSuggestion(row)
     },
   }

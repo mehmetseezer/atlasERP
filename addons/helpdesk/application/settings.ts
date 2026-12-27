@@ -1,5 +1,5 @@
 /** Destek ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import {
   InputReader,
   type CommandHandlerRegistration,
@@ -55,7 +55,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Hel
 type Input = Partial<{ [K in keyof HelpdeskSettingsDto]: NonNullable<HelpdeskSettingsDto[K]> }> & { version: number }
 
 export function readSettingsInput(r: InputReader) {
-  const defaultPriority = r.text('defaultPriority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const defaultPriority = r.text('defaultPriority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const reopenDays = r.int('reopenDays', { required: true, min: 0 })
   const autoCloseDays = r.int('autoCloseDays', { required: true, min: 0 })
   const notifyResolved = r.bool('notifyResolved') ?? true
@@ -92,7 +92,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
       const row = await table.findOne({})
       if ((row?.version ?? 0) !== input.version)
-        throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
       const values = {
         default_priority: input.defaultPriority,
         reopen_days: input.reopenDays,

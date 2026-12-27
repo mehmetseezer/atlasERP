@@ -2,7 +2,7 @@
  * Gelen kutusu (Modül Kitapçığı edocument, iş kuralları 12 ve 13; ADR-0044): entegratörden alma, kabul ve ret yanıtı.
  * Bu dosyadaki komutlar ağa çıkmaz; alma ve yanıt arka plan işlerindedir (jobs.ts). Dönüştürme inbox-convert.ts'tedir.
  */
-import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -89,12 +89,12 @@ export const RecordInboxResponse = defineCommand<
 
 export async function loadInbox(deps: EDocumentDeps, id: string): Promise<InboxRow> {
   const row = await deps.t.inbox.findOne({ id })
-  if (!row) throw new NotFoundError('Gelen belge bulunamadı.')
+  if (!row) throw new NotFoundError(__('Gelen belge bulunamadı.'))
   return row
 }
 export async function inboxContent(deps: EDocumentDeps, id: string) {
   const content = await deps.t.inboxContents.findOne({ id })
-  if (!content) throw new NotFoundError('Gelen belgenin içeriği bulunamadı.')
+  if (!content) throw new NotFoundError(__('Gelen belgenin içeriği bulunamadı.'))
   return content.xml
 }
 /** Oluşan ya da bağlanan kayıt; sonradan silinmiş ya da iptal edilmişse null ve belge yeniden dönüştürülebilir. */
@@ -196,7 +196,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
       let d
       try {
         d = readUbl(document.xml)
-        if (!/^\d{10,11}$/.test(d.supplier.taxId)) throw new XmlReadError('Gönderenin VKN’si yok.')
+        if (!/^\d{10,11}$/.test(d.supplier.taxId)) throw new XmlReadError(__('Gönderenin VKN’si yok.'))
       } catch (error) {
         if (!(error instanceof XmlReadError)) throw error
         return { outcome: 'unreadable', reason: error.message }
@@ -265,7 +265,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
       // Ayar formunun sürümü değişmez; alma, açık formu geçersiz kılmamalı. Hatalı alışta kalınan yer korunur.
       await settings.update({ id: row.id }, { inbox_error: error, ...(error && !received ? {} : { inbox_synced_at: ctx.now().toISOString() }) })
       if (received)
-        await notify(ctx, 'edocument.inbox-received', `${received} yeni e-belge geldi`, 'Gelen kutusunda inceleyip yanıtlayın ya da kayda dönüştürün.')
+        await notify(ctx, 'edocument.inbox-received', `${received} yeni e-belge geldi`, sourceText('Gelen kutusunda inceleyip yanıtlayın ya da kayda dönüştürün.'))
     },
   }
   const sync: CommandHandlerRegistration<Record<string, never>, void> = {
@@ -274,7 +274,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
     async handle(_input, ctx) {
       const s = await loadSettings(deps)
       if (!s.efaturaSince && !s.eirsaliyeSince)
-        throw new ConflictError('Gelen kutusu e-Fatura ya da e-İrsaliye kullanımı açılınca çalışır; e-Belge ayarlarından başlangıç tarihi girin.')
+        throw new ConflictError(__('Gelen kutusu e-Fatura ya da e-İrsaliye kullanımı açılınca çalışır; e-Belge ayarlarından başlangıç tarihi girin.'))
       await ctx.jobs.enqueue(SyncInboxJob, undefined, { uniqueKey: 'manual' })
     },
   }
@@ -292,7 +292,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
         } else if (!r.reminded && daysBetween(date, r.response_deadline) <= REMIND_DAYS) {
           await inbox.update({ id: r.id }, { reminded: 1 })
           const last = r.response_deadline.split('-').reverse().join('.')
-          await notify(ctx, 'edocument.inbox-deadline', `${r.document_no} için yanıt süresi doluyor`, `${r.sender_name} belgesine ${last} gününe kadar yanıt verilmezse kabul edilmiş sayılır.`, r)
+          await notify(ctx, 'edocument.inbox-deadline', sourceText('{document_no} için yanıt süresi doluyor', { document_no: r.document_no }), sourceText('{sender_name} belgesine {last} gününe kadar yanıt verilmezse kabul edilmiş sayılır.', { sender_name: r.sender_name, last }), r)
         }
       }
     },
@@ -306,16 +306,16 @@ export function inboxHandlers(deps: EDocumentDeps) {
     access: { permission: 'edocument.inbox.respond' },
     validate: validator((r, input) => {
       const accept = r.bool('accept')
-      if (accept === undefined) r.issues.push({ path: 'accept', message: 'kabul ya da ret seçin' })
+      if (accept === undefined) r.issues.push({ path: 'accept', message: __('kabul ya da ret seçin') })
       const reason = r.text('reason', { max: 500 }) ?? ''
-      if (accept === false && !reason) r.issues.push({ path: 'reason', message: 'rette gerekçe zorunlu' })
+      if (accept === false && !reason) r.issues.push({ path: 'reason', message: __('rette gerekçe zorunlu') })
       const raw = (input as { lines?: unknown } | null)?.lines
-      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'liste olmalı' })
+      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('liste olmalı') })
       const lines = (Array.isArray(raw) ? raw : []).slice(0, 1000).map((item, i) => {
         const l = new InputReader(item)
         const out = {
           lineNo: l.text('lineNo', { required: true, max: 20 }) ?? '',
-          rejected: (l.text('rejected', { pattern: /^\d{1,12}(?:[.,]\d{1,3})?$/, patternMessage: 'en çok 3 ondalıklı sayı' }) ?? '0').replace(',', '.'),
+          rejected: (l.text('rejected', { pattern: /^\d{1,12}(?:[.,]\d{1,3})?$/, patternMessage: __('en çok 3 ondalıklı sayı') }) ?? '0').replace(',', '.'),
         }
         r.absorb(`lines.${i}`, l)
         return out
@@ -324,12 +324,12 @@ export function inboxHandlers(deps: EDocumentDeps) {
     }),
     async handle(input, ctx) {
       const r = await loadInbox(deps, input.id)
-      if (r.version !== input.version) throw new ConflictError('Belge siz bakarken değişti; sayfayı yenileyin.')
-      if (!r.response_state) throw new DomainError('Temel faturaya uygulamadan yanıt verilmez; itiraz noter ya da KEP ile yapılır.')
+      if (r.version !== input.version) throw new ConflictError(__('Belge siz bakarken değişti; sayfayı yenileyin.'))
+      if (!r.response_state) throw new DomainError(__('Temel faturaya uygulamadan yanıt verilmez; itiraz noter ya da KEP ile yapılır.'))
       if (!canRespond(r, today(ctx)))
-        throw new DomainError(OPEN_RESPONSE.has(r.response_state) ? 'Yanıt süresi doldu; belge kabul edilmiş sayılır.' : 'Bu belge zaten yanıtlandı.')
+        throw new DomainError(OPEN_RESPONSE.has(r.response_state) ? __('Yanıt süresi doldu; belge kabul edilmiş sayılır.') : __('Bu belge zaten yanıtlandı.'))
       if (!input.accept && (await liveTarget(deps, r)))
-        throw new DomainError('Kayda dönüştürülmüş belge reddedilmez; önce oluşan taslak faturayı silin ya da mal kabulü iptal edin.')
+        throw new DomainError(__('Kayda dönüştürülmüş belge reddedilmez; önce oluşan taslak faturayı silin ya da mal kabulü iptal edin.'))
       let lines: InboxResponseLineDto[] = []
       if (r.kind === 'eirsaliye') {
         const given = new Map((input.lines ?? []).map((l, i) => [l.lineNo, { ...l, i }]))
@@ -338,12 +338,12 @@ export function inboxHandlers(deps: EDocumentDeps) {
           const qty = scaled(l.qty)
           const line = given.get(l.no)
           const rejected = input.accept ? scaled(line?.rejected ?? '0') : qty
-          if (rejected > qty) failOn([{ path: `lines.${line!.i}.rejected`, message: 'sevk miktarını aşamaz' }])
+          if (rejected > qty) failOn([{ path: `lines.${line!.i}.rejected`, message: __('sevk miktarını aşamaz') }])
           return { lineNo: l.no, received: rounded(qty - rejected, 3), rejected: rounded(rejected, 3) }
         })
         if (input.accept && lines.length && lines.every((l) => !/[1-9]/.test(l.received)))
-          throw new DomainError('Bütün satırlar reddedildi; irsaliyeyi reddedin.')
-        if (lines.some((l) => /[1-9]/.test(l.rejected)) && !input.reason) failOn([{ path: 'reason', message: 'reddedilen miktarın gerekçesi zorunlu' }])
+          throw new DomainError(__('Bütün satırlar reddedildi; irsaliyeyi reddedin.'))
+        if (lines.some((l) => /[1-9]/.test(l.rejected)) && !input.reason) failOn([{ path: 'reason', message: __('reddedilen miktarın gerekçesi zorunlu') }])
       }
       await inbox.updateVersioned({ id: r.id }, r.version, {
         response: input.accept ? 'accepted' : 'rejected',
@@ -400,7 +400,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
       }
       // Yanıt alıcıya ulaşmadı: kullanıcı yeniden yanıtlayabilsin diye karar geri alınır.
       await inbox.updateVersioned({ id }, r.version, { response: '', response_state: 'failed', response_error: error.message, retry_count: failures, updated_at })
-      await notify(ctx, 'edocument.inbox-response-failed', `${r.document_no} için yanıt iletilemedi`, `${error.message} Son yanıt günü ${r.response_deadline.split('-').reverse().join('.')}.`, r)
+      await notify(ctx, 'edocument.inbox-response-failed', sourceText('{document_no} için yanıt iletilemedi', { document_no: r.document_no }), sourceText('{message} Son yanıt günü {reverse}.', { message: error.message, reverse: r.response_deadline.split('-').reverse().join('.') }), r)
     },
   }
   const ignore: CommandHandlerRegistration<{ id: string; version: number; ignored: boolean }, InboxDetailDto> = {
@@ -409,7 +409,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
     validate: validator((r) => ({ ...readRef(r), ignored: r.bool('ignored') ?? true })),
     async handle(input, ctx) {
       const r = await loadInbox(deps, input.id)
-      if (await liveTarget(deps, r)) throw new ConflictError('Kayda dönüştürülmüş belge yok sayılmaz.')
+      if (await liveTarget(deps, r)) throw new ConflictError(__('Kayda dönüştürülmüş belge yok sayılmaz.'))
       const status = input.ignored ? 'ignored' : 'new'
       await inbox.updateVersioned({ id: r.id }, input.version, { status, updated_at: ctx.now().toISOString() })
       ctx.audit.resource(INBOX_RESOURCE, r.id, { status: { before: r.status, after: status } })

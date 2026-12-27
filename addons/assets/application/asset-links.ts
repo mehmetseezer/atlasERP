@@ -2,7 +2,7 @@
  * Sabit kıymetler: başka kayıtlardan okunan bilgiler (üreten: atlas make:entity). Kaynak sorgular
  * infrastructure/adapters/asset-links.ts içindedir; burada yalnızca modülün kendi sorgusu vardır.
  */
-import { NotFoundError } from '@atlas/kernel'
+import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetAssetLinked, ListAssetLinkChoices } from '../contracts/index.ts'
 import type { AssetRow } from './asset.ts'
@@ -42,7 +42,7 @@ export function assetLinkQueryHandlers(table: ScopedTable<AssetRow>, links: Asse
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Sabit kıymet bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sabit kıymet bulunamadı.'))
       return links.linked(row)
     },
   }

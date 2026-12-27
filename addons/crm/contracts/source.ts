@@ -1,14 +1,15 @@
 /** Kaynaklar sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const SourceKindOptions = [
+export const SourceKindOptions = translated([
   { value: 'web', label: 'Web formu' },
   { value: 'fair', label: 'Fuar' },
   { value: 'phone', label: 'Telefon' },
   { value: 'campaign', label: 'Kampanya' },
   { value: 'referral', label: 'Referans' },
-] as const
+] as const)
 export type SourceKind = (typeof SourceKindOptions)[number]['value']
 
 export interface SourceDto {
@@ -42,12 +43,12 @@ export const UpdateSource = defineCommand<
 export const DeleteSource = defineCommand<{ readonly id: string }, void>('crm.delete-source.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultSources: readonly SourceInput[] = [
+export const DefaultSources: readonly SourceInput[] = translated([
   { code: 'WEB', name: 'Web formu', kind: 'web' },
   { code: 'FUAR', name: 'Fuar', kind: 'fair' },
   { code: 'TEL', name: 'Telefon', kind: 'phone' },
   { code: 'KMP', name: 'Kampanya', kind: 'campaign' },
   { code: 'REF', name: 'Referans', kind: 'referral' },
-]
+])
 /** İzin: crm.source.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultSources = defineCommand<Record<string, never>, { readonly added: number }>('crm.load-default-sources.v1')

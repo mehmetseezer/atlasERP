@@ -2,6 +2,7 @@
  * Biletler: yayımlanan olaylar ve bildirimler (üreten: atlas make:entity). Kaydı değiştiren her komut
  * buradan geçer; olay ve bildirim aynı transaction'da yazılır.
  */
+import { sourceText } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
 import { TicketClosedV1, TicketCreatedV1, TicketResolvedV1, type TicketDto } from '../contracts/index.ts'
 import type { HelpdeskTables } from './tables.ts'
@@ -30,8 +31,8 @@ export async function signalTicket(t: Pick<HelpdeskTables, 'teams'>, ctx: Handle
     if (after.status === 'resolved') ctx.publish(TicketResolvedV1, { ticketId: after.id, ...partner }, { aggregateId: after.id })
     if (after.status === 'closed') ctx.publish(TicketClosedV1, { ticketId: after.id, ...partner }, { aggregateId: after.id })
   }
-  if (on === 'create' && after.assigneeId) await notify(ctx, [after.assigneeId], 'helpdesk.ticket-assigned', 'Size yeni bilet atandı', after)
+  if (on === 'create' && after.assigneeId) await notify(ctx, [after.assigneeId], 'helpdesk.ticket-assigned', sourceText('Size yeni bilet atandı'), after)
   // Sahipsiz gelen bileti ekip lideri dağıtır
-  if (on === 'create' && !after.assigneeId && after.teamId) await notify(ctx, [(await t.teams.findOne({ id: after.teamId }))?.lead_user_id ?? null], 'helpdesk.ticket-unassigned', 'Ekibinize atanmamış bilet geldi', after)
-  if (before && before.assigneeId !== after.assigneeId) await notify(ctx, [before.assigneeId, after.assigneeId], 'helpdesk.ticket-reassigned', 'Biletin sorumlusu değişti', after)
+  if (on === 'create' && !after.assigneeId && after.teamId) await notify(ctx, [(await t.teams.findOne({ id: after.teamId }))?.lead_user_id ?? null], 'helpdesk.ticket-unassigned', sourceText('Ekibinize atanmamış bilet geldi'), after)
+  if (before && before.assigneeId !== after.assigneeId) await notify(ctx, [before.assigneeId, after.assigneeId], 'helpdesk.ticket-reassigned', sourceText('Biletin sorumlusu değişti'), after)
 }

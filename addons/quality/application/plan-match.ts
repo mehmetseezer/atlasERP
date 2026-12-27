@@ -1,5 +1,5 @@
 /** Belgenin kontrol planı (iş kuralı 1). Genişleme noktaları da buradan sorar; modül dışından çağrılmaz. */
-import { ConflictError } from '@atlas/kernel'
+import { ConflictError, __ } from '@atlas/kernel'
 import { defineQuery, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetPlanDefaults, type PlanSampling } from '../contracts/index.ts'
 import { QTY, parse } from '../domain/decimal.ts'
@@ -33,7 +33,7 @@ export async function assertOnlyPlan(deps: QualityDeps, plan: Pick<PlanRow, 'tri
   const same = (await deps.t.plans.find({ trigger: plan.trigger, active: 1 })).find(
     (p) => p.id !== selfId && p.product_id === plan.product_id && p.category_id === plan.category_id && p.supplier_id === plan.supplier_id && p.workcenter_id === plan.workcenter_id
   )
-  if (same) throw new ConflictError(`Bu kapsamda etkin bir plan zaten var: ${same.code} ${same.name}. Onu güncelleyin ya da pasife alın.`)
+  if (same) throw new ConflictError(__('Bu kapsamda etkin bir plan zaten var: {code} {name}. Onu güncelleyin ya da pasife alın.', { code: same.code, name: same.name }))
 }
 
 export interface ShipmentInput {
@@ -59,14 +59,14 @@ async function holdOf(deps: QualityDeps, input: ShipmentInput): Promise<string |
     // Olay henüz işlenmemişse muayene de yoktur; plan doğrudan sorulur.
     if (!own.length) {
       const plan = await findPlan(deps, { trigger: 'delivery', variantId })
-      if (plan?.blocks_shipment === 1) return `Çıkış kontrolü bekleniyor: ${plan.code} planının muayenesi sonuçlanmadan sevk edilemez.`
+      if (plan?.blocks_shipment === 1) return __('Çıkış kontrolü bekleniyor: {code} planının muayenesi sonuçlanmadan sevk edilemez.', { code: plan.code })
       continue
     }
     if (!own.some((i) => i.blocks_shipment === 1)) continue
     const waiting = own.find((i) => WAITING.includes(i.status))
-    if (waiting) return `Çıkış kontrolü bekleniyor: ${waiting.number} muayenesi sonuçlanmadan sevk edilemez.`
+    if (waiting) return __('Çıkış kontrolü bekleniyor: {number} muayenesi sonuçlanmadan sevk edilemez.', { number: waiting.number })
     const accepted = own.reduce((sum, i: InspectionRow) => sum + parse(i.qty_accepted ?? '0', QTY), 0n)
-    if (qty > accepted) return `${own.map((i) => i.number).join(', ')} muayenesinde kabul edilenden fazlası sevk edilemez.`
+    if (qty > accepted) return __('{number} muayenesinde kabul edilenden fazlası sevk edilemez.', { number: own.map((i) => i.number).join(', ') })
   }
   return null
 }

@@ -1,26 +1,27 @@
 /** Üretim ayarları (üreten: atlas make:settings). İzin: manufacturing.settings.manage */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Malzeme tüketimi seçenekleri */
-export const ManufacturingSettingsConsumptionOptions = [
+export const ManufacturingSettingsConsumptionOptions = translated([
   { value: 'backflush', label: 'Reçeteye göre otomatik' },
   { value: 'manual', label: 'Elle' },
-] as const
+] as const)
 export type ManufacturingSettingsConsumption = (typeof ManufacturingSettingsConsumptionOptions)[number]['value']
 
 /** Onaylanan siparişten iş emri seçenekleri */
-export const ManufacturingSettingsMakeToOrderOptions = [
+export const ManufacturingSettingsMakeToOrderOptions = translated([
   { value: 'off', label: 'Açılmaz' },
   { value: 'shortage', label: 'Stokta eksik kalan miktar için' },
   { value: 'always', label: 'Siparişin tamamı için' },
-] as const
+] as const)
 export type ManufacturingSettingsMakeToOrder = (typeof ManufacturingSettingsMakeToOrderOptions)[number]['value']
 
 /** Atölye ekranında operatör seçenekleri */
-export const ManufacturingSettingsShopfloorSignInOptions = [
+export const ManufacturingSettingsShopfloorSignInOptions = translated([
   { value: 'user', label: 'Oturumdaki kullanıcı' },
   { value: 'badge', label: 'Kart okutarak' },
-] as const
+] as const)
 export type ManufacturingSettingsShopfloorSignIn = (typeof ManufacturingSettingsShopfloorSignInOptions)[number]['value']
 
 export interface ManufacturingSettingsDto {

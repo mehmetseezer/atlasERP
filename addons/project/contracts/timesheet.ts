@@ -1,4 +1,5 @@
 /** Zaman kayıtları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -10,10 +11,10 @@ import {
 } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
-export const TimesheetSourceOptions = [
+export const TimesheetSourceOptions = translated([
   { value: 'manual', label: 'Elle' },
   { value: 'helpdesk', label: 'Destek' },
-] as const
+] as const)
 export type TimesheetSource = (typeof TimesheetSourceOptions)[number]['value']
 
 export interface TimesheetDto {
@@ -72,7 +73,7 @@ export type TimesheetStatus = 'draft' | 'submitted' | 'approved' | 'invoiced'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const TimesheetMachine = {
+export const TimesheetMachine = translated({
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
@@ -91,7 +92,7 @@ export const TimesheetMachine = {
   initial: TimesheetStatus
   states: ReadonlyArray<{ id: TimesheetStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly TimesheetStatus[]; to: TimesheetStatus; group: string }>
-}
+})
 
 /** İzin: project.timesheet.submit. Onaya gönder: draft → submitted */
 export const SubmitTimesheet = defineCommand<{ readonly id: string; readonly version: number }, TimesheetDto>(

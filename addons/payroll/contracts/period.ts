@@ -1,4 +1,5 @@
 /** Bordro dönemleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface PeriodDto {
@@ -51,7 +52,7 @@ export type PeriodStatus = 'open' | 'calculated' | 'pending_approval' | 'approve
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const PeriodMachine = {
+export const PeriodMachine = translated({
   initial: 'open',
   states: [
     { id: 'open', label: 'Açık' },
@@ -71,7 +72,7 @@ export const PeriodMachine = {
   initial: PeriodStatus
   states: ReadonlyArray<{ id: PeriodStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly PeriodStatus[]; to: PeriodStatus; group: string }>
-}
+})
 
 /** İzin: payroll.period.calculate. Hesapla: open → calculated */
 export const CalculatePeriod = defineCommand<{ readonly id: string; readonly version: number }, PeriodDto>(

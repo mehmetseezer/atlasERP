@@ -2,6 +2,7 @@
  * `apps/server/.env` içindeki APP_KEY okunamadığında nedenini söyler ve eksik anahtarı üretir. Yalnızca dosya
  * adlarına ve APP_KEY satırının dolu olup olmadığına bakar; anahtarın değeri hiçbir iletiye yazılmaz.
  */
+import { __ } from '@atlas/kernel'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -30,15 +31,15 @@ const hasWrittenKey = (text: string) => /^[ \t\uFEFF]*(?:#[ \t]*)?(?:export[ \t]
 /** Dosyadaki anahtar neden okunamıyor? Dosya sağlamsa undefined döner. */
 function problemIn(path: string): string | undefined {
   const bytes = readFileSync(path)
-  if (isUtf16(bytes)) return `${path} UTF-16 olarak kaydedilmiş, okunamıyor. Not Defteri'nde Farklı kaydet > Kodlama: UTF-8 seçip yeniden kaydedin.`
+  if (isUtf16(bytes)) return __('{path} UTF-16 olarak kaydedilmiş, okunamıyor. Not Defteri\'nde Farklı kaydet > Kodlama: UTF-8 seçip yeniden kaydedin.', { path })
   const text = bytes.toString('utf8')
   if (readKey(text)) return undefined
   if (hasWrittenKey(text))
     return (
-      `${path} içinde APP_KEY yazılı ama boş okunuyor. Dosyada tek bir APP_KEY satırı olmalı, başında # bulunmamalı ve ` +
-      `APP_KEY=değer biçiminde yazılmalı; altta kalan boş APP_KEY= satırını silin. Değerde # varsa değeri çift tırnağa alın.`
+      __('{path} içinde APP_KEY yazılı ama boş okunuyor. Dosyada tek bir APP_KEY satırı olmalı, başında # bulunmamalı ve ', { path }) +
+      __('APP_KEY=değer biçiminde yazılmalı; altta kalan boş APP_KEY= satırını silin. Değerde # varsa değeri çift tırnağa alın.')
     )
-  return `${path} içinde APP_KEY boş ya da yok. Anahtar üretip yazmak için: ${ENV_KEY_COMMAND}`
+  return __('{path} içinde APP_KEY boş ya da yok. Anahtar üretip yazmak için: {ENV_KEY_COMMAND}', { path, ENV_KEY_COMMAND })
 }
 
 /** APP_KEY okunamadığında kullanıcıya gösterilecek neden ve çözüm. */
@@ -48,11 +49,11 @@ export function explainMissingAppKey(folders: EnvFolders = FOLDERS): string {
     const problem = problemIn(target)
     if (problem) return problem
     // .env sağlamken anahtar boşsa öncelikli dosya ya da ortam değişkeni onu eziyordur.
-    return `${target} içindeki APP_KEY, boş bir APP_KEY taşıyan .env.local dosyası ya da ortam değişkeni tarafından eziliyor. Onu silin.`
+    return __('{target} içindeki APP_KEY, boş bir APP_KEY taşıyan .env.local dosyası ya da ortam değişkeni tarafından eziliyor. Onu silin.', { target })
   }
   const misplaced = misplacedEnvFile(folders)
-  if (misplaced) return `Ayar dosyası yanlış yerde ya da adda: ${misplaced}\nŞuraya, tam bu adla taşıyın: ${target}`
-  return `${target} bulunamadı. Dosyayı oluşturup anahtarı yazmak için: ${ENV_KEY_COMMAND}`
+  if (misplaced) return __('Ayar dosyası yanlış yerde ya da adda: {misplaced}\nŞuraya, tam bu adla taşıyın: {target}', { misplaced, target })
+  return __('{target} bulunamadı. Dosyayı oluşturup anahtarı yazmak için: {ENV_KEY_COMMAND}', { target, ENV_KEY_COMMAND })
 }
 
 /** Windows uzantıyı gizlediği için `.env` çoğu zaman `.env.txt` olur; dosya depo köküne de konabiliyor. */

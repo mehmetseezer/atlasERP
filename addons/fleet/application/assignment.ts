@@ -2,7 +2,7 @@
  * Sürücü atamaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -71,11 +71,11 @@ export function toAssignment(r: AssignmentRow): AssignmentDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readAssignmentInput(r: InputReader): AssignmentInput {
-  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const driverId = r.text('driverId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const startsOn = r.text('startsOn', { required: true, max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const vehicleId = r.text('vehicleId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const driverId = r.text('driverId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const startsOn = r.text('startsOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const startKm = r.int('startKm', { required: true, min: 0 })
-  const endsOn = r.text('endsOn', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const endsOn = r.text('endsOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const endKm = r.int('endKm', { min: 0 })
   const note = r.text('note', { max: 200 }) ?? ''
   return {
@@ -118,9 +118,9 @@ async function assertRefs(refs: AssignmentRefs, input: AssignmentInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 const READ_ALL = 'fleet.assignment.read-all'
@@ -173,7 +173,7 @@ export function assignmentQueryHandlers(table: ScopedTable<AssignmentRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleAssignment(ctx))(row)) throw new NotFoundError('Sürücü ataması bulunamadı.')
+      if (!row || !(await visibleAssignment(ctx))(row)) throw new NotFoundError(__('Sürücü ataması bulunamadı.'))
       return toAssignment(row)
     },
   }
@@ -224,7 +224,7 @@ export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, ref
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleAssignment(ctx))(before)) throw new NotFoundError('Sürücü ataması bulunamadı.')
+      if (!before || !(await visibleAssignment(ctx))(before)) throw new NotFoundError(__('Sürücü ataması bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -246,14 +246,14 @@ export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, ref
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleAssignment(ctx))(row)) throw new NotFoundError('Sürücü ataması bulunamadı.')
+      if (!row || !(await visibleAssignment(ctx))(row)) throw new NotFoundError(__('Sürücü ataması bulunamadı.'))
       await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await rules.removed?.(row, ctx)

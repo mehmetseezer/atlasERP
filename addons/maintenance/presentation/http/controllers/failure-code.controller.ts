@@ -1,4 +1,5 @@
 /** Bakım · Arıza kodları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateFailureCode,
@@ -37,11 +38,11 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.code, d.name, optionLabel(FailureCodeCategoryOptions, d.category), d.active ? 'Evet' : 'Hayır'],
+        cells: [d.code, d.name, optionLabel(FailureCodeCategoryOptions, d.category), d.active ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+        { value: 'code', label: __('Kod'), text: (r) => r.cells[0]! },
+        { value: 'name', label: __('Ad'), text: (r) => r.cells[1]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -67,7 +68,7 @@ async function form(
     'maintenance::failure-codes/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni arıza kodu',
+      title: record ? record.name : __('Yeni arıza kodu'),
       number: record ? record.code : '',
       values,
       options: {
@@ -137,7 +138,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetFailureCode, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

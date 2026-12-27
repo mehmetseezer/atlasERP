@@ -2,7 +2,7 @@
  * Ürün şablonu, varyant, barkod ve ürüne özel birim çevrimi (Modül Kitapçığı product,
  * "İş kuralları" 1–5).
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
 import {
   foldTr,
   ID,
@@ -79,12 +79,12 @@ import { COST_READ, CREATE, READ, UPDATE, opt, type ProductDeps } from './deps.t
 import { loadSettings } from './settings.ts'
 import type { BarcodeRow, ConversionRow, TemplateRow, VariantRow } from './rows.ts'
 
-export const PRODUCT_SEQUENCE = {
+export const PRODUCT_SEQUENCE = translated({
   code: 'product.product',
   pattern: 'UR-{SEQ:6}',
   reset: 'never',
   label: 'Ürün kodu',
-} as const
+} as const)
 
 /** Özel alan hedefleri (ADR-0010). */
 export const TEMPLATE_RESOURCE = 'product.template'
@@ -235,7 +235,7 @@ export function toInfo(t: TemplateRow, v: VariantRow): ProductInfoDto {
   }
 }
 
-const notFound = () => new NotFoundError('Ürün bulunamadı.')
+const notFound = () => new NotFoundError(__('Ürün bulunamadı.'))
 
 export async function loadTemplate(deps: ProductDeps, id: string, lock = false): Promise<TemplateRow> {
   const row = lock ? await deps.t.templates.lockForUpdate({ id }) : await deps.t.templates.findOne({ id })
@@ -287,7 +287,7 @@ const detailFor = async (deps: ProductDeps, ctx: Pick<HandlerContext, 'can'>, id
 async function assertCost(ctx: Pick<HandlerContext, 'can'>, input: ProductInput): Promise<boolean> {
   const canCost = await ctx.can(COST_READ)
   if (input.standardCost !== undefined && !canCost)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'standardCost', message: 'maliyet görme yetkiniz yok' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'standardCost', message: __('maliyet görme yetkiniz yok') }])
   return canCost
 }
 
@@ -304,21 +304,21 @@ function decimal(r: InputReader, path: string, scale = 6): string | undefined {
   const raw = r.text(path, { max: 20 })
   if (!raw) return undefined
   const value = normalizeDecimal(raw, scale)
-  if (!value) r.issues.push({ path, message: `sıfırdan büyük sayı (en çok ${scale} ondalık)` })
+  if (!value) r.issues.push({ path, message: __('sıfırdan büyük sayı (en çok {scale} ondalık)', { scale }) })
   return value
 }
 
 export function readProduct(r: InputReader): ProductInput {
   const code = r.text('code', { max: 40 })?.toUpperCase()
-  if (code && !PRODUCT_CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 40)' })
+  if (code && !PRODUCT_CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, . - _ (en çok 40)') })
   const type = r.text('type', { required: true }) ?? ''
   if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto))
-    r.issues.push({ path: 'type', message: 'geçersiz değer' })
+    r.issues.push({ path: 'type', message: __('geçersiz değer') })
   const tracking = r.text('tracking') || 'none'
-  if (!TRACKING_TYPES.includes(tracking as TrackingDto)) r.issues.push({ path: 'tracking', message: 'geçersiz değer' })
+  if (!TRACKING_TYPES.includes(tracking as TrackingDto)) r.issues.push({ path: 'tracking', message: __('geçersiz değer') })
   // Kural 4: takip türü yalnızca stoklu üründe geçerlidir.
   if (tracking !== 'none' && type && type !== 'stockable')
-    r.issues.push({ path: 'tracking', message: 'yalnızca stoklu üründe seçilebilir' })
+    r.issues.push({ path: 'tracking', message: __('yalnızca stoklu üründe seçilebilir') })
   const shelfLifeDays = r.int('shelfLifeDays', { min: 1, max: 36500 })
   const bools = {
     canBeSold: r.bool('canBeSold'),
@@ -333,10 +333,10 @@ export function readProduct(r: InputReader): ProductInput {
     type: type as ProductTypeDto,
     ...opt('categoryId', r.text('categoryId', { pattern: ID })),
     ...opt('brandId', r.text('brandId', { pattern: ID })),
-    uomCode: r.text('uomCode', { required: true, pattern: UNIT, patternMessage: 'birim kodu' }) ?? '',
-    ...opt('saleUomCode', r.text('saleUomCode', { pattern: UNIT, patternMessage: 'birim kodu' })),
-    ...opt('purchaseUomCode', r.text('purchaseUomCode', { pattern: UNIT, patternMessage: 'birim kodu' })),
-    ...opt('gtipCode', r.text('gtipCode', { pattern: GTIP, patternMessage: '12 haneli olmalı' })),
+    uomCode: r.text('uomCode', { required: true, pattern: UNIT, patternMessage: __('birim kodu') }) ?? '',
+    ...opt('saleUomCode', r.text('saleUomCode', { pattern: UNIT, patternMessage: __('birim kodu') })),
+    ...opt('purchaseUomCode', r.text('purchaseUomCode', { pattern: UNIT, patternMessage: __('birim kodu') })),
+    ...opt('gtipCode', r.text('gtipCode', { pattern: GTIP, patternMessage: __('12 haneli olmalı') })),
     tracking: tracking as TrackingDto,
     ...(shelfLifeDays !== undefined ? { shelfLifeDays } : {}),
     ...opt('weight', decimal(r, 'weight')),
@@ -352,7 +352,7 @@ function withCustom<T extends ProductInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -362,10 +362,10 @@ function withCustom<T extends ProductInput>(value: T, input: unknown): T {
 export async function checkProduct(deps: ProductDeps, input: ProductInput, templateId?: string): Promise<void> {
   const issues: Array<{ path: string; message: string }> = []
   if (input.categoryId && !(await deps.t.categories.findOne({ id: input.categoryId })))
-    issues.push({ path: 'categoryId', message: 'listede yok' })
-  if (input.brandId && !(await deps.t.brands.findOne({ id: input.brandId }))) issues.push({ path: 'brandId', message: 'listede yok' })
+    issues.push({ path: 'categoryId', message: __('listede yok') })
+  if (input.brandId && !(await deps.t.brands.findOne({ id: input.brandId }))) issues.push({ path: 'brandId', message: __('listede yok') })
   if (input.taxGroupId && !(await deps.t.taxGroups.findOne({ id: input.taxGroupId, is_active: 1 })))
-    issues.push({ path: 'taxGroupId', message: 'listede yok' })
+    issues.push({ path: 'taxGroupId', message: __('listede yok') })
   const units = await unitMap(deps)
   const sale = input.saleUomCode ?? input.uomCode
   const purchase = input.purchaseUomCode ?? input.uomCode
@@ -374,7 +374,7 @@ export async function checkProduct(deps: ProductDeps, input: ProductInput, templ
     ['saleUomCode', sale],
     ['purchaseUomCode', purchase],
   ] as const)
-    if (!units.has(code)) issues.push({ path, message: 'birim listesinde yok' })
+    if (!units.has(code)) issues.push({ path, message: __('birim listesinde yok') })
   if (issues.length === 0) {
     const conversions = templateId ? await deps.t.conversions.find({ template_id: templateId }) : []
     const ratios = await ratiosOf(deps, { id: templateId ?? '', uom_code: input.uomCode }, units, conversions)
@@ -386,11 +386,11 @@ export async function checkProduct(deps: ProductDeps, input: ProductInput, templ
         issues.push({
           path,
           message: templateId
-            ? 'stok birimine çevrilemiyor; önce "Birimler ve barkodlar" bölümünde çevrim tanımlayın'
-            : 'stok birimine çevrilemiyor; ürünü stok birimiyle kaydedip çevrim tanımladıktan sonra seçin',
+            ? __('stok birimine çevrilemiyor; önce "Birimler ve barkodlar" bölümünde çevrim tanımlayın')
+            : __('stok birimine çevrilemiyor; ürünü stok birimiyle kaydedip çevrim tanımladıktan sonra seçin'),
         })
   }
-  if (issues.length > 0) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length > 0) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Kural 1: ürün kodu ve varyant kodu şirket içinde benzersiz. */
@@ -406,7 +406,7 @@ export async function assertCodeFree(
     (template && template.id !== own.templateId) ||
     (variant && variant.id !== own.variantId && variant.template_id !== own.templateId)
   if (taken)
-    throw new ValidationError('Geçersiz girdi', [{ path, message: `${code} kodu başka bir üründe kullanılıyor` }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path, message: __('{code} kodu başka bir üründe kullanılıyor', { code }) }])
 }
 
 export function productColumns(input: ProductInput) {
@@ -509,7 +509,7 @@ export function productQueryHandlers(deps: ProductDeps) {
     validate(input) {
       const r = new InputReader(input)
       const type = r.text('type')
-      if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: __('geçersiz') })
       const categoryId = r.text('categoryId', { pattern: ID })
       const brandId = r.text('brandId', { pattern: ID })
       const includeInactive = r.bool('includeInactive')
@@ -545,7 +545,7 @@ export function productQueryHandlers(deps: ProductDeps) {
     validate(input) {
       const r = new InputReader(input)
       const type = r.text('type')
-      if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: __('geçersiz') })
       const categoryId = r.text('categoryId', { pattern: ID })
       const brandId = r.text('brandId', { pattern: ID })
       const includeInactive = r.bool('includeInactive')
@@ -692,7 +692,7 @@ export function productQueryHandlers(deps: ProductDeps) {
     access: READ,
     async handle(input) {
       const b = await deps.t.barcodes.findOne({ barcode: String(input?.barcode ?? '').trim() })
-      if (!b) throw new NotFoundError('Bu barkodla tanımlı ürün yok.')
+      if (!b) throw new NotFoundError(__('Bu barkodla tanımlı ürün yok.'))
       const product = await info(b.variant_id)
       return { product, uomCode: b.uom_code ?? product.uomCode, qty: b.qty }
     },
@@ -708,7 +708,7 @@ export function productQueryHandlers(deps: ProductDeps) {
       const r = new InputReader(input)
       const variantId = r.text('variantId', { required: true, pattern: ID }) ?? ''
       const quantity = r.text('quantity', { required: true, max: 24 }) ?? ''
-      if (quantity && !parseDecimal(quantity)) r.issues.push({ path: 'quantity', message: 'sayı olmalı' })
+      if (quantity && !parseDecimal(quantity)) r.issues.push({ path: 'quantity', message: __('sayı olmalı') })
       const from = r.text('from', { required: true, pattern: UNIT }) ?? ''
       const to = r.text('to', { required: true, pattern: UNIT }) ?? ''
       r.done()
@@ -723,8 +723,8 @@ export function productQueryHandlers(deps: ProductDeps) {
       const from = ratios.get(input.from)
       const to = ratios.get(input.to)
       if (!from || !to)
-        throw new ValidationError('Geçersiz girdi', [
-          { path: !from ? 'from' : 'to', message: 'bu ürün için birim çevrimi tanımlı değil' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: !from ? 'from' : 'to', message: __('bu ürün için birim çevrimi tanımlı değil') },
         ])
       const result = div(mul(parseDecimal(input.quantity)!, from), to)
       return { quantity: formatRatio(result, units.get(input.to)?.rounding ?? 0), unit: input.to }
@@ -903,14 +903,14 @@ export function productCommandHandlers(deps: ProductDeps) {
       const templateId = r.text('templateId', { required: true, pattern: ID }) ?? ''
       const raw = input && typeof input === 'object' ? (input as { lines?: unknown }).lines : undefined
       const lines: Array<{ attributeId: string; valueIds: string[] }> = []
-      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'liste olmalı' })
+      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('liste olmalı') })
       for (const [i, item] of (Array.isArray(raw) ? raw : []).entries()) {
         const l = new InputReader(item)
         const attributeId = l.text('attributeId', { required: true, pattern: ID }) ?? ''
         const valueIds = l.list('valueIds', { pattern: ID, max: 200 })
-        if (valueIds.length === 0) l.issues.push({ path: 'valueIds', message: 'en az bir değer seçin' })
+        if (valueIds.length === 0) l.issues.push({ path: 'valueIds', message: __('en az bir değer seçin') })
         if (lines.some((o) => o.attributeId === attributeId))
-          l.issues.push({ path: 'attributeId', message: 'aynı özellik iki kez seçildi' })
+          l.issues.push({ path: 'attributeId', message: __('aynı özellik iki kez seçildi') })
         r.absorb(`lines[${i}]`, l)
         lines.push({ attributeId, valueIds })
       }
@@ -922,12 +922,12 @@ export function productCommandHandlers(deps: ProductDeps) {
       const issues: Array<{ path: string; message: string }> = []
       for (const [i, line] of input.lines.entries()) {
         if (!(await deps.t.attributes.findOne({ id: line.attributeId })))
-          issues.push({ path: `lines[${i}].attributeId`, message: 'listede yok' })
+          issues.push({ path: `lines[${i}].attributeId`, message: __('listede yok') })
         const own = new Set((await deps.t.values.find({ attribute_id: line.attributeId })).map((v) => v.id))
         if (line.valueIds.some((id) => !own.has(id)))
-          issues.push({ path: `lines[${i}].valueIds`, message: 'bu özelliğe ait olmayan değer' })
+          issues.push({ path: `lines[${i}].valueIds`, message: __('bu özelliğe ait olmayan değer') })
       }
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       // Varyantı üretilmiş bir değer şablondan çıkarılamaz (kural 5).
       const keep = new Set(input.lines.flatMap((l) => l.valueIds))
       const variants = (await deps.t.variants.find({ template_id: t.id })).filter((v) => v.combination !== '')
@@ -940,13 +940,13 @@ export function productCommandHandlers(deps: ProductDeps) {
       const removed = [...used].filter((id) => !keep.has(id))
       if (removed.length > 0) {
         const names = (await Promise.all(removed.map((id) => deps.t.values.findOne({ id })))).map((v) => v?.name ?? '?')
-        throw new ConflictError(`Bu değerlerle üretilmiş varyant var, çıkarılamaz: ${names.join(', ')}.`)
+        throw new ConflictError(__('Bu değerlerle üretilmiş varyant var, çıkarılamaz: {names}.', { names: names.join(', ') }))
       }
       // Varyant üretildikten sonra yeni özellik eklenemez: eski varyantların kombinasyonu eksik kalır.
       const added = input.lines.filter((l) => !usedAttributes.has(l.attributeId))
       if (variants.length > 0 && added.length > 0)
         throw new ConflictError(
-          'Varyantları üretilmiş üründe yeni özellik eklenemez; mevcut özelliklere değer ekleyebilirsiniz.'
+          __('Varyantları üretilmiş üründe yeni özellik eklenemez; mevcut özelliklere değer ekleyebilirsiniz.')
         )
       await deps.t.templateAttributes.delete({ template_id: t.id })
       for (const line of input.lines)
@@ -980,12 +980,12 @@ export function productCommandHandlers(deps: ProductDeps) {
       items.forEach((item, i) => {
         const ids = typeof item === 'string' ? item.split(',') : Array.isArray(item) ? item : null
         if (!ids || ids.length === 0 || ids.some((id) => typeof id !== 'string' || !ID.test(id)))
-          r.issues.push({ path: `combinations[${i}]`, message: 'geçersiz kombinasyon' })
+          r.issues.push({ path: `combinations[${i}]`, message: __('geçersiz kombinasyon') })
         else combinations.push(ids as string[])
       })
-      if (combinations.length === 0) r.issues.push({ path: 'combinations', message: 'en az bir kombinasyon seçin' })
+      if (combinations.length === 0) r.issues.push({ path: 'combinations', message: __('en az bir kombinasyon seçin') })
       if (combinations.length > MAX_COMBINATIONS)
-        r.issues.push({ path: 'combinations', message: `tek seferde en çok ${MAX_COMBINATIONS} varyant` })
+        r.issues.push({ path: 'combinations', message: __('tek seferde en çok {MAX_COMBINATIONS} varyant', { MAX_COMBINATIONS }) })
       r.done()
       return { templateId, combinations }
     },
@@ -993,8 +993,8 @@ export function productCommandHandlers(deps: ProductDeps) {
       const t = await loadTemplate(deps, input.templateId, true)
       const lines = await deps.t.templateAttributes.find({ template_id: t.id })
       if (lines.length === 0)
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'combinations', message: 'önce ürünün özelliklerini seçin' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'combinations', message: __('önce ürünün özelliklerini seçin') },
         ])
       const [attributes, values] = await Promise.all([deps.t.attributes.find({}), deps.t.values.find({})])
       const attributeOrder = new Map(
@@ -1014,8 +1014,8 @@ export function productCommandHandlers(deps: ProductDeps) {
         // Her özellikten tam bir değer (kural 5: kartezyen çarpımın bir elemanı).
         const attrs = combo.map((id) => lineOf.get(id))
         if (attrs.some((a) => !a) || new Set(attrs).size !== combo.length || combo.length !== attributeCount)
-          throw new ValidationError('Geçersiz girdi', [
-            { path: `combinations[${i}]`, message: 'her özellikten bir değer içermeli' },
+          throw new ValidationError(__('Geçersiz girdi'), [
+            { path: `combinations[${i}]`, message: __('her özellikten bir değer içermeli') },
           ])
         const key = combinationKey(combo)
         if (keys.has(key)) continue
@@ -1068,7 +1068,7 @@ export function productCommandHandlers(deps: ProductDeps) {
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const code = r.text('code', { max: 40 })?.toUpperCase()
       if (code && !PRODUCT_CODE.test(code))
-        r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 40)' })
+        r.issues.push({ path: 'code', message: __('büyük harf, rakam, . - _ (en çok 40)') })
       const weight = decimal(r, 'weight')
       const isActive = r.bool('isActive')
       r.done()
@@ -1082,7 +1082,7 @@ export function productCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const before = await deps.t.variants.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Varyant bulunamadı.')
+      if (!before) throw new NotFoundError(__('Varyant bulunamadı.'))
       const t = await loadTemplate(deps, before.template_id)
       const code = input.code ?? before.code
       if (code !== before.code) await assertCodeFree(deps, code, 'code', { variantId: before.id })
@@ -1115,7 +1115,7 @@ export function productCommandHandlers(deps: ProductDeps) {
       const variantId = r.text('variantId', { required: true, pattern: ID }) ?? ''
       const type = r.text('type', { required: true }) ?? ''
       if (type && !BARCODE_TYPES.includes(type as BarcodeTypeDto))
-        r.issues.push({ path: 'type', message: 'geçersiz değer' })
+        r.issues.push({ path: 'type', message: __('geçersiz değer') })
       const barcode = (r.text('barcode', { required: true, max: 48 }) ?? '').replace(/\s+/g, '')
       // Kural 1: EAN-13/EAN-8/UPC kontrol hanesi.
       const issue =
@@ -1123,7 +1123,7 @@ export function productCommandHandlers(deps: ProductDeps) {
           ? barcodeError(type as BarcodeTypeDto, barcode)
           : undefined
       if (issue) r.issues.push({ path: 'barcode', message: issue })
-      const uomCode = r.text('uomCode', { pattern: UNIT, patternMessage: 'birim kodu' })
+      const uomCode = r.text('uomCode', { pattern: UNIT, patternMessage: __('birim kodu') })
       const qty = decimal(r, 'qty')
       const isPrimary = r.bool('isPrimary')
       r.done()
@@ -1138,18 +1138,18 @@ export function productCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const v = await deps.t.variants.findOne({ id: input.variantId })
-      if (!v) throw new NotFoundError('Varyant bulunamadı.')
+      if (!v) throw new NotFoundError(__('Varyant bulunamadı.'))
       const t = await loadTemplate(deps, v.template_id, true)
       const same = await deps.t.barcodes.findOne({ barcode: input.barcode })
       if (same) {
         const owner = await deps.t.variants.findOne({ id: same.variant_id })
-        throw new ConflictError(`Bu barkod başka bir üründe kayıtlı: ${owner?.code ?? '?'}.`, {
+        throw new ConflictError(__('Bu barkod başka bir üründe kayıtlı: {code}.', { code: owner?.code ?? '?' }), {
           details: { variantId: same.variant_id },
         })
       }
       if (input.uomCode && !(await ratiosOf(deps, t)).has(input.uomCode))
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'uomCode', message: 'bu ürün için çevrimi tanımlı bir birim seçin' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'uomCode', message: __('bu ürün için çevrimi tanımlı bir birim seçin') },
         ])
       const others = await deps.t.barcodes.find({ variant_id: v.id })
       const isPrimary = input.isPrimary || others.length === 0
@@ -1183,7 +1183,7 @@ export function productCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const b = await deps.t.barcodes.findOne({ id: input.id })
-      if (!b) throw new NotFoundError('Barkod bulunamadı.')
+      if (!b) throw new NotFoundError(__('Barkod bulunamadı.'))
       const v = (await deps.t.variants.findOne({ id: b.variant_id }))!
       const t = await loadTemplate(deps, v.template_id, true)
       await deps.t.barcodes.delete({ id: b.id })
@@ -1206,10 +1206,10 @@ export function productCommandHandlers(deps: ProductDeps) {
     validate(input) {
       const r = new InputReader(input)
       const templateId = r.text('templateId', { required: true, pattern: ID }) ?? ''
-      const fromUomCode = r.text('fromUomCode', { required: true, pattern: UNIT, patternMessage: 'birim kodu' }) ?? ''
-      const toUomCode = r.text('toUomCode', { required: true, pattern: UNIT, patternMessage: 'birim kodu' }) ?? ''
+      const fromUomCode = r.text('fromUomCode', { required: true, pattern: UNIT, patternMessage: __('birim kodu') }) ?? ''
+      const toUomCode = r.text('toUomCode', { required: true, pattern: UNIT, patternMessage: __('birim kodu') }) ?? ''
       if (fromUomCode && fromUomCode === toUomCode)
-        r.issues.push({ path: 'toUomCode', message: 'iki birim farklı olmalı' })
+        r.issues.push({ path: 'toUomCode', message: __('iki birim farklı olmalı') })
       const factor = r.text('factor', { required: true, max: 20 }) ? decimal(r, 'factor') : undefined
       r.done()
       return { templateId, fromUomCode, toUomCode, factor: factor ?? '' }
@@ -1218,9 +1218,9 @@ export function productCommandHandlers(deps: ProductDeps) {
       const t = await loadTemplate(deps, input.templateId, true)
       const units = await unitMap(deps)
       const issues: Array<{ path: string; message: string }> = []
-      if (!units.has(input.fromUomCode)) issues.push({ path: 'fromUomCode', message: 'birim listesinde yok' })
-      if (!units.has(input.toUomCode)) issues.push({ path: 'toUomCode', message: 'birim listesinde yok' })
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (!units.has(input.fromUomCode)) issues.push({ path: 'fromUomCode', message: __('birim listesinde yok') })
+      if (!units.has(input.toUomCode)) issues.push({ path: 'toUomCode', message: __('birim listesinde yok') })
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       const all = await deps.t.conversions.find({ template_id: t.id })
       const self = all.find(
         (c) =>
@@ -1230,12 +1230,12 @@ export function productCommandHandlers(deps: ProductDeps) {
       const rest = all.filter((c) => c.id !== self?.id)
       const known = await ratiosOf(deps, t, units, rest)
       if (known.has(input.fromUomCode) && known.has(input.toUomCode))
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'toUomCode', message: 'bu iki birim zaten birbirine çevrilebiliyor' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'toUomCode', message: __('bu iki birim zaten birbirine çevrilebiliyor') },
         ])
       if (!known.has(input.fromUomCode) && !known.has(input.toUomCode))
-        throw new ValidationError('Geçersiz girdi', [
-          { path: 'toUomCode', message: 'birimlerden biri stok birimine çevrilebilmeli' },
+        throw new ValidationError(__('Geçersiz girdi'), [
+          { path: 'toUomCode', message: __('birimlerden biri stok birimine çevrilebilmeli') },
         ])
       if (self) await deps.t.conversions.delete({ id: self.id })
       const row: ConversionRow = {
@@ -1270,7 +1270,7 @@ export function productCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       const c = await deps.t.conversions.findOne({ id: input.id })
-      if (!c) throw new NotFoundError('Çevrim bulunamadı.')
+      if (!c) throw new NotFoundError(__('Çevrim bulunamadı.'))
       const t = await loadTemplate(deps, c.template_id, true)
       const rest = (await deps.t.conversions.find({ template_id: t.id })).filter((o) => o.id !== c.id)
       const ratios = await ratiosOf(deps, t, undefined, rest)
@@ -1283,7 +1283,7 @@ export function productCommandHandlers(deps: ProductDeps) {
       const lost = [...new Set([t.sale_uom_code, t.purchase_uom_code, ...barcodeUnits])].filter((u) => !ratios.has(u))
       if (lost.length > 0)
         throw new ConflictError(
-          `Bu çevrim kaldırılırsa ${lost.join(', ')} birimi stok birimine çevrilemez; önce o birimi kullanan alanı değiştirin.`
+          __('Bu çevrim kaldırılırsa {lost} birimi stok birimine çevrilemez; önce o birimi kullanan alanı değiştirin.', { lost: lost.join(', ') })
         )
       await deps.t.conversions.delete({ id: c.id })
       ctx.audit.resource('product.template', t.id, {

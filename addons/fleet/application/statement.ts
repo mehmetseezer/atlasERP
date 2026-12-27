@@ -2,7 +2,7 @@
  * Yakıt kartı ekstresi (iş kuralı 4, kabul 4). Biçimi bozuk satır varsa dosyanın tamamı reddedilir. Plakası eşleşen satır
  * yakıt kaydına döner; eşleşmeyen ya da kurala takılan satır nedeniyle birlikte bekleyen listede kalır.
  */
-import { ConflictError, ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { compareDecimals, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { ImportFuelStatement, type CardLineInput, type FuelLogInput, type StatementImportDto, type StatementImportInput } from '../contracts/index.ts'
 import { normalizePlate } from '../domain/plate.ts'
@@ -16,10 +16,10 @@ import { loadSettings } from './settings.ts'
 import { visibleVehicle } from './vehicle.ts'
 
 /** Ekranın şablonu ve sütun açıklaması için */
-export const StatementColumnLabels: readonly string[] = STATEMENT_COLUMNS.map((c) => c.label)
+export const statementColumnLabels = (): string[] => STATEMENT_COLUMNS.map((c) => __(c.label))
 
 const MAX_ROWS = 2000
-const NO_VEHICLE = 'plaka hiçbir araçla eşleşmiyor'
+const NO_VEHICLE = sourceText('plaka hiçbir araçla eşleşmiyor')
 
 /** Elle girilen ya da düzeltilen satır da plakasından eşleşir. */
 export const cardLineRules = ({ t }: FleetDeps): RecordRules<CardLineInput, CardLineRow> => ({
@@ -45,7 +45,7 @@ export const postCardLine =
       station: line.station,
       cardNo: line.card_no,
       receiptNo: line.receipt_no,
-      note: line.statement ? `Ekstre: ${line.statement}`.slice(0, 200) : '',
+      note: line.statement ? sourceText('Ekstre: {statement}', { statement: line.statement }).slice(0, 200) : '',
     }
     return (await openFuelLog(deps.t.fuelLogs, refs, fuelRules(deps), input, ctx)).id
   }
@@ -80,9 +80,9 @@ export function statementCommandHandlers(deps: FleetDeps, refs: FuelLogRefs) {
       const fileName = r.text('fileName', { required: true, max: 200 }) ?? ''
       const table = (input as { table?: unknown } | null)?.table
       r.done()
-      if (!Array.isArray(table) || !table.every((row) => Array.isArray(row) && row.every((c) => typeof c === 'string'))) throw new ValidationError('Geçersiz girdi', [{ path: 'table', message: 'metin hücrelerinden oluşmalı' }])
-      if (table.length < 2) throw new ValidationError('Dosyada aktarılacak satır yok.')
-      if (table.length - 1 > MAX_ROWS) throw new ValidationError(`Bir dosyada en çok ${MAX_ROWS} satır aktarılabilir (${table.length - 1}).`)
+      if (!Array.isArray(table) || !table.every((row) => Array.isArray(row) && row.every((c) => typeof c === 'string'))) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'table', message: __('metin hücrelerinden oluşmalı') }])
+      if (table.length < 2) throw new ValidationError(__('Dosyada aktarılacak satır yok.'))
+      if (table.length - 1 > MAX_ROWS) throw new ValidationError(__('Bir dosyada en çok {MAX_ROWS} satır aktarılabilir ({count}).', { MAX_ROWS, count: table.length - 1 }))
       return { fileName, table: table as string[][] }
     },
     async handle(input, ctx) {

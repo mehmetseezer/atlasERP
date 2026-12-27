@@ -2,7 +2,7 @@
  * Sayaçlar: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -66,9 +66,9 @@ export function toMeter(r: MeterRow): MeterDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readMeterInput(r: InputReader): MeterInput {
-  const equipmentId = r.text('equipmentId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const equipmentId = r.text('equipmentId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const unit = r.text('unit', { required: true, pattern: /^(hour|km|piece|cycle)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const unit = r.text('unit', { required: true, pattern: /^(hour|km|piece|cycle)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const active = r.bool('active') ?? true
   return {
     equipmentId: equipmentId as string,
@@ -102,9 +102,9 @@ async function assertRefs(refs: MeterRefs, input: MeterInput, before?: MeterRow)
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 export function meterQueryHandlers(table: ScopedTable<MeterRow>) {
@@ -140,7 +140,7 @@ export function meterQueryHandlers(table: ScopedTable<MeterRow>) {
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Sayaç bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sayaç bulunamadı.'))
       return toMeter(row)
     },
   }
@@ -190,7 +190,7 @@ export function meterCommandHandlers(table: ScopedTable<MeterRow>, refs: MeterRe
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Sayaç bulunamadı.')
+      if (!before) throw new NotFoundError(__('Sayaç bulunamadı.'))
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -210,13 +210,13 @@ export function meterCommandHandlers(table: ScopedTable<MeterRow>, refs: MeterRe
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Sayaç bulunamadı.')
+      if (!row) throw new NotFoundError(__('Sayaç bulunamadı.'))
       try {
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       ctx.audit.resource(RESOURCE, row.id)

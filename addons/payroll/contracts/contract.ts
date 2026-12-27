@@ -1,35 +1,36 @@
 /** Ücret tanımları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Ücret türü seçenekleri */
-export const ContractWageTypeOptions = [
+export const ContractWageTypeOptions = translated([
   { value: 'gross', label: 'Brüt' },
   { value: 'net', label: 'Net' },
-] as const
+] as const)
 export type ContractWageType = (typeof ContractWageTypeOptions)[number]['value']
 
 /** Ücret dönemi seçenekleri */
-export const ContractWagePeriodOptions = [
+export const ContractWagePeriodOptions = translated([
   { value: 'monthly', label: 'Aylık' },
   { value: 'daily', label: 'Günlük' },
   { value: 'hourly', label: 'Saatlik' },
-] as const
+] as const)
 export type ContractWagePeriod = (typeof ContractWagePeriodOptions)[number]['value']
 
 /** SGK durumu seçenekleri */
-export const ContractSgkStatusOptions = [
+export const ContractSgkStatusOptions = translated([
   { value: 'normal', label: 'Normal (4/a)' },
   { value: 'retired', label: 'Emekli (SGDP)' },
   { value: 'trainee', label: 'Çırak ya da stajyer' },
-] as const
+] as const)
 export type ContractSgkStatus = (typeof ContractSgkStatusOptions)[number]['value']
 
 /** Engellilik derecesi seçenekleri */
-export const ContractDisabilityDegreeOptions = [
+export const ContractDisabilityDegreeOptions = translated([
   { value: '1', label: '1. derece' },
   { value: '2', label: '2. derece' },
   { value: '3', label: '3. derece' },
-] as const
+] as const)
 export type ContractDisabilityDegree = (typeof ContractDisabilityDegreeOptions)[number]['value']
 
 export interface ContractDto {

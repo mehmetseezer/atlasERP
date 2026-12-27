@@ -1,13 +1,14 @@
 /** SLA politikaları sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Yalnızca bu öncelik seçenekleri */
-export const SlaPolicyPriorityOptions = [
+export const SlaPolicyPriorityOptions = translated([
   { value: 'low', label: 'Düşük' },
   { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'Yüksek' },
   { value: 'urgent', label: 'Acil' },
-] as const
+] as const)
 export type SlaPolicyPriority = (typeof SlaPolicyPriorityOptions)[number]['value']
 
 export interface SlaPolicyDto {
@@ -55,10 +56,10 @@ export const UpdateSlaPolicy = defineCommand<
 export const DeleteSlaPolicy = defineCommand<{ readonly id: string }, void>('helpdesk.delete-sla-policy.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultSlaPolicies: readonly SlaPolicyInput[] = [
+export const DefaultSlaPolicies: readonly SlaPolicyInput[] = translated([
   { code: 'STANDART', name: 'Standart', firstResponseMinutes: 240, resolutionMinutes: 1440, pauseOnPending: true, active: true },
   { code: 'TUKETICI', name: 'Tüketici şikâyeti (30 gün)', firstResponseMinutes: 43200, resolutionMinutes: 43200, aroundTheClock: true, active: false },
-]
+])
 /** İzin: helpdesk.sla-policy.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultSlaPolicies = defineCommand<Record<string, never>, { readonly added: number }>('helpdesk.load-default-sla-policies.v1')
 /** İzin: helpdesk.sla-policy.read. Başka modüldeki bağlı kayıtların seçim listesi. */

@@ -2,7 +2,7 @@
  * Ödeme önerisi (Modül Kitapçığı finance, "Tahsilat ve ödeme"): vadesi gelen alış faturalarından taslak liste
  * açılır, kullanıcı satır ve tutar seçer; kesinleşince her cariye bir ödeme yazılır. Taslak hiçbir kaydı değiştirmez.
  */
-import { ConflictError, DomainError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreatePaymentRun,
@@ -62,12 +62,12 @@ function toDto(r: PaymentRunRow, lines: readonly PaymentRunLineRow[], account: s
 
 async function load(deps: FinanceDeps, id: string, lock = false): Promise<PaymentRunRow> {
   const r = lock ? await deps.t.paymentRuns.lockForUpdate({ id }) : await deps.t.paymentRuns.findOne({ id })
-  if (!r) throw new NotFoundError('Ödeme önerisi bulunamadı.')
+  if (!r) throw new NotFoundError(__('Ödeme önerisi bulunamadı.'))
   return r
 }
 async function loadDraft(deps: FinanceDeps, id: string): Promise<PaymentRunRow> {
   const r = await load(deps, id, true)
-  if (r.status !== 'draft') throw new ConflictError('Ödeme önerisi kesinleşmiş; değiştirilemez.')
+  if (r.status !== 'draft') throw new ConflictError(__('Ödeme önerisi kesinleşmiş; değiştirilemez.'))
   return r
 }
 const linesOf = (deps: FinanceDeps, id: string) => deps.t.paymentRunLines.find({ run_id: id }, { orderBy: [['due_date', 'asc'], ['invoice_no', 'asc']] })
@@ -144,18 +144,18 @@ export function paymentRunQueryHandlers(deps: FinanceDeps) {
     access: POST,
     validate: validator((r) => {
       const format = r.text('format', { required: true })
-      if (format && format !== 'pain001' && format !== 'csv') r.issues.push({ path: 'format', message: 'pain001 ya da csv' })
+      if (format && format !== 'pain001' && format !== 'csv') r.issues.push({ path: 'format', message: __('pain001 ya da csv') })
       return { id: r.text('id', { required: true, pattern: ID }) ?? '', format: format as 'pain001' | 'csv' }
     }),
     async handle({ id, format }) {
       const run = await load(deps, id)
-      if (run.status !== 'posted') throw new ConflictError('Talimat dosyası kesinleşmiş öneriden alınır.')
+      if (run.status !== 'posted') throw new ConflictError(__('Talimat dosyası kesinleşmiş öneriden alınır.'))
       const [d, account, company] = await Promise.all([detail(deps, run), deps.t.bankAccounts.findOne({ id: run.bank_account_id }), deps.refs.company()])
       const paid = d.partners.filter((p) => p.payment?.status === 'posted')
       const missing = paid.filter((p) => !p.iban).map((p) => p.partnerName)
-      if (missing.length) throw new DomainError(`Cari kartında ${run.currency_code} IBAN'ı yok: ${missing.join(', ')}.`)
-      if (!paid.length) throw new DomainError('Önerinin geçerli ödemesi yok.')
-      if (format === 'pain001' && !account?.iban) throw new DomainError('Banka hesabının IBAN bilgisi yok; hesap kartına ekleyin.')
+      if (missing.length) throw new DomainError(__('Cari kartında {currency_code} IBAN\'ı yok: {missing}.', { currency_code: run.currency_code, missing: missing.join(', ') }))
+      if (!paid.length) throw new DomainError(__('Önerinin geçerli ödemesi yok.'))
+      if (format === 'pain001' && !account?.iban) throw new DomainError(__('Banka hesabının IBAN bilgisi yok; hesap kartına ekleyin.'))
       const content = {
         number: run.number,
         date: run.date,
@@ -192,14 +192,14 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
     access: CREATE,
     validate: validator((r) => {
       const [bankAccountId, dueUntil, date] = [readId(r, 'bankAccountId'), readDate(r, 'dueUntil'), readDate(r, 'date')]
-      if (!bankAccountId) r.issues.push({ path: 'bankAccountId', message: 'zorunlu' })
-      if (!dueUntil) r.issues.push({ path: 'dueUntil', message: 'zorunlu' })
+      if (!bankAccountId) r.issues.push({ path: 'bankAccountId', message: __('zorunlu') })
+      if (!dueUntil) r.issues.push({ path: 'dueUntil', message: __('zorunlu') })
       return { bankAccountId: bankAccountId ?? '', dueUntil: dueUntil ?? '', ...(date ? { date } : {}) }
     }),
     async handle(input, ctx) {
       const account = await deps.t.bankAccounts.findOne({ id: input.bankAccountId })
       if (!account || account.is_active !== 1 || account.type !== 'current')
-        throw new ValidationError('Geçersiz girdi', [{ path: 'bankAccountId', message: 'etkin bir vadesiz hesap seçin' }])
+        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'bankAccountId', message: __('etkin bir vadesiz hesap seçin') }])
       const taken = await reserved()
       const partners = new Set(
         (await deps.t.invoices.find({ status: 'posted', currency_code: account.currency_code })).filter((i) => isPurchase(i.type) && Number(i.residual) > 0).map((i) => i.partner_id)
@@ -207,8 +207,8 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
       const found: OpenItem[] = []
       for (const id of partners)
         found.push(...(await payableOf(deps, id, account.currency_code)).bills.filter((b) => b.dueDate <= input.dueUntil && !taken.has(keyOf(b.entry.doc_id, b.installmentId))))
-      if (!found.length) throw new DomainError(`Bu tarihe kadar vadesi gelen, ödenmemiş ${account.currency_code} alış faturası yok.`)
-      if (found.length > MAX_LINES) throw new DomainError(`${found.length} kalem bulundu; bir öneriye en çok ${MAX_LINES} kalem girer. Daha erken bir vade seçin.`)
+      if (!found.length) throw new DomainError(__('Bu tarihe kadar vadesi gelen, ödenmemiş {currency_code} alış faturası yok.', { currency_code: account.currency_code }))
+      if (found.length > MAX_LINES) throw new DomainError(__('{count} kalem bulundu; bir öneriye en çok {MAX_LINES} kalem girer. Daha erken bir vade seçin.', { count: found.length, MAX_LINES }))
       const now = ctx.now().toISOString()
       const date = input.date ?? today(ctx)
       const run: PaymentRunRow = {
@@ -251,7 +251,7 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
     access: CREATE,
     validate: validator((r, input): Update => {
       const raw = (input as { lines?: unknown } | null)?.lines
-      if (!Array.isArray(raw) || raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: 'liste olmalı' })
+      if (!Array.isArray(raw) || raw.length > MAX_LINES) r.issues.push({ path: 'lines', message: __('liste olmalı') })
       const date = readDate(r, 'date')
       return {
         ...readRef(r),
@@ -280,11 +280,11 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
         }
         const amount = Money.parse(text, run.currency_code)
         const residual = residuals.get(keyOf(l.invoice_id, l.installment_id)) ?? Money.zero(run.currency_code)
-        if (amount.isZero()) issues.push({ path: `lines.${l.id}.amount`, message: 'sıfırdan büyük olmalı' })
-        else if (amount.compare(residual) > 0) issues.push({ path: `lines.${l.id}.amount`, message: `açık tutar ${residual.toString()}` })
+        if (amount.isZero()) issues.push({ path: `lines.${l.id}.amount`, message: __('sıfırdan büyük olmalı') })
+        else if (amount.compare(residual) > 0) issues.push({ path: `lines.${l.id}.amount`, message: __('açık tutar {residual}', { residual: residual.toString() }) })
         else await deps.t.paymentRunLines.update({ id: l.id }, { selected: 1, amount: amount.toDecimalString() })
       }
-      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
       await deps.t.paymentRuns.updateVersioned({ id: run.id }, input.version, { ...(input.date ? { date: input.date } : {}), updated_at: ctx.now().toISOString() })
       return detail(deps, await load(deps, run.id))
     },
@@ -309,7 +309,7 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
     async handle({ id, version }, ctx: HandlerContext) {
       const run = await loadDraft(deps, id)
       const lines = (await linesOf(deps, id)).filter((l) => l.selected === 1)
-      if (!lines.length) throw new DomainError('Ödenecek satır seçilmemiş.')
+      if (!lines.length) throw new DomainError(__('Ödenecek satır seçilmemiş.'))
       const ids = [...new Set(lines.map((l) => l.partner_id))]
       const names = await partnerNames(deps, ids)
       for (const partnerId of ids) {
@@ -330,7 +330,7 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
         } catch (error) {
           // Hangi carinin ödemesinin takıldığı görünsün; öneri bütünüyle geri alınır.
           if (error instanceof ValidationError)
-            throw new DomainError(`${names.get(partnerId)?.name ?? 'Cari'}: ${error.issues[0]?.message ?? error.message}. Öneriyi güncelleyin.`, { cause: error })
+            throw new DomainError(__('{name}: {message}. Öneriyi güncelleyin.', { name: names.get(partnerId)?.name ?? __('Cari'), message: error.issues[0]?.message ?? error.message }), { cause: error })
           throw error
         }
       }

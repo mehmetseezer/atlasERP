@@ -2,6 +2,7 @@
  * Fiyatlar · Satış fiyat listeleri (Modül Kitapçığı product, iş kuralları 6–7): liste başlığı ve
  * kademeli, tarihli fiyat satırları.
  */
+import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePricelist,
@@ -23,20 +24,20 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 import { dmy, trDecimal, trPrice } from './products.controller.ts'
 
 const MANAGE = 'product.pricelist.manage'
-const BASIS_OPTIONS = [
+const BASIS_OPTIONS = translated([
   { value: 'fixed', label: 'Sabit fiyat' },
   { value: 'list', label: 'Başka fiyat listesinden' },
   { value: 'cost', label: 'Standart maliyetten' },
-]
+])
 export const ROUND_OPTIONS = ['0.01', '0.05', '0.1', '0.5', '1', '5', '10'].map((value) => ({ value, label: value.replace('.', ',') }))
-export const APPLIES_LABELS: Record<AppliesToDto, string> = {
+export const APPLIES_LABELS: Record<AppliesToDto, string> = translated({
   all: 'Tüm ürünler',
   category: 'Kategori',
   template: 'Ürün',
   variant: 'Varyant',
-}
+})
 
-const period = (from: string, to: string) => (from || to ? `${dmy(from) || '…'} – ${dmy(to) || '…'}` : 'Süresiz')
+const period = (from: string, to: string) => (from || to ? `${dmy(from) || '…'} – ${dmy(to) || '…'}` : __('Süresiz'))
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [lists, canManage] = await Promise.all([
@@ -56,10 +57,10 @@ interface ItemFailure {
   readonly values: Values
 }
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   '1': 'Fiyat listesi kaydedildi.',
   'items': 'Fiyat satırları güncellendi.',
-}
+})
 
 async function form(
   ctx: HttpRequestContext,
@@ -103,7 +104,7 @@ async function form(
       items: (list?.items ?? []).map((i) => ({
         ...i,
         priceText: i.formula || trPrice(i.price),
-        qtyText: Number(i.minQty) > 0 ? `${trDecimal(i.minQty)} ve üstü` : 'Her miktar',
+        qtyText: Number(i.minQty) > 0 ? __('{minQty} ve üstü', { minQty: trDecimal(i.minQty) }) : __('Her miktar'),
         period: period(i.validFrom, i.validTo),
       })),
       links: {

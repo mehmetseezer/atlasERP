@@ -1,4 +1,5 @@
 /** Aktiviteler sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -10,12 +11,12 @@ import {
 } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const ActivityKindOptions = [
+export const ActivityKindOptions = translated([
   { value: 'call', label: 'Arama' },
   { value: 'meeting', label: 'Toplantı' },
   { value: 'email', label: 'E-posta' },
   { value: 'task', label: 'Görev' },
-] as const
+] as const)
 export type ActivityKind = (typeof ActivityKindOptions)[number]['value']
 
 export interface ActivityDto {
@@ -69,7 +70,7 @@ export type ActivityStatus = 'planned' | 'done'
  * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
-export const ActivityMachine = {
+export const ActivityMachine = translated({
   initial: 'planned',
   states: [
     { id: 'planned', label: 'Planlandı', tone: 'info' },
@@ -82,7 +83,7 @@ export const ActivityMachine = {
   initial: ActivityStatus
   states: ReadonlyArray<{ id: ActivityStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ActivityStatus[]; to: ActivityStatus; group: string }>
-}
+})
 
 /** İzin: crm.activity.complete. Yapıldı: planned → done */
 export const CompleteActivity = defineCommand<{ readonly id: string; readonly version: number }, ActivityDto>(

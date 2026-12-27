@@ -1,5 +1,5 @@
 /** Destek · Kategoriler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCategory,
@@ -35,7 +35,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const categoryOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -59,12 +59,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.name, optionLabel(categoryChoices, d.parentId), optionLabel(teamChoices, d.defaultTeamId), optionLabel(CategoryDefaultPriorityOptions, d.defaultPriority), d.active ? 'Evet' : 'Hayır'],
+        cells: [d.name, optionLabel(categoryChoices, d.parentId), optionLabel(teamChoices, d.defaultTeamId), optionLabel(CategoryDefaultPriorityOptions, d.defaultPriority), d.active ? __('Evet') : __('Hayır')],
       })),
       [
-        { value: 'name', label: 'Kategori', text: (r) => r.cells[0]! },
-        { value: 'parentId', label: 'Üst kategori', text: (r) => r.cells[1]! },
-        { value: 'defaultTeamId', label: 'Varsayılan ekip', text: (r) => r.cells[2]! },
+        { value: 'name', label: __('Kategori'), text: (r) => r.cells[0]! },
+        { value: 'parentId', label: __('Üst kategori'), text: (r) => r.cells[1]! },
+        { value: 'defaultTeamId', label: __('Varsayılan ekip'), text: (r) => r.cells[2]! },
       ]
     ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -92,7 +92,7 @@ async function form(
     'helpdesk::categories/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni kategori',
+      title: record ? record.name : __('Yeni kategori'),
       number: record ? record.name : '',
       values,
       options: {
@@ -161,7 +161,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCategory, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

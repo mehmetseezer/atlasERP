@@ -1,4 +1,5 @@
 /** Kilometre taşına ulaşma: düğme ve bağlı görevin bitmesi aynı adımı çalıştırır. */
+import { sourceText } from '@atlas/kernel'
 import { auditDiff, localDate, type HandlerContext } from '@atlas/sdk'
 import { MilestoneReachedV1, type MilestoneDto, type MilestoneStatus } from '../contracts/index.ts'
 import type { MilestoneRow, ProjectAppTables } from './rows.ts'
@@ -40,7 +41,7 @@ export async function reachMilestone(t: ProjectAppTables, ctx: HandlerContext, b
   const project = (await t.projects.findOne({ id: after.project_id }))!
   await ctx.notifications.notify([project.manager_user_id], {
     kind: 'project.milestone-reached',
-    title: 'Kilometre taşına ulaşıldı',
+    title: sourceText('Kilometre taşına ulaşıldı'),
     body: `${project.code} · ${after.name}`,
     link: `/project/milestones/${after.id}`,
     resource: { type: RESOURCE, id: after.id },

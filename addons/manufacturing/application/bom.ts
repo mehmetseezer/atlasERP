@@ -2,7 +2,7 @@
  * Ürün reçeteleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -81,16 +81,16 @@ export function toBom(r: BomRow): BomDto {
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readBomInput(r: InputReader): BomInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
-  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: __('büyük harf, rakam, - ve _') })
+  const variantId = r.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const revision = r.text('revision', { required: true, max: 200 }) ?? ''
-  const kind = r.text('kind', { required: true, pattern: /^(normal|phantom)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const routingId = r.text('routingId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const validFrom = r.text('validFrom', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  if (Number(qty) <= 0) r.issues.push({ path: 'qty', message: 'sıfırdan büyük olmalı' })
-  if (validFrom && validTo && validTo < validFrom) r.issues.push({ path: 'validTo', message: 'başlangıçtan önce olamaz' })
+  const kind = r.text('kind', { required: true, pattern: /^(normal|phantom)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const qty = r.text('qty', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
+  const routingId = r.text('routingId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const validFrom = r.text('validFrom', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  if (Number(qty) <= 0) r.issues.push({ path: 'qty', message: __('sıfırdan büyük olmalı') })
+  if (validFrom && validTo && validTo < validFrom) r.issues.push({ path: 'validTo', message: __('başlangıçtan önce olamaz') })
   const isDefault = r.bool('isDefault') ?? true
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -125,7 +125,7 @@ function withCustom<T extends BomInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
   if (custom === undefined) return value
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'custom', message: __('alan kodu → değer nesnesi olmalı') }])
   return { ...value, custom: custom as Record<string, unknown> }
 }
 
@@ -133,7 +133,7 @@ function withCustom<T extends BomInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<BomRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'code', message: __('bu kod kullanılıyor') }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/bom-refs.ts). */
@@ -155,9 +155,9 @@ async function assertRefs(refs: BomRefs, input: BomInput, before?: BomRow) {
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: __('kayıt bulunamadı') })
   }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
 }
 
 /** Geçmişte görünen alan farkı */
@@ -181,7 +181,7 @@ const statusLabel = (id: string) => BomMachine.states.find((st) => st.id === id)
 function assertEditable(row: BomRow) {
   if (row.status !== BomMachine.initial)
     throw new ValidationError(
-      `Yalnızca "${statusLabel(BomMachine.initial)}" durumundaki kayıt değiştirilebilir (şu an: ${statusLabel(row.status)}).`,
+      __('Yalnızca "{initial}" durumundaki kayıt değiştirilebilir (şu an: {status}).', { initial: statusLabel(BomMachine.initial), status: statusLabel(row.status) }),
       []
     )
 }
@@ -216,9 +216,9 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Ürün reçetesi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Ürün reçetesi bulunamadı.'))
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+        throw new ValidationError(__('"{label}" bu durumda yapılamaz (şu an: {status}).', { label: step.label, status: statusLabel(before.status) }), [])
       if (step.requireLines) {
         const record = await detail(lines, before)
         assertComplete(record.lines)
@@ -268,7 +268,7 @@ export function bomQueryHandlers(table: ScopedTable<BomRow>, lines: ScopedTable<
     },
     async handle(input) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Ürün reçetesi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ürün reçetesi bulunamadı.'))
       return detail(lines, row)
     },
   }
@@ -321,7 +321,7 @@ export function bomCommandHandlers(table: ScopedTable<BomRow>, lines: ScopedTabl
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Ürün reçetesi bulunamadı.')
+      if (!before) throw new NotFoundError(__('Ürün reçetesi bulunamadı.'))
       assertEditable(before)
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
@@ -348,7 +348,7 @@ export function bomCommandHandlers(table: ScopedTable<BomRow>, lines: ScopedTabl
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Ürün reçetesi bulunamadı.')
+      if (!row) throw new NotFoundError(__('Ürün reçetesi bulunamadı.'))
       assertEditable(row)
       try {
         await lines.delete({ bom_id: row.id })
@@ -356,7 +356,7 @@ export function bomCommandHandlers(table: ScopedTable<BomRow>, lines: ScopedTabl
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
         if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+          throw new ConflictError(__('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.'), { cause: error })
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)

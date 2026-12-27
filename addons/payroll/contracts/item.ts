@@ -1,27 +1,28 @@
 /** Ödeme ve kesinti türleri sözleşmeleri (üreten: atlas make:entity). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 /** Tür seçenekleri */
-export const ItemKindOptions = [
+export const ItemKindOptions = translated([
   { value: 'earning', label: 'Kazanç' },
   { value: 'deduction', label: 'Kesinti' },
-] as const
+] as const)
 export type ItemKind = (typeof ItemKindOptions)[number]['value']
 
 /** Vergi matrahından indirim seçenekleri */
-export const ItemTaxReliefOptions = [
+export const ItemTaxReliefOptions = translated([
   { value: 'union', label: 'Sendika aidatı (tamamı)' },
   { value: 'insurance', label: 'Şahıs sigortası (sınırlı)' },
-] as const
+] as const)
 export type ItemTaxRelief = (typeof ItemTaxReliefOptions)[number]['value']
 
 /** Muhasebe karşılığı seçenekleri */
-export const ItemAccountRoleOptions = [
+export const ItemAccountRoleOptions = translated([
   { value: 'union', label: 'Sendika aidatı' },
   { value: 'insurance', label: 'Sigorta primi' },
   { value: 'receivable', label: 'Personelden alacak' },
   { value: 'other', label: 'Diğer kesinti' },
-] as const
+] as const)
 export type ItemAccountRole = (typeof ItemAccountRoleOptions)[number]['value']
 
 export interface ItemDto {
@@ -69,7 +70,7 @@ export const UpdateItem = defineCommand<
 export const DeleteItem = defineCommand<{ readonly id: string }, void>('payroll.delete-item.v1')
 
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
-export const DefaultItems: readonly ItemInput[] = [
+export const DefaultItems: readonly ItemInput[] = translated([
   { code: 'PRIM', name: 'Prim', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isActive: true },
   { code: 'IKRAMIYE', name: 'İkramiye', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isActive: true },
   { code: 'YOL', name: 'Yol yardımı (nakit)', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isActive: true },
@@ -77,6 +78,6 @@ export const DefaultItems: readonly ItemInput[] = [
   { code: 'SENDIKA', name: 'Sendika aidatı', kind: 'deduction', taxRelief: 'union', accountRole: 'union', isActive: true },
   { code: 'OZELSAGLIK', name: 'Özel sağlık sigortası', kind: 'deduction', taxRelief: 'insurance', accountRole: 'insurance', isActive: true },
   { code: 'DIGERKES', name: 'Diğer kesinti', kind: 'deduction', accountRole: 'other', isActive: true },
-]
+])
 /** İzin: payroll.item.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultItems = defineCommand<Record<string, never>, { readonly added: number }>('payroll.load-default-items.v1')

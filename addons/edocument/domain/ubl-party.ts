@@ -1,4 +1,5 @@
 /** UBL-TR belgelerinde gönderici, alıcı ve imza bölümleri; fatura ve irsaliyede aynıdır. Saf TypeScript: I/O yok. */
+import { __ } from '@atlas/kernel'
 import { el, opt, type XmlNode } from './xml.ts'
 
 export interface UblParty {
@@ -32,10 +33,10 @@ export function partyIssues(who: string, p: UblParty): string[] {
   }
   need(/^\d{10,11}$/.test(p.taxId), 'VKN (10 hane) ya da TCKN (11 hane) gerekli.')
   need(p.name.trim() !== '', 'unvan gerekli.')
-  if (isPerson(p.taxId) && p.name.trim()) need(splitName(p.name).first !== '', 'gerçek kişide ad ve soyad gerekli.')
+  if (isPerson(p.taxId) && p.name.trim()) need(splitName(p.name).first !== '', __('gerçek kişide ad ve soyad gerekli.'))
   need(p.street.trim() !== '', 'adres gerekli.')
   need(p.city.trim() !== '', 'adreste il gerekli.')
-  if (p.country.code === 'TR') need(p.district.trim() !== '', 'adreste ilçe gerekli.')
+  if (p.country.code === 'TR') need(p.district.trim() !== '', __('adreste ilçe gerekli.'))
   return out
 }
 

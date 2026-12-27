@@ -1,5 +1,5 @@
 /** Kalite · Uygunsuzluklar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateNcr,
@@ -50,7 +50,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
 
 const ncrTypeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -105,7 +105,7 @@ async function process(ctx: HttpRequestContext, record: NcrDto) {
           group: t.group,
           ask: t.id in ASKS,
           disabled: !ready,
-          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -115,9 +115,9 @@ async function process(ctx: HttpRequestContext, record: NcrDto) {
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('quality.ncr.report'), ctx.can('quality.ncr.export')])
   return [
-    ...(canReport ? [{ text: 'Uygunsuzluk maliyeti ve Pareto', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
+    ...(canReport ? [{ text: __('Uygunsuzluk maliyeti ve Pareto'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-summary`) }] : []),
     ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
   ]
 }
@@ -153,10 +153,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     ncrTypeOptions(ctx),
   ])
   const fields = [
-    { value: 'number', label: 'Uygunsuzluk no' },
-    { value: 'subject', label: 'Konu' },
-    { value: 'sourceRef', label: 'Kaynak belge' },
-    { value: 'typeId', label: 'Uygunsuzluk türü', options: ncrTypeChoices },
+    { value: 'number', label: __('Uygunsuzluk no') },
+    { value: 'subject', label: __('Konu') },
+    { value: 'sourceRef', label: __('Kaynak belge') },
+    { value: 'typeId', label: __('Uygunsuzluk türü'), options: ncrTypeChoices },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageNcrs, { grid })
@@ -205,7 +205,7 @@ async function form(
     'quality::ncrs/form',
     {
       record: record ?? null,
-      title: record ? record.subject : 'Yeni uygunsuzluk',
+      title: record ? record.subject : __('Yeni uygunsuzluk'),
       number: record ? record.number : '',
       values,
       options: {
@@ -220,7 +220,7 @@ async function form(
         disposition: NcrDispositionOptions,
       },
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { inspectionId: optionLabel(inspectionChoices, record.inspectionId), warehouseId: optionLabel(warehouses ?? [], record.warehouseId), held: record.held ? 'Evet' : 'Hayır', serials: record.serials, disposition: optionLabel(NcrDispositionOptions, record.disposition), dispositionNote: record.dispositionNote, cost: money(record.cost), closedOn: dmy(record.closedOn) } : {},
+      system: record ? { inspectionId: optionLabel(inspectionChoices, record.inspectionId), warehouseId: optionLabel(warehouses ?? [], record.warehouseId), held: record.held ? __('Evet') : __('Hayır'), serials: record.serials, disposition: optionLabel(NcrDispositionOptions, record.disposition), dispositionNote: record.dispositionNote, cost: money(record.cost), closedOn: dmy(record.closedOn) } : {},
       locked: !!record && isLocked(record),
       goods: record ? await goodsView(ctx, record, warehouses) : null,
       asking: null,
@@ -325,7 +325,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetNcr, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

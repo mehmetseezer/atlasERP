@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { __ } from '../lib/i18n.js'
 
 function restore(btn) {
   if (!btn || !('originalOpacity' in btn.dataset)) return
@@ -29,7 +30,7 @@ export function installSubmitGuard(Alpine) {
     // Ekranda sürekli yenilenen çizim (sayfa tasarımı) kayıt değildir.
     if (event.defaultPrevented || 'noGuard' in form.dataset) return
 
-    Alpine.store('loading').start('Değişiklikler kaydediliyor…')
+    Alpine.store('loading').start(__('Değişiklikler kaydediliyor…'))
 
     const submitBtn =
       (event.submitter instanceof HTMLButtonElement && event.submitter) ||

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { ValidationError } from '@atlas/kernel'
+import { ValidationError, __ } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AuditService, CredentialStore, SqliteSessionStore } from '@atlas/core-security'
@@ -63,7 +63,7 @@ export class PasswordService {
 
   /** Mevcut parolayı çağıran doğrular. Kullanıcının bütün oturumları kapanır. */
   async change(userId: string, current: string, next: string): Promise<void> {
-    if (next === current) throw new ValidationError('Parola kurala uymuyor.', [{ path: 'password', message: 'mevcut paroladan farklı olmalı' }])
+    if (next === current) throw new ValidationError(__('Parola kurala uymuyor.'), [{ path: 'password', message: __('mevcut paroladan farklı olmalı') }])
     await this.#o.tx.transaction(() => this.#set(userId, next, 'auth.password-change'))
   }
 
@@ -95,12 +95,12 @@ export class PasswordService {
     })
     if (!issued) return 'skipped'
     const url = new URL(`/password/reset/${token}`, this.#o.appUrl).toString()
-    const note = `Bağlantı ${VALID_MINUTES} dakika geçerlidir ve bir kez kullanılabilir. Bu isteği siz yapmadıysanız iletiyi dikkate almayın; parolanız değişmez.`
+    const note = __('Bağlantı {VALID_MINUTES} dakika geçerlidir ve bir kez kullanılabilir. Bu isteği siz yapmadıysanız iletiyi dikkate almayın; parolanız değişmez.', { VALID_MINUTES })
     try {
       await transport.send({
         to: user.email,
-        subject: '[Atlas] Parola sıfırlama',
-        text: [`Merhaba ${user.name},`, '', 'Yeni parolanızı belirlemek için bağlantıyı açın:', url, '', note].join('\n'),
+        subject: __('[Atlas] Parola sıfırlama'),
+        text: [__('Merhaba {name},', { name: user.name }), '', __('Yeni parolanızı belirlemek için bağlantıyı açın:'), url, '', note].join('\n'),
         html: [
           `<p>Merhaba ${escapeHtml(user.name)},</p>`,
           `<p><a href="${escapeHtml(url)}">Yeni parola belirle</a></p>`,

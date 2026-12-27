@@ -1,4 +1,5 @@
 /** Bakım · Kontrol listeleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { __, translated } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateChecklist,
@@ -18,10 +19,10 @@ const can = (ctx: HttpRequestContext) =>
 
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'code', label: 'Kod' },
   { value: 'name', label: 'Ad' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate]] = await Promise.all([
@@ -33,7 +34,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
-      cells: [d.code, d.name, d.active ? 'Evet' : 'Hayır'],
+      cells: [d.code, d.name, d.active ? __('Evet') : __('Hayır')],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -60,7 +61,7 @@ async function form(
     'maintenance::checklists/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni kontrol listesi',
+      title: record ? record.name : __('Yeni kontrol listesi'),
       number: record ? record.code : '',
       values,
       editable,
@@ -125,7 +126,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetChecklist, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

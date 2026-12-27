@@ -3,6 +3,7 @@
  * iade açma, taslak iadeyi düzenleme, onaylama ve iptal. İade edilebilir miktar sevk edilen
  * miktardan önceki onaylı iadeler düşülerek bulunur; sınır komutta denetlenir.
  */
+import { __, translated } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesReturn,
@@ -24,34 +25,34 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { dmy, trQty } from '../../../application/format.ts'
 import { invoiceUrl } from './documents.controller.ts'
 
-export const RETURN_STATUS: Record<string, { text: string; variant: string }> = {
+export const RETURN_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   confirmed: { text: 'Onaylı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
+})
+const INVOICE_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
   pending_approval: { text: 'Onayda', variant: 'warning' },
   posted: { text: 'Kesinleşti', variant: 'info' },
   cancelled: { text: 'İptal', variant: 'neutral' },
-}
-const REFUND = { credit_note: 'İade faturası (alacak dekontu)', replacement: 'Yerine ürün gönderimi' } as const
-const CONDITION = { resellable: 'Satılabilir', damaged: 'Hasarlı' } as const
+})
+const REFUND = translated({ credit_note: 'İade faturası (alacak dekontu)', replacement: 'Yerine ürün gönderimi' } as const)
+const CONDITION = translated({ resellable: 'Satılabilir', damaged: 'Hasarlı' } as const)
 
-const SAVED: Record<string, string> = {
+const SAVED: Record<string, string> = translated({
   created: 'İade taslağı açıldı. Miktarları kontrol edip onaylayın.',
   saved: 'İade kaydedildi.',
   confirm: 'İade onaylandı; sipariş satırlarının iade miktarı güncellendi.',
   cancel: 'İade iptal edildi.',
   invoice: 'Sipariş birden çok faturaya bölündüğü için her fatura için ayrı bir iade faturası taslağı açıldı.',
-}
+})
 
 /** Hızlı süzgecin alanları */
-const FIELDS = [
+const FIELDS = translated([
   { value: 'number', label: 'Numara' },
   { value: 'order', label: 'Sipariş' },
   { value: 'customer', label: 'Müşteri' },
-]
+])
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = typeof ctx.query.status === 'string' ? ctx.query.status : ''
@@ -154,19 +155,19 @@ async function form(
   const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string }> = []
   if (doc && doc.status === 'draft') {
     if (canConfirm)
-      actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm', variant: 'primary' })
-    if (canCreate) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+      actions.push({ text: __('Onayla'), icon: 'ti ti-circle-check', form: 'act-confirm', variant: 'primary' })
+    if (canCreate) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   }
   // İade faturası: finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
   const openInvoices = (invoicing?.invoices ?? []).filter((i) => i.status === 'draft' || i.status === 'pending_approval')
   if (openInvoices.length)
     actions.push({
-      text: 'Taslak iade faturasını aç',
+      text: __('Taslak iade faturasını aç'),
       icon: 'ti ti-file-invoice',
       href: openInvoices.length === 1 ? invoiceUrl(openInvoices[0]!.id) : '#invoices',
     })
   else if (invoicing?.canInvoice)
-    actions.push({ text: 'İade faturası aç', icon: 'ti ti-file-invoice', form: 'act-invoice' })
+    actions.push({ text: __('İade faturası aç'), icon: 'ti ti-file-invoice', form: 'act-invoice' })
   const deletable = !!doc && canCreate && doc.status !== 'confirmed'
   const badge = doc ? (RETURN_STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null
   // Onaylı ya da iptal iadede satırlar iadenin kendi kaydından okunur.
@@ -208,7 +209,7 @@ async function form(
       lines,
       fixed,
       invoices: (invoicing?.invoices ?? []).map((i) => ({
-        number: i.number || 'Taslak',
+        number: i.number || __('Taslak'),
         date: dmy(i.invoiceDate),
         href: invoiceUrl(i.id),
         badge: INVOICE_STATUS[i.status] ?? { text: i.status, variant: 'neutral' },
@@ -321,7 +322,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const doc = await ctx.queries.ask(GetSalesReturn, { id: ctx.params.id! })
   return respond.view('sales::returns/delete', {
     doc,
-    title: `${doc.number} silinsin mi?`,
+    title: __('{number} silinsin mi?', { number: doc.number }),
     links: {
       show: ctx.url('returns.show', { id: doc.id }),
       destroy: ctx.url('returns.destroy', { id: doc.id }),
