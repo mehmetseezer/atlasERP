@@ -1,5 +1,5 @@
 /** Filo · Yasal takip: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportCompliances,
@@ -14,7 +14,7 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
   value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 
@@ -67,7 +67,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

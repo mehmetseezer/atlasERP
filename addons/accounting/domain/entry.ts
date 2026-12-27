@@ -1,5 +1,5 @@
 /** Yevmiye fişi kuralları: satır tutarı, toplam ve denge (iş kuralı 1). */
-import { Money, __ } from '@atlas/kernel'
+import { Money, __, decimalText } from '@atlas/kernel'
 
 export const LOCAL_CURRENCY = 'TRY'
 export type EntryType = 'general' | 'receipt' | 'payment' | 'opening' | 'closing' | 'adjustment'
@@ -22,7 +22,7 @@ export function totals(lines: readonly Amounts[]): { debit: Money; credit: Money
   return { debit, credit }
 }
 
-const tr = (m: Money) => m.toDecimalString().replace('.', ',')
+const tr = (m: Money) => decimalText(m.toDecimalString())
 
 /**
  * Kesinleştirmeyi engelleyen sorunlar. Dengesizlik, eksik kalan taraftaki son satırda (o tarafta satır

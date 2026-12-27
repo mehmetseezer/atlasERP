@@ -1,5 +1,5 @@
 /** Üretim · Planlama tahtası: iş merkezi × gün; kart sürüklenerek ya da formdan planlanır (ADR-0018). */
-import { AuthorizationError, __, translated, dateLocale } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateLocale, numberLocale } from '@atlas/kernel'
 import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPlanningBoard, ListWorkOrderLinkChoices, ScheduleOperation, WorkcenterMachine, type PlannedOperationDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -7,7 +7,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const RANGES = [7, 14, 28] as const
 const WARNINGS = translated({ late: 'Termini geçiyor', stopped: 'İş merkezi çalışmıyor', pushed: 'Sabit gün ötelendi', missing: 'Malzeme eksik' } as const)
-const hours = (minutes: string) => (Number(minutes) / 60).toLocaleString('tr-TR', { maximumFractionDigits: 1 })
+const hours = (minutes: string) => (Number(minutes) / 60).toLocaleString(numberLocale(), { maximumFractionDigits: 1 })
 const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' })
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 const itemId = (o: PlannedOperationDto) => `${o.workOrderId}:${o.sequence}:${o.version}`

@@ -1,13 +1,13 @@
 {{--
   Atlas v4 — DatePicker (Türkçe takvim; panel body'ye taşınır, kırpılmaz)
   Props: name, id, value (YYYY-MM-DD), placeholder, label, hint, error, required, disabled, min, max, size, class
-  Form gönderiminde ISO tarih gider; ekranda GG.AA.YYYY gösterilir ve elle yazılabilir.
+  Form gönderiminde ISO tarih gider; ekranda kullanıcının tarih biçimi gösterilir ve elle yazılabilir.
   Kısaltmalar: b (bugün), d (dün), y (yarın), 15, 1503, +30, +2h, +1a, +1y.
 --}}
 @let(name = $props.get('name') || '')
 @let(id = $props.get('id') || name || 'dp_' + Math.random().toString(36).substring(2, 8))
 @let(value = String($props.get('value') || ''))
-@let(placeholder = $props.get('placeholder') || 'GG.AA.YYYY')
+@let(placeholder = $props.get('placeholder') || datePlaceholder())
 @let(label = $props.get('label'))
 @let(hint = $props.get('hint'))
 @let(error = $props.get('error'))
@@ -21,7 +21,7 @@
   id,
   class: 'ax-input__control',
   style: 'font-variant-numeric: tabular-nums',
-  value: /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('.') : '',
+  value: /^\d{4}-\d{2}-\d{2}$/.test(value) ? dateText(value) : '',
   placeholder,
   autocomplete: 'off',
   role: 'combobox',

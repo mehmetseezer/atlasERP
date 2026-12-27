@@ -5,7 +5,7 @@
  *
  * Veri yalnızca sorgu yolundan gelir (`readPage`): kullanıcının göremediği kaynak `null` olur ve blokları gösterilmez.
  */
-import { AuthorizationError, __, translated, currentLocale } from '@atlas/kernel'
+import { AuthorizationError, __, translated, currentLocale, dateText, numberLocale } from '@atlas/kernel'
 import { fillPeriods, periodKey, periodLabel, type ChartPeriod } from './charts.ts'
 import { localDate, monthGrid, shiftMonth } from './dates.ts'
 import { joinRows, MAX_JOINED, ownRows, valueAt, type PageData, type PageJoin, type PageRow } from './page-join.ts'
@@ -269,7 +269,7 @@ const raw = (v: unknown): string => (v === null || v === undefined ? '' : String
 /** Zaman damgası yerel güne iner. */
 const day = (v: string): string => (v.length > 10 ? localDate(new Date(v)) : v)
 const number = (v: string, digits: number): string =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 
 const filterName = (b: FilterBlock) => `f_${b.source.replaceAll('.', '-')}_${b.field.replaceAll('.', '-')}`
 
@@ -291,7 +291,7 @@ function binsOf(values: readonly number[], digits: number) {
   const first = Math.floor(low / width)
   const counts = Array.from({ length: Math.floor(high / width) - first + 1 }, () => 0)
   for (const v of values) counts[Math.floor(v / width) - first]!++
-  const edge = (i: number) => ((first + i) * width).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+  const edge = (i: number) => ((first + i) * width).toLocaleString(numberLocale(), { maximumFractionDigits: 2 })
   return counts.map((value, i) => ({ label: `${edge(i)} – ${edge(i + 1)}`, value }))
 }
 
@@ -322,7 +322,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
     if (f.kind === 'bool') return value === 'true' ? __('Evet') : __('Hayır')
     if (f.kind === 'enum') return f.options?.[value] ?? value
     if (f.kind === 'ref') return labelsOf(f.source ?? '').get(value) || __('Listede olmayan kayıt')
-    if (f.kind === 'date') return day(value).split('-').reverse().join('.')
+    if (f.kind === 'date') return dateText(day(value))
     return f.kind === 'number' ? number(value, f.digits ?? 0) : value
   }
 
@@ -369,7 +369,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       if (!b.calc) return number(total, f.digits ?? 0)
       if (!known.length) return NO_VALUE
       // Ortalama yalnızca gösterilir, kaydedilmez.
-      if (b.calc === 'avg') return (Number(total) / known.length).toLocaleString('tr-TR', { maximumFractionDigits: Math.max(2, f.digits ?? 0) })
+      if (b.calc === 'avg') return (Number(total) / known.length).toLocaleString(numberLocale(), { maximumFractionDigits: Math.max(2, f.digits ?? 0) })
       const ordered = known.map(raw).sort((x, y) => Number(x) - Number(y))
       return number((b.calc === 'min' ? ordered[0] : ordered.at(-1))!, f.digits ?? 0)
     } catch (error) {
@@ -666,7 +666,7 @@ export function buildPage(page: PageDefinition, read: PageData, query: Readonly<
       const title = b.type === 'static' ? '' : b.type === 'form-field' ? b.label || field(b.source, b.field).label : b.title || defaultTitle(b)
       if (b.type !== 'static' && data[b.source] === null) return { ...base, title, denied: true, partial: '', props: {} }
       if (b.type !== 'static' && oversized.has(b.source))
-        return { ...base, title, problem: __('Birleştirme {MAX_JOINED} satırı aşıyor. Bağlantı alanlarını denetleyin ya da bağlı tabloyu çıkarın.', { MAX_JOINED: MAX_JOINED.toLocaleString('tr-TR') }), partial: '', props: {} }
+        return { ...base, title, problem: __('Birleştirme {MAX_JOINED} satırı aşıyor. Bağlantı alanlarını denetleyin ya da bağlı tabloyu çıkarın.', { MAX_JOINED: MAX_JOINED.toLocaleString(numberLocale()) }), partial: '', props: {} }
       return { ...base, title, ...content(b, title) }
     })
   return { title: page.title, module: page.module, filtered: filters.length > 0, code: page.code ?? null, nodes: nodes(page.blocks, '') }

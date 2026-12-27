@@ -1,7 +1,7 @@
 {{-- Hesap · Bildirim tercihleri (Modül Kitapçığı 02 · Bildirimler: tür bazında uygulama içi ve e-posta) --}}
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    tabs: [{ label: 'Bildirim tercihleri', active: true }],
+    tabs: accountTabs('notifications'),
     groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', type: 'submit', form: 'notification-prefs' }] }]
   })
   @!component('ui::components/page_header', {

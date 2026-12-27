@@ -4,7 +4,7 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AuthenticationError, AuthorizationError, ValidationError, __, translated } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, ValidationError, __, translated, numberLocale } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens, type BackupSchedule } from '@atlas/core-services'
 import { atlasApplication } from './atlas_state.ts'
@@ -20,7 +20,7 @@ const size = (bytes: number) => {
     value /= 1024
     unit++
   }
-  return `${value.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${units[unit]}`
+  return `${value.toLocaleString(numberLocale(), { maximumFractionDigits: 1 })} ${units[unit]}`
 }
 
 export function registerBackupRoutes(): void {

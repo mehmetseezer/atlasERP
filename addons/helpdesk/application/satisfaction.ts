@@ -1,5 +1,5 @@
 /** Memnuniyet raporu: gönderilen anket, yanıt ve ortalama puan. */
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { InputReader, localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ReportSatisfaction, type SatisfactionDto, type SatisfactionGroup, type SatisfactionRow } from '../contracts/index.ts'
 import { visibleTicket } from './access.ts'
@@ -22,7 +22,7 @@ function rowOf(key: string, tickets: readonly TicketRow[]): SatisfactionRow {
   const scores = [1, 2, 3, 4, 5].map((n) => tickets.filter((x) => x.csat_score === n).length)
   const answered = scores.reduce((a, b) => a + b, 0)
   const sum = scores.reduce((a, n, i) => a + n * (i + 1), 0)
-  return { key, sent: tickets.length, answered, average: answered ? (Math.round((sum * 10) / answered) / 10).toLocaleString('tr-TR', { minimumFractionDigits: 1 }) : '', scores }
+  return { key, sent: tickets.length, answered, average: answered ? (Math.round((sum * 10) / answered) / 10).toLocaleString(numberLocale(), { minimumFractionDigits: 1 }) : '', scores }
 }
 
 export const satisfactionHandler = (t: HelpdeskTables): QueryHandlerRegistration<Input, SatisfactionDto> => ({

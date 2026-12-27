@@ -3,7 +3,7 @@
  * ürün varsayılanları (birim, vergi, belirlenmiş alıcı tevkifatı), girdi denetimi, vergi dökümü ve
  * tutarlar. Satırlar her kayıtta baştan hesaplanır.
  */
-import { Money, NotFoundError, ValidationError, convertMoney, __ } from '@atlas/kernel'
+import { Money, NotFoundError, ValidationError, convertMoney, __, decimalText } from '@atlas/kernel'
 import { ID, InputReader, type InputIssue } from '@atlas/sdk'
 import type { AccountRoleDto, InvoiceLineInput, InvoiceLineSourceDto } from '../contracts/index.ts'
 import {
@@ -100,7 +100,7 @@ export interface BuiltLines {
 /** "1/5" → "%20", "29/200" → "%14,5" */
 function percentLabel(r: { numerator: number; denominator: number }): string {
   const v = Math.round((r.numerator / r.denominator) * 10000) / 100
-  return `%${String(v).replace('.', ',')}`
+  return `%${decimalText(String(v))}`
 }
 
 /** İade satırı, asıl satıra bağlanır; girdi sözleşmesinde yer almaz (return-lines.ts kurar). */

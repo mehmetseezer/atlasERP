@@ -6,13 +6,15 @@ import { __, sourceText } from '@atlas/kernel'
 import { defineJob, localDate, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { ComplianceExpiringV1, ComplianceTypeOptions, RunFleetDaily, type ComplianceType, type DailyRunDto } from '../contracts/index.ts'
 import { dueReminder, mtvInstallment, parseReminderDays } from '../domain/compliance.ts'
-import { dmy } from '../domain/dates.ts'
 import { dueServices, trackedCompliance } from './attention.ts'
 import { ComplianceSequence } from './compliance.ts'
 import type { FleetDeps } from './deps.ts'
 import { loadSettings } from './settings.ts'
 import type { FleetTables } from './tables.ts'
 import { syncDriver } from './vehicle-state.ts'
+
+/** Bildirim metni saklanır; biçimi kullanıcıya göre değişmez. */
+const dmy = (date: string) => date.split('-').reverse().join('.')
 
 const Job = defineJob<void>('fleet.daily')
 const people = (...ids: Array<string | null>) => [...new Set(ids.filter((id): id is string => !!id))]

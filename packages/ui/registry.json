@@ -2260,17 +2260,6 @@
       "props": {},
       "js": ["topbarSearch", "$store.ui"]
     },
-    "shell.locale-menu": {
-      "partial": "ui::partials/locale_menu",
-      "file": "views/partials/locale_menu.edge",
-      "label": "Dil seçimi",
-      "icon": "ti ti-world",
-      "category": "shell",
-      "builder": false,
-      "slots": [],
-      "props": {},
-      "js": []
-    },
     "shell.sidebar": {
       "partial": "ui::partials/sidebar",
       "file": "views/partials/sidebar.edge",

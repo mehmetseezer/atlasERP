@@ -1,7 +1,7 @@
 {{-- Hesap · API anahtarları (PDF 8.5): aktif şirket için token üretme ve iptal --}}
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    tabs: [{ label: 'API anahtarları', active: true }],
+    tabs: accountTabs('api-tokens'),
     groups: [{ caption: 'Kayıt', items: [{ text: 'Anahtar üret', icon: 'ti ti-plus', variant: 'primary', type: 'submit', form: 'api-token-form' }] }]
   })
   @!component('ui::components/page_header', {

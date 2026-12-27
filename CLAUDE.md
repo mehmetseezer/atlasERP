@@ -13,6 +13,7 @@ Kısa tutulur: her oturumda baştan okunur. Ayrıntı README.md ve docs/adr'dedi
 
 - Dil (ADR-0064): metin Türkçe yazılır; TS'te `__('…')`, sabit tabloda `translated({…})`, saklanan metinde `sourceText('…')`; Edge'de ek
   işaret yok. Metin değişince `npm run i18n:sync`, boş çevirileri doldur, `npm run i18n:check`. `i18n/*.json` baştan okunmaz, `grep` ile bak.
+- Ekrana yazılan sayı ve tarih kullanıcının biçimindedir (ADR-0065): `numberLocale()`, `amountText`, `decimalText`, `dateText`, `dateTimeText`; saklanan metinde kullanılmaz.
 
 ## Belgeler (bağlam bütçesi)
 

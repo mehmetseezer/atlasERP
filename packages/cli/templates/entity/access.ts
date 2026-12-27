@@ -221,8 +221,8 @@ function text(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
   const s = String(value)
   // Ondalık değerler sözleşmelerde metindir: 1250.50
-  if (/^-?\\d+\\.\\d+$/.test(s)) return Number(s).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(s) ? s.split('-').reverse().join('.') : s
+  if (/^-?\\d+\\.\\d+$/.test(s)) return Number(s).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(s) ? dateText(s) : s
 }
 `
     : ''
@@ -746,9 +746,9 @@ export interface ${c.pascal}PanelRow {
 export const ${panelQuery(c)} = defineQuery<{ readonly field: PanelField; readonly value: string }, ${c.pascal}PanelRow[]>(
   ${q(`${c.module.id}.find-${c.plural}-for-panel.v1`)}
 )
-${has('date') ? "\nconst dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')" : ''}${
+${has('date') ? "\nconst dmy = (iso: string | null) => (iso ? dateText(iso) : '')" : ''}${
     has('money', 'decimal')
-      ? "\nconst num = (v: string | null, digits: number) =>\n  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })"
+      ? "\nconst num = (v: string | null, digits: number) =>\n  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })"
       : ''
   }
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */

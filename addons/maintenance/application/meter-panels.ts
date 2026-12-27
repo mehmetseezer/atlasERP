@@ -2,6 +2,7 @@
  * Sayaçlar: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/meter-panels.ts, görünüm resources/views/meters/_panel.edge içindedir.
  */
+import { numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { MeterUnitOptions } from '../contracts/index.ts'
 import { toMeter, type MeterRow } from './meter.ts'
@@ -19,7 +20,7 @@ export const FindMetersForPanel = defineQuery<{ readonly field: PanelField; read
 )
 
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

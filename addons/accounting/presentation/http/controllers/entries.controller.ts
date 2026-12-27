@@ -1,5 +1,5 @@
 /** Genel muhasebe · Yevmiye fişleri: liste, satır tablosuyla fiş girişi, kesinleştirme ve ters kayıt. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateJournalEntry,
@@ -93,7 +93,7 @@ export const reversals = (ctx: HttpRequestContext) => listPage(ctx, true)
 
 // --- Kayıt --------------------------------------------------------------------------------------
 
-const comma = (v: string) => v.replace('.', ',')
+const comma = (v: string) => decimalText(v)
 function valuesOf(e: JournalEntryDetailDto): Values {
   return {
     type: e.type,

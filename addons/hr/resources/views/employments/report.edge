@@ -1,5 +1,5 @@
 {{-- İnsan kaynakları · İstihdam dönemleri raporu: ölçütler, grafik, tablo ve toplamlar (üreten: atlas make:entity) --}}
-@let(day = (iso) => (iso ? iso.split('-').reverse().join('.') : '…'))
+@let(day = (iso) => (iso ? dateText(iso) : '…'))
 @let(summary = [
   { label: dateLabel, value: values.from || values.to ? day(values.from) + ' – ' + day(values.to) : 'Hepsi' },
   ...filters.filter((f) => f.value).map((f) => ({ label: f.label, value: (f.options.find((o) => o.value === f.value) || f).label })),

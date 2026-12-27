@@ -3,12 +3,13 @@
  * büyüklük tek renk tonuyla, yazılar metin renginde. Etiketler kullanıcı verisidir; ipucuna yazılırken kaçırılır.
  */
 import { __ } from '../lib/i18n.js'
+import { numberLocale } from './format.js'
 import { average, formatValue, isoDay, running, shortNames, shortValue, textAt, trendLine, visibleItems } from './chart_model.js'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c])
 const total = (list) => list.reduce((a, b) => a + b, 0)
-const percent = (part, whole) => `%${(whole ? (part / whole) * 100 : 0).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+const percent = (part, whole) => `%${(whole ? (part / whole) * 100 : 0).toLocaleString(numberLocale(), { maximumFractionDigits: 1 })}`
 
 const row = (color, name, value, note = '') =>
   `<div class="ax-chart-tip__row">${color ? `<i style="background:${esc(color)}"></i>` : ''}<span>${esc(name)}</span><b>${esc(value)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div>`

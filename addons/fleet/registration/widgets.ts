@@ -1,11 +1,11 @@
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetFleetOverview, type AttentionDto } from '../contracts/index.ts'
 
 const overview = (ctx: WidgetContext) => ctx.queries.ask(GetFleetOverview, {})
 const isLate = (a: AttentionDto) => (a.daysLeft !== null && a.daysLeft < 0) || (a.kmLeft !== null && a.kmLeft < 0)
 /** Tarihi olmayan servis km eşiğiyle izlenir. */
-const dueText = (a: AttentionDto) => widgetDate(a.date) || (a.kmLeft === null ? '' : `${a.kmLeft.toLocaleString('tr-TR')} km`)
+const dueText = (a: AttentionDto) => widgetDate(a.date) || (a.kmLeft === null ? '' : `${a.kmLeft.toLocaleString(numberLocale())} km`)
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {

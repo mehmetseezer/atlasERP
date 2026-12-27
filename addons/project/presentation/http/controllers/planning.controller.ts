@@ -1,5 +1,5 @@
 /** Proje · Zaman çizelgesi (Gantt), kapasite ve kârlılık ekranları. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetCapacity, GetProjectPlan, ListProfitability, ListProjects, MilestoneMachine, ProjectMachine, ShiftProjectPlan, type ProjectPlanDto } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -147,7 +147,7 @@ export async function profitability(ctx: HttpRequestContext): Promise<HttpRespon
       unrated: Number(r.unratedHours) > 0,
       cells: [r.contractAmount, r.revenue, r.timeCost, r.expenseCost, r.profit].map((v) => moneyText(v, r.currencyCode)),
       loss: r.profit !== null && r.profit.startsWith('-'),
-      margin: r.marginPercent === null ? null : { text: `%${r.marginPercent.replace('.', ',')}`, variant: r.marginPercent.startsWith('-') ? 'danger' : 'success' },
+      margin: r.marginPercent === null ? null : { text: `%${decimalText(r.marginPercent)}`, variant: r.marginPercent.startsWith('-') ? 'danger' : 'success' },
       rest: [r.remainingBudget, r.unbilledAmount].map((v) => moneyText(v, r.currencyCode)),
     })),
     links: { toggle: ctx.url('profitability.index') + (all ? '' : '?all=1') },

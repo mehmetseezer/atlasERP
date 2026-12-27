@@ -1,5 +1,5 @@
 /** Satın alma · Sözleşmeler (Modül Kitapçığı 15.7): çerçeve sözleşme listesi, kaydı ve siparişe çekme. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { gridPage, openRows, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ActivateAgreement,
@@ -250,7 +250,7 @@ async function form(
             price: `${trPrice(l.unitPrice)} ${doc.currencyCode}`,
             committed: l.qtyCommitted === '0' ? '–' : trQty(l.qtyCommitted),
             ordered: trQty(l.qtyOrdered),
-            percent: l.usagePercent ? `%${l.usagePercent.replace('.', ',')}` : '–',
+            percent: l.usagePercent ? `%${decimalText(l.usagePercent)}` : '–',
             over: !!l.usagePercent && Number(l.usagePercent) > 100,
           }))
         : [],

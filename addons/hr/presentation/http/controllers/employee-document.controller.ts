@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Personel belgeleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployeeDocument,
@@ -19,7 +19,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'employee-documents'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.employee-document.create'), ctx.can('hr.employee-document.update'), ctx.can('hr.employee-document.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

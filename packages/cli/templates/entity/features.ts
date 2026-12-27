@@ -861,8 +861,8 @@ import { formFailure, type FormFailure } from '../form-errors.ts'
 import { ${[...(owner ? [`${c.camel}Mine`] : []), `${c.camel}Views`].join(', ')} } from './${c.name}.controller.ts'
 
 const PREFIX = ${q(c.plural)}
-${relationLabels ? READABLE.trimStart() : labelled ? 'interface Option {\n  readonly value: string\n  readonly label: string\n}\n' : ''}${labelled ? "const labelOf = (options: readonly Option[], value: string | null) => options.find((o) => o.value === value)?.label ?? ''\n" : ''}${dates ? "const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')\n" : ''}${
-    amount || numeric ? `const num = (v: string${amount ? ', digits = 0' : ''}) => Number(v).toLocaleString('tr-TR', { ${amount ? 'minimumFractionDigits: digits, ' : ''}maximumFractionDigits: 2 })\n` : ''
+${relationLabels ? READABLE.trimStart() : labelled ? 'interface Option {\n  readonly value: string\n  readonly label: string\n}\n' : ''}${labelled ? "const labelOf = (options: readonly Option[], value: string | null) => options.find((o) => o.value === value)?.label ?? ''\n" : ''}${dates ? "const dmy = (iso: string | null) => (iso ? dateText(iso) : '')\n" : ''}${
+    amount || numeric ? `const num = (v: string${amount ? ', digits = 0' : ''}) => Number(v).toLocaleString(numberLocale(), { ${amount ? 'minimumFractionDigits: digits, ' : ''}maximumFractionDigits: 2 })\n` : ''
   }${user ? "const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toLocaleUpperCase('tr-TR')).join('')\n" : ''}
 export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [all${target ? ', columns' : ''}, canCreate, canMove${loaders.map((l) => `, ${relationName(l.relation)}`).join('')}] = await Promise.all([

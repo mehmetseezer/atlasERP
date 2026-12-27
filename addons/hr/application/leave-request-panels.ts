@@ -2,7 +2,7 @@
  * İzin talepleri: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/leave-request-panels.ts, görünüm resources/views/leave-requests/_panel.edge içindedir.
  */
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { LeaveRequestMachine } from '../contracts/index.ts'
 import { toLeaveRequest, type LeaveRequestRow } from './leave-request.ts'
@@ -21,7 +21,7 @@ export const FindLeaveRequestsForPanel = defineQuery<{ readonly field: PanelFiel
   'hr.find-leave-requests-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

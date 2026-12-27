@@ -1,5 +1,5 @@
 /** Kalite · Süreç yeterliliği: ürün ve ölçüm özelliği başına Cp, Cpk ve Ppk. */
-import { __ } from '@atlas/kernel'
+import { __, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { RunCapability } from '../../../contracts/index.ts'
 import { qty } from '../outside.ts'
@@ -29,7 +29,7 @@ async function load(ctx: HttpRequestContext) {
 
 /** Yaygın kabul: 1,33 ve üstü yeterli, 1,00 altı yetersiz */
 const tone = (v: string | null) => (v === null ? 'neutral' : Number(v) >= 1.33 ? 'success' : Number(v) >= 1 ? 'warning' : 'danger')
-const comma = (v: string | number | null) => String(v ?? '').replace('.', ',')
+const comma = (v: string | number | null) => decimalText(String(v ?? ''))
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { input, products, rows } = await load(ctx)

@@ -1,7 +1,7 @@
 /**
  * Cari listeleri ve cari kartı (Modül Kitapçığı contacts, "Ekranlar ve menü").
  */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, amountText } from '@atlas/kernel'
 import {
   bulkMessage,
   localDate,
@@ -254,7 +254,7 @@ function customText(d: CustomFieldDefinition, v: CustomFieldValue | undefined): 
   const label = (x: string) => d.options.find((o) => o.value === x)?.label ?? x
   if (Array.isArray(v)) return v.map(label).join(', ') || '–'
   if (d.type === 'decimal') return formatAmount(String(v))
-  if (d.type === 'date') return String(v).split('-').reverse().join('.')
+  if (d.type === 'date') return dateText(String(v))
   return label(String(v))
 }
 
@@ -307,11 +307,7 @@ function toInput(v: Values): PartnerInput {
 }
 
 /** 150000.00 → 150.000,00 */
-export function formatAmount(value: string): string {
-  const [int = '0', frac = ''] = value.split('.')
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return frac ? `${grouped},${frac}` : grouped
-}
+export const formatAmount = (value: string) => amountText(value, { min: value.includes('.') ? 2 : 0 })
 
 export async function partnerForm(
   ctx: HttpRequestContext,
@@ -383,7 +379,7 @@ export async function partnerForm(
           typeText: CONSENT_LABELS[c.type],
           badge: consentBadge(c.type, c.granted),
           who: c.personId ? c.personName : __('Carinin kendisi'),
-          dateText: c.grantedAt.split('-').reverse().join('.'),
+          dateText: dateText(c.grantedAt),
           channelText: CHANNEL_LABELS[c.channel],
           documentHref: c.documentName ? ctx.url('consents.document', { id: c.id }) : '',
         })),

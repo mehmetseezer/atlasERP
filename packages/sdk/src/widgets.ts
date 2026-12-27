@@ -1,3 +1,4 @@
+import { amountText, dateText } from '@atlas/kernel'
 import type { QueryBus } from './messages.ts'
 import type { ChartLook } from './page.ts'
 import type { StateTone } from './process.ts'
@@ -95,12 +96,8 @@ export interface WidgetRegistry {
 }
 
 /** "1234.5" → "1.234,50" (tutar metni sayıya çevrilmeden biçimlenir) */
-export function widgetMoney(value: string): string {
-  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value)
-  if (!m) return value
-  return `${m[1]}${m[2]!.replace(/\B(?=(\d{3})+$)/g, '.')},${(m[3] ?? '').slice(0, 2).padEnd(2, '0')}`
-}
+export const widgetMoney = (value: string): string => amountText(value)
 /** "2026-03-15" → "15.03.2026" */
-export const widgetDate = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+export const widgetDate = (iso: string | null | undefined): string => (iso ? dateText(iso) : '')
 /** Sıfırdan büyükse dikkat rengi */
 export const widgetAlarm = (count: number, tone: 'warning' | 'danger'): 'warning' | 'danger' | undefined => (count > 0 ? tone : undefined)

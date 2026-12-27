@@ -374,14 +374,14 @@ export function lineController(c: EntityContext): string {
   )`
   })
   const helpers = [
-    ...(has('date') ? ["const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')"] : []),
+    ...(has('date') ? ["const dmy = (iso: string | null) => (iso ? dateText(iso) : '')"] : []),
     ...(has('money') || amount
       ? [
-          "const money = (v: string | null) =>\n  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })",
+          "const money = (v: string | null) =>\n  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })",
         ]
       : []),
     ...(has('decimal')
-      ? ["const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))"]
+      ? ["const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))"]
       : []),
     ...(choices
       ? [

@@ -1,5 +1,5 @@
 /** Üretim · Çalışma alanı: bugünkü, geciken ve eksik malzemeli iş emirleri, iş merkezi doluluğu. */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CountMrpSuggestions, GetMrpRun, GetProductionOverview, ListWorkOrderLinkChoices, WorkOrderMachine, WorkcenterMachine, type WorkOrderDto } from '../../../contracts/index.ts'
 // atlas:imports
@@ -64,8 +64,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     href: ctx.url('work-orders.show', { id: d.id }),
     number: d.number,
     product: names.get(d.variantId) ?? '',
-    qty: `${Number(d.qtyProduced ?? 0).toLocaleString('tr-TR')} / ${Number(d.qtyPlanned).toLocaleString('tr-TR')}`,
-    due: d.plannedEnd ? d.plannedEnd.split('-').reverse().join('.') : '',
+    qty: `${Number(d.qtyProduced ?? 0).toLocaleString(numberLocale())} / ${Number(d.qtyPlanned).toLocaleString(numberLocale())}`,
+    due: d.plannedEnd ? dateText(d.plannedEnd) : '',
     badge: { text: WorkOrderMachine.states.find((s) => s.id === d.status)?.label ?? d.status, variant: stateTone(WorkOrderMachine, d.status) },
   })
   const { today, late, missing, load } = overview
@@ -85,8 +85,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     load: load.map((w) => ({
       name: w.name,
       badge: { text: WorkcenterMachine.states.find((s) => s.id === w.status)?.label ?? w.status, variant: stateTone(WorkcenterMachine, w.status) },
-      hours: Number(w.hours).toLocaleString('tr-TR', { maximumFractionDigits: 1 }),
-      days: w.days === null ? '' : Number(w.days).toLocaleString('tr-TR', { maximumFractionDigits: 1 }),
+      hours: Number(w.hours).toLocaleString(numberLocale(), { maximumFractionDigits: 1 }),
+      days: w.days === null ? '' : Number(w.days).toLocaleString(numberLocale(), { maximumFractionDigits: 1 }),
     })),
     sideLinks,
   })

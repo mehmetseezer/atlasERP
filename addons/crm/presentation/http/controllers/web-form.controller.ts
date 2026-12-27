@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Web formları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateTimeText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWebForm,
@@ -120,7 +120,7 @@ async function form(
       deletable: !!record && canDelete,
       ...extra,
       embed: `<iframe src="${publicUrl}" title="${(record?.title ?? '').replace(/["<>&]/g, '')}" style="width:100%;height:760px;border:0"></iframe>`,
-      lastSubmission: record?.lastSubmissionAt ? new Date(record.lastSubmissionAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'medium', timeStyle: 'short' }) : '',
+      lastSubmission: record?.lastSubmissionAt ? dateTimeText(record.lastSubmissionAt) : '',
       links: {
         public: publicUrl,
         renew: record ? ctx.url(`${PREFIX}.renew`, { id: record.id }) : '',

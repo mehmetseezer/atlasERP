@@ -1,5 +1,5 @@
 /** e-Belge · Gelen: e-Fatura ve e-İrsaliye listeleri, kayıt, yanıt ve dönüştürme. */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, decimalText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ConvertInbox,
@@ -120,7 +120,7 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
   const answered = doc.responseState && doc.responseState !== 'waiting'
   const rejectedText = doc.responseLines
     .filter((l) => /[1-9]/.test(l.rejected))
-    .map((l) => __('satır {lineNo}: {replace}', { lineNo: l.lineNo, replace: l.rejected.replace(/\.?0+$/, '').replace('.', ',') }))
+    .map((l) => __('satır {lineNo}: {replace}', { lineNo: l.lineNo, replace: decimalText(l.rejected.replace(/\.?0+$/, '')) }))
     .join(', ')
   return respond.view(
     'edocument::inbox/show',

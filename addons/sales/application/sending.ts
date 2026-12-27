@@ -2,7 +2,7 @@
  * Teklif ve siparişin PDF'i ve e-postayla gönderilmesi (Modül Kitapçığı sales, "Kapsam" ve "Bildirimler"). İleti kaydın
  * yazışmasına düşer (ADR-0024); taslak teklif e-postayla gönderilince "gönderildi" olur.
  */
-import { AuthorizationError, DomainError, ValidationError, sourceText, translated } from '@atlas/kernel'
+import { AuthorizationError, DomainError, ValidationError, sourceText } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -22,7 +22,7 @@ import {
   type QuotationDetailDto,
   type SalesOrderDetailDto,
 } from '../contracts/index.ts'
-import { dmy, documentNo, trMoney, trPrice, trQty } from './format.ts'
+import { documentNo, printed } from './format.ts'
 import { O_READ, ORDER_RESOURCE, QUOTATION_RESOURCE, type SalesDeps } from './deps.ts'
 import { orderDetail } from './orders.ts'
 import type { CustomerRef } from './ports/catalog.ts'
@@ -32,7 +32,7 @@ type Kind = 'quotation' | 'order'
 type Ctx = Omit<HandlerContext, 'publish'>
 type Detail = QuotationDetailDto | SalesOrderDetailDto
 
-const TITLE: Readonly<Record<Kind, string>> = translated({ quotation: 'Satış teklifi', order: 'Satış siparişi' })
+const TITLE: Readonly<Record<Kind, string>> = { quotation: sourceText('Satış teklifi'), order: sourceText('Satış siparişi') }
 /** Müşteriye giden sipariş belgesi onaylanmış siparişindir. */
 const CONFIRMED: readonly string[] = ['confirmed', 'done']
 
@@ -45,12 +45,12 @@ async function open(deps: SalesDeps, ctx: Ctx, kind: Kind, id: string): Promise<
 function facts(doc: Detail): NonNullable<PrintDocument['facts']> {
   const more =
     'validUntil' in doc
-      ? [{ label: sourceText('Geçerlilik'), value: dmy(doc.validUntil) }]
+      ? [{ label: sourceText('Geçerlilik'), value: printed.day(doc.validUntil) }]
       : [
-          { label: sourceText('İstenen teslim'), value: dmy(doc.requestedDate) },
+          { label: sourceText('İstenen teslim'), value: printed.day(doc.requestedDate) },
           { label: sourceText('Müşteri sipariş no'), value: doc.customerPoNo },
         ]
-  return [{ label: sourceText('Tarih'), value: dmy(doc.documentDate) }, ...more, { label: sourceText('Para birimi'), value: doc.currencyCode }].filter((f) => f.value)
+  return [{ label: sourceText('Tarih'), value: printed.day(doc.documentDate) }, ...more, { label: sourceText('Para birimi'), value: doc.currencyCode }].filter((f) => f.value)
 }
 
 async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer: CustomerRef | undefined): Promise<PrintDocument> {
@@ -99,21 +99,21 @@ async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer:
               cells: [
                 l.variantCode,
                 l.isOptional ? `${l.description} (opsiyonel, toplama girmez)` : l.description,
-                `${trQty(l.qty)} ${l.uomCode ?? ''}`.trim(),
-                trPrice(l.unitPrice),
-                ...(discounted ? [Number(l.discountPercent) > 0 ? `%${trQty(l.discountPercent)}` : ''] : []),
-                trMoney(l.subtotal),
+                `${printed.qty(l.qty)} ${l.uomCode ?? ''}`.trim(),
+                printed.price(l.unitPrice),
+                ...(discounted ? [Number(l.discountPercent) > 0 ? `%${printed.qty(l.discountPercent)}` : ''] : []),
+                printed.money(l.subtotal),
               ],
             }
           : { kind: l.type, cells: [l.description] }
       ),
     },
     totals: [
-      ...(Number(t.discount) > 0 ? [{ label: sourceText('İskonto'), value: trMoney(t.discount) }] : []),
-      { label: sourceText('Matrah'), value: trMoney(t.subtotal) },
-      { label: sourceText('KDV'), value: trMoney(t.tax) },
-      ...(Number(t.withholding) > 0 ? [{ label: sourceText('KDV tevkifatı'), value: `−${trMoney(t.withholding)}` }] : []),
-      { label: sourceText('Genel toplam ({currencyCode})', { currencyCode: doc.currencyCode }), value: trMoney(t.total), strong: true },
+      ...(Number(t.discount) > 0 ? [{ label: sourceText('İskonto'), value: printed.money(t.discount) }] : []),
+      { label: sourceText('Matrah'), value: printed.money(t.subtotal) },
+      { label: sourceText('KDV'), value: printed.money(t.tax) },
+      ...(Number(t.withholding) > 0 ? [{ label: sourceText('KDV tevkifatı'), value: `−${printed.money(t.withholding)}` }] : []),
+      { label: sourceText('Genel toplam ({currencyCode})', { currencyCode: doc.currencyCode }), value: printed.money(t.total), strong: true },
     ],
     ...(doc.notesCustomer ? { notes: [{ title: sourceText('Not'), text: doc.notesCustomer }] } : {}),
   }
@@ -154,7 +154,7 @@ export function sendingQueryHandlers(deps: SalesDeps) {
       const issuer = company.tradeName || company.legalName
       const isDraft = doc.status === 'draft'
       const no = isDraft ? '' : ` ${documentNo(doc)}`
-      const total = `${trMoney(doc.totals.total)} ${doc.currencyCode}`
+      const total = `${printed.money(doc.totals.total)} ${doc.currencyCode}`
       return {
         canSend: ctx.correspondence.canSend,
         recipient: person?.email || customer?.email || '',
@@ -163,7 +163,7 @@ export function sendingQueryHandlers(deps: SalesDeps) {
           person ? sourceText('Sayın {name},', { name: person.name }) : sourceText('Merhaba,'),
           '',
           kind === 'quotation'
-            ? sourceText('{total} tutarındaki teklifimiz ektedir.{validUntil}', { total, validUntil: 'validUntil' in doc && doc.validUntil ? sourceText(' Teklifimiz {validUntil} tarihine kadar geçerlidir.', { validUntil: dmy(doc.validUntil) }) : '' })
+            ? sourceText('{total} tutarındaki teklifimiz ektedir.{validUntil}', { total, validUntil: 'validUntil' in doc && doc.validUntil ? sourceText(' Teklifimiz {validUntil} tarihine kadar geçerlidir.', { validUntil: printed.day(doc.validUntil) }) : '' })
             : sourceText('{total} tutarındaki siparişiniz onaylandı; sipariş belgesi ektedir.', { total }),
           '',
           sourceText('İyi çalışmalar dileriz.'),

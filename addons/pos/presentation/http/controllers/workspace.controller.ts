@@ -1,5 +1,5 @@
 /** Perakende satış · Çalışma alanı: bugünün satışı, açık vardiyalar, aktarım bekleyenler ve kontrol edilecek fişler. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, numberLocale } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPosOverview } from '../../../contracts/index.ts'
 import { dmy, moment, money } from '../format.ts'
@@ -30,7 +30,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = data
     ? [
         { title: __('Bugünkü satış (TL)'), value: money(data.today.sales), icon: 'ti ti-cash', href: ctx.url('receipts.index') },
-        { title: __('Bugünkü satış fişi'), value: data.today.receipts.toLocaleString('tr-TR'), icon: 'ti ti-receipt', href: ctx.url('receipts.index') },
+        { title: __('Bugünkü satış fişi'), value: data.today.receipts.toLocaleString(numberLocale()), icon: 'ti ti-receipt', href: ctx.url('receipts.index') },
         { title: __('Bugünkü iade (TL)'), value: money(data.today.returns), icon: 'ti ti-arrow-back-up', href: ctx.url('receipts.index') },
         { title: __('Açık vardiya'), value: String(data.openShifts.length), icon: 'ti ti-clock', href: ctx.url('shifts.index') },
       ]

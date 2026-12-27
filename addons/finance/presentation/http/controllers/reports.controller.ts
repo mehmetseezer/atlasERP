@@ -1,5 +1,5 @@
 /** Finans · Raporlar (Modül Kitapçığı finance, "Raporlar"): KDV dökümü, Ba/Bs listesi, kasa raporu, faturasız sevkler. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CloseCashDay,
@@ -134,7 +134,7 @@ function turnoverFilter(ctx: HttpRequestContext) {
 export async function turnover(ctx: HttpRequestContext): Promise<HttpResponse> {
   const r = await ctx.queries.ask(GetPartnerTurnover, turnoverFilter(ctx))
   const self = ctx.url('reports.turnover')
-  const threshold = r.threshold.replace(/\.00$/, '').replace('.', ',')
+  const threshold = decimalText(r.threshold.replace(/\.00$/, ''))
   const query = (side: string) => queryText({ side, from: r.from, to: r.to, threshold })
   const canLedger = await ctx.can('finance.ledger.read')
   return respond.view('finance::reports/turnover', {

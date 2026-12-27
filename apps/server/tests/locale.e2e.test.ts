@@ -110,7 +110,7 @@ describe('dil desteği', () => {
   })
 
   it('bütün modüllerin parametresiz ekranları İngilizce açılır', async () => {
-    const paths = ['/', '/home/edit', '/account/notifications', '/account/password', '/account/api-tokens', '/system/backups']
+    const paths = ['/', '/home/edit', '/account/settings', '/account/notifications', '/account/password', '/account/api-tokens', '/system/backups']
     for (const r of await harness.moduleRoutes()) if (r.method === 'GET' && !r.path.includes(':') && !/export|\.csv|\/api\//.test(r.path)) paths.push(r.path)
     expect(paths.length).toBeGreaterThan(300)
     const found: string[] = []

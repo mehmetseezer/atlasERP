@@ -1,5 +1,5 @@
 /** Üretim · İş emirleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWorkOrder,
@@ -29,7 +29,7 @@ import { productionView, type ProductionValues } from './work-order-production.v
 const PREFIX = 'work-orders'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('manufacturing.work-order.create'), ctx.can('manufacturing.work-order.update'), ctx.can('manufacturing.work-order.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string
@@ -188,7 +188,7 @@ interface Values {
   custom?: Record<string, unknown> | undefined
 }
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '–')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '–')
 /** Sistemin yazdığı bilgiler; formda değiştirilmez. */
 const factsOf = (d: WorkOrderDto) => [
   { label: __('Kaynak'), value: [WorkOrderSourceOptions.find((o) => o.value === d.source)?.label, d.sourceNo].filter(Boolean).join(' ') },

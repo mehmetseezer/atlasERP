@@ -1,5 +1,5 @@
 /** Masraf talebinin iş kuralları: satır denetimi, kimin onayladığı, uyarılar ve onaydan sonra yayımlanan olaylar. */
-import { NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
+import { NotFoundError, ValidationError, __, sourceText, dateText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ExpenseApprovedV1, ExpenseCancelledV1, GetExpenseCheck, type ExpenseCheckDto, type ExpenseLineInput } from '../contracts/index.ts'
 import { expenseLineIssues, overLimit } from '../domain/expense.ts'
@@ -11,7 +11,7 @@ import type { ExpenseRow, StaffTables } from './rows.ts'
 export type ExpenseStepId = 'submit' | 'approve' | 'reject' | 'pay' | 'cancel'
 const READ_ALL = 'hr.expense.read-all'
 const DECIDERS = sourceText('Bunu personelin yöneticisi ya da insan kaynakları yapar; kişi kendi masrafı için yapamaz.')
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const dmy = (iso: string) => dateText(iso)
 
 export async function assertExpenseLines(t: StaffTables, ctx: Pick<HandlerContext, 'now'>, lines: readonly ExpenseLineInput[]): Promise<void> {
   const categories = new Map((await t.expenseCategories.find({})).map((c) => [c.id, c]))

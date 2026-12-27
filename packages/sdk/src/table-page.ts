@@ -4,6 +4,7 @@
  * girdisine çevirir. Büyümeyen tanım listeleri (aşama, birim, ekip) `gridPage` ile bellekte süzülebilir.
  */
 import { GRID_PAGE_SIZES, gridOf, type Grid } from './grid.ts'
+import { pageSize } from '@atlas/kernel'
 import { InputReader } from './input.ts'
 import type { ScopedTable, SqlValue, TableFilter, TableQuery, TableRow } from './module.ts'
 
@@ -45,7 +46,7 @@ export function pageRequest(query: Readonly<Record<string, unknown>>, fields: re
   const perPage = Number(query.perPage)
   return {
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
-    perPage: (GRID_PAGE_SIZES as readonly number[]).includes(perPage) ? perPage : FIRST.perPage,
+    perPage: (GRID_PAGE_SIZES as readonly number[]).includes(perPage) ? perPage : pageSize(),
     ...(term && field ? { field: field.value, term } : {}),
     ...(term && field?.options ? { ids: field.options.filter((o) => fold(o.label).startsWith(fold(term))).map((o) => o.value) } : {}),
     ...(query.mine === '1' ? { mine: true } : {}),

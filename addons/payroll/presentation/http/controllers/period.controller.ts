@@ -1,5 +1,5 @@
 /** Bordro · Bordro dönemleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePeriod,
@@ -23,9 +23,9 @@ import { periodDetail } from './slips.controller.ts'
 const PREFIX = 'periods'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.period.create'), ctx.can('payroll.period.update'), ctx.can('payroll.period.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 const statusLabel = (id: string) => PeriodMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS: Readonly<Record<(typeof PeriodMachine.transitions)[number]['id'], CommandDefinition<{ readonly id: string; readonly version: number }, PeriodDto>>> = {
   'calculate': CalculatePeriod,

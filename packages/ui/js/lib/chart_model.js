@@ -6,6 +6,7 @@
  */
 import { __ } from '../lib/i18n.js'
 import { columnKind, isEmptyCell, parseNumber } from './cell_value.js'
+import { dateText, decimalSign, leadingDate, numberLocale } from './format.js'
 
 const SINGLE = ['single']
 const MULTI = ['multi']
@@ -49,18 +50,15 @@ export const CHART_TYPES = {
 /** Aynı anda ayırt edilebilen renk sayısı; fazlası "Diğer" serisine iner. */
 export const MAX_SERIES = 8
 const ROUND = ['donut', 'pie', 'rose']
-const PERIOD = /^(\d{2}\.\d{4}|\d{4}|\d{2}\.\d{2}(\.\d{4})?|\d{4}-(Ç|H)\d{1,2})$/
-const DAY = /^(\d{2})\.(\d{2})\.(\d{4})$/
+const PERIOD = /^(\d{2}[./]\d{4}|\d{4}|\d{2}[./]\d{2}([./]\d{4})?|\d{4}-\d{2}(-\d{2})?|\d{4}-(Ç|H)\d{1,2})$/
 
 const number = (v) => {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
 }
 const sum = (list) => list.reduce((total, v) => total + v, 0)
-const isoDay = (label) => {
-  const m = DAY.exec(label)
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : ''
-}
+/** "31.12.2026" → "2026-12-31"; gün değilse boş metin */
+const isoDay = (label) => (label.length === 10 ? leadingDate(label) : '')
 
 /** Tek serinin kalemlerini ya da `labels` + `series` tanımını ortak biçime getirir. */
 export function chartModel(spec) {
@@ -114,7 +112,7 @@ function meets(model, need) {
     case 'round':
       return model.labels.length >= 3 && model.labels.length <= 10
     case 'days':
-      return model.labels.length > 0 && model.labels.every((x) => DAY.test(x))
+      return model.labels.length > 0 && model.labels.every((x) => isoDay(x))
     case 'target':
       return model.series[0]?.targets?.some((t) => t !== undefined) ?? false
     case 'max':
@@ -228,14 +226,14 @@ const plain = new Map()
 /** 1234.5 → "1.234,50 TRY" */
 export function formatValue(value, model) {
   const digits = model.digits ?? 0
-  const key = `${digits}`
-  if (!plain.has(key)) plain.set(key, new Intl.NumberFormat('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 2) }))
+  const key = `${numberLocale()}:${digits}`
+  if (!plain.has(key)) plain.set(key, new Intl.NumberFormat(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 2) }))
   const text = plain.get(key).format(value)
   return model.unit === '%' ? `%${text}` : model.unit ? `${text} ${model.unit}` : text
 }
-const short = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 })
+const short = (value) => value.toLocaleString(numberLocale(), { notation: 'compact', maximumFractionDigits: 1 })
 /** Eksende yer kazanmak için: 48.200 → "48,2 B" */
-export const shortValue = (value, model) => (model.unit === '%' ? `%${short.format(value)}` : short.format(value))
+export const shortValue = (value, model) => (model.unit === '%' ? `%${short(value)}` : short(value))
 /** Sunucunun yazdığı metin varsa o, yoksa biçimlenmiş değer */
 export const textAt = (model, s, i) => s.texts[i] ?? formatValue(s.values[i], model)
 
@@ -296,15 +294,14 @@ export function tableSpec(columns, { label, values = [] }) {
   if (!by) return { items: [] }
   const dated = by.kind === 'date'
   const months = dated && new Set(by.texts).size > 31
-  const keyOf = (text) => (isEmptyCell(text) ? __('Belirtilmemiş') : dated ? text.slice(months ? 3 : 0, 10) : text)
+  const keyOf = (text) => (isEmptyCell(text) ? __('Belirtilmemiş') : dated ? leadingDate(text).slice(0, months ? 7 : 10) : text)
   const isoMonths = !dated && by.texts.every((t) => ISO_MONTH.test(t))
-  const groups = Map.groupBy(by.texts.map((text, i) => ({ key: keyOf(text), i })).filter((x) => !dated || DAY.test(by.texts[x.i].slice(0, 10))), (x) => x.key)
-  const sortable = (key) => key.split('.').reverse().join('')
-  const keys = dated ? [...groups.keys()].sort((a, b) => sortable(a).localeCompare(sortable(b))) : isoMonths ? monthsBetween([...groups.keys()].sort()) : [...groups.keys()]
-  const labelOf = (key) => (isoMonths ? key.split('-').reverse().join('.') : key)
+  const groups = Map.groupBy(by.texts.map((text, i) => ({ key: keyOf(text), i })).filter((x) => !dated || leadingDate(by.texts[x.i])), (x) => x.key)
+  const keys = dated ? [...groups.keys()].sort() : isoMonths ? monthsBetween([...groups.keys()].sort()) : [...groups.keys()]
+  const labelOf = (key) => (isoMonths || dated ? dateText(key) : key)
   const measures = values.map((name) => columns.find((c) => c.label === name && c.kind === 'number')).filter(Boolean)
   const valueOf = (key, m) => (!groups.has(key) ? 0 : m ? sum(groups.get(key).map((x) => parseNumber(m.texts[x.i]) ?? 0)) : groups.get(key).length)
-  const digits = measures.some((m) => m.texts.some((t) => /,\d/.test(t))) ? 2 : 0
+  const digits = measures.some((m) => m.texts.some((t) => t.includes(decimalSign()))) ? 2 : 0
   const shared = { digits, ...(dated || isoMonths ? { ordered: true } : {}) }
   if (measures.length > 1) return { ...shared, labels: keys.map(labelOf), series: measures.map((m) => ({ name: m.label, values: keys.map((k) => valueOf(k, m)) })) }
   // Tek satırlık grup o satırın kaydını açar.

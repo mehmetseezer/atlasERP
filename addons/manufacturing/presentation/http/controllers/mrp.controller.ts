@@ -1,5 +1,5 @@
 /** Üretim · İhtiyaç planlaması: çalıştırma, sonucu ve ürünün ihtiyaç profili. */
-import { __, translated, currentLocale } from '@atlas/kernel'
+import { __, translated, currentLocale, dateTimeText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetMrpProfile, GetMrpRun, ListMrpItems, PageMrpRuns, RunMrp, type MrpRunDto, type MrpWarningKind } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -15,7 +15,7 @@ const WARNINGS: Readonly<Record<MrpWarningKind, { text: string; variant: string;
 })
 const CHART_DAYS = 14
 
-const runAt = (r: MrpRunDto) => new Date(r.runAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })
+const runAt = (r: MrpRunDto) => dateTimeText(r.runAt)
 const totals = (ctx: HttpRequestContext, r: MrpRunDto) => {
   const tab = (id: string) => (r.status === 'current' ? { href: `${ctx.url('mrp-suggestions.index')}?tab=${id}` } : {})
   return [

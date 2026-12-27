@@ -5,7 +5,7 @@
  */
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AuthenticationError, AuthorizationError, NotFoundError, ValidationError, __, translated } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, NotFoundError, ValidationError, __, translated, dateTimeText, numberLocale } from '@atlas/kernel'
 import type { HistoryEntry, QueryDefinition, RecordDefinition, RecordTimelineItem } from '@atlas/sdk'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { SecurityTokens } from '@atlas/core-security'
@@ -65,12 +65,12 @@ const OTHER: Readonly<Record<Exclude<HistoryEntry['kind'], 'change'>, readonly [
   attachment: ['Dosya eklendi', 'ti ti-paperclip'],
 })
 
-const when = (at: string) => new Date(at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' })
+const when = (at: string) => dateTimeText(at)
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('tr-TR')} KB`
-    : `${(bytes / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB`
+    ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString(numberLocale())} KB`
+    : `${(bytes / 1024 / 1024).toLocaleString(numberLocale(), { maximumFractionDigits: 1 })} MB`
 
 function toItem(e: HistoryEntry): RecordTimelineItem {
   const base = { by: e.actorName, at: e.at }

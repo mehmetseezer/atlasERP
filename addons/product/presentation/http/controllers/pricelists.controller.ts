@@ -2,7 +2,7 @@
  * Fiyatlar · Satış fiyat listeleri (Modül Kitapçığı product, iş kuralları 6–7): liste başlığı ve
  * kademeli, tarihli fiyat satırları.
  */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePricelist,
@@ -29,7 +29,7 @@ const BASIS_OPTIONS = translated([
   { value: 'list', label: 'Başka fiyat listesinden' },
   { value: 'cost', label: 'Standart maliyetten' },
 ])
-export const ROUND_OPTIONS = ['0.01', '0.05', '0.1', '0.5', '1', '5', '10'].map((value) => ({ value, label: value.replace('.', ',') }))
+export const ROUND_OPTIONS = ['0.01', '0.05', '0.1', '0.5', '1', '5', '10'].map((value) => ({ value, label: decimalText(value) }))
 export const APPLIES_LABELS: Record<AppliesToDto, string> = translated({
   all: 'Tüm ürünler',
   category: 'Kategori',

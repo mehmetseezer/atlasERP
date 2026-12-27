@@ -1,5 +1,5 @@
 /** Bakım · Bakım planları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePlan,
@@ -29,8 +29,8 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'plans'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('maintenance.plan.create'), ctx.can('maintenance.plan.update'), ctx.can('maintenance.plan.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string

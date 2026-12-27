@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Masraf talebi kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import { ListExpenseCategories, type ExpenseLineDto, type ExpenseLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -14,9 +14,9 @@ export interface LineValues {
   amount: string
 }
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string

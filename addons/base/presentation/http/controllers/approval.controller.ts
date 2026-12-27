@@ -1,4 +1,4 @@
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateTimeText, amountText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ApproveRequest,
@@ -45,23 +45,11 @@ const ACTION_LABELS: Record<string, string> = translated({ approve: 'Onayladı',
 
 const localTime = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString('tr-TR', {
-        timeZone: 'Europe/Istanbul',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+    ? dateTimeText(iso)
     : '–'
 
 /** 150000.5 → 150.000,50 TRY */
-export const money = (amount: string | null, currency: string | null) => {
-  if (amount === null) return '–'
-  const [whole, frac = ''] = amount.replace('-', '').split('.')
-  const grouped = whole!.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return `${amount.startsWith('-') ? '-' : ''}${grouped},${(frac + '00').slice(0, 2)}${currency ? ' ' + currency : ''}`
-}
+export const money = (amount: string | null, currency: string | null) => (amount === null ? '–' : [amountText(amount), currency].filter(Boolean).join(' '))
 
 const SCOPES = translated([
   { scope: 'to-me', label: 'Onayımı bekleyenler' },

@@ -38,7 +38,7 @@ export function isUiText(value, prop) {
   return /^\p{Lu}(-?\p{Ll}|\p{Lu}+ \p{Ll})/u.test(text)
 }
 
-const DULL = new Set(['toString', 'toFixed', 'toLocaleString', 'toLowerCase', 'toUpperCase', 'toLocaleLowerCase', 'toLocaleUpperCase', 'join', 'trim', 'locale', 'currentLocale', 'dateLocale', 'storedText', 'get', 'String', 'Number', 'slice', 'map', 'filter', 'undefined', 'null', 'true', 'false', 'tr', 'TR'])
+const DULL = new Set(['toString', 'toFixed', 'toLocaleString', 'toLowerCase', 'toUpperCase', 'toLocaleLowerCase', 'toLocaleUpperCase', 'join', 'trim', 'locale', 'currentLocale', 'dateLocale', 'storedText', 'amountText', 'dateText', 'dateTimeText', 'decimalText', 'numberLocale', 'displayFormat', 'get', 'String', 'Number', 'slice', 'map', 'filter', 'undefined', 'null', 'true', 'false', 'tr', 'TR'])
 
 /**
  * Yer tutucu adı ifadedeki son addan gelir: `p.name` → name, `rows.length` → count.

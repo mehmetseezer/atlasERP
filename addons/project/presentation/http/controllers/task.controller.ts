@@ -1,5 +1,5 @@
 /** Proje · Görevler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTask,
@@ -23,7 +23,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'tasks'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('project.task.create'), ctx.can('project.task.update'), ctx.can('project.task.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string
@@ -163,7 +163,7 @@ interface Values {
 async function figures(ctx: HttpRequestContext, record: TaskDto) {
   const spent = Number((await ctx.queries.ask(GetTaskTime, { taskId: record.id })).hours)
   const estimate = Number(record.estimateHours ?? 0)
-  const text = (v: number) => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+  const text = (v: number) => v.toLocaleString(numberLocale(), { maximumFractionDigits: 2 })
   const percent = estimate ? Math.floor((spent * 100) / estimate) : 0
   return [
     { label: __('Yazılan süre'), value: `${text(spent)} saat`, ...(estimate ? { sub: __('Tahmin {estimate} saat · %{percent}', { estimate: text(estimate), percent }), meter: { value: percent, variant: percent > 100 ? 'danger' : 'primary' } } : {}) },

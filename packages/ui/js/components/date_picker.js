@@ -3,11 +3,12 @@
  * Düzen ve ölçüler Fluent 2 DatePicker'ındır: solda günler, sağda ay (ya da yıl) seçimi, altta "Bugüne git".
  * Dar ekranda tek bölme görünür; ay adına basınca ay seçimine geçilir.
  * Değer ISO tarih (YYYY-MM-DD) olarak tutulur ve yerel saatle işlenir; UTC kayması olmaz.
- * Tarih kutuya GG.AA.YYYY düzeninde ya da kısaltmayla (b, 15, 1503, +30, +2h) yazılabilir; panel
+ * Tarih kutuya kullanıcının seçtiği düzende (GG.AA.YYYY) ya da kısaltmayla (b, 15, 1503, +30, +2h) yazılabilir; panel
  * başlığındaki ay ve yıl kendi listesini açar. Klavye düzeni D365'teki gibidir: aşağı ok takvime geçer,
  * oklar günü, Page Up/Down ayı, Shift ile yılı değiştirir; T bugünü seçer, C temizler.
  */
 import { __ } from '../lib/i18n.js'
+import { dateOrder, dateText } from '../lib/format.js'
 import { anchorStyle, isScrolledAway } from '../lib/anchor.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
 
@@ -32,10 +33,7 @@ const parseIso = (s) => {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
 }
 
-const formatIso = (iso) => {
-  const d = parseIso(iso)
-  return d ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}` : ''
-}
+const formatIso = (iso) => (parseIso(iso) ? dateText(iso) : '')
 
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 
@@ -73,7 +71,7 @@ const fullYear = (text, now) => {
 /**
  * Elle yazılan tarihi ISO'ya çevirir; takvimde olmayan ya da anlaşılmayan metinde '' döner.
  * Ayraç nokta, eğik çizgi, tire ya da boşluk olabilir; ayraçsız GGAAYYYY, GGAAYY, GGAA ve GG de geçer.
- * Yazılmayan ay ve yıl bugününkidir. Kısaltmalar için parseShortcut'a bakın.
+ * Kullanıcının biçimi ayla başlıyorsa ay önce okunur; YYYY-AA-GG her biçimde geçer. Yazılmayan ay ve yıl bugününkidir. Kısaltmalar için parseShortcut'a bakın.
  */
 export function parseTyped(text, now = new Date()) {
   const s = String(text || '').trim()
@@ -84,6 +82,7 @@ export function parseTyped(text, now = new Date()) {
     ? [s, iso[3], iso[2], iso[1]]
     : /^(\d{1,2})[./\-\s]+(\d{1,2})(?:[./\-\s]+(\d{4}|\d{2}))?$/.exec(s) || /^(\d{2})(\d{2})(\d{4}|\d{2})?$/.exec(s) || /^(\d{1,2})$/.exec(s)
   if (!m) return ''
+  if (!iso && m[2] && dateOrder().indexOf('m') === 0) [m[1], m[2]] = [m[2], m[1]]
   const [day, month, year] = [Number(m[1]), m[2] ? Number(m[2]) : now.getMonth() + 1, fullYear(m[3], now)]
   if (year < MIN_YEAR || year > MAX_YEAR) return ''
   const d = new Date(year, month - 1, day)
@@ -99,7 +98,7 @@ export function registerDatePicker(Alpine) {
       /** Panelin gösterdiği: 'days' | 'months' | 'years' */
       view: 'days',
       value: initial ? toIso(initial) : '',
-      /** Kutudaki metin; yazım bitince GG.AA.YYYY düzenine getirilir. */
+      /** Kutudaki metin; yazım bitince kullanıcının düzenine getirilir. */
       text: initial ? formatIso(toIso(initial)) : '',
       /** Yazılan tarih kabul edilmediyse alanın altında gösterilen açıklama. */
       problem: '',
@@ -281,7 +280,7 @@ export function registerDatePicker(Alpine) {
         }
         const iso = parseTyped(this.text)
         let problem = ''
-        if (this.text.trim() && !iso) problem = __('Geçerli bir tarih yazın. Örnek: 16.12.2026')
+        if (this.text.trim() && !iso) problem = __('Geçerli bir tarih yazın. Örnek: {example}', { example: formatIso('2026-12-16') })
         else if (iso && this.min && iso < this.min) problem = __('Tarih {min} veya sonrası olmalı.', { min: formatIso(this.min) })
         else if (iso && this.max && iso > this.max) problem = __('Tarih {max} veya öncesi olmalı.', { max: formatIso(this.max) })
         this.value = problem ? '' : iso

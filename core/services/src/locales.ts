@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { AuthorizationError, SOURCE_LOCALE, ValidationError, __, type Translator } from '@atlas/kernel'
+import { SOURCE_LOCALE, ValidationError, __, type DisplayPreferences, type Translator } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
-import type { TransactionManager } from '@atlas/core-data'
+import { displayOf, type PreferenceService } from './preferences.ts'
 
 export type CatalogEntries = Readonly<Record<string, string>>
 
@@ -129,14 +129,14 @@ export function localeName(locale: string): string {
 }
 
 export interface LocaleServiceOptions {
-  readonly tx: TransactionManager
+  readonly preferences: PreferenceService
   readonly context: ExecutionContext
   readonly catalog: TranslationCatalog
   /** Seçimi olmayan kullanıcının dili */
   readonly defaultLocale: string
 }
 
-/** Kullanıcının arayüz dili ve `__()` çevirmeni (ADR-0064). Seçim kullanıcıya aittir, şirkete bağlı değildir. */
+/** Kurulu diller ve `__()` çevirmeni (ADR-0064). Kullanıcının seçimi: preferences.ts */
 export class LocaleService {
   readonly #o: LocaleServiceOptions
 
@@ -158,34 +158,15 @@ export class LocaleService {
     return this.#o.catalog.locales().map((code) => ({ code, name: localeName(code) }))
   }
 
-  /** Kullanıcının seçtiği dil; seçmediyse undefined. */
-  async chosen(userId: string): Promise<string | undefined> {
-    const row = await this.#o.tx.connectionForRead().get<{ locale: string }>('SELECT locale FROM core_user_locales WHERE user_id = ?', [userId])
-    return this.supported(row?.locale)
-  }
-
-  async localeOf(userId: string): Promise<string> {
-    return (await this.chosen(userId)) ?? this.defaultLocale
-  }
-
-  /** Oturumdaki kullanıcının dilini kaydeder. */
-  async choose(locale: string): Promise<void> {
-    const userId = this.#o.context.current()?.principal?.userId
-    if (!userId) throw new AuthorizationError(__('Dil yalnızca kullanıcılar için kaydedilir.'))
-    const code = this.supported(locale)
-    if (!code) throw new ValidationError(__('Bu dil kullanılamıyor.'))
-    const now = this.#o.context.now().toISOString()
-    await this.#o.tx.transaction(async (uow) => {
-      await uow.connection.run(
-        'INSERT INTO core_user_locales (user_id, locale, updated_at) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET locale = excluded.locale, updated_at = excluded.updated_at',
-        [userId, code, now]
-      )
-    })
-  }
-
   /** İşlevi verilen dilde çalıştırır (ör. alıcının dilinde e-posta). */
-  run<T>(locale: string, fn: () => T): T {
-    return this.#o.context.current() ? this.#o.context.fork({ locale }, fn) : this.#o.context.run({ locale }, fn)
+  run<T>(locale: string, fn: () => T, display?: DisplayPreferences): T {
+    return this.#o.context.current() ? this.#o.context.fork({ locale, display }, fn) : this.#o.context.run({ locale, display }, fn)
+  }
+
+  /** İşlevi kullanıcının dili ve biçimleriyle çalıştırır (ör. ona giden bildirim). */
+  async runFor<T>(userId: string, fn: () => T): Promise<Awaited<T>> {
+    const chosen = await this.#o.preferences.of(userId)
+    return await this.run(chosen.locale ?? this.defaultLocale, fn, displayOf(chosen))
   }
 
   translator(): Translator {

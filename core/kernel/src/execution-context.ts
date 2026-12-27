@@ -4,6 +4,7 @@ import {
   InfrastructureError,
   MissingCompanyContextError,
   type Clock,
+  type DisplayPreferences,
   type IdGenerator,
   type Principal,
   __,
@@ -28,6 +29,8 @@ export interface ExecutionState {
   readonly uow: ActiveTransaction | undefined
   readonly locale: string
   readonly timezone: string
+  /** Kullanıcının seçtiği sayı, tarih ve liste biçimi (ADR-0065) */
+  readonly display: DisplayPreferences | undefined
   readonly clock: Clock
   /** İsteği yapan istemci (audit için; HTTP katmanı doldurur). */
   readonly client: ClientInfo | undefined
@@ -75,6 +78,7 @@ export class ExecutionContext {
       uow: init.uow,
       locale: init.locale ?? this.#defaultLocale,
       timezone: init.timezone ?? this.#defaultTimezone,
+      display: init.display,
       clock: init.clock ?? this.#clock,
       client: init.client,
     })

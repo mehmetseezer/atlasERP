@@ -3,7 +3,7 @@
  * kayıt (kimlik bandı, Genel, Satırlar, toplamlar) ve süreç düğmeleri. İki belge aynı kalıbı
  * paylaşır; farklar `KINDS` tablosundadır.
  */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesOrder,
@@ -482,7 +482,7 @@ async function form(
             local:
               doc.currencyCode === 'TRY'
                 ? ''
-                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${decimalText(doc.rate)})`,
           }
         : null,
       text: {

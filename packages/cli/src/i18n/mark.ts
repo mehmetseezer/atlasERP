@@ -15,6 +15,8 @@ import { isUiText, placeholderName, quote } from '@atlas/ui/server'
 
 export const OFF = /^\/\/ i18n:off\b/
 type Helper = '__' | 'translated' | 'sourceText'
+/** Gösterim biçimleri (ADR-0065): çağrılan ama içe aktarılmayan işlevin importu eklenir. */
+const FORMATTERS = ['amountText', 'dateText', 'dateTimeText', 'decimalText', 'numberFormat', 'numberLocale']
 
 /** Kullanıcıya gösterilmeyen çağrılar */
 const SILENT = /(^|\.)(logger|#logger|console|log)\.\w+$|\.(debug|warn)$|^(Error|TypeError|RangeError|InfrastructureError|PlanError|RegExp|Symbol|Token|Date|URL|Set|Map|require|sql|el)$/
@@ -231,10 +233,11 @@ export function markSource(source: string, options: MarkOptions): Marked {
     used.add('translated')
     edits.push({ start: root.getStart(file), end: root.getStart(file), text: 'translated(' }, { start: root.end, end: root.end, text: ')' })
   }
-  if (!edits.length) return { text: source, messages: [...messages], unresolved }
+  const formatters = options.browser ? [] : FORMATTERS.filter((name) => new RegExp(`(?<![.\\w])${name}\\(|= ${name}$`, 'm').test(source) && !new RegExp(`(import|const|function)\\b[^;=(]*\\b${name}\\b`).test(source))
+  if (!edits.length && !formatters.length) return { text: source, messages: [...messages], unresolved }
   let text = source
   for (const e of edits.sort((a, b) => b.start - a.start || b.end - a.end)) text = text.slice(0, e.start) + e.text + text.slice(e.end)
-  return { text: addImport(text, [...used].sort(), options), messages: [...messages], unresolved }
+  return { text: addImport(text, [...used, ...formatters].sort(), options), messages: [...messages], unresolved }
 }
 
 function addImport(text: string, names: readonly string[], options: MarkOptions): string {

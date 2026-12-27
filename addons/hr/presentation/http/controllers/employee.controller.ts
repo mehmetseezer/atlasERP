@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Personeller: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __, dateText } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployee,
@@ -123,7 +123,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? d.hiredOn.split('-').reverse().join('.') : ''],
+      cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? dateText(d.hiredOn) : ''],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })

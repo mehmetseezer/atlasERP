@@ -7,6 +7,7 @@ import { createApplication, type Application } from '../start/kernel.ts'
 import { atlasApplicationOptions, setAtlasApplication } from './atlas_state.ts'
 import { registerShellGlobals } from './shell.ts'
 import { registerLocaleGlobals } from './locale_routes.ts'
+import { DISPLAY_GLOBALS, registerSettingsGlobals } from './settings_routes.ts'
 import { startRealtime } from './realtime.ts'
 import { RESTART_EXIT_CODE, isSupervised } from '../bin/supervise.ts'
 import type { RealtimeRelay } from '@atlas/core-services'
@@ -46,12 +47,13 @@ export default class AtlasProvider {
     await atlas.kernel.boot()
 
     const { default: edge } = await import('edge.js')
-    mountUi(edge, { translate: __, stored: translateStored, locale: currentLocale })
+    mountUi(edge, { translate: __, stored: translateStored, locale: currentLocale, formats: DISPLAY_GLOBALS })
     for (const views of atlas.container.resolve(RuntimeTokens.Presentation).views()) {
       edge.mount(views.disk, views.path)
     }
     registerShellGlobals(edge)
     registerLocaleGlobals(edge)
+    registerSettingsGlobals(edge)
   }
 
   /** PDF 14.5: canlı iletim relay'i HTTP dinlemeye başlamadan hemen önce açılır. */

@@ -158,16 +158,11 @@
               </form>
             @end
           @end
-          @include('ui::partials/locale_menu')
           <div class="ax-menu__divider"></div>
+          <a href="/account/settings" class="ax-menu__item" role="menuitem"><i class="ti ti-settings" aria-hidden="true"></i><span class="ax-menu__text">Ayarlarım</span></a>
           <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.ui.isDark.toString()" x-on:click="$store.ui.toggleTheme()">
             <i class="ti" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i>
             <span class="ax-menu__text" x-text="$store.ui.isDark ? 'Açık tema' : 'Koyu tema'">Koyu tema</span>
-          </button>
-          <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.ui.noMotion.toString()" x-on:click="$store.ui.toggleNoMotion()">
-            <i class="ti ti-player-pause" aria-hidden="true"></i>
-            <span class="ax-menu__text">Hareketi azalt</span>
-            <i class="ti ti-check" x-show="$store.ui.noMotion" aria-hidden="true"></i>
           </button>
           <button type="button" class="ax-menu__item" role="menuitem" x-on:click="open = false; $dispatch('open-modal', 'ax-shortcuts')">
             <i class="ti ti-keyboard" aria-hidden="true"></i>
@@ -179,12 +174,6 @@
               <i class="ti ti-help-circle" aria-hidden="true"></i>
               <span class="ax-menu__text">Bu sayfayı tanıt</span>
             </button>
-          @end
-          @if(typeof realtimeConfig !== 'undefined' && realtimeConfig && realtimeConfig.preferences)
-            <div class="ax-menu__divider"></div>
-            <a href="{{ realtimeConfig.preferences }}" class="ax-menu__item" role="menuitem"><i class="ti ti-bell" aria-hidden="true"></i><span class="ax-menu__text">Bildirim tercihleri</span></a>
-            <a href="/account/password" class="ax-menu__item" role="menuitem"><i class="ti ti-lock" aria-hidden="true"></i><span class="ax-menu__text">Parolayı değiştir</span></a>
-            <a href="/account/api-tokens" class="ax-menu__item" role="menuitem"><i class="ti ti-key" aria-hidden="true"></i><span class="ax-menu__text">API anahtarları</span></a>
           @end
           <div class="ax-menu__divider"></div>
           <form action="/logout" method="POST" style="margin: 0">

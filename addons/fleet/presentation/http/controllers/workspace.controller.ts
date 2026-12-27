@@ -1,5 +1,5 @@
 /** Filo · Çalışma alanı: süresi yaklaşan yasal takipler, zamanı gelen servisler, bu ayın yakıtı ve bekleyen ekstre satırları. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetFleetOverview, RunFleetDaily, type AttentionDto } from '../../../contracts/index.ts'
 // atlas:imports
@@ -11,8 +11,8 @@ interface Tile {
   href: string
   color?: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const int = (n: number) => n.toLocaleString('tr-TR')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const int = (n: number) => n.toLocaleString(numberLocale())
 const MAX_ROWS = 20
 
 function remaining({ daysLeft, kmLeft }: AttentionDto): string {
@@ -55,7 +55,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     tiles.push({ title: __('Süresi geçen takip'), value: int(expired), icon: 'ti ti-shield-x', href, ...(expired ? { color: 'rose' } : {}) })
   }
   if (data.services) tiles.push({ title: __('Servisi gelen'), value: int(data.services.length), icon: 'ti ti-calendar-time', href: ctx.url('services.index'), ...(data.services.length ? { color: 'amber' } : {}) })
-  if (data.fuelThisMonth !== null) tiles.push({ title: __('Bu ay yakıt (TL)'), value: Number(data.fuelThisMonth).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), icon: 'ti ti-gas-station', href: ctx.url('fuel-logs.index') })
+  if (data.fuelThisMonth !== null) tiles.push({ title: __('Bu ay yakıt (TL)'), value: Number(data.fuelThisMonth).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }), icon: 'ti ti-gas-station', href: ctx.url('fuel-logs.index') })
   if (data.pendingCardLines !== null) tiles.push({ title: __('Eşleşme bekleyen ekstre satırı'), value: int(data.pendingCardLines), icon: 'ti ti-credit-card', href: ctx.url('card-lines.index'), ...(data.pendingCardLines ? { color: 'amber' } : {}) })
   // atlas:tiles
   return respond.view('fleet::workspace', {

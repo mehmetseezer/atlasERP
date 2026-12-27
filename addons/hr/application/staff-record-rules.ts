@@ -1,5 +1,5 @@
 /** Personele bağlı kayıtların kuralları: zimmet, belge geçerliliği ve vardiya ataması. */
-import { ValidationError, __ } from '@atlas/kernel'
+import { ValidationError, __, dateText } from '@atlas/kernel'
 import { localDate, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import type { AssetIssueInput, EmployeeDocumentInput, ShiftAssignmentInput } from '../contracts/index.ts'
 import { addMonths, isDate } from '../domain/leave.ts'
@@ -12,7 +12,7 @@ const reject = (issues: readonly Issue[]) => {
 }
 const invalidDates = (values: Readonly<Record<string, string | null | undefined>>): Issue[] =>
   Object.entries(values).flatMap(([path, value]) => (value && !isDate(value) ? [{ path, message: __('geçerli bir tarih değil') }] : []))
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const dmy = (iso: string) => dateText(iso)
 
 async function assertEmployed(people: PeopleTables, employeeId: string) {
   if ((await people.employees.findOne({ id: employeeId }))?.stage === 'terminated') reject([{ path: 'employeeId', message: __('personel işten ayrılmış') }])

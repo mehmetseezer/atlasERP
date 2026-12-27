@@ -1,5 +1,5 @@
 /** İhtiyaç planlaması ekranlarının ortak metinleri: ürün ve depo adları, belge bağlantıları, sayı ve tarih. */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
 import { ListMrpLinkChoices, type DemandKind, type MrpSuggestionKind, type SupplyKind } from '../../contracts/index.ts'
 
@@ -8,8 +8,8 @@ export interface Option {
   readonly label: string
 }
 
-export const dmy = (date: string) => date.slice(0, 10).split('-').reverse().join('.')
-export const num = (v: string | number) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 3 })
+export const dmy = (date: string) => dateText(date)
+export const num = (v: string | number) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 3 })
 
 /** Ürünü ya da depoyu görme izni olmayan kullanıcıda ad boş kalır; ekran yine açılır. */
 async function choices(ctx: HttpRequestContext, source: 'productVariant' | 'stockWarehouse'): Promise<Option[]> {

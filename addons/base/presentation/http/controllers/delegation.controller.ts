@@ -1,5 +1,5 @@
 /** Sistem yönetimi · Onay · Vekâletler (iş kuralı 9): kendi vekâletleri; yönetici hepsini görür. */
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDelegation,
@@ -11,7 +11,7 @@ import {
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const MANAGE = 'base.delegation.manage'
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const dmy = (iso: string) => dateText(iso)
 
 interface Values {
   userId: string

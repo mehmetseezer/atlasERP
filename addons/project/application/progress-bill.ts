@@ -2,7 +2,7 @@
  * Hakedişler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError, __, translated, sourceText } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, translated, sourceText, numberLocale } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -134,7 +134,7 @@ async function amountsFor(t: ProjectAppTables, ctx: HandlerContext, input: Progr
   if (open) issues.push({ path: 'projectId', message: __('projenin açık hakedişi var ({number}); önce onu onaylayın', { number: open.number }) })
   const last = others.filter((b) => !OPEN.has(b.status)).sort((a, b) => comparePercent(b.progress_percent, a.progress_percent))[0]
   if (last && comparePercent(input.progressPercent, last.progress_percent) <= 0)
-    issues.push({ path: 'progressPercent', message: __('önceki hakedişten (%{progress_percent}) büyük olmalı', { progress_percent: Number(last.progress_percent).toLocaleString('tr-TR') }) })
+    issues.push({ path: 'progressPercent', message: __('önceki hakedişten (%{progress_percent}) büyük olmalı', { progress_percent: Number(last.progress_percent).toLocaleString(numberLocale()) }) })
   else if (comparePercent(input.progressPercent, '0') <= 0) issues.push({ path: 'progressPercent', message: __('sıfırdan büyük olmalı') })
   if (last && input.periodEnd < last.period_end) issues.push({ path: 'periodEnd', message: __('önceki hakedişin döneminden önce olamaz') })
   if (project && project.billing_type !== 'progress') issues.push({ path: 'projectId', message: __('projenin sözleşme türü "Hakediş" değil') })

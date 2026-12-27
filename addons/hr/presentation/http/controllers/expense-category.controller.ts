@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Masraf türleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateExpenseCategory,
@@ -18,7 +18,7 @@ const PREFIX = 'expense-categories'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.expense-category.create'), ctx.can('hr.expense-category.update'), ctx.can('hr.expense-category.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, [canCreate]] = await Promise.all([

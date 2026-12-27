@@ -1,11 +1,11 @@
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { stateTone, widgetAlarm, widgetDate, type ListWidgetItem, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetProductionOverview, WorkOrderMachine, type WorkOrderDto } from '../contracts/index.ts'
 
 const overview = (ctx: WidgetContext) => ctx.queries.ask(GetProductionOverview, {})
 const row = (ctx: WidgetContext, d: WorkOrderDto): ListWidgetItem => ({
   title: d.number,
-  detail: __('{qtyProduced} / {qtyPlanned} üretildi', { qtyProduced: Number(d.qtyProduced ?? 0).toLocaleString('tr-TR'), qtyPlanned: Number(d.qtyPlanned).toLocaleString('tr-TR') }),
+  detail: __('{qtyProduced} / {qtyPlanned} üretildi', { qtyProduced: Number(d.qtyProduced ?? 0).toLocaleString(numberLocale()), qtyPlanned: Number(d.qtyPlanned).toLocaleString(numberLocale()) }),
   href: ctx.url('work-orders.show', { id: d.id }),
   badge: { text: WorkOrderMachine.states.find((s) => s.id === d.status)?.label ?? d.status, tone: stateTone(WorkOrderMachine, d.status) },
   note: widgetDate(d.plannedEnd),
@@ -56,7 +56,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission,
     load: async (ctx) => ({
       look: 'bar',
-      items: (await overview(ctx)).load.map((w) => ({ label: w.name, value: Number(w.hours), text: Number(w.hours).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) })),
+      items: (await overview(ctx)).load.map((w) => ({ label: w.name, value: Number(w.hours), text: Number(w.hours).toLocaleString(numberLocale(), { maximumFractionDigits: 1 }) })),
       empty: __('Bekleyen iş yok.'),
       href: ctx.url('planning-board.show'),
     }),

@@ -40,9 +40,20 @@ function markOnce(raw) {
   return text
 }
 
+/** Host'un biçimleri verilmezse Türkçe düzen kullanılır (ADR-0065). */
+const DEFAULT_FORMATS = {
+  numberLocale: () => 'tr-TR',
+  amountText: (/** @type {string} */ value) => Number(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  decimalText: (/** @type {string} */ value) => value.replace('.', ','),
+  dateText: (/** @type {string | null | undefined} */ iso) => String(iso ?? '').slice(0, 10).split('-').reverse().join('.'),
+  dateTimeText: (/** @type {Date | string} */ at) => new Date(at).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }),
+  datePlaceholder: () => 'GG.AA.YYYY',
+  displayFormat: () => ({ number: 'tr-TR', date: 'dmy.' }),
+}
+
 /**
  * @param {{ mount: (disk: string, path: string) => unknown, global: (key: string, value: unknown) => unknown, processor?: any }} edge
- * @param {{ translate?: (text: string, params?: Record<string, unknown>) => string, stored?: (text: string) => string, locale?: () => string }} [options]
+ * @param {{ translate?: (text: string, params?: Record<string, unknown>) => string, stored?: (text: string) => string, locale?: () => string, formats?: Record<string, (...args: any[]) => unknown> }} [options]
  */
 export function mountUi(edge, options = {}) {
   edge.mount(UI_DISK, uiViewsPath)
@@ -54,6 +65,7 @@ export function mountUi(edge, options = {}) {
   // Saklanmış ya da başka istekten gelen metin (flash iletisi) okuyanın dilinde gösterilir.
   edge.global('storedText', options.stored ?? ((text) => text))
   edge.global('locale', options.locale ?? (() => 'tr'))
+  for (const [key, value] of Object.entries({ ...DEFAULT_FORMATS, ...options.formats })) edge.global(key, value)
   for (const [key, value] of Object.entries(uiViewGlobals)) {
     edge.global(key, value)
   }

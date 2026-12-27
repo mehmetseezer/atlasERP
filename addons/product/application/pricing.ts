@@ -2,7 +2,7 @@
  * Vergi grupları, satış fiyat listeleri, fiyat bulma, satılabilirlik ve yaşam döngüsü
  * (Modül Kitapçığı product, iş kuralları 6–7, "Durum makinesi").
  */
-import { ConflictError, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText, translated, decimalText } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -199,8 +199,8 @@ function formulaText(lists: readonly PricelistRow[], canCost: boolean): FormulaT
     if (i.basis === 'fixed') return ''
     if (i.basis === 'cost' && !canCost) return __('Maliyetten hesaplanır')
     const source = i.basis === 'cost' ? __('Maliyet') : (name.get(i.base_pricelist_id ?? '') ?? '?')
-    const percent = i.percent === '0' ? '' : ` ${i.percent.startsWith('-') ? '−' : '+'} %${i.percent.replace('-', '').replace('.', ',')}`
-    return `${source}${percent}${i.round_to ? __(' · {replace} katına yuvarlanır', { replace: i.round_to.replace('.', ',') }) : ''}`
+    const percent = i.percent === '0' ? '' : ` ${i.percent.startsWith('-') ? '−' : '+'} %${decimalText(i.percent.replace('-', ''))}`
+    return `${source}${percent}${i.round_to ? __(' · {replace} katına yuvarlanır', { replace: decimalText(i.round_to) }) : ''}`
   }
 }
 

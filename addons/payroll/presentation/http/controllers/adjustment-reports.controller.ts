@@ -1,5 +1,5 @@
 /** Bordro · Değişken girişler: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportAdjustments,
@@ -62,7 +62,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Açıklama'), listed: true, text: (d) => d.note },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

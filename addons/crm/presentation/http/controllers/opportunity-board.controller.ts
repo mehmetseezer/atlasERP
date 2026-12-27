@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Fırsatlar: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, respond, sumDecimals, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListOpportunities,
@@ -26,8 +26,8 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
   }
 }
 const labelOf = (options: readonly Option[], value: string | null) => options.find((o) => o.value === value)?.label ?? ''
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string, digits = 0) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 2 })
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string, digits = 0) => Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 2 })
 const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toLocaleUpperCase('tr-TR')).join('')
 
 export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {

@@ -1,5 +1,5 @@
 /** Kalite · Kontrol planı kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { PlanLineKindOptions, type PlanLineDto, type PlanLineInput } from '../../../contracts/index.ts'
 import { flag, str } from '../form-errors.ts'
@@ -17,7 +17,7 @@ export interface LineValues {
   critical: string
 }
 
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string

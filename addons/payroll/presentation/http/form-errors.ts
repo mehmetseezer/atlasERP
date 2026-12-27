@@ -1,5 +1,5 @@
 /** Komut hatasını forma çevirir (referans modüllerle aynı kalıp). */
-import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
+import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __, dateText, decimalText, amountText } from '@atlas/kernel'
 
 export interface FormFailure {
   readonly message: string
@@ -28,9 +28,6 @@ export const str = (v: unknown) => (typeof v === 'string' ? v : '')
 export const flag = (v: unknown) => v === 'true' || v === 'on' || v === '1'
 
 /** "1234.5" → "1.234,50" (yalnızca gösterim) */
-export function trMoney(value: string): string {
-  const [int = '0', fraction = ''] = value.replace('-', '').split('.')
-  return `${value.startsWith('-') ? '−' : ''}${int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${fraction.padEnd(2, '0').slice(0, 2)}`
-}
-export const qty = (value: string) => value.replace('.', ',')
-export const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+export const trMoney = (value: string) => amountText(value)
+export const qty = (value: string) => decimalText(value)
+export const dmy = (iso: string | null) => (iso ? dateText(iso) : '')

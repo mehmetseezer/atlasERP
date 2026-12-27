@@ -1,4 +1,4 @@
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText, amountText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ChangeTaxRate,
@@ -62,10 +62,7 @@ const SCOPE_LABELS: Record<TaxScope, string> = translated({ sale: 'Satış', pur
 
 /** Kur ekranında 6 ondalık yerine 4 ondalık gösterilir (TCMB biçimi); JPY gibi küçük kurlar 6. */
 /** 100000.00 → 100.000,00 */
-const formatTl = (amount: string) => {
-  const [int = '0', frac = '00'] = amount.split('.')
-  return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${frac.padEnd(2, '0')}`
-}
+const formatTl = (amount: string) => amountText(amount)
 
 const shortRate = (rate: string) => (rate.startsWith('0.') ? rate : rate.replace(/(\.\d{4})\d+$/, '$1'))
 
@@ -132,9 +129,7 @@ async function currencyForm(
       selling: sellingByDate.has(r.date) ? shortRate(sellingByDate.get(r.date)!.rate) : '–',
       manual: r.source === 'manual',
       change: prev
-        ? `${change >= 0 ? '+' : '−'}%${Math.abs(change * 100)
-            .toFixed(2)
-            .replace('.', ',')}`
+        ? `${change >= 0 ? '+' : '−'}%${decimalText(Math.abs(change * 100).toFixed(2))}`
         : '',
       tone: !prev || change === 0 ? '' : change > 0 ? 'up' : 'down',
     }
@@ -642,7 +637,7 @@ export async function paymentTermShow(ctx: HttpRequestContext): Promise<HttpResp
   const term = await ctx.queries.ask(GetPaymentTerm, { id: ctx.params.id! }).catch(() => undefined)
   if (!term) return respond.redirect(ctx.url('payment-terms.index'))
   const lines = term.lines.map((l) => ({
-    percent: l.percent.replace(/\.00$/, '').replace('.', ','),
+    percent: decimalText(l.percent.replace(/\.00$/, '')),
     days: String(l.days),
     dayOfMonth: l.dayOfMonth ? String(l.dayOfMonth) : '',
   }))

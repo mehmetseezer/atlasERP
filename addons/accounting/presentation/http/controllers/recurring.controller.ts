@@ -1,5 +1,5 @@
 /** Genel muhasebe · Fişler · Dağıtım şablonları. */
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateRecurringEntry,
@@ -15,7 +15,7 @@ import {
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { ENTRY_STATUS, RECURRING_KIND, RECURRING_STATUS, toOptions } from '../labels.ts'
 
-const month = (m: string) => m.split('-').reverse().join('.')
+const month = (m: string) => dateText(m)
 const thisMonth = () => localDate(new Date()).slice(0, 7)
 
 function resultText(r: RecurringRunDto): string {

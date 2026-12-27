@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Kıymet sayımları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCount,
@@ -23,7 +23,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'counts'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.count.create'), ctx.can('assets.count.update'), ctx.can('assets.count.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

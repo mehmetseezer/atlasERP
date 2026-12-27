@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Bekleyen edinimler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, Money, Quantity, __, translated } from '@atlas/kernel'
+import { AuthorizationError, Money, Quantity, __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPendingAcquisition,
@@ -17,9 +17,9 @@ import {
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const PREFIX = 'pending-acquisitions'
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
-const money = (v: string) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
+const money = (v: string) => Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 interface Option {
   readonly value: string
   readonly label: string

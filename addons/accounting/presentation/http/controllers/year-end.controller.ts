@@ -1,5 +1,5 @@
 /** Genel muhasebe · Dönem · Yıl sonu kapanışı: yıl listesi, önizleme, kapatma ve geri alma. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CloseFiscalYear, GetYearEnd, ListFiscalYears, ReopenFiscalYear, type YearEndDto } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
@@ -59,7 +59,7 @@ async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<Htt
       canClose: !closed && !y.problems.length,
       canReopen: closed && !y.problems.length,
       profitBeforeTax: y.profitBeforeTax,
-      tax: typed || y.tax.replace('.', ','),
+      tax: typed || decimalText(y.tax),
       suggested: amount(y.suggestedTax),
       reason: failure ? str(ctx.body.reason) : '',
       tiles: [

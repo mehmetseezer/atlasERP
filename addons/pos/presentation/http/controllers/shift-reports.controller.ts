@@ -1,5 +1,5 @@
 /** Perakende satış · Vardiyalar: dışa aktarma (üreten: atlas make:entity). */
-import { __ } from '@atlas/kernel'
+import { __, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportShifts,
@@ -54,7 +54,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Not'), text: (d) => d.note },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

@@ -2,7 +2,7 @@
  * Ürün listeleri ve ürün kartı (Modül Kitapçığı product, "Ekranlar ve menü"): Genel, Birimler,
  * Stok, Teknik özellikler, Vergi, Ek bilgiler; kart altında Varyantlar ile Birimler ve barkodlar.
  */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText, decimalText } from '@atlas/kernel'
 import {
   pageGrid,
   pageRequest,
@@ -76,14 +76,14 @@ export const BARCODE_LABELS = translated({
 } as const)
 
 /** "0.25" → "0,25" (ekranda Türkçe ondalık). */
-export const trDecimal = (value: string | null | undefined) => (value ? value.replace('.', ',') : '')
+export const trDecimal = (value: string | null | undefined) => (value ? decimalText(value) : '')
 /** Fiyat: en az 2, gerekirse 4 ondalık ("12.5000" → "12,50", "0.3333" → "0,3333"). */
 export const trPrice = (value: string) => {
   const [int, frac = ''] = value.split('.')
-  return `${int},${frac.replace(/0+$/, '').padEnd(2, '0')}`
+  return decimalText(`${int}.${frac.replace(/0+$/, '').padEnd(2, '0')}`)
 }
 /** "2026-12-18" → "18.12.2026" */
-export const dmy = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+export const dmy = (iso: string) => (iso ? dateText(iso) : '')
 
 // --- Listeler --------------------------------------------------------------------------------
 
@@ -204,7 +204,7 @@ function customText(d: CustomFieldDefinition, v: CustomFieldValue | undefined): 
   const label = (x: string) => d.options.find((o) => o.value === x)?.label ?? x
   if (Array.isArray(v)) return v.map(label).join(', ') || '–'
   if (d.type === 'decimal') return trDecimal(String(v))
-  if (d.type === 'date') return String(v).split('-').reverse().join('.')
+  if (d.type === 'date') return dateText(String(v))
   return label(String(v))
 }
 

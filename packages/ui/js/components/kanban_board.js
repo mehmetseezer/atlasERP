@@ -6,6 +6,7 @@
 import { __ } from '../lib/i18n.js'
 import Sortable from 'sortablejs'
 import { getCsrfToken } from '../lib/csrf.js'
+import { numberLocale } from '../lib/format.js'
 
 export function registerKanbanBoard(Alpine) {
   Alpine.data('kanbanBoard', function (options = {}) {
@@ -173,7 +174,7 @@ export function registerKanbanBoard(Alpine) {
 
           const colTotalBadge = this.$el.querySelector(`[data-col-total="${stage}"]`)
           if (colTotalBadge) {
-            colTotalBadge.textContent = '₺' + colTotal.toLocaleString('tr-TR')
+            colTotalBadge.textContent = '₺' + colTotal.toLocaleString(numberLocale())
           }
         })
 
@@ -181,11 +182,11 @@ export function registerKanbanBoard(Alpine) {
         const kpiExpected = document.querySelector('[data-kpi="totalExpectedRevenue"]')
         if (kpiExpected) {
           kpiExpected.textContent =
-            '₺' + totalExpected.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+            '₺' + totalExpected.toLocaleString(numberLocale(), { minimumFractionDigits: 2 })
         }
         const kpiWon = document.querySelector('[data-kpi="totalWonRevenue"]')
         if (kpiWon) {
-          kpiWon.textContent = '₺' + totalWon.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+          kpiWon.textContent = '₺' + totalWon.toLocaleString(numberLocale(), { minimumFractionDigits: 2 })
         }
       },
 

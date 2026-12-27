@@ -5,6 +5,7 @@
  */
 import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
+import { numberLocale } from '../lib/format.js'
 
 export function installKanbanDnd() {
   window.initAtlasKanbanDnd = function (boardEl, moveUrlTemplate, moveField) {
@@ -15,7 +16,7 @@ export function installKanbanDnd() {
     const lists = boardEl.querySelectorAll('.crm-kanban-list[data-stage-value]')
     const groupName = `atlas-kanban-${boardEl.id || Math.random().toString(36).slice(2, 7)}`
     const fmtTry = (v) =>
-      new Intl.NumberFormat('tr-TR', {
+      new Intl.NumberFormat(numberLocale(), {
         style: 'currency',
         currency: 'TRY',
         maximumFractionDigits: 0,
@@ -35,7 +36,7 @@ export function installKanbanDnd() {
           sum += Number(c.dataset.amount || 0)
         })
         totalEl.textContent = digits
-          ? sum.toLocaleString('tr-TR', { minimumFractionDigits: Number(digits), maximumFractionDigits: 2 })
+          ? sum.toLocaleString(numberLocale(), { minimumFractionDigits: Number(digits), maximumFractionDigits: 2 })
           : fmtTry(sum)
       }
     }

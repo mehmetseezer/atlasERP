@@ -1,5 +1,5 @@
 /** Bakım · Çalışma alanı: duran ekipman, geciken bakım, bekleyen bildirim ve kişinin iş emirleri. */
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListEquipmentList, ListRequests, ListWorkOrders, WorkOrderMachine, WorkOrderPriorityOptions } from '../../../contracts/index.ts'
 // atlas:imports
@@ -14,7 +14,7 @@ interface Tile {
 const MY_ORDERS = 15
 const ACTIVE = ['draft', 'scheduled', 'in_progress', 'waiting_parts']
 const PRIORITY = WorkOrderPriorityOptions.map((o) => o.value as string)
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = []

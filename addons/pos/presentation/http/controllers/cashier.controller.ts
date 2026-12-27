@@ -1,5 +1,5 @@
 /** Perakende satış · Kasiyer yetkileri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
+import { AuthorizationError, ValidationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCashier,
@@ -19,7 +19,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'cashiers'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('pos.cashier.create'), ctx.can('pos.cashier.update'), ctx.can('pos.cashier.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string

@@ -4,6 +4,7 @@
  * Alanlara anahtarla bağlanır: ad değişince bağ kopmaz, silinen alan tanıma yazılmaz.
  */
 import { __ } from '../lib/i18n.js'
+import { dateText, numberLocale } from '../lib/format.js'
 let counter = 0
 const key = () => `d${++counter}`
 const NOTES = __('Notlar')
@@ -225,16 +226,16 @@ export const designMethods = {
   },
   /** Önizlemedeki örnek değer; n satır sırasıdır. */
   sampleOf(f, n = 0) {
-    const day = new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10).split('-').reverse().join('.')
+    const day = new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
     const text = { email: 'ad@ornek.com', phone: '+90 212 555 00 00', url: 'https://ornek.com', time: `0${8 + (n % 2)}:30` }
     const samples = {
       text: text[f.textFormat] || `${f.label || f.name} ${n + 1}`,
       code: `${(f.label || 'K').slice(0, 1).toLocaleUpperCase('en-US')}-00${n + 1}`,
       textarea: __('Uzun metin'),
       int: String((n + 1) * 5),
-      decimal: String((n + 1) * 12.5).replace('.', ','),
-      money: ((n + 1) * 1250).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      date: day,
+      decimal: ((n + 1) * 12.5).toLocaleString(numberLocale()),
+      money: ((n + 1) * 1250).toLocaleString(numberLocale(), { minimumFractionDigits: 2 }),
+      date: dateText(day),
       bool: n % 2 ? __('Hayır') : __('Evet'),
       select: f.options.filter((o) => o.label)[n % Math.max(1, f.options.filter((o) => o.label).length)]?.label || __('Seçenek'),
       relation: __('Bağlı kayıt {value}', { value: n + 1 }),

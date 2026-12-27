@@ -1,5 +1,5 @@
 /** Destek · Bileti birleştirme, süre yazma, memnuniyet puanı ve memnuniyet raporu. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { DeleteTicketTime, ListCategories, ListTeams, ListTicketLinkChoices, LogTicketTime, MergeTicket, RecordSurvey, ReportSatisfaction, SetTicketProject, type SatisfactionGroup } from '../../../contracts/index.ts'
 import { flag, formFailure, str } from '../form-errors.ts'
@@ -65,7 +65,7 @@ export async function satisfaction(ctx: HttpRequestContext): Promise<HttpRespons
   const [from, to] = [day(ctx.query.from), day(ctx.query.to)]
   const group = GROUPS.find((g) => g.value === ctx.query.group) ?? GROUPS[0]!
   const [report, names] = await Promise.all([ctx.queries.ask(ReportSatisfaction, { group: group.value, ...(from ? { from } : {}), ...(to ? { to } : {}) }), namesOf(ctx, group.value)])
-  const label = (key: string) => (group.value === 'month' ? key.split('-').reverse().join('.') : key ? (names.get(key) ?? __('Listede olmayan kayıt')) : group.empty)
+  const label = (key: string) => (group.value === 'month' ? dateText(key) : key ? (names.get(key) ?? __('Listede olmayan kayıt')) : group.empty)
   const { total } = report
   return respond.view('helpdesk::satisfaction', {
     values: { from, to, group: group.value },

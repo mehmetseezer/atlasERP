@@ -1,12 +1,12 @@
 /** İş emri ekranının üretim bölümleri: malzemeler, operasyonlar, üretim bildirimi, tüketim ve maliyet. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import { GetWorkOrderProduction, type OperationStatus, type WorkOrderDto } from '../../../contracts/index.ts'
 
 const PREFIX = 'work-orders'
-const num = (v: string, digits = 3) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: digits })
-const money = (v: string, digits = 2) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: digits })
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const num = (v: string, digits = 3) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: digits })
+const money = (v: string, digits = 2) => Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: digits })
+const dmy = (iso: string) => dateText(iso)
 const minutes = (v: string) => `${num(v, 1)} dk`
 
 export const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = translated({

@@ -1,5 +1,5 @@
 /** Proje · Projeler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateProject,
@@ -186,8 +186,8 @@ interface Values {
   custom?: Record<string, unknown> | undefined
 }
 
-const decimal = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 2 }))
-const amount = (v: string, currency: string) => `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
+const decimal = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 2 }))
+const amount = (v: string, currency: string) => `${Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
 const meter = (percent: number, alert: number) => ({ value: percent, variant: percent >= 100 ? 'danger' : alert && percent >= alert ? 'warning' : 'primary' })
 
 /** Bütçe takibi: kullanılan süre ve maliyet, faturalanan ve faturalanmayı bekleyen tutar */

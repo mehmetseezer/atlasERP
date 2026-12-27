@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Elden çıkarmalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, Money, __ } from '@atlas/kernel'
+import { AuthorizationError, Money, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   DisposalPanel,
@@ -22,9 +22,9 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'disposals'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.disposal.create'), ctx.can('assets.disposal.update'), ctx.can('assets.disposal.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string

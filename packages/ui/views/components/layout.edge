@@ -10,6 +10,7 @@
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
     <meta name="atlas-realtime" content="{{ typeof realtimeConfig !== 'undefined' && realtimeConfig ? JSON.stringify(realtimeConfig) : '' }}" />
+    <meta name="atlas-format" content="{{ JSON.stringify(displayFormat()) }}" data-turbo-track="reload" />
     <meta name="atlas-user-scope" content="{{ auth?.user?.id || 'guest' }}:{{ activeCompany?.id || 'default' }}" />
     <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
     {{-- İlk boyamadan önce tema, menü ve hareket tercihi uygulanır (yanıp sönme olmaz) --}}
@@ -17,6 +18,11 @@
       (function () {
         document.documentElement.classList.add('js');
         try {
+          // Hesapta seçilmiş görünüm bu tarayıcıdakinden önce gelir (ADR-0065).
+          var look = {{{ JSON.stringify(typeof look !== 'undefined' && look ? look : {}) }}};
+          if (look.theme === 'system') localStorage.removeItem('atlas_theme');
+          else if (look.theme) localStorage.setItem('atlas_theme', look.theme);
+          if (look.motion) localStorage.setItem('atlas_no_motion', String(look.motion === 'reduced'));
           if (localStorage.getItem('atlas_sidebar_collapsed') === 'true') {
             document.documentElement.classList.add('sidebar-collapsed');
           }

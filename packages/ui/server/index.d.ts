@@ -4,7 +4,7 @@ export declare const uiViewsPath: string
 export declare const uiViewGlobals: Record<string, (...args: never[]) => unknown>
 export declare function mountUi<T extends { mount: (disk: string, path: string) => unknown; global: (key: string, value: unknown) => unknown }>(
   edge: T,
-  options?: { translate?: (text: string, params?: Readonly<Record<string, unknown>>) => string; stored?: (text: string) => string; locale?: () => string }
+  options?: { translate?: (text: string, params?: Readonly<Record<string, unknown>>) => string; stored?: (text: string) => string; locale?: () => string; formats?: Record<string, (...args: never[]) => unknown> }
 ): T
 /** Şablondaki sabit metinleri çeviri çağrısına çevirir (ADR-0064). */
 export declare function markTemplate(source: string, collect?: (text: string) => void): string

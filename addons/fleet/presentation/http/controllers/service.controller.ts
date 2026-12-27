@@ -1,5 +1,5 @@
 /** Filo · Servisler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateService,
@@ -20,7 +20,7 @@ import { outsideOptions } from '../outside.ts'
 const PREFIX = 'services'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.service.create'), ctx.can('fleet.service.update'), ctx.can('fleet.service.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

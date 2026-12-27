@@ -2,6 +2,7 @@
  * Aktiviteler: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/activity-panels.ts, görünüm resources/views/activities/_panel.edge içindedir.
  */
+import { dateText } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ActivityMachine, ActivityKindOptions } from '../contracts/index.ts'
 import { toActivity, visibleActivity, type ActivityRow } from './activity.ts'
@@ -19,7 +20,7 @@ export const FindActivitiesForPanel = defineQuery<{ readonly field: PanelField; 
   'crm.find-activities-for-panel.v1'
 )
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

@@ -959,7 +959,7 @@
   "Ödeme talepleri ({count}): {numbers}": "Payment requests ({count}): {numbers}",
   "Ödeme taleplerini görüntüle (net ücretler dahil)": "View payment requests (including net wages)",
   "Ödeme taleplerini öde": "Pay payment requests",
-  "Ödeme {dateText}": "Payment {dateText}",
+  "Ödeme {run}": "Payment {run}",
   "Ödeme önerisi": "Payment proposal",
   "Ödeme önerisi bulunamadı.": "The payment proposal was not found.",
   "Ödeme önerisi kesinleşmiş; değiştirilemez.": "The payment proposal is posted; it cannot be changed.",

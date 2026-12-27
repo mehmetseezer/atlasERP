@@ -1,5 +1,5 @@
 /** Genel muhasebe · Kurulum · Muhasebe parametreleri. */
-import { __ } from '@atlas/kernel'
+import { __, decimalText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetAccountingSettings, UpdateAccountingSettings } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -10,7 +10,7 @@ type Extra = { failure?: FormFailure; saved?: string; values?: Values }
 
 async function page(ctx: HttpRequestContext, extra: Extra, status?: number): Promise<HttpResponse> {
   const s = await ctx.queries.ask(GetAccountingSettings, {})
-  const values = extra.values ?? { ...s, approvalThreshold: s.approvalThreshold.replace('.', ','), taxRate: s.taxRate.replace('.', ',') }
+  const values = extra.values ?? { ...s, approvalThreshold: decimalText(s.approvalThreshold), taxRate: decimalText(s.taxRate) }
   return respond.view(
     'accounting::settings',
     { ...extra, values, version: s.version, links: { action: ctx.url('settings.update') } },

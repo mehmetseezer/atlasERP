@@ -1,5 +1,5 @@
 /** Filo · Hasar ve cezalar: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportIncidents,
@@ -21,7 +21,7 @@ interface Option {
   readonly value: string
   readonly label: string
 }
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const labelOf = (options: readonly Option[], value: string | null) =>
   value ? (options.find((x) => x.value === value)?.label ?? __('Listede olmayan kayıt')) : ''
 const YES_NO: readonly Option[] = translated([{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }])
@@ -80,7 +80,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Açıklama'), listed: false, text: (d) => d.description },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',
@@ -100,7 +100,7 @@ export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> 
 }
 
 const num = (v: string, digits: number) =>
-  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === '' ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 const TOTAL_DIGITS: Readonly<Record<string, number>> = { amount: 2 }
 const reportOf = (id: IncidentReportId) => IncidentReports.find((r) => r.id === id)!
 
@@ -118,7 +118,7 @@ function criteria(ctx: HttpRequestContext, id: IncidentReportId): IncidentReport
 /** Gruplanan değerin ekrandaki adı */
 function groupLabel(options: Options, group: string, key: string): string {
   if (!key) return __('Belirtilmemiş')
-  if (group === 'month') return key.split('-').reverse().join('.')
+  if (group === 'month') return dateText(key)
   const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
   return list ? labelOf(list, key) : key
 }

@@ -69,7 +69,7 @@
                 @if(editable)
                   <input class="ax-input ax-input--sm" name="qty_{{ l.orderLineId }}" value="{{ l.qty }}" inputmode="decimal" aria-label="İade miktarı: {{ l.name }}" style="text-align: right; width: 120px" />
                 @else
-                  {{ l.qty.replace('.', ',') }}
+                  {{ decimalText(l.qty) }}
                 @end
               </td>
             </tr>

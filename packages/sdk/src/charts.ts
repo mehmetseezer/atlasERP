@@ -2,7 +2,7 @@
  * Grafik verisi (ui::components/chart): dönem anahtarları, iki alana göre kırılım ve liste raporlarının grafikleri.
  * Buradaki sayılar yalnızca çizilir; kaydedilen ve yazılan tutarlar ondalık metinden gelir (report.ts).
  */
-import { __, currentLocale } from '@atlas/kernel'
+import { __, currentLocale, dateText } from '@atlas/kernel'
 import { shiftMonth } from './dates.ts'
 import { summarize, type ReportGroup, type ReportTotals, type ReportValue } from './report.ts'
 
@@ -52,7 +52,7 @@ export function periodKey(day: string, period: ChartPeriod): string {
   return new Date(at - ((new Date(at).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10)
 }
 export const periodLabel = (key: string, period: ChartPeriod): string =>
-  period === 'quarter' ? key.replace('-', '-Ç') : key.split('-').reverse().join('.')
+  period === 'quarter' ? key.replace('-', '-Ç') : dateText(key)
 
 function nextPeriod(key: string, period: ChartPeriod): string {
   if (period === 'year') return String(Number(key) + 1).padStart(4, '0')

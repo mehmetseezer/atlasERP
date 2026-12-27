@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Sabit kıymetler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAsset,
@@ -30,9 +30,9 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'assets'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.asset.create'), ctx.can('assets.asset.update'), ctx.can('assets.asset.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string
@@ -159,7 +159,7 @@ function scheduleView(lines: readonly DepreciationLineDto[], values: AssetValues
     accumulated: money(values.accumulated),
     bookValue: money(values.bookValue),
     rows: lines.map((l) => ({
-      period: l.period.split('-').reverse().join('.'),
+      period: dateText(l.period),
       amount: money(l.amount),
       accumulated: money(l.accumulated),
       bookValue: money(l.bookValue),
@@ -188,7 +188,7 @@ async function eventView(ctx: HttpRequestContext, id: string, values: AssetValue
       href: ctx.url(EVENTS[e.type].route, { id: e.sourceId }),
       delta: e.costDelta === null ? '' : money(e.costDelta),
       detail: [
-        ...(e.rate ? [__('Oran %{replace}, birikmiş amortisman artışı {accumulatedDelta}', { replace: e.rate.replace('.', ','), accumulatedDelta: money(e.accumulatedDelta) })] : []),
+        ...(e.rate ? [__('Oran %{replace}, birikmiş amortisman artışı {accumulatedDelta}', { replace: decimalText(e.rate), accumulatedDelta: money(e.accumulatedDelta) })] : []),
         ...(e.toLocationId ? [__('Yer: {fromLocationId} → {toLocationId}', { fromLocationId: name(locations, e.fromLocationId), toLocationId: name(locations, e.toLocationId) })] : []),
         ...(e.toCustodianId ? [__('Sorumlu: {fromCustodianId} → {toCustodianId}', { fromCustodianId: name(users, e.fromCustodianId), toCustodianId: name(users, e.toCustodianId) })] : []),
         ...(e.toCostCenter ? [__('Masraf merkezi: {fromCostCenter} → {toCostCenter}', { fromCostCenter: e.fromCostCenter || __('boş'), toCostCenter: e.toCostCenter })] : []),

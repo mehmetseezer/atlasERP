@@ -1,5 +1,5 @@
 /** Bordro kayıtlarının iş kuralları (iş kuralları 1, 7, 9); her kural yazmadan önce, aynı transaction'da çalışır. */
-import { ConflictError, NotFoundError, ValidationError, type Money, __ } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, type Money, __, dateText } from '@atlas/kernel'
 import type { InputIssue } from '@atlas/sdk'
 import { GarnishmentKindOptions, type AdjustmentInput, type AdvanceInput, type ContractInput, type GarnishmentInput, type ParameterInput, type PeriodInput, type TimesheetInput } from '../contracts/index.ts'
 import { MONTH, monthEnd, paidDays } from '../domain/calendar.ts'
@@ -15,7 +15,7 @@ import { loadSettings } from './settings.ts'
 import type { PayrollTables } from './tables.ts'
 import type { TimesheetRow } from './timesheet.ts'
 
-const dmy = (date: string) => date.split('-').reverse().join('.')
+const dmy = (date: string) => dateText(date)
 const failOn = (issues: readonly InputIssue[]) => {
   if (issues.length) throw new ValidationError(__('Geçersiz girdi'), [...issues])
 }

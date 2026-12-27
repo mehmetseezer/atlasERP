@@ -1,0 +1,34 @@
+{{-- Hesap · Ayarlarım (ADR-0065): kullanıcının kendi tercihleri; hangi bilgisayardan girerse girsin geçerlidir --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: accountTabs('settings'),
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'user-settings' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Ayarlarım', breadcrumbs: [{ label: 'Hesabım' }, { label: 'Ayarlarım' }] })
+  @if(saved)
+    @!component('ui::components/alert', { variant: 'success', message: 'Ayarlarınız kaydedildi.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <p class="ax-muted" style="margin: 0 0 12px">Bu ayarlar yalnızca sizin ekranınızı değiştirir ve oturum açtığınız her cihazda geçerlidir.</p>
+  {{-- Tam sayfa yenilenir: tarayıcı metinleri ve tema yeni seçimle yüklenir. --}}
+  <form id="user-settings" method="POST" action="/account/settings" data-turbo="false" style="display: grid; gap: 12px; max-width: 760px">
+    {{ csrfField() }}
+    <section class="ax-card ax-card__body" data-tour="settings-region">
+      <h2 class="ax-home__title" style="margin: 0 0 12px">Dil ve biçim</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+        @!component('ui::components/select', { name: 'locale', label: 'Dil', options: locales, value: values.locale })
+        @!component('ui::components/select', { name: 'numberFormat', label: 'Sayı biçimi', options: numbers, value: values.numberFormat || '' })
+        @!component('ui::components/select', { name: 'dateFormat', label: 'Tarih biçimi', options: dates, value: values.dateFormat || '' })
+      </div>
+      <p class="ax-muted" style="margin: 12px 0 0">Biçim, gösterilen sayıları ve tarihleri değiştirir. Formlara sayıyı binlik ayırıcı kullanmadan yazın; virgül de nokta da ondalık ayırıcıdır.</p>
+    </section>
+    <section class="ax-card ax-card__body" data-tour="settings-look">
+      <h2 class="ax-home__title" style="margin: 0 0 12px">Görünüm ve listeler</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+        @!component('ui::components/select', { name: 'theme', label: 'Tema', value: values.theme || 'system', attributes: values.theme ? {} : { 'x-init': `$el.value = localStorage.getItem('atlas_theme') || 'system'` }, options: [{ value: 'system', label: 'Cihazın ayarına uy' }, { value: 'light', label: 'Açık tema' }, { value: 'dark', label: 'Koyu tema' }] })
+        @!component('ui::components/select', { name: 'motion', label: 'Hareketli geçişler', value: values.motion || 'full', attributes: values.motion ? {} : { 'x-init': `$el.value = localStorage.getItem('atlas_no_motion') === 'true' ? 'reduced' : 'full'` }, options: [{ value: 'full', label: 'Göster' }, { value: 'reduced', label: 'Azalt' }] })
+        @!component('ui::components/select', { name: 'pageSize', label: 'Listelerdeki satır sayısı', options: sizes, value: values.pageSize || '' })
+      </div>
+    </section>
+  </form>
+@end

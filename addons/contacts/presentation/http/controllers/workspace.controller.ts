@@ -2,7 +2,7 @@
  * Cariler çalışma alanı (Modül Kitapçığı contacts, "Ekranlar"): yeni cariler, eksik bilgili
  * cariler, riskli cariler ve mükerrer şüphesi.
  */
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPartnerWorkspace } from '../../../contracts/index.ts'
 import { RISK_BADGES, RISK_LABELS } from './partners.controller.ts'
@@ -71,7 +71,7 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
     canImport,
     riskLabels: RISK_LABELS,
     riskBadges: RISK_BADGES,
-    date: (iso: string) => iso.slice(0, 10).split('-').reverse().join('.'),
+    date: (iso: string) => dateText(iso),
     links: {
       show: (id: string) => ctx.url('partners.show', { id }),
       all: ctx.url('partners.index'),

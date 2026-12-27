@@ -1,4 +1,4 @@
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ListApprovalRequests, ListCurrencyRates } from '../contracts/index.ts'
 
@@ -52,7 +52,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
       return {
         items: CURRENCIES.flatMap((code) => {
           const rate = rates.find((r) => r.currencyCode === code)
-          return rate ? [{ title: code, detail: widgetDate(rate.date), note: Number(rate.rate).toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) }] : []
+          return rate ? [{ title: code, detail: widgetDate(rate.date), note: Number(rate.rate).toLocaleString(numberLocale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }) }] : []
         }),
         empty: __('Henüz kur alınmadı.'),
         href: ctx.url('currency-rates.index'),

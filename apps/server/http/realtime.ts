@@ -119,7 +119,7 @@ export async function startRealtime(app: ApplicationService, atlas: Application)
     // Bildirim, alıcının diline çevrilerek gönderilir.
     formatNotification: async (n) => {
       const locales = atlas.container.resolve(ServicesTokens.Locales)
-      return locales.run(await locales.localeOf(n.userId), () => formatNotification(n))
+      return locales.runFor(n.userId, () => formatNotification(n))
     },
     realtimeEvents: () => {
       const names = new Set<string>()

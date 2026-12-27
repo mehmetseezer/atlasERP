@@ -1,5 +1,5 @@
 /** Satış ve pazarlama · Satış hedefleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportTargets,
@@ -60,7 +60,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

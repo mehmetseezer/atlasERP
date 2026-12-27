@@ -1,5 +1,5 @@
 /** Üretim · İş merkezleri: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportWorkcenters,
@@ -62,7 +62,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Durum'), listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

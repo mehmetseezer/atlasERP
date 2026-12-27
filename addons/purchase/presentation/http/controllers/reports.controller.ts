@@ -1,5 +1,5 @@
 /** Satın alma · Raporlar (Modül Kitapçığı 15.11). */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPurchaseReport } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, trPrice, trQty } from '../form-errors.ts'
@@ -48,10 +48,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         validToText: dmy(u.validTo),
         committed: u.qtyCommitted === '0' ? '–' : trQty(u.qtyCommitted),
         ordered: trQty(u.qtyOrdered),
-        percent: u.usagePercent ? `%${u.usagePercent.replace('.', ',')}` : '–',
+        percent: u.usagePercent ? `%${decimalText(u.usagePercent)}` : '–',
         over: !!u.usagePercent && Number(u.usagePercent) > 100,
       })),
-      requisitionLeadDays: report.requisitionLeadDays ? __('{days} gün', { days: report.requisitionLeadDays.replace('.', ',') }) : '–',
+      requisitionLeadDays: report.requisitionLeadDays ? __('{days} gün', { days: decimalText(report.requisitionLeadDays) }) : '–',
       failure,
       links: { self: ctx.url('reports.index'), match: ctx.url('match.index') },
     },

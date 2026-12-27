@@ -1,4 +1,4 @@
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { widgetAlarm, widgetDate, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { ListPurchaseOrders, ListPurchaseRequisitions, ListReorderSuggestions } from '../contracts/index.ts'
 
@@ -56,7 +56,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     icon: 'ti ti-package',
     permission: 'purchase.requisition.read',
     load: async (ctx) => ({
-      items: (await ctx.queries.ask(ListReorderSuggestions, { status: 'open' })).map((s) => ({ title: s.variantName, detail: s.variantCode, note: Number(s.qty).toLocaleString('tr-TR') })),
+      items: (await ctx.queries.ask(ListReorderSuggestions, { status: 'open' })).map((s) => ({ title: s.variantName, detail: s.variantCode, note: Number(s.qty).toLocaleString(numberLocale()) })),
       empty: __('Açık ikmal önerisi yok.'),
       href: ctx.url('reorder.index'),
     }),

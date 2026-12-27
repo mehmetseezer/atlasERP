@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Kampanyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { __ } from '@atlas/kernel'
+import { __, dateText, numberLocale } from '@atlas/kernel'
 import { gridPage, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCampaign,
@@ -20,9 +20,9 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'campaigns'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('crm.campaign.create'), ctx.can('crm.campaign.update'), ctx.can('crm.campaign.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string

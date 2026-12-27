@@ -1,5 +1,5 @@
 /** Bordro · SGK teşvikleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateIncentive,
@@ -17,7 +17,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'incentives'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.incentive.create'), ctx.can('payroll.incentive.update'), ctx.can('payroll.incentive.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string

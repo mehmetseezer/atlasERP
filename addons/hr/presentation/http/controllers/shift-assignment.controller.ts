@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Vardiya atamaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateShiftAssignment,
@@ -18,7 +18,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'shift-assignments'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.shift-assignment.create'), ctx.can('hr.shift-assignment.update'), ctx.can('hr.shift-assignment.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

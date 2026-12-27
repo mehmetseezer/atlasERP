@@ -1,9 +1,9 @@
 /** Bilet ekranlarının ortak gösterimi: zaman, SLA durumu ve yazışma. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateTimeText } from '@atlas/kernel'
 import type { TicketMessageDto, TicketSlaDto } from '../../contracts/index.ts'
 
 export const when = (iso: string | null): string =>
-  iso ? new Date(iso).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+  iso ? dateTimeText(iso) : ''
 
 interface Badge {
   readonly text: string

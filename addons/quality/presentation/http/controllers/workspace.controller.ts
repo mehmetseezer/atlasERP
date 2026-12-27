@@ -1,5 +1,5 @@
 /** Kalite · Çalışma alanı: bekleyen muayene, karantinadaki mal, açık uygunsuzluk, terminli DÖF işi ve red oranı. */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   InspectionMachine,
@@ -117,7 +117,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     add(
       __('Tedarikçi red oranları (son {SCORE_DAYS} gün)', { SCORE_DAYS }),
       [{ text: __('Tedarikçi') }, { text: __('Muayene'), num: true }, { text: __('Red oranı'), num: true }],
-      scores.map((s) => ({ href, cells: [nameOf(s.supplierId), String(s.inspections), `%${s.rejectRate.replace('.', ',')}`] })),
+      scores.map((s) => ({ href, cells: [nameOf(s.supplierId), String(s.inspections), `%${decimalText(s.rejectRate)}`] })),
       href
     )
     links.push({ label: __('Tedarikçi kalitesi'), href })

@@ -1,5 +1,5 @@
 /** Satış ve pazarlama · Satış hedefleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTarget,
@@ -20,7 +20,7 @@ const PREFIX = 'targets'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('sales.target.create'), ctx.can('sales.target.update'), ctx.can('sales.target.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string

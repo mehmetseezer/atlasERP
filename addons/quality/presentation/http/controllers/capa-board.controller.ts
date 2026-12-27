@@ -1,5 +1,5 @@
 /** Kalite · DÖF kayıtları: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, respond, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListCapas,
@@ -32,7 +32,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
   }
 }
 const labelOf = (options: readonly Option[], value: string | null) => options.find((o) => o.value === value)?.label ?? ''
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toLocaleUpperCase('tr-TR')).join('')
 
 export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {

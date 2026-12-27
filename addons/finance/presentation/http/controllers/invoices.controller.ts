@@ -4,7 +4,7 @@
  * cari bakiye ve kaynak belge) ve süreç düğmeleri. Satış ve satın alma tarafı aynı denetleyiciyi
  * paylaşır; iade faturası, tarafının kayıt ekranını kullanır ve ortak "İade faturaları" listesindedir.
  */
-import { __, translated, currentLocale } from '@atlas/kernel'
+import { __, translated, currentLocale, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInvoice,
@@ -489,7 +489,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
                 label: `${screen.payLabel} (${cur})`,
                 value: trMoney(doc.totals.payable),
               },
-              local: cur === 'TRY' ? '' : `${trMoney(doc.totals.payableLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+              local: cur === 'TRY' ? '' : `${trMoney(doc.totals.payableLocal)} TRY (kur ${decimalText(doc.rate)})`,
             }
           : null,
         text: {

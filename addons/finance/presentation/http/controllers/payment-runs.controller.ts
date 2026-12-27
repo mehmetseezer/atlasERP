@@ -1,5 +1,5 @@
 /** Finans · Ödeme önerisi: vadesi gelen satıcı faturaları, seçim, toplu ödeme ve talimat dosyası. */
-import { __ } from '@atlas/kernel'
+import { __, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePaymentRun,
@@ -89,7 +89,7 @@ async function detail(ctx: HttpRequestContext, extra: Extra = {}, code?: number)
               late: draft && l.dueDate < today,
               residual: trMoney(l.residual),
               amountText: trMoney(l.amount),
-              amount: body ? str(body[AMOUNT + l.id]) : l.amount.replace('.', ','),
+              amount: body ? str(body[AMOUNT + l.id]) : decimalText(l.amount),
               picked: body ? PICK + l.id in body : l.selected,
               error: extra.failure?.fields[`lines.${l.id}.amount`] ?? '',
             })),

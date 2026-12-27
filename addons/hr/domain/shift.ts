@@ -1,5 +1,5 @@
 /** Vardiya hesabı: süre, çalışma günü ve tarih aralıklarının çakışması. */
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 
 export interface ShiftTimes {
   readonly startTime: string
@@ -15,7 +15,7 @@ const minuteOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Numbe
 /** Mola dahil süre (dakika); bitişi başlangıcından küçük vardiya ertesi gün biter. */
 export const spanMinutes = (s: Pick<ShiftTimes, 'startTime' | 'endTime'>): number => (minuteOf(s.endTime) - minuteOf(s.startTime) + MINUTES) % MINUTES
 /** Çalışılan süre: "7,5" */
-export const workHours = (s: ShiftTimes): string => ((spanMinutes(s) - s.breakMinutes) / 60).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+export const workHours = (s: ShiftTimes): string => ((spanMinutes(s) - s.breakMinutes) / 60).toLocaleString(numberLocale(), { maximumFractionDigits: 2 })
 /** 0 pazartesi, 6 pazar */
 export const weekdayOf = (date: string): number => (new Date(date).getUTCDay() + 6) % 7
 

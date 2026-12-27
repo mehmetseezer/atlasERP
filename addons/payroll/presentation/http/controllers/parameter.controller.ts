@@ -1,5 +1,5 @@
 /** Bordro · Yasal parametreler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateParameter,
@@ -17,7 +17,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'parameters'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.parameter.create'), ctx.can('payroll.parameter.update'), ctx.can('payroll.parameter.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

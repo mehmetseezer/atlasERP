@@ -1,5 +1,5 @@
 /** Üretim · İş emirleri: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListWorkOrders,
@@ -32,8 +32,8 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
   }
 }
 const labelOf = (options: readonly Option[], value: string | null) => options.find((o) => o.value === value)?.label ?? ''
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const num = (v: string) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const num = (v: string) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 2 })
 
 export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [all, canCreate, canMove, productVariant] = await Promise.all([

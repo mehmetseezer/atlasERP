@@ -572,7 +572,7 @@
   @component('ui::kitchen_sink/block', { key: 'guest-layout', stack: true })
     <p class="text-xs">Oturumsuz ziyaretçiye açılan sayfaların sade kabuğu (web formu, ADR-0042).</p>
   @end
-  @each(key in ['layout', 'shell.topbar', 'shell.locale-menu', 'shell.sidebar', 'shell.sidebar-item', 'shell.workspace-tabs', 'shell.mobile-bottom-dock', 'shell.flash-alerts'])
+  @each(key in ['layout', 'shell.topbar', 'shell.sidebar', 'shell.sidebar-item', 'shell.workspace-tabs', 'shell.mobile-bottom-dock', 'shell.flash-alerts'])
     @component('ui::kitchen_sink/block', { key, stack: true })
       <a href="{{ shellHref }}" class="text-xs text-[#0f6cbd] dark:text-[#479ef5] underline">Kabuk önizlemesinde aç</a>
     @end

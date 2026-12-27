@@ -1,4 +1,4 @@
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetPartnerWorkspace } from '../contracts/index.ts'
 
@@ -17,7 +17,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission,
     async load(ctx) {
       const { total, counts } = await overview(ctx)
-      return { value: total.toLocaleString('tr-TR'), note: __('bu ay {newThisMonth} yeni', { newThisMonth: counts.newThisMonth }), href: ctx.url('partners.index') }
+      return { value: total.toLocaleString(numberLocale()), note: __('bu ay {newThisMonth} yeni', { newThisMonth: counts.newThisMonth }), href: ctx.url('partners.index') }
     },
   })
   widgets.define({

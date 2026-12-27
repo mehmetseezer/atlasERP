@@ -1,4 +1,4 @@
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateTimeText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse, type SequenceReset } from '@atlas/sdk'
 import {
   ChangeSequenceTemplate,
@@ -44,15 +44,7 @@ const OUTCOME_LABELS: Record<string, { text: string; variant: string }> = transl
 /** 2026-12-17T16:19:53.336Z → 17.12.2026 19:19:53 (İstanbul) */
 const localTime = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString('tr-TR', {
-        timeZone: 'Europe/Istanbul',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      })
+    ? dateTimeText(iso)
     : '–'
 
 const longDate = (ymd: string) => {

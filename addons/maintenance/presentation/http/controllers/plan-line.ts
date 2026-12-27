@@ -1,5 +1,5 @@
 /** Bakım · Bakım planı kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
-import { __ } from '@atlas/kernel'
+import { __, numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
 import { type PlanLineDto, type PlanLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
@@ -12,7 +12,7 @@ export interface LineValues {
   qty: string
 }
 
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 
 /** Yeni satırın dolu gelen değerleri */
 const blankLine = (): LineValues => ({

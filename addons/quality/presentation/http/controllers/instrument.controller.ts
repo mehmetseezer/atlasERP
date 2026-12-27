@@ -1,5 +1,5 @@
 /** Kalite · Ölçüm aletleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateInstrument,
@@ -16,7 +16,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'instruments'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('quality.instrument.create'), ctx.can('quality.instrument.update'), ctx.can('quality.instrument.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

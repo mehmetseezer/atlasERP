@@ -1,5 +1,5 @@
 /** Okunmuş belgenin görünümü; kayıt sayfası, önizleme ve PDF aynı modeli kullanır. Metinler burada biçimlenir. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText, amountText } from '@atlas/kernel'
 import type { PrintDocument } from '@atlas/sdk'
 import type { DocumentContentDto, DocumentPartyDto, DocumentReferenceDto, DocumentTaxDto } from '../contracts/index.ts'
 
@@ -19,13 +19,10 @@ export const INVOICE_TYPE: Record<string, string> = translated({
   SEVK: 'Sevk',
   MATBUDAN: 'Matbudan',
 })
-/** "1234.5" → "1.234,50" (yalnızca gösterim) */
-export function trMoney(value: string): string {
-  const neg = value.startsWith('-')
-  const [i = '0', f = ''] = (neg ? value.slice(1) : value).split('.')
-  return `${neg ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${f.padEnd(2, '0').slice(0, 2)}`
-}
-export const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+/** Belge ve PDF'i alıcıya gider: kullanıcının biçiminden bağımsız, Türkçe düzendedir (ADR-0065). */
+const DOCUMENT = { format: 'comma' } as const
+export const trMoney = (value: string) => amountText(value, DOCUMENT)
+export const dmy = (iso: string | null | undefined) => (iso ? dateText(iso, 'dmy.') : '')
 
 export interface ContentView {
   readonly title: string
@@ -39,11 +36,7 @@ export interface ContentView {
   readonly notes: readonly string[]
 }
 
-const trNumber = (value: string): string => {
-  const [i = '0', f = ''] = value.replace('-', '').split('.')
-  const fraction = f.replace(/0+$/, '')
-  return `${value.startsWith('-') ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${fraction ? `,${fraction}` : ''}`
-}
+const trNumber = (value: string) => amountText(value, { ...DOCUMENT, min: 0, max: 8 })
 const party = (title: string, p: DocumentPartyDto) => ({
   title,
   name: p.name,

@@ -1,4 +1,4 @@
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { shiftMonth, widgetAlarm, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
 import { GetSalesSummary, GetSalesWorkspace } from '../contracts/index.ts'
 
@@ -72,7 +72,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
       const months = Array.from({ length: TREND_MONTHS }, (_, i) => shiftMonth(from, i))
       return {
         look: 'column',
-        items: rows.length ? months.map((m) => ({ label: m.split('-').reverse().join('.'), value: Number(total.get(m) ?? 0), text: widgetMoney(total.get(m) ?? '0') })) : [],
+        items: rows.length ? months.map((m) => ({ label: dateText(m), value: Number(total.get(m) ?? 0), text: widgetMoney(total.get(m) ?? '0') })) : [],
         empty: __('Son altı ayda satış yok.'),
         href: ctx.url('reports.summary'),
       }

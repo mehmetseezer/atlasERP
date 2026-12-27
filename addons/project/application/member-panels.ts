@@ -2,6 +2,7 @@
  * Ekip ve ücretler: başka modülün ekranındaki panelin satırları (üreten: atlas make:entity). Yuvaya katkı
  * infrastructure/adapters/member-panels.ts, görünüm resources/views/members/_panel.edge içindedir.
  */
+import { numberLocale } from '@atlas/kernel'
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { visibleMember } from './access.ts'
 import { costMask, toMember } from './member.ts'
@@ -21,7 +22,7 @@ export const FindMembersForPanel = defineQuery<{ readonly field: PanelField; rea
 )
 
 const num = (v: string | null, digits: number) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: 4 })
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 

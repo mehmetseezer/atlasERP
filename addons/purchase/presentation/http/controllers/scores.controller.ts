@@ -1,5 +1,5 @@
 /** Satın alma · Raporlar · Tedarikçi değerlendirme (Modül Kitapçığı 15.1, 15.4 purchase_supplier_scores). */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetSupplierScorecard,
@@ -23,7 +23,7 @@ const MONTHS = translated([
   'Kasım',
   'Aralık',
 ])
-const pct = (v: string) => (v ? `%${v.replace('.', ',')}` : '–')
+const pct = (v: string) => (v ? `%${decimalText(v)}` : '–')
 const signed = (v: string) => (v ? `${v.startsWith('-') ? '' : '+'}${pct(v)}` : '–')
 const monthName = (p: string) => (p ? `${MONTHS[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}` : '')
 

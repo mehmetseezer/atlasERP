@@ -1,5 +1,5 @@
 /** Bordro · Fark bordroları: liste, personel ücretleri, ay ay fark ve onay. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ApproveRetroRun, CreateRetroRun, DeleteRetroRun, GetRetroRun, PageRetroRuns, RemoveRetroPerson, ReopenRetroRun, UpdateRetroRun, type RetroRunDetailDto, type RetroRunDto } from '../../../contracts/index.ts'
 import { formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
@@ -54,7 +54,7 @@ async function form(ctx: HttpRequestContext, doc: RetroRunDetailDto | undefined,
         no: p.employeeNo,
         name: p.employeeName,
         oldWage: trMoney(p.oldWage),
-        newWage: attempt.wages?.[p.employeeId] ?? p.newWage.replace('.', ','),
+        newWage: attempt.wages?.[p.employeeId] ?? decimalText(p.newWage),
         newWageText: trMoney(p.newWage),
         gross: trMoney(p.gross),
         remove: at('remove-person', { employeeId: p.employeeId }),

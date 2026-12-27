@@ -3,7 +3,7 @@
  * liste (avans süzgeciyle), kayıt (kimlik bandı, Genel, fatura dağıtımı, kapatmalar) ve süreç
  * düğmeleri. İki yön aynı denetleyiciyi paylaşır.
  */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelPayment,
@@ -50,12 +50,12 @@ const valuesOf = (p: PaymentDetailDto): Values => ({
   partnerId: p.partnerId,
   date: p.date,
   account: accountValue(p),
-  amount: p.amount.replace('.', ','),
+  amount: decimalText(p.amount),
   reference: p.reference,
   notes: p.notes,
   isAdvance: p.isAdvance ? 'true' : '',
   ...Object.fromEntries(
-    p.allocations.map((a) => [`alloc_${a.invoiceId}_${a.installmentId ?? ''}`, a.amount.replace('.', ',')])
+    p.allocations.map((a) => [`alloc_${a.invoiceId}_${a.installmentId ?? ''}`, decimalText(a.amount)])
   ),
 })
 
@@ -209,7 +209,7 @@ export function paymentController(direction: 'in' | 'out') {
               amount: `${trMoney(doc.amount)} ${doc.currencyCode}`,
               residual: Number(doc.residual) > 0 ? `${trMoney(doc.residual)} ${doc.currencyCode}` : '',
               local:
-                doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.amountLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+                doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.amountLocal)} TRY (kur ${decimalText(doc.rate)})`,
               partnerHref: `/finance/partners/${doc.partnerId}`,
             }
           : null,
@@ -245,7 +245,7 @@ export function paymentController(direction: 'in' | 'out') {
       // İade faturası ters yöndedir: satış iadesi ödenir, alış iadesi tahsil edilir.
       const sales = str(ctx.query.side) ? ctx.query.side === 'sales' : direction === 'in'
       const invoice = await ctx.queries.ask(sales ? GetInvoice : GetVendorBill, { id: invoiceId })
-      const amount = invoice.residual.replace('.', ',')
+      const amount = decimalText(invoice.residual)
       values.partnerId = invoice.partnerId
       values.amount = amount
       values[`alloc_${invoice.id}_`] = amount

@@ -1,5 +1,5 @@
 /** Filo · Sürücüler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDriver,
@@ -19,7 +19,7 @@ import { outsideLabels, outsideOptions } from '../outside.ts'
 const PREFIX = 'drivers'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.driver.create'), ctx.can('fleet.driver.update'), ctx.can('fleet.driver.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

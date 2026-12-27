@@ -1,5 +1,5 @@
 /** Üretim · Rotalar: dışa aktarma (üreten: atlas make:entity). */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportRoutings,
@@ -38,7 +38,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Notlar'), listed: false, text: (d) => d.notes },
 ]
 
-const csvNumber = (v: string) => v.replace('.', ',')
+const csvNumber = decimalText
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
     kind: 'download',

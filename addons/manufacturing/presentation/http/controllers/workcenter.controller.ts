@@ -1,5 +1,5 @@
 /** Üretim · İş merkezleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, translated } from '@atlas/kernel'
+import { AuthorizationError, __, translated, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWorkcenter,
@@ -25,8 +25,8 @@ const PREFIX = 'workcenters'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('manufacturing.workcenter.create'), ctx.can('manufacturing.workcenter.update'), ctx.can('manufacturing.workcenter.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string

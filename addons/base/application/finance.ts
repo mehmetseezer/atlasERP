@@ -1,4 +1,4 @@
-import { ConflictError, Money, NotFoundError, ValidationError, __, currentLocale, translated, sourceText } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError, __, currentLocale, translated, sourceText, decimalText } from '@atlas/kernel'
 import {
   auditDiff,
   defineJob,
@@ -132,10 +132,8 @@ export function rateText(numerator: number, denominator: number): string {
   // 100, 1000, 10000… paydalı oranlar yüzde olarak, diğerleri (tevkifat) kesir olarak gösterilir.
   if (denominator >= 100 && /^10+$/.test(String(denominator))) {
     const digits = String(denominator).length - 3
-    const text = formatAmount(numerator, digits)
-      .replace('.', ',')
-      .replace(/,?0+$/, (m) => (m.startsWith(',') ? '' : m))
-    return `%${text}`
+    const text = formatAmount(numerator, digits).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m))
+    return `%${decimalText(text)}`
   }
   return `${numerator}/${denominator}`
 }
@@ -159,7 +157,7 @@ function toTaxDto(r: TaxRow): TaxDto {
   }
 }
 
-const percentText = (p: number) => `%${formatAmount(p, 2).replace(/\.00$/, '').replace('.', ',')}`
+const percentText = (p: number) => `%${decimalText(formatAmount(p, 2).replace(/\.00$/, ''))}`
 
 function lineText(l: PaymentTermLine): string {
   const when = l.days === 0 && l.dayOfMonth === 0 ? __('peşin') : l.days === 0 ? '' : __('{days} gün', { days: l.days })

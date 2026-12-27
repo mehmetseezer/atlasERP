@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Aylık satış tahmini */
-import { AuthorizationError, __, translated, dateLocale } from '@atlas/kernel'
+import { AuthorizationError, __, translated, dateLocale, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, respond, shiftMonth, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetSalesForecast, ListOpportunityLinkChoices, OpportunityReports, type ForecastCellDto, type ForecastGroup } from '../../../contracts/index.ts'
 
@@ -9,7 +9,7 @@ const GROUPS: ReadonlyArray<{ value: ForecastGroup; label: string }> = translate
   { value: 'team', label: 'Satış ekibi' },
   { value: 'owner', label: 'Sahip' },
 ])
-const money = (v: string | null) => (v === null ? '–' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+const money = (v: string | null) => (v === null ? '–' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 const monthText = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
 /** Hedefin karşılanan yüzdesi; hedef yoksa boş */
 const reach = (c: ForecastCellDto) => (c.target !== null && Number(c.target) > 0 ? Math.round((Number(c.forecast) / Number(c.target)) * 100) : null)
@@ -90,7 +90,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 /** Ekrandaki ölçütlerle, gruplanan her satır ve ay ayrı satırdadır. */
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { input, data, rows } = await load(ctx)
-  const number = (v: string | null) => (v ?? '').replace('.', ',')
+  const number = (v: string | null) => decimalText(v ?? '')
   const lines = (name: string, months: readonly ForecastCellDto[]) =>
     months.map((c, i) => [name, data.months[i]!, String(c.count), number(c.pipeline), number(c.weighted), number(c.won), number(c.forecast), number(c.target)])
   return {

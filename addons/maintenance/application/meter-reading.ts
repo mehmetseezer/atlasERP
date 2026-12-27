@@ -2,7 +2,7 @@
  * Sayaç okumaları: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
-import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, dateText } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -161,7 +161,7 @@ async function lockLatest(deps: MaintenanceDeps, id: string): Promise<{ row: Met
 function totalOf(input: MeterReadingInput, previous: MeterReadingRow | undefined, today: string): string {
   if (input.readOn > today) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'readOn', message: __('ileri tarihli okuma girilemez') }])
   if (previous && input.readOn < previous.read_on)
-    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'readOn', message: __('son okumadan ({reverse}) eski olamaz', { reverse: previous.read_on.split('-').reverse().join('.') }) }])
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'readOn', message: __('son okumadan ({reverse}) eski olamaz', { reverse: dateText(previous.read_on) }) }])
   const total = totalAfter(previous && { value: previous.value, total: previous.total_after ?? previous.value }, input.value, input.replaced === true)
   if (total === undefined)
     throw new ValidationError(__('Geçersiz girdi'), [{ path: 'value', message: __('son göstergeden ({value}) küçük; sayaç değiştiyse ya da sıfırlandıysa işaretleyin', { value: previous!.value }) }])

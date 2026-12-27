@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Resmî tatiller: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { __ } from '@atlas/kernel'
+import { __, dateText } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateHoliday,
@@ -17,7 +17,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'holidays'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.holiday.create'), ctx.can('hr.holiday.update'), ctx.can('hr.holiday.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, [canCreate]] = await Promise.all([

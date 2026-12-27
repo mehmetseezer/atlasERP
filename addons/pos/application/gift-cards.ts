@@ -1,5 +1,5 @@
 /** Hediye çeki: satışı tahsilattır, harcanınca fişin ödemesine sayılır. Bakiye yalnızca buradan değişir. */
-import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, dateText, decimalText } from '@atlas/kernel'
 import { InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CheckGiftCard, SellGiftCard, type GiftCardSaleInput, type ReceiptDto } from '../contracts/index.ts'
 import { money, text } from '../domain/money.ts'
@@ -17,21 +17,21 @@ async function usable(t: PosTables, date: string, code: string): Promise<GiftCar
   const card = await t.giftCards.findOne({ code: code.toUpperCase() })
   if (!card) throw new NotFoundError(__('{code} kodlu hediye çeki bulunamadı.', { code }))
   if (card.active !== 1) throw new ConflictError(__('Hediye çeki kapatılmış.'))
-  if (card.valid_to && card.valid_to < date) throw new ConflictError(__('Hediye çekinin süresi {reverse} tarihinde dolmuş.', { reverse: card.valid_to.split('-').reverse().join('.') }))
+  if (card.valid_to && card.valid_to < date) throw new ConflictError(__('Hediye çekinin süresi {reverse} tarihinde dolmuş.', { reverse: dateText(card.valid_to) }))
   return card
 }
 async function move(t: PosTables, ctx: HandlerContext, id: string, amountText: string, sign: 1 | -1): Promise<void> {
   const card = (await t.giftCards.lockForUpdate({ id }))!
   const change = money(amountText)
   const balance = sign === 1 ? money(card.balance).add(change) : money(card.balance).subtract(change)
-  if (balance.isNegative()) throw new ConflictError(__('Hediye çekinde {replace} TL kaldı.', { replace: text(money(card.balance)).replace('.', ',') }))
+  if (balance.isNegative()) throw new ConflictError(__('Hediye çekinde {replace} TL kaldı.', { replace: decimalText(text(money(card.balance))) }))
   await t.giftCards.update({ id }, { balance: text(balance), version: card.version + 1, updated_at: ctx.now().toISOString() })
 }
 
 export const redeem = {
   async check(t: PosTables, date: string, code: string, amountText: string): Promise<GiftCardRow> {
     const card = await usable(t, date, code)
-    if (money(card.balance).compare(money(amountText)) < 0) throw new ConflictError(__('Hediye çekinde {replace} TL var.', { replace: text(money(card.balance)).replace('.', ',') }))
+    if (money(card.balance).compare(money(amountText)) < 0) throw new ConflictError(__('Hediye çekinde {replace} TL var.', { replace: decimalText(text(money(card.balance))) }))
     return card
   },
   async apply(t: PosTables, ctx: HandlerContext, payments: readonly PaymentRow[]): Promise<void> {

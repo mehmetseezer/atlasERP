@@ -1,5 +1,5 @@
 /** Komut hatasını forma çevirir (referans modüllerle aynı kalıp). */
-import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
+import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __, dateText, numberLocale, decimalText, amountText } from '@atlas/kernel'
 
 export interface FormFailure {
   readonly message: string
@@ -32,15 +32,12 @@ export const list = (v: unknown) =>
 /** "1234.5" → "1.234,50" */
 export function trMoney(value: string): string {
   const n = Number(value)
-  return Number.isFinite(n) ? n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value
+  return Number.isFinite(n) ? n.toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value
 }
 /** "12.5000" → "12,50"; ölçek 4'e kadar anlamlı haneler korunur. */
-export function trPrice(value: string): string {
-  const [int, frac = ''] = value.split('.')
-  return `${Number(int).toLocaleString('tr-TR')},${frac.replace(/0+$/, '').padEnd(2, '0')}`
-}
-export const trQty = (value: string) => value.replace('.', ',')
-export const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+export const trPrice = (value: string) => amountText(value, { max: 4 })
+export const trQty = (value: string) => decimalText(value)
+export const dmy = (iso: string | null | undefined) => (iso ? dateText(iso) : '')
 export const rateLabel = (r: string) => {
   const [n, d] = r.split('/').map(Number)
   if (!d || !n) return '%0'

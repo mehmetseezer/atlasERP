@@ -1,11 +1,11 @@
 /** Kayıt sayfasındaki birleştirme, süre ve memnuniyet bölümleri. */
-import { __ } from '@atlas/kernel'
+import { __, dateText, decimalText } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import type { TicketDto, TicketWorkDto } from '../../contracts/index.ts'
 import { when } from './ticket-view.ts'
 
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
-const comma = (value: string) => value.replace('.', ',')
+const dmy = (iso: string) => dateText(iso)
+const comma = (value: string) => decimalText(value)
 interface Option {
   readonly value: string
   readonly label: string

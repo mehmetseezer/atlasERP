@@ -2,7 +2,7 @@
  * Çek/senet ekranları (Modül Kitapçığı finance, "Ekranlar ve menü · Çek/senet"): alınan ve verilen evrak
  * listeleri, evrak kaydı, bordrolar ve vade raporu.
  */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInstrumentSlip,
@@ -162,7 +162,7 @@ export function instrumentController(direction: InstrumentDirectionDto) {
         kind: KIND[doc.kind],
         due: dmy(doc.dueDate),
         amount: amountOf(doc),
-        local: doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.amountLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+        local: doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.amountLocal)} TRY (kur ${decimalText(doc.rate)})`,
       },
       actions: canManage
         ? doc.nextSlips.map((type) => ({
@@ -448,7 +448,7 @@ export async function slipShow(ctx: HttpRequestContext): Promise<HttpResponse> {
             id: editing.id,
             values: {
               ...Object.fromEntries(LINE.map((key) => [key, editing[key] ?? ''])),
-              amount: editing.amount.replace('.', ','),
+              amount: decimalText(editing.amount),
             },
           },
         }

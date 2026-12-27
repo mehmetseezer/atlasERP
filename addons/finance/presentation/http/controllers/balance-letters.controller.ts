@@ -1,5 +1,5 @@
 /** Finans · Cari mutabakat: aday listesi, mektup, yanıt ve A4 çıktı. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AnswerBalanceLetter,
@@ -101,7 +101,7 @@ async function detail(ctx: HttpRequestContext, extra: Extra = {}, code?: number)
         { value: 'disputed', label: __('Mutabık değil') },
         { value: 'cancelled', label: __('İptal') },
       ],
-      values: { status: l.status, answerBalance: l.answerBalance.replace('.', ','), note: l.answerNote },
+      values: { status: l.status, answerBalance: decimalText(l.answerBalance), note: l.answerNote },
       links: {
         index: ctx.url('balance-letters.index'),
         answer: ctx.url('balance-letters.answer', { id }),

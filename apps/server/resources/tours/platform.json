@@ -18,6 +18,21 @@
     "home.edit": {
       "text": "Ana sayfanızı burada düzenlersiniz. Kutuları sürükleyip sıralayın, genişliklerini seçin, istemediğinizi çıkarın. Kaydedene kadar ana sayfanız değişmez."
     },
+    "account.settings": {
+      "text": "Atlas’ın size nasıl görüneceğini buradan ayarlarsınız. Seçiminiz yalnızca sizi etkiler ve oturum açtığınız her cihazda geçerlidir.",
+      "steps": [
+        {
+          "target": "mark:settings-region",
+          "title": "Dil ve biçim",
+          "text": "Ekranların dilini, sayıların ve tarihlerin nasıl yazılacağını seçersiniz. Biçim seçmezseniz dile uyan biçim kullanılır."
+        },
+        {
+          "target": "mark:settings-look",
+          "title": "Görünüm ve listeler",
+          "text": "Açık ya da koyu temayı, hareketli geçişleri ve listelerin bir sayfada kaç satır göstereceğini belirlersiniz."
+        }
+      ]
+    },
     "account.notifications": {
       "text": "Hangi gelişmede nasıl haber alacağınızı seçersiniz."
     },

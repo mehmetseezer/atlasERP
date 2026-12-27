@@ -2,7 +2,7 @@
  * Satın alma siparişi ekranları (Modül Kitapçığı 15.7): liste, kayıt (kimlik bandı, Genel,
  * Satırlar, toplamlar, bağlam paneli) ve süreç düğmeleri.
  */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseOrder,
@@ -312,7 +312,7 @@ async function form(
             local:
               doc.currencyCode === 'TRY'
                 ? ''
-                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${decimalText(doc.rate)})`,
           }
         : null,
       text: {

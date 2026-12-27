@@ -23,6 +23,13 @@ const root = () => {
 const mark = (source: string, path = 'addons/x/presentation/http/controllers/a.controller.ts') => markSource(source, { path })
 
 describe('markSource', () => {
+  it('biçim işlevini kullanan kodda içe aktarmayı ekler; tanımlı ya da alınmış adı yinelemez', () => {
+    const { text } = mark("export const f = (d: string, n: string) => [dateText(d), decimalText(n)]\nexport const csv = decimalText\n")
+    expect(text).toContain("import { dateText, decimalText } from '@atlas/kernel'")
+    expect(mark(text).text).toBe(text)
+    const own = 'const dateText = (d: string) => d\nexport const f = (d: string) => dateText(d)\n'
+    expect(mark(own).text).toBe(own)
+  })
   it('istek sırasında kurulan metni __ ile, modül sabitini translated ile bağlar; ikinci çalıştırma değiştirmez', () => {
     const { text, messages } = mark("const L = { draft: 'Taslak', id: 'draft' }\nexport const f = (n: number) => ({ title: 'Kayıtlar', text: `${n} kayıt bulundu` })\n")
     expect(text).toContain("translated({ draft: 'Taslak', id: 'draft' })")

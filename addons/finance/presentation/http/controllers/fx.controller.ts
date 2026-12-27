@@ -1,5 +1,5 @@
 /** Finans · Kur farkları raporu, kur farkı faturası ve dönem sonu değerleme. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, decimalText } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelFxRevaluation,
@@ -27,7 +27,7 @@ const REVALUATION = translated({
 type Extra = { failure?: FormFailure; reason?: string }
 
 const invoicePath = (type: 'sale' | 'purchase') => (type === 'sale' ? 'invoices.show' : 'bills.show')
-const rateText = (rate: string) => rate.replace('.', ',')
+const rateText = (rate: string) => decimalText(rate)
 
 // --- Kur farkları -------------------------------------------------------------------------------
 

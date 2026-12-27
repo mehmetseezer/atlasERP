@@ -339,10 +339,12 @@ Kaynak dil Türkçedir, İngilizce hazır gelir (ADR-0064). Anahtar Türkçe met
 - **TypeScript:** `__('{n} kayıt silindi', { n })`; modül düzeyindeki etiket tablosu `translated({ … })`; veritabanına yazılan metin
   `sourceText('…')`, ekranda gösterilirken `translateStored(…)`. `npm run atlas -- i18n:mark <dosya>` bunları kendisi yazar.
 - **Metin ekledikten sonra:** `npm run i18n:sync`, boş çevirileri doldurun, `npm run i18n:check`.
-- **Yeni dil:** `npm run i18n:sync -- --locale de` dosyaları açar; dil menüde hemen görünür, çevrilmemiş metin Türkçe kalır.
+- **Yeni dil:** `npm run i18n:sync -- --locale de` dosyaları açar; dil ayarlarda hemen görünür, çevrilmemiş metin Türkçe kalır.
 - **Üretilen modül:** Modül Oluşturucu aynı yapıyı yazar; çeviriler modül sayfasındaki "Çeviriler" ekranından girilir.
+- **Sayı ve tarih:** `Number(v).toLocaleString(numberLocale(), …)`, `amountText('1234.5')`, `decimalText('12.50')`, `dateText('2026-12-31')`, `dateTimeText(at)`. Kullanıcının
+  biçimiyle yazılır (ADR-0065); veritabanına ve aktarım dosyasına yazılan değerde kullanılmaz.
 
-Kullanıcı dilini üst çubuktaki menüden seçer. Seçmemişse `ATLAS_DEFAULT_LOCALE` (tr) geçerlidir; JSON API `Accept-Language` başlığına bakar.
+Kullanıcı dilini, sayı ve tarih biçimini, temasını ve listelerdeki satır sayısını hesap menüsündeki "Ayarlarım" sayfasından seçer. Dil seçilmemişse `ATLAS_DEFAULT_LOCALE` (tr) geçerlidir; JSON API `Accept-Language` başlığına bakar.
 
 ## Yerelde çalıştırma
 

@@ -1,5 +1,5 @@
 /** Bordro · Değişken girişler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAdjustment,
@@ -19,7 +19,7 @@ const PREFIX = 'adjustments'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('payroll.adjustment.create'), ctx.can('payroll.adjustment.update'), ctx.can('payroll.adjustment.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string

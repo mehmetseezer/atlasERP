@@ -359,7 +359,7 @@
           @!component('ui::components/kv_list', { items: [{ label: 'Durum', value: riskLabels[partner.riskStatus] }, { label: 'Kredi limiti', value: summary.creditLimit || 'Tanımsız' }, ...(partner.riskReason ? [{ label: 'Gerekçe', value: partner.riskReason }] : [])] })
         @end
         @slot('record')
-          @!component('ui::components/kv_list', { items: [{ label: 'Açılış', value: partner.createdAt.slice(0, 10).split('-').reverse().join('.') }, { label: 'Son değişiklik', value: partner.updatedAt.slice(0, 10).split('-').reverse().join('.') }, { label: 'Sürüm', value: String(partner.version) }] })
+          @!component('ui::components/kv_list', { items: [{ label: 'Açılış', value: dateText(partner.createdAt) }, { label: 'Son değişiklik', value: dateText(partner.updatedAt) }, { label: 'Sürüm', value: String(partner.version) }] })
         @end
       @end
     @end

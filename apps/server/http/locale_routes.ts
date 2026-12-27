@@ -14,7 +14,6 @@ import { ServicesTokens } from '@atlas/core-services'
 import { atlasApplication } from './atlas_state.ts'
 import { LOCALE_COOKIE } from './middleware/request_context_middleware.ts'
 
-const YEAR_SECONDS = 365 * 24 * 60 * 60
 /** Tarayıcı kodundaki kaynak metinler; `npm run i18n:sync` üretir. */
 const BROWSER_TEXTS = new URL('../../../packages/ui/i18n/browser.json', import.meta.url)
 
@@ -47,6 +46,10 @@ export function registerLocaleGlobals(edge: Edge): void {
   edge.global('browserCatalogUrl', catalogUrl)
 }
 
+/** Dil bu tarayıcının giriş ekranında da geçerli olur. */
+export const rememberLocale = (ctx: HttpContext, locale: string): void =>
+  void ctx.response.plainCookie(LOCALE_COOKIE, locale, { maxAge: 365 * 24 * 60 * 60, httpOnly: true, sameSite: 'lax', path: '/' })
+
 /** Dilin değiştirildiği sayfa; yalnızca bu sitenin açılabilen sayfasına dönülür. */
 function previousPage(ctx: HttpContext): string {
   try {
@@ -66,8 +69,8 @@ export function registerLocaleRoutes(): void {
     .post('/account/locale', async (ctx) => {
       const locale = locales.supported(String(ctx.request.input('locale') ?? ''))
       if (locale) {
-        if (ctx.atlas.principal?.userId) await locales.choose(locale)
-        ctx.response.plainCookie(LOCALE_COOKIE, locale, { maxAge: YEAR_SECONDS, httpOnly: true, sameSite: 'lax', path: '/' })
+        if (ctx.atlas.principal?.userId) await container.resolve(ServicesTokens.Preferences).save({ locale })
+        rememberLocale(ctx, locale)
       }
       return ctx.response.redirect().status(303).toPath(previousPage(ctx))
     })

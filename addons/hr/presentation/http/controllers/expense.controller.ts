@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Masraf talepleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateExpense,
@@ -28,7 +28,7 @@ const PREFIX = 'expenses'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.expense.create'), ctx.can('hr.expense.update'), ctx.can('hr.expense.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 interface Option {
   readonly value: string
   readonly label: string

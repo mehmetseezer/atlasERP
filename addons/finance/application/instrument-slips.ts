@@ -15,6 +15,7 @@ import {
   __,
   sourceText,
   translated,
+  dateText,
 } from '@atlas/kernel'
 import {
   ID,
@@ -256,7 +257,7 @@ function problemOf(s: InstrumentSlipRow, i: InstrumentRow): string | undefined {
     return __('evrakı veren cariye ciro edilemez; iade bordrosu kullanın')
   if (rule.account === 'money' && i.bank_account_id && i.bank_account_id !== s.bank_account_id)
     return i.direction === 'issued' ? __('başka banka hesabından keşide edilmiş') : __('başka banka hesabında bekliyor')
-  if (i.state_date > s.date) return `son hareketi ${i.state_date.split('-').reverse().join('.')}; bordro daha eski tarihli`
+  if (i.state_date > s.date) return `son hareketi ${dateText(i.state_date)}; bordro daha eski tarihli`
   return undefined
 }
 function requireMovable(s: InstrumentSlipRow, rows: readonly InstrumentRow[]): void {
@@ -274,7 +275,7 @@ async function requireUnique(deps: FinanceDeps, key: string, ownId?: string): Pr
     failOn([
       {
         path: 'serialNo',
-        message: __('bu numara kayıtlı ({state}, vade {reverse})', { state: STATE_LABEL[same.state], reverse: same.due_date.split('-').reverse().join('.') }),
+        message: __('bu numara kayıtlı ({state}, vade {reverse})', { state: STATE_LABEL[same.state], reverse: dateText(same.due_date) }),
       },
     ])
 }

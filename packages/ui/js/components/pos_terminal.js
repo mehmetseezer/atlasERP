@@ -7,6 +7,7 @@
 import { __ } from '../lib/i18n.js'
 import { getCsrfToken } from '../lib/csrf.js'
 import { addQty, buildIndex, cartTotal, findCode, kurus, lineAmounts, lira, multiplyQty, parseDecimal, readScan, searchItems } from '../lib/pos_cart.js'
+import { dateTimeText, numberLocale } from '../lib/format.js'
 
 const TIMEOUT_MS = 20_000
 /** Yazar kasa fişi basana kadar beklenir */
@@ -24,8 +25,8 @@ const METHODS = { cash: __('Nakit'), card: __('Kart'), gift: __('Hediye çeki') 
 const emptyCart = () => ({ uuid: crypto.randomUUID(), lines: [], partner: null, note: '', parkedId: '', locked: '' })
 const emptyPay = () => ({ list: [], input: '', cardLast4: '', authCode: '', giftCode: '', ecrReceiptNo: '', invoice: false })
 const emptyBuyer = () => ({ taxId: '', name: '', taxOffice: '', street: '', district: '', city: '', email: '' })
-const money = (text) => Number(text || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const quantity = (text) => Number(text).toLocaleString('tr-TR', { maximumFractionDigits: 3 })
+const money = (text) => Number(text || 0).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const quantity = (text) => Number(text).toLocaleString(numberLocale(), { maximumFractionDigits: 3 })
 
 export function registerPosTerminal(Alpine) {
   Alpine.data('posTerminal', (config) => {
@@ -39,6 +40,7 @@ export function registerPosTerminal(Alpine) {
 
     return {
       state: config.state,
+      when: dateTimeText,
       canPrint: config.canPrint,
       online: true,
       lastOnline: Date.now(),

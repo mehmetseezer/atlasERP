@@ -1,5 +1,5 @@
 /** Bordro raporları ve yasal hazırlık listeleri: hepsi aynı tablo biçimindedir, ekran ve CSV aynı veriyi gösterir. */
-import { NotFoundError, ratio, type Money, __, sourceText } from '@atlas/kernel'
+import { NotFoundError, ratio, type Money, __, sourceText, dateText } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ContractSgkStatusOptions, GetPayrollReport, PayrollReportOptions, type PayrollReportDto, type PayrollReportKind } from '../contracts/index.ts'
 import { sum, tl } from '../domain/legal.ts'
@@ -18,7 +18,7 @@ interface Table {
   readonly rows: ReadonlyArray<readonly Cell[]>
   readonly notes?: readonly string[]
 }
-const dmy = (date: string | null) => (date ? date.split('-').reverse().join('.') : '')
+const dmy = (date: string | null) => (date ? dateText(date) : '')
 const isMoney = (c: Cell): c is Money => typeof c !== 'string'
 const statusLabel = (s: SlipRow) => ContractSgkStatusOptions.find((o) => o.value === s.sgk_status)?.label ?? ''
 const who = (s: SlipRow): Cell[] => [s.employee_no, s.employee_name]

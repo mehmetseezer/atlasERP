@@ -1,5 +1,5 @@
 /** Belge takibi, vardiya planı, organizasyon şeması, zimmet tutanağı ve "Bilgilerim" ekranları. */
-import { __, translated } from '@atlas/kernel'
+import { __, translated, dateText, numberLocale } from '@atlas/kernel'
 import { localDate, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AssetIssueCategoryOptions,
@@ -18,12 +18,12 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 const addDays = (date: string, by: number) => new Date(Date.parse(date) + by * 86_400_000).toISOString().slice(0, 10)
 /** Adres çubuğundaki bozuk tarih yok sayılır; bu hafta açılır. */
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && addDays(v, 0) === v
 const DAYS = translated(['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'])
-const money = (v: string) => `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`
+const money = (v: string) => `${Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`
 const GAP_TONE = { missing: 'danger', expired: 'danger', expiring: 'warning' } as const
 const gapView = (g: DocumentGapDto) => ({ ...g, until: dmy(g.validUntil), badge: { text: DocumentStateOptions.find((o) => o.value === g.state)!.label, variant: GAP_TONE[g.state] } })
 const cellView = (c: ShiftPlanCellDto) => ({ code: c.shift?.name ?? '', hours: c.shift?.hours ?? '', onLeave: c.onLeave, holiday: c.holiday })

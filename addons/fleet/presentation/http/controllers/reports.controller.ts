@@ -1,16 +1,17 @@
 /** Filo · Raporlar: araç gideri, tüketim, yasal takip ve sürücü kullanımı; ekran ve CSV. */
+import { dateText, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { FleetReportOptions, RunFleetReport, type FleetReportDto } from '../../../contracts/index.ts'
 import { formFailure, str } from '../form-errors.ts'
 
 type Type = FleetReportDto['columns'][number]['type']
-const dmy = (iso: string) => iso.split('-').reverse().join('.')
+const dmy = (iso: string) => dateText(iso)
 const FORMAT: Readonly<Record<Type, (v: string) => string>> = {
   text: (v) => v,
   date: dmy,
-  int: (v) => Number(v).toLocaleString('tr-TR'),
-  decimal: (v) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 3 }),
-  money: (v) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  int: (v) => Number(v).toLocaleString(numberLocale()),
+  decimal: (v) => Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 3 }),
+  money: (v) => Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 }
 const show = (type: Type, v: string) => (v === '' ? '' : FORMAT[type](v))
 const isNumber = (type: Type) => type !== 'text' && type !== 'date'
@@ -51,7 +52,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const input = criteria(ctx)
   const report = await ctx.queries.ask(RunFleetReport, input)
-  const cell = (v: string, i: number) => (report.columns[i]!.type === 'date' ? dmy(v) : isNumber(report.columns[i]!.type) ? v.replace('.', ',') : v)
+  const cell = (v: string, i: number) => (report.columns[i]!.type === 'date' ? dmy(v) : isNumber(report.columns[i]!.type) ? decimalText(v) : v)
   return {
     kind: 'download',
     filename: `filo-${input.kind}-${input.from}-${input.to}.csv`,

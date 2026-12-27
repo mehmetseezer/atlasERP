@@ -1,5 +1,5 @@
 /** Kalite · Tedarikçi kalitesi: dönemdeki giriş muayenelerinin red oranı ve PPM değeri. */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListInspectionLinkChoices, RunSupplierQuality } from '../../../contracts/index.ts'
 import { qty } from '../outside.ts'
@@ -35,7 +35,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { values, rows } = await load(ctx)
   return respond.view('quality::inspections/suppliers', {
     values,
-    rows: rows.map((r) => [r.name, String(r.inspections), qty(r.qtyInspected), qty(r.qtyRejected), `%${r.rejectRate.replace('.', ',')}`, r.ppm.toLocaleString('tr-TR')]),
+    rows: rows.map((r) => [r.name, String(r.inspections), qty(r.qtyInspected), qty(r.qtyRejected), `%${decimalText(r.rejectRate)}`, r.ppm.toLocaleString(numberLocale())]),
     canExport: await ctx.can('quality.inspection.export'),
     links: { action: ctx.url('inspections.suppliers'), export: `${ctx.url('inspections.suppliers-export')}?${new URLSearchParams(values)}` },
   })
@@ -43,7 +43,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { rows } = await load(ctx)
-  const n = (v: string | number) => String(v).replace('.', ',')
+  const n = (v: string | number) => decimalText(String(v))
   return {
     kind: 'download',
     filename: `supplier-quality-${localDate(new Date())}.csv`,

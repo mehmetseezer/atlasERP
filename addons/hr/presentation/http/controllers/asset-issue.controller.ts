@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Zimmetler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAssetIssue,
@@ -23,7 +23,7 @@ import { formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'asset-issues'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('hr.asset-issue.create'), ctx.can('hr.asset-issue.update'), ctx.can('hr.asset-issue.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

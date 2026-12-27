@@ -1,5 +1,5 @@
 /** Filo · Araçlar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateVehicle,
@@ -30,7 +30,7 @@ import { outsideOptions } from '../outside.ts'
 const PREFIX = 'vehicles'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('fleet.vehicle.create'), ctx.can('fleet.vehicle.update'), ctx.can('fleet.vehicle.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 interface Option {
   readonly value: string
   readonly label: string

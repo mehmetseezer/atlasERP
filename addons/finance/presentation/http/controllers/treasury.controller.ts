@@ -1,5 +1,5 @@
 /** Kasalar, banka hesapları, kasa ve banka fişleri, virman ve finans ayarları (Modül Kitapçığı finance). */
-import { formatIban, __, translated } from '@atlas/kernel'
+import { formatIban, __, translated, decimalText } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCashEntry,
@@ -282,7 +282,7 @@ const entryValues = (e: CashEntryDto): Values => ({
   date: e.date,
   account: accountValue(e),
   target: accountValue({ cashboxId: e.targetCashboxId, bankAccountId: e.targetBankAccountId }),
-  amount: e.amount.replace('.', ','),
+  amount: decimalText(e.amount),
   description: e.description,
 })
 function entryInput(v: Values): CashEntryInput {

@@ -1,5 +1,5 @@
 /** Bordro · Raporlar, yasal hazırlık listeleri, ödeme listesi ve banka dosyası. */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, decimalText } from '@atlas/kernel'
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetBankFile, GetPayrollReport, ListPeriods, PayrollReportOptions, PrepareBankFile, type PayrollReportKind, type PeriodDto } from '../../../contracts/index.ts'
 import { formFailure, str, trMoney } from '../form-errors.ts'
@@ -60,7 +60,7 @@ export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> 
   return download(
     `bordro-${kind}-${period.month}`,
     report.columns.map((c) => c.label),
-    report.rows.map((r) => r.map((c, i) => (report.columns[i]!.isAmount ? c.replace('.', ',') : c)))
+    report.rows.map((r) => r.map((c, i) => (report.columns[i]!.isAmount ? decimalText(c) : c)))
   )
 }
 

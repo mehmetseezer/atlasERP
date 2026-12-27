@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Amortisman çalıştırmaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { Money, __ } from '@atlas/kernel'
+import { Money, __, numberLocale } from '@atlas/kernel'
 import { gridPage, localDate, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   DepreciationRunPanel,
@@ -20,7 +20,7 @@ const PREFIX = 'depreciation-runs'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('assets.depreciation-run.create'), ctx.can('assets.depreciation-run.update'), ctx.can('assets.depreciation-run.delete')])
 const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 const statusLabel = (id: string) => DepreciationRunMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS = {
   'post': PostDepreciationRun,

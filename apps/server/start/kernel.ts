@@ -5,7 +5,7 @@
  * (Discovery, Validation, Resolution, Registration, Boot) → 9 READY.
  * Kapanış ters sırayla: modüller (ters topolojik) → veritabanı en son.
  */
-import { __, installTranslator } from '@atlas/kernel'
+import { __, installPreferences, installTranslator } from '@atlas/kernel'
 import { mkdirSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -82,6 +82,7 @@ import {
   SavedViewService,
   TourService,
   LocaleService,
+  PreferenceService,
   TranslationCatalog,
   CustomFieldService,
   Scheduler,
@@ -412,7 +413,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           logger,
           appUrl: config.appUrl,
           recipient: (userId) => identity.user(userId),
-          inLocaleOf: async (userId, run) => locales.run(await locales.localeOf(userId), run),
+          inLocaleOf: (userId, run) => locales.runFor(userId, run),
         })
         notifications.attachEmail(mailer)
         container.register(ServicesTokens.Mailer, { useValue: mailer })
@@ -447,10 +448,13 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(ServicesTokens.Cache, { useValue: cache })
       container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
       container.register(ServicesTokens.Tours, { useValue: new TourService({ tx, context }) })
-      const locales = new LocaleService({ tx, context, catalog: translations, defaultLocale: config.defaultLocale })
+      const preferences = new PreferenceService({ tx, context, locales: () => translations.locales() })
+      const locales = new LocaleService({ preferences, context, catalog: translations, defaultLocale: config.defaultLocale })
+      container.register(ServicesTokens.Preferences, { useValue: preferences })
       container.register(ServicesTokens.Translations, { useValue: translations })
       container.register(ServicesTokens.Locales, { useValue: locales })
       installTranslator(locales.translator())
+      installPreferences(() => context.current()?.display)
       const customFields = new CustomFieldService({ tx, context, ids })
       container.register(ServicesTokens.CustomFields, { useValue: customFields })
       container.register(ServicesTokens.Files, { useValue: files })

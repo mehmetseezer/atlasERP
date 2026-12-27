@@ -33,7 +33,7 @@ yazan herkesin iki dosyayı birden düzenlemesini isterdi.
 - Türkçe metni değiştirmek anahtarı değiştirir: `i18n:sync` eskisini siler, yeni metnin yeniden çevrilmesi gerekir.
 - Aynı Türkçe metin bütün ekranlarda aynı çeviriyi alır. Ayrım gerekirse Türkçe metin ayrıştırılır.
 - Kurulumla gelen kayıtların adları (rol, ölçü birimi, vergi, ödeme koşulu, ülke) kullanıcının değiştirebildiği veridir; çevrilmez.
-- Sayı ve tarih biçimi bölge ayarına bağlıdır, dil seçimiyle birlikte değişmez.
+- Sayı ve tarih biçimi kişisel ayardır; seçilmezse dile uyar (ADR-0065).
 - Yeni dil açmak kod değişikliği istemez; dosyaları doldurmak yeterlidir. Sağdan sola yazılan diller için arayüz ayrıca ele alınmalıdır.
 
 ## Değerlendirilen alternatifler

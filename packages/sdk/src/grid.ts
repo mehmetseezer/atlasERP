@@ -3,7 +3,7 @@
  * alanda "ile başlar" eşleşmesi yapar (`?qf=<alan>&q=<değer>`), sayfa `?page=&perPage=` ile gelir. Sonuçtaki `grid`
  * doğrudan `ui::components/data_table` bileşenine verilir.
  */
-import { __ } from '@atlas/kernel'
+import { PAGE_SIZES, __, pageSize } from '@atlas/kernel'
 export interface GridField<R> {
   readonly value: string
   readonly label: string
@@ -23,8 +23,7 @@ export interface Grid {
   readonly emptyText: string
 }
 
-export const GRID_PAGE_SIZES = [15, 25, 50, 100] as const
-const DEFAULT_SIZE = 50
+export const GRID_PAGE_SIZES = PAGE_SIZES
 
 const fold = (value: string) => value.trim().toLocaleLowerCase('tr')
 
@@ -38,7 +37,7 @@ export function gridPage<R extends object>(
   const textOf = (row: R) => String((field!.text ? field!.text(row) : (row as Record<string, unknown>)[field!.value]) ?? '')
   const found = term ? all.filter((row) => fold(textOf(row)).startsWith(term)) : all
   const asked = Number(query.perPage)
-  const perPage = (GRID_PAGE_SIZES as readonly number[]).includes(asked) ? asked : DEFAULT_SIZE
+  const perPage = (GRID_PAGE_SIZES as readonly number[]).includes(asked) ? asked : pageSize()
   const total = found.length
   const lastPage = Math.max(1, Math.ceil(total / perPage))
   const page = Math.trunc(Number(query.page))

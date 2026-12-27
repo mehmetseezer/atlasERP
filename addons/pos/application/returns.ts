@@ -1,5 +1,5 @@
 /** İade ve iptal (Modül Kitapçığı pos, iş kuralı 9 ve "Durum makinesi"). İade kendi fişiyle, iptal fişin kendisinde kaydedilir. */
-import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
+import { ConflictError, NotFoundError, ValidationError, __, sourceText, decimalText } from '@atlas/kernel'
 import { ID, InputReader, compareDecimals, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { FindReturnable, GetVoidRequest, RegisterReturn, VoidReceipt, type ReceiptDto, type ReturnInput, type ReturnableDto } from '../contracts/index.ts'
 import { money, sum, text } from '../domain/money.ts'
@@ -55,7 +55,7 @@ async function returnLines(deps: PosDeps, station: Station, input: ReturnInput, 
       const found = lines.find((x) => x.line.id === l.lineId)
       if (!found || seen.has(l.lineId!)) throw new ValidationError(__('Geçersiz girdi'), [{ path: `lines.${i}.lineId`, message: __('fişte bu satır yok ya da iki kez seçildi') }])
       seen.add(l.lineId!)
-      if (compareDecimals(l.qty, found.left) > 0) throw new ConflictError(__('{name}: en çok {replace} iade edilebilir.', { name: found.line.name, replace: plainQty(found.left).replace('.', ',') }))
+      if (compareDecimals(l.qty, found.left) > 0) throw new ConflictError(__('{name}: en çok {replace} iade edilebilir.', { name: found.line.name, replace: decimalText(plainQty(found.left)) }))
       const total = refundOf(found.line, found.before, l.qty)
       const { net, tax } = splitTax(money(total), found.line.tax_rate)
       const { id: _id, company_id: _company, receipt_id: _receipt, sequence: _sequence, ...copy } = found.line

@@ -1,5 +1,5 @@
 /** Stok yönetimi · Yeniden sipariş kuralları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateReorderRule,
@@ -18,7 +18,7 @@ import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 const PREFIX = 'reorder-rules'
 const can = (ctx: HttpRequestContext) =>
   Promise.all([ctx.can('stock.reorder-rule.create'), ctx.can('stock.reorder-rule.update'), ctx.can('stock.reorder-rule.delete')])
-const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 4 }))
 interface Option {
   readonly value: string
   readonly label: string

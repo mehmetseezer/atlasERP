@@ -24,6 +24,7 @@
  *   /tours/seen                                tanıtım turu: ana sayfada bir kez gösterildi (http/tours.ts)
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
  *   /system/backups                            yedekleme ayarları (base.backup.manage; http/backup_routes.ts)
+ *   /account/settings, /account/preferences    kullanıcının kendi ayarları (ADR-0065)
  *   /account/password                          parola değiştirme (ADR-0057)
  *   /account/api-tokens                        API anahtarları (PDF 8.5)
  *
@@ -52,6 +53,7 @@ import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
 import { registerLocaleRoutes } from '../http/locale_routes.ts'
+import { registerSettingsRoutes } from '../http/settings_routes.ts'
 import { SESSION_COMPANY_KEY, SESSION_MUST_CHANGE_KEY } from '../http/middleware/request_context_middleware.ts'
 
 const atlas = atlasApplication()
@@ -174,6 +176,7 @@ registerListViewRoutes()
 registerTourRoutes()
 registerPasswordRoutes()
 registerLocaleRoutes()
+registerSettingsRoutes()
 registerBackupRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()

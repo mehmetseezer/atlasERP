@@ -1,5 +1,5 @@
 /** Bakım · Ekipman performansı: arıza, duruş, MTBF, MTTR, plan uyumu ve maliyet. */
-import { __ } from '@atlas/kernel'
+import { __, decimalText } from '@atlas/kernel'
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListEquipmentTypes, ListTeams, RunEquipmentPerformance, type EquipmentPerformanceInput } from '../../../contracts/index.ts'
 import { duration, money } from '../outside.ts'
@@ -54,7 +54,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 /** Ekrandaki raporun aynı ölçütlerle CSV hâli; süreler dakika. */
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rows = await ctx.queries.ask(RunEquipmentPerformance, criteria(ctx))
-  const n = (v: number | string | null) => (v === null ? '' : String(v).replace('.', ','))
+  const n = (v: number | string | null) => (v === null ? '' : decimalText(String(v)))
   return {
     kind: 'download',
     filename: `equipment-performance-${localDate(new Date())}.csv`,

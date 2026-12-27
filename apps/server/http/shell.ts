@@ -1,4 +1,4 @@
-import { __ } from '@atlas/kernel'
+import { __, dateTimeText } from '@atlas/kernel'
 import type { Principal } from '@atlas/kernel'
 import type { Authorizer } from '@atlas/core-security'
 import type { RegisteredNavigation } from '@atlas/core-runtime'
@@ -174,20 +174,6 @@ export function registerShellGlobals(edge: { global: (key: string, value: unknow
 
 /** Görüntüleme saat dilimi: veri UTC saklanır, kullanıcıya yerel saatle gösterilir. */
 const DISPLAY_TZ = process.env.ATLAS_DISPLAY_TZ ?? 'Europe/Istanbul'
-const dateFormat = new Intl.DateTimeFormat('tr-TR', {
-  timeZone: DISPLAY_TZ,
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
-const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', {
-  timeZone: DISPLAY_TZ,
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 export function formatDisplayDate(value: unknown, withTime: boolean): string {
   if (value === null || value === undefined || value === '') return ''
@@ -198,5 +184,5 @@ export function formatDisplayDate(value: unknown, withTime: boolean): string {
         ? (value as { toJSDate: () => Date }).toJSDate()
         : new Date(String(value))
   if (Number.isNaN(date.getTime())) return String(value)
-  return (withTime ? dateTimeFormat : dateFormat).format(date)
+  return dateTimeText(date, { timeZone: DISPLAY_TZ, time: withTime })
 }

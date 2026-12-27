@@ -1,5 +1,5 @@
 /** Komut hatasını forma çevirir (referans modüllerle aynı kalıp). */
-import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
+import { ConcurrencyError, ConflictError, DomainError, NotFoundError, ValidationError, __, dateTimeText } from '@atlas/kernel'
 
 export interface FormFailure {
   readonly message: string
@@ -31,5 +31,5 @@ export { dmy, trMoney } from '../../application/content-view.ts'
 /** "2026-12-24T09:05:00Z" → "24.12.2026 12:05" (İstanbul) */
 export const dateTime = (iso: string) =>
   iso
-    ? new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
+    ? dateTimeText(iso)
     : ''
