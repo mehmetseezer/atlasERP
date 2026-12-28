@@ -1,0 +1,102 @@
+{{-- Proje · Genel bakış: sıradaki iş, yaklaşan görevler, faturalama özeti --}}
+@component('ui::components/layout')
+  @include('project::projects/_head')
+  <div class="ax-ws" style="{{ milestone || contract || description || order ? '' : 'grid-template-columns: minmax(0, 1fr)' }}">
+    <div class="ax-ws__main">
+      @if(draft)
+        @component('ui::components/card', { title: 'Projeyi başlatmaya hazırlayın', subtitle: setup.filter((s) => s.done).length + ' / ' + setup.length + ' adım tamam', flush: true })
+          <ol style="list-style: none; margin: 0; padding: 0">
+            @each((s, i) in setup)
+              <li style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px{{ i ? '; border-top: 1px solid var(--ax-border)' : '' }}">
+                <i class="{{ s.done ? 'ti ti-circle-check' : 'ti ti-circle-dot' }}" aria-hidden="true" style="font-size: 20px; color: {{ s.done ? 'var(--ax-success)' : 'var(--ax-fg-3)' }}"></i>
+                <div style="flex: 1 1 220px; min-width: 0">
+                  <b style="display: block; font-weight: 600">{{ s.title }}<span class="sr-only">{{ s.done ? ' (tamam)' : ' (eksik)' }}</span></b>
+                  <span style="color: var(--ax-fg-2)">{{ s.detail }}</span>
+                </div>
+                @if(s.action)
+                  @!component('ui::components/button', { text: s.action.text, href: s.action.href, variant: 'secondary', size: 'sm' })
+                @end
+              </li>
+            @end
+          </ol>
+          @if(canStart)
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--ax-border)">
+              @!component('ui::components/button', { text: 'Projeyi başlat', icon: 'ti ti-player-play', type: 'submit', variant: 'primary', attributes: { form: 'act-start' } })
+              <span style="color: var(--ax-fg-2)">Başlayınca ekip haber alır. Eksik adımları sonra da tamamlayabilirsiniz.</span>
+            </div>
+          @end
+        @end
+      @end
+      @if(!draft || todos.length)
+        @component('ui::components/card', { title: closed ? 'Proje kapandı' : 'Sırada ne var', flush: true })
+          @if(todos.length)
+            @include('project::projects/_todos')
+          @else
+            <div style="display: flex; gap: 12px; align-items: center; padding: 16px">
+              <i class="ti ti-circle-check" aria-hidden="true" style="font-size: 20px; color: var(--ax-success)"></i>
+              <span>{{ closed ? 'Bu projede yapılacak iş kalmadı.' : 'Geciken iş, bekleyen onay ya da kesilecek fatura yok.' }}</span>
+            </div>
+          @end
+        @end
+      @end
+      @if(upcoming.length)
+        @component('ui::components/card', { title: 'Sıradaki görevler', flush: true })
+          @slot('headerActions')
+            @!component('ui::components/button', { text: 'Bütün görevler', href: links.tasks, variant: 'subtle', size: 'sm' })
+          @end
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Görev</th>
+              <th scope="col">Sorumlu</th>
+              <th scope="col">Durum</th>
+              <th scope="col">Termin</th>
+            @end
+            @each(t in upcoming)
+              <tr>
+                <td><a href="{{ t.href }}">{{ t.name }}</a></td>
+                <td>{{ t.person || 'Atanmadı' }}</td>
+                <td>{{ t.status }}</td>
+                <td style="white-space: nowrap{{ t.late ? '; color: var(--ax-danger)' : '' }}">{{ t.due }}{{ t.late ? ' · gecikti' : '' }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      @end
+      @each(p in panels)
+        @component('ui::components/card', { title: p.title, flush: true })
+          <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+        @end
+      @end
+    </div>
+    @if(milestone || contract || description || order)
+      <aside class="ax-ws__side">
+        @if(milestone)
+          @component('ui::components/card', { title: 'Sıradaki kilometre taşı' })
+            <a href="{{ milestone.href }}" style="font-weight: 600">{{ milestone.name }}</a>
+            <p style="margin: 4px 0 0; color: {{ milestone.late ? 'var(--ax-danger)' : 'var(--ax-fg-2)' }}">{{ milestone.due || 'Tarihi yok' }}{{ milestone.late ? ' · gecikti' : '' }}</p>
+          @end
+        @end
+        @if(contract)
+          @component('ui::components/card', { title: 'Sözleşme' })
+            @slot('headerActions')
+              @if(links.billing)
+                @!component('ui::components/button', { text: 'Faturalama', href: links.billing, variant: 'subtle', size: 'sm' })
+              @end
+            @end
+            @!component('ui::components/kv_list', { items: contract })
+          @end
+        @end
+        @if(description || order)
+          @component('ui::components/card', { title: 'Kapsam' })
+            @if(description)
+              <p style="margin: 0; white-space: pre-line">{{ description }}</p>
+            @end
+            @if(order)
+              <p style="margin: 8px 0 0; color: var(--ax-fg-2)">Satış siparişi: {{ order }}</p>
+            @end
+          @end
+        @end
+      </aside>
+    @end
+  </div>
+@end

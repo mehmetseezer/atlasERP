@@ -1,5 +1,5 @@
 /**
- * `npm run demo` (ADR-0068): her modülün senaryosu gerçek komutlarla baştan sona çalışır. Modülün sözleşmesi ya da kuralı
+ * `npm run demo` (ADR-0069): her modülün senaryosu gerçek komutlarla baştan sona çalışır. Modülün sözleşmesi ya da kuralı
  * değişip senaryo güncellenmezse bu test düşer. Tarih sabittir; yıl dönümünde mali yıl ve bordro da yıl değiştirir.
  */
 import { mkdtempSync, rmSync } from 'node:fs'

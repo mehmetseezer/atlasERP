@@ -27,7 +27,7 @@ Kısa tutulur: her oturumda baştan okunur. Ayrıntı README.md ve docs/adr'dedi
 
 - Tam doğrulama: `npm run verify` (lint, typecheck, arch:check, arch:verify, test). Uzundur;
   geliştirirken yalnızca ilgili adımı ve ilgili testleri çalıştır: `npx vitest run addons/<modül>`.
-- Örnek veri: `npm run demo` (ADR-0068). Modülün komutu ya da akışı değişince `apps/server/demo/scenarios/<modül>.ts` de güncellenir;
+- Örnek veri: `npm run demo` (ADR-0069). Modülün komutu ya da akışı değişince `apps/server/demo/scenarios/<modül>.ts` de güncellenir;
   denetim: `npx vitest run apps/server/tests/demo.e2e.test.ts`.
 - Çıktıyı kısalt: `npm test -- --reporter=dot`, `git log --oneline -20`, `git diff --stat`;
   büyük çıktıları `| tail -40` veya `| grep` ile süz.

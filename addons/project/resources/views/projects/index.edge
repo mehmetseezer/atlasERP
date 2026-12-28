@@ -13,8 +13,10 @@
         <th scope="col">Müşteri</th>
         <th scope="col">Sözleşme türü</th>
         <th scope="col">Proje yöneticisi</th>
-        <th scope="col">Kimler görür</th>
+        <th scope="col">İlerleme</th>
+        <th scope="col">Bitiş</th>
         <th scope="col">Durum</th>
+        <th scope="col">Sağlık</th>
       @end
       @each(r in rows)
         <tr>
@@ -23,14 +25,24 @@
           <td>{{ r.cells[2] }}</td>
           <td>{{ r.cells[3] }}</td>
           <td>{{ r.cells[4] }}</td>
-          <td>{{ r.cells[5] }}</td>
+          <td style="min-width: 96px">
+            @if(r.progress !== null)
+              @!component('ui::components/progress_bar', { value: r.progress, label: '%' + r.progress })
+            @end
+          </td>
+          <td style="white-space: nowrap{{ r.late ? '; color: var(--ax-danger)' : '' }}">{{ r.cells[5] }}</td>
           <td>
             @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+          <td>
+            @if(r.health)
+              @!component('ui::components/badge', { text: r.health.text, variant: r.health.variant, dot: true })
+            @end
           </td>
         </tr>
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-briefcase', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni proje" düğmesiyle açın.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-briefcase', title: 'Henüz proje yok', description: 'Projeyi açın; ekip, görev ve faturalama adımlarını projenin sayfası sırayla gösterir.', actionText: canCreate ? 'Yeni proje' : '', actionHref: links.create })
   @end
 @end

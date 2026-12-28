@@ -189,7 +189,6 @@
   "Onaylanmış ama henüz sevk edilmemiş siparişler.": "Orders approved but not dispatched yet.",
   "Onaylanmış sipariş iptal edilse de silinemez.": "An approved order cannot be deleted even if cancelled.",
   "Onaylanmış, sevkiyatı tamamlanmamış siparişler.": "Approved orders whose shipment is not complete.",
-  "Onaylı": "Approved",
   "Onaylı siparişlerde sevk edilmemiş ürün satırı yok.": "Approved orders have no undispatched product lines.",
   "Onaylı ve henüz tamamlanmamış siparişler burada yaşlarına göre listelenir.": "Orders approved and not yet completed are listed here by age.",
   "Onaylı ve tamamlanmış siparişler sipariş tarihine göre sayılır; tutarlar TRY karşılığıdır.": "Approved and completed orders are counted by order date; amounts are the TRY equivalent.",

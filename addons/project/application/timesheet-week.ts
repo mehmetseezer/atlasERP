@@ -58,6 +58,13 @@ async function weekOf(t: ProjectAppTables, me: string, from: string): Promise<Ti
     const key = keyOf(r.project_id, r.task_id)
     if (!groups.has(key) && open.has(key)) groups.set(key, [])
   }
+  // Kişiye atanmış ve bu hafta süren işler de hazır gelir; henüz başlamayacak iş gelmez.
+  const doneStatuses = new Set((await t.taskStatuses.find({ is_done: 1 })).map((s) => s.id))
+  const running = new Set((await t.projects.find({ status: 'active' })).map((p) => p.id))
+  for (const x of await t.tasks.find({ assignee_id: me }, { orderBy: [['planned_end', 'asc']] })) {
+    const key = keyOf(x.project_id, x.id)
+    if (running.has(x.project_id) && !doneStatuses.has(x.status_id ?? '') && open.has(key) && !groups.has(key) && x.planned_start && x.planned_start <= days[6]!) groups.set(key, [])
+  }
   const list: WeekRowDto[] = []
   for (const [key, own] of groups) {
     const [projectId = '', taskId = null] = key.split('|')

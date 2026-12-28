@@ -1,5 +1,5 @@
 /**
- * Demo veritabanını doldurur (ADR-0068). Bütün kayıtlar gerçek komutlarla açılır: tablo yazılmaz, iş kuralı atlanmaz.
+ * Demo veritabanını doldurur (ADR-0069). Bütün kayıtlar gerçek komutlarla açılır: tablo yazılmaz, iş kuralı atlanmaz.
  * Modül sözleşmesi değişince senaryo derlenmez ya da testi düşer; demo uygulamadan geri kalamaz.
  */
 import { createApplication, type CreateApplicationOptions } from '../start/kernel.ts'

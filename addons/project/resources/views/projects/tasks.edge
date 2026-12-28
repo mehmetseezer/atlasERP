@@ -1,0 +1,89 @@
+{{-- Proje · Görevler sekmesi: liste ya da pano, hızlı ekleme, boş projede plan kopyalama --}}
+@component('ui::components/layout')
+  @let(pane = [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Ayrıntılı görev', icon: 'ti ti-plus', href: links.create }] }] : []), { caption: 'Görünüm', items: [board ? { text: 'Liste', icon: 'ti ti-list', href: links.list } : { text: 'Pano', icon: 'ti ti-layout-kanban', href: links.board }] }])
+  @include('project::projects/_head')
+  @if(canCreate)
+    <form method="POST" action="{{ links.store }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+      {{ csrfField() }}
+      <input type="hidden" name="back" value="project" />
+      <input type="hidden" name="projectId" value="{{ projectId }}" />
+      <input type="hidden" name="priority" value="normal" />
+      <input type="hidden" name="billable" value="true" />
+      <div style="flex: 2 1 240px">
+        @!component('ui::components/input', { name: 'name', label: 'Yeni görev', placeholder: 'Yapılacak iş', required: true })
+      </div>
+      <div style="flex: 1 1 180px">
+        @!component('ui::components/select', { name: 'assigneeId', label: 'Sorumlu', placeholder: 'Atanmadı', options: people })
+      </div>
+      <div style="flex: 0 1 160px">
+        @!component('ui::components/datepicker', { name: 'plannedStart', label: 'Başlangıç' })
+      </div>
+      <div style="flex: 0 1 160px">
+        @!component('ui::components/datepicker', { name: 'plannedEnd', label: 'Termin' })
+      </div>
+      <div style="flex: 0 1 110px">
+        @!component('ui::components/input', { name: 'estimateHours', label: 'Tahmin (saat)', inputmode: 'decimal' })
+      </div>
+      @!component('ui::components/button', { text: 'Ekle', type: 'submit', icon: 'ti ti-plus' })
+    </form>
+  @end
+  @if(sources.length)
+    @component('ui::components/card', { title: 'Benzer bir projeden başlayın', subtitle: 'Görevler, bağımlılıklar ve kilometre taşları kopyalanır; tarihler bu projenin başlangıcına göre kayar.' })
+      <form method="POST" action="{{ links.copy }}" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">
+        {{ csrfField() }}
+        <div style="flex: 1 1 280px; max-width: 420px">
+          @!component('ui::components/select', { name: 'fromProjectId', label: 'Kopyalanacak proje', placeholder: 'Proje seçin', options: sources, required: true, error: failure && failure.fields.fromProjectId })
+        </div>
+        <label style="display: inline-flex; gap: 8px; align-items: center; min-height: 32px"><input type="checkbox" class="ax-native-choice" name="team" value="1" /> Ekibi de kopyala</label>
+        @!component('ui::components/button', { text: 'Planı kopyala', type: 'submit', icon: 'ti ti-copy', variant: 'secondary' })
+      </form>
+    @end
+    <div style="height: 16px"></div>
+  @end
+  @if(board && board.columns.length)
+    @!component('ui::components/kanban_board', { id: 'tasks-board', columns: board.columns, moveUrlTemplate: board.move, moveField: 'statusId' })
+  @elseif(rows.length)
+    <form id="finish-form" method="POST" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="back" value="project" />
+      <input type="hidden" name="statusId" value="{{ finishId }}" />
+    </form>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Görev</th>
+        <th scope="col">Sorumlu</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Termin</th>
+        @if(seesTime)
+          <th scope="col" class="ax-num">Harcanan (saat)</th>
+        @end
+        <th scope="col" class="ax-num">Tahmin (saat)</th>
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="padding-left: {{ 12 + Math.min(r.depth, 5) * 20 }}px">
+            <a href="{{ r.href }}" style="{{ r.done ? 'text-decoration: line-through; color: var(--ax-fg-2)' : '' }}">{{ r.name }}</a>
+            @if(r.urgent && !r.done)
+              @!component('ui::components/badge', { text: r.urgent, variant: 'warning', size: 'xs' })
+            @end
+          </td>
+          <td>{{ r.person || 'Atanmadı' }}</td>
+          <td>{{ r.status }}</td>
+          <td style="white-space: nowrap{{ r.late ? '; color: var(--ax-danger)' : '' }}">{{ r.due }}{{ r.late ? ' · gecikti' : '' }}</td>
+          @if(seesTime)
+            <td class="ax-num">{{ r.hours[0] }}</td>
+          @end
+          <td class="ax-num">{{ r.hours[1] }}</td>
+          <td style="text-align: right">
+            @if(r.finish)
+              @!component('ui::components/button', { text: 'Bitir', type: 'submit', size: 'sm', variant: 'subtle', icon: 'ti ti-check', attributes: { 'form': 'finish-form', 'formaction': r.finish, 'aria-label': r.name + ' görevini bitir' } })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-checklist', title: 'Bu projede görev yok', description: canCreate ? 'Yukarıdan ilk görevi ekleyin; sorumlusu ve termini olan iş hem kişinin listesinde hem planda görünür.' : 'Görevler eklendikçe burada görünür.' })
+  @end
+@end

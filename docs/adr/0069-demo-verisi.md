@@ -1,4 +1,4 @@
-# ADR-0068: Demo verisi: ayrı veritabanı, gerçek komutlarla oynanan senaryolar
+# ADR-0069: Demo verisi: ayrı veritabanı, gerçek komutlarla oynanan senaryolar
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-28

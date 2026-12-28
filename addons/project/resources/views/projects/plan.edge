@@ -1,0 +1,71 @@
+{{-- Proje · Plan sekmesi: zaman çizelgesi, öncül çakışmaları ve bağımlılıklar --}}
+@component('ui::components/layout')
+  @let(pane = canShift && conflicts ? [{ caption: 'Plan', items: [{ text: 'Planı kaydır', icon: 'ti ti-arrow-right-circle', variant: 'primary', type: 'submit', form: 'shift-form' }] }] : [])
+  @include('project::projects/_head')
+  <form id="shift-form" method="POST" action="{{ links.shift }}" hidden>
+    {{ csrfField() }}
+  </form>
+  @if(conflicts)
+    @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: conflicts + ' görev, öncülü bitmeden başlıyor.' + (canShift ? ' "Planı kaydır" bu görevleri ve ardıllarını ileri taşır.' : '') })
+    <div style="height: 12px"></div>
+  @end
+  @if(chart.totalItems)
+    @!component('ui::components/gantt_timeline', { id: 'project-gantt', data: chart })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-timeline', title: 'Planda tarih yok', description: 'Görevlere başlangıç ve termin verildikçe çizelge oluşur.', actionText: 'Görevlere git', actionIcon: 'ti ti-checklist', actionHref: links.tasks })
+  @end
+  <div class="ax-ws" style="margin-top: 16px; {{ unplanned.length ? '' : 'grid-template-columns: minmax(0, 1fr)' }}">
+    <div class="ax-ws__main">
+      @if(dependencies.length || canLink)
+        @component('ui::components/card', { title: 'Bağımlılıklar', subtitle: 'Bir görev, öncülü bitmeden başlamaz.', flush: true })
+          @if(dependencies.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Önce bitmesi gereken</th>
+                <th scope="col">Sonra başlayan</th>
+                <th scope="col">Bekleme</th>
+                <th scope="col" aria-label="İşlem"></th>
+              @end
+              @each(d in dependencies)
+                <tr>
+                  <td>{{ d.from }}</td>
+                  <td>{{ d.to }}</td>
+                  <td><a href="{{ d.href }}">{{ d.lag }}</a></td>
+                  <td style="text-align: right">
+                    @if(d.remove)
+                      @!component('ui::components/button', { text: 'Kaldır', href: d.remove, size: 'sm', variant: 'subtle' })
+                    @end
+                  </td>
+                </tr>
+              @end
+            @end
+          @end
+          @if(canLink)
+            <form method="POST" action="{{ links.link }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 12px 16px">
+              {{ csrfField() }}
+              <input type="hidden" name="back" value="project" />
+              <input type="hidden" name="projectId" value="{{ projectId }}" />
+              <div style="flex: 1 1 200px">
+                @!component('ui::components/select', { name: 'fromTaskId', label: 'Önce bitmesi gereken', placeholder: 'Görev seçin', options: choices, required: true })
+              </div>
+              <div style="flex: 1 1 200px">
+                @!component('ui::components/select', { name: 'toTaskId', label: 'Sonra başlayan', placeholder: 'Görev seçin', options: choices, required: true })
+              </div>
+              <div style="flex: 0 1 120px">
+                @!component('ui::components/input', { name: 'lagDays', label: 'Bekleme (gün)', value: '0', inputmode: 'numeric' })
+              </div>
+              @!component('ui::components/button', { text: 'Ekle', type: 'submit', icon: 'ti ti-plus', variant: 'secondary' })
+            </form>
+          @end
+        @end
+      @end
+    </div>
+    @if(unplanned.length)
+      <aside class="ax-ws__side">
+        @if(unplanned.length)
+          @!component('ui::components/link_list', { label: 'Tarihi olmayan görevler', groups: [{ title: 'Tarihi olmayan görevler', links: unplanned }] })
+        @end
+      </aside>
+    @end
+  </div>
+@end

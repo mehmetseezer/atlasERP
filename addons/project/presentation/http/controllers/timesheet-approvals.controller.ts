@@ -3,14 +3,20 @@ import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ApproveTimesheets, ListPendingTimesheets, RejectTimesheets } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { tabUrl } from '../place.ts'
 import { dmy, hourText, personNames, picked, projectNames, taskNames } from '../time-view.ts'
+
+/** Toplu kararın sonucu; sayı adres çubuğundan gelir */
+export function decided(ctx: HttpRequestContext): string | null {
+  const done = /^\d+$/.test(str(ctx.query.count)) ? Number(ctx.query.count) : 0
+  return done ? __('{done} kayıt {saved}.', { done, saved: ctx.query.saved === 'reject' ? __('reddedildi') : __('onaylandı') }) : null
+}
 
 async function page(ctx: HttpRequestContext, failure: FormFailure | null, status = 200): Promise<HttpResponse> {
   const rows = await ctx.queries.ask(ListPendingTimesheets, {})
   const [project, task, person, canReject] = await Promise.all([projectNames(ctx), taskNames(ctx), personNames(ctx), ctx.can('project.timesheet.reject')])
   const chosen = new Set(picked(ctx))
-  const done = /^\d+$/.test(str(ctx.query.count)) ? Number(ctx.query.count) : 0
-  return respond.view(
+    return respond.view(
     'project::timesheets/approvals',
     {
       rows: rows.map((r) => ({
@@ -22,7 +28,7 @@ async function page(ctx: HttpRequestContext, failure: FormFailure | null, status
       canReject,
       rejectReason: str(ctx.body.rejectReason),
       failure,
-      saved: done ? __('{done} kayıt {saved}.', { done, saved: ctx.query.saved === 'reject' ? __('reddedildi') : __('onaylandı') }) : null,
+      saved: decided(ctx),
       links: { index: ctx.url('timesheets.index'), approve: ctx.url('timesheets.approve-selected'), reject: ctx.url('timesheets.reject-selected') },
     },
     status
@@ -37,7 +43,9 @@ export function decide(id: 'approve' | 'reject') {
     try {
       const { count } =
         id === 'approve' ? await ctx.commands.dispatch(ApproveTimesheets, { ids }) : await ctx.commands.dispatch(RejectTimesheets, { ids, rejectReason: str(ctx.body.rejectReason) })
-      return respond.redirect(`${ctx.url('timesheets.approvals')}?saved=${id}&count=${count}`)
+      const projectId = str(ctx.body.projectId)
+      const back = projectId ? tabUrl(ctx, projectId, 'time') : ctx.url('timesheets.approvals')
+      return respond.redirect(`${back}?saved=${id}&count=${count}`)
     } catch (error) {
       const failure = formFailure(error)
       return page(ctx, failure.fields.ids ? { ...failure, message: __('En az bir kayıt seçin.') } : failure, 422)

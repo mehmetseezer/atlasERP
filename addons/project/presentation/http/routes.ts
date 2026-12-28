@@ -2,6 +2,7 @@ import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, Re
 import * as workspace from './controllers/workspace.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as project from './controllers/project.controller.ts'
+import * as hub from './controllers/hub.controller.ts'
 import * as projectReports from './controllers/project-reports.controller.ts'
 import * as projectBoard from './controllers/project-board.controller.ts'
 import * as member from './controllers/member.controller.ts'
@@ -72,7 +73,7 @@ export function registerRoutes(http: HttpRegistry): void {
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     ['GET', '/workspace', 'workspace.index', p('project.workspace.read'), workspace.index],
     ['GET', '/gantt', 'gantt.index', p('project.task.read'), planning.gantt],
-    ['POST', '/gantt/:id/shift', 'gantt.shift', p('project.task.update'), planning.shift],
+    ['POST', '/gantt/:id/shift', 'gantt.shift', p('project.task.update'), hub.shift],
     ['GET', '/capacity', 'capacity.index', p('project.capacity.read'), planning.capacity],
     ['GET', '/profitability', 'profitability.index', p('project.cost.read'), planning.profitability],
     ['GET', '/settings', 'settings.show', p('project.settings.manage'), settings.show],
@@ -84,14 +85,22 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/projects/reports/summary/export', 'projects.report-summary-export', p('project.project.export'), projectReports.exportReport('summary')],
     ['GET', '/projects/board', 'projects.board', p('project.project.read'), projectBoard.board],
     ['POST', '/projects', 'projects.store', p('project.project.create'), project.store],
-    ['GET', '/projects/:id', 'projects.show', p('project.project.read'), project.show],
+    ['GET', '/projects/:id', 'projects.show', p('project.project.read'), hub.overview],
+    ['GET', '/projects/:id/details', 'projects.details', p('project.project.read'), project.details],
+    ['GET', '/projects/:id/tasks', 'projects.tasks', p('project.task.read'), hub.tasks],
+    ['POST', '/projects/:id/copy-plan', 'projects.copy-plan', p('project.task.create'), hub.copyPlan],
+    ['GET', '/projects/:id/plan', 'projects.plan', p('project.task.read'), hub.plan],
+    ['GET', '/projects/:id/team', 'projects.team', p('project.member.read'), hub.team],
+    ['GET', '/projects/:id/time', 'projects.time', p('project.timesheet.read'), hub.time],
+    ['GET', '/projects/:id/billing', 'projects.billing', p('project.project.read'), hub.billing],
+    ['GET', '/projects/:id/close', 'projects.closing', p('project.project.close'), hub.closing],
     ['POST', '/projects/:id', 'projects.update', p('project.project.update'), project.update],
     ['GET', '/projects/:id/delete', 'projects.delete', p('project.project.delete'), project.confirmDelete],
     ['POST', '/projects/:id/delete', 'projects.destroy', p('project.project.delete'), project.destroy],
-    ['POST', '/projects/:id/start', 'projects.start', p('project.project.start'), project.act('start')],
-    ['POST', '/projects/:id/hold', 'projects.hold', p('project.project.hold'), project.act('hold')],
-    ['POST', '/projects/:id/close', 'projects.close', p('project.project.close'), project.act('close')],
-    ['POST', '/projects/:id/cancel', 'projects.cancel', p('project.project.cancel'), project.act('cancel')],
+    ['POST', '/projects/:id/start', 'projects.start', p('project.project.start'), hub.act('start')],
+    ['POST', '/projects/:id/hold', 'projects.hold', p('project.project.hold'), hub.act('hold')],
+    ['POST', '/projects/:id/close', 'projects.close', p('project.project.close'), hub.act('close')],
+    ['POST', '/projects/:id/cancel', 'projects.cancel', p('project.project.cancel'), hub.act('cancel')],
     ['POST', '/projects/:id/move', 'projects.move', p('project.project.read'), projectBoard.move],
     ['GET', '/members', 'members.index', p('project.member.read'), member.index],
     ['GET', '/members/new', 'members.new', p('project.member.create'), member.create],
@@ -121,6 +130,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/tasks/:id/delete', 'tasks.delete', p('project.task.delete'), task.confirmDelete],
     ['POST', '/tasks/:id/delete', 'tasks.destroy', p('project.task.delete'), task.destroy],
     ['POST', '/tasks/:id/move', 'tasks.move', p('project.task.update'), taskBoard.move],
+    ['POST', '/tasks/:id/status', 'tasks.set-status', p('project.task.update'), task.setStatus],
     ['GET', '/timesheets', 'timesheets.index', p('project.timesheet.read'), timesheet.index],
     ['GET', '/timesheets/new', 'timesheets.new', p('project.timesheet.create'), timesheet.create],
     ['GET', '/timesheets/export', 'timesheets.export', p('project.timesheet.export'), timesheetReports.exportAll],

@@ -99,14 +99,6 @@
       "group": "Fatura"
     }
   ],
-  "panels": [
-    {
-      "slot": "project.project-panel",
-      "input": "projectId",
-      "field": "projectId",
-      "title": "Kilometre taşları"
-    }
-  ],
   "export": true,
   "timeline": true
 }

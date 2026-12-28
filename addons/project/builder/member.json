@@ -36,14 +36,6 @@
       "label": "Saatlik maliyet"
     }
   ],
-  "panels": [
-    {
-      "slot": "project.project-panel",
-      "input": "projectId",
-      "field": "projectId",
-      "title": "Ekip"
-    }
-  ],
   "notifies": [
     {
       "id": "added",

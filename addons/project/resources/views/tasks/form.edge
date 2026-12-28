@@ -2,17 +2,23 @@
 @let(err = (k) => failure && failure.fields[k])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    backUrl: links.index,
+    backUrl: place.back,
     tabs: [{ label: record ? 'Görev' : 'Yeni görev', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(links.time ? [{ caption: 'Zaman', items: [{ text: 'Zaman yaz', icon: 'ti ti-clock', href: links.time }] }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: place.back }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(moves.length ? [{ caption: 'Durumu değiştir', items: moves.map((m) => ({ text: m.label, icon: 'ti ti-arrow-right', type: 'submit', form: 'status-form', attributes: { name: 'statusId', value: m.value } })) }] : []), ...(links.time ? [{ caption: 'Zaman', items: [{ text: 'Zaman yaz', icon: 'ti ti-clock', href: links.time }] }] : []), ...(links.child ? [{ caption: 'Yeni', items: [{ text: 'Alt görev ekle', icon: 'ti ti-subtask', href: links.child }] }] : [])]
   })
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [...place.crumbs, { label: record ? (number || title) : 'Yeni' }] })
   @if(record)
-    @!component('ui::components/record_header', { number: number, title: title, figs: figs })
+    <form id="status-form" method="POST" action="{{ links.status }}" hidden>
+      {{ csrfField() }}
+    </form>
+    @!component('ui::components/record_header', { number: number, title: title, meta: meta, figs: figs })
   @end
   @include('project::partials/_messages')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
+    @if(returns)
+      <input type="hidden" name="back" value="{{ returns }}" />
+    @end
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
     @end
@@ -44,6 +50,26 @@
       @end
     @end
   </form>
+  @if(children.length)
+    @component('ui::components/accordion', { title: 'Alt görevler', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Görev</th>
+          <th scope="col">Durum</th>
+          <th scope="col">Atanan</th>
+          <th scope="col">Termin</th>
+        @end
+        @each(c in children)
+          <tr>
+            <td><a href="{{ c.href }}">{{ c.name }}</a></td>
+            <td>{{ c.status }}</td>
+            <td>{{ c.person }}</td>
+            <td>{{ c.due }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
   @each(p in panels)
     @component('ui::components/accordion', { title: p.title, open: true })
       <div data-panel="{{ p.id }}">{{{ p.html }}}</div>

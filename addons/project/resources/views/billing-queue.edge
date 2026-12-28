@@ -1,0 +1,37 @@
+{{-- Proje · Faturalanacaklar: bütün projelerin faturaya hazır işi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Faturalanacaklar', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Faturalanacaklar', breadcrumbs: [{ label: 'Proje' }, { label: 'Faturalanacaklar' }], meta: [{ text: rows.length + ' proje' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Proje</th>
+        <th scope="col">Müşteri</th>
+        <th scope="col">Sözleşme türü</th>
+        <th scope="col" class="ax-num">Faturaya hazır</th>
+        <th scope="col">Not</th>
+        <th scope="col" data-no-filter aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td>{{ r.customer }}</td>
+          <td>{{ r.type }}</td>
+          <td class="ax-num">{{ r.amount }}</td>
+          <td>
+            @if(r.unrated)
+              <a href="{{ r.unrated }}">Saat ücreti eksik kayıt var</a>
+            @end
+          </td>
+          <td style="text-align: right">
+            @if(r.action)
+              @!component('ui::components/button', { text: r.action.text, href: r.action.href, size: 'sm', variant: 'secondary' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Faturalanacak iş yok', description: 'Zaman onaylandıkça, kilometre taşına ulaşıldıkça ve hakediş onaylandıkça proje burada görünür.' })
+  @end
+@end

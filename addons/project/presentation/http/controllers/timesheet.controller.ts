@@ -20,6 +20,7 @@ import {
   type TimesheetInput,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { afterSave, fromProject, placeOf, tabUrl } from '../place.ts'
 
 const PREFIX = 'timesheets'
 const can = (ctx: HttpRequestContext) =>
@@ -54,9 +55,10 @@ const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListProjects, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
   )
-const taskOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+/** Proje belliyse yalnızca onun görevleri */
+const taskOptions = (ctx: HttpRequestContext, projectId?: string): Promise<Option[]> =>
   readable(async () =>
-    (await ctx.queries.ask(ListTasks, {})).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
+    (await ctx.queries.ask(ListTasks, {})).filter((d) => !projectId || d.projectId === projectId).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
   )
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTimesheetLinkChoices, { source: 'baseUser' }))
@@ -190,7 +192,7 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
-  const [projectChoices, taskChoices, baseUserChoices] = await Promise.all([projectOptions(ctx), taskOptions(ctx), baseUserOptions(ctx)])
+  const [projectChoices, taskChoices, baseUserChoices] = await Promise.all([projectOptions(ctx), taskOptions(ctx, values.projectId), baseUserOptions(ctx)])
   const open = !record || record.status === TimesheetMachine.initial
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   return respond.view(
@@ -212,6 +214,8 @@ async function form(
       ...flow,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
+      place: await placeOf(ctx, values.projectId, 'time', { route: `${PREFIX}.index`, label: __('Zaman kayıtları') }),
+      returns: str(ctx.body.back) || (str(ctx.query.taskId) ? 'task' : fromProject(ctx) ? 'project' : ''),
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
@@ -275,7 +279,8 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     const record = await ctx.commands.dispatch(CreateTimesheet, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    if (str(ctx.body.back) === 'task' && record.taskId) return respond.redirect(`${ctx.url('tasks.show', { id: record.taskId })}?saved=1`)
+    return respond.redirect(afterSave(ctx, record.projectId, 'time', ctx.url(`${PREFIX}.show`, { id: record.id })))
   } catch (error) {
     return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
   }
@@ -321,7 +326,7 @@ export function act(transition: TransitionId) {
       const key = { id: record.id, version: Number(ctx.body.version) || record.version }
       if (transition === 'reject') await ctx.commands.dispatch(RejectTimesheet, { ...key, rejectReason: str(ctx.body.rejectReason) })
       else await ctx.commands.dispatch(TRANSITIONS[transition], key)
-      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+      return respond.redirect(afterSave(ctx, record.projectId, 'time', ctx.url(`${PREFIX}.show`, { id: record.id })))
     } catch (error) {
       return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
     }
@@ -329,11 +334,11 @@ export function act(transition: TransitionId) {
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTimesheet, { id: ctx.params.id! })
   try {
     await ctx.commands.dispatch(DeleteTimesheet, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    return respond.redirect(tabUrl(ctx, record.projectId, 'time'))
   } catch (error) {
-    const record = await ctx.queries.ask(GetTimesheet, { id: ctx.params.id! })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }
