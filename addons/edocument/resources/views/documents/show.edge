@@ -6,9 +6,11 @@
     backUrl: links.index,
     tabs: [{ label: kindLabel, active: true }],
     groups: [
-      ...(canSend || canResend || canPortal ? [{ caption: 'İşlem', items: [
+      ...(canSend || canResend || canPortal || undecided || email ? [{ caption: 'İşlem', items: [
         ...(canSend ? [{ text: 'Gönder', icon: 'ti ti-send', variant: 'primary', type: 'submit', form: 'send-form' }] : []),
         ...(canResend ? [{ text: resendText, icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'resend-form' }] : []),
+        ...(undecided ? [{ text: 'Karar ver', icon: 'ti ti-gavel', variant: 'primary', href: '#karar' }] : []),
+        ...(email ? [{ text: 'E-posta ile gönder', icon: 'ti ti-mail-forward', href: '#email' }] : []),
         ...(canPortal ? [{ text: 'Portal iptalini bildir', icon: 'ti ti-ban', href: '#portal' }] : [])
       ] }] : []),
       { caption: 'Belge', items: [{ text: sourceLabel, icon: 'ti ti-file-invoice', href: links.source }, ...(links.preview ? [{ text: 'Önizleme', icon: 'ti ti-printer', href: links.preview }] : []), ...(links.pdf ? [{ text: 'PDF indir', icon: 'ti ti-download', href: links.pdf }] : []), ...(links.xml ? [{ text: 'XML indir', icon: 'ti ti-download', href: links.xml }] : [])] }
@@ -21,16 +23,80 @@
     <form id="resend-form" method="POST" action="{{ links.resend }}" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
   @end
   <div style="height: 14px"></div>
-  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.receiverName, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: date }, ...(total ? [{ icon: 'ti ti-coins', text: total }] : [])], figs: [] })
+  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.receiverName, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: date }, ...(total ? [{ icon: 'ti ti-coins', text: total }] : [])], steps: steps, figs: [] })
   @include('edocument::partials/_messages')
-  @if(problem)
-    @component('ui::components/accordion', { title: 'Açıklama', open: true })
-      <p style="margin: 0">{{ problem }}</p>
-      @if(doc.status === 'error')
-        <p class="ax-muted" style="margin: 8px 0 0">{{ fixHint }}</p>
+  @if(doc.status === 'error')
+    @component('ui::components/accordion', { title: 'Göndermeden önce düzeltin', open: true })
+      @if(fixes.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Eksik</th>
+            <th scope="col">Düzeltileceği yer</th>
+          @end
+          @each(f in fixes)
+            <tr>
+              <td>{{ f.text }}</td>
+              <td>
+                @each((p, i) in f.places)
+                  {{ i ? ' · ' : '' }}<a href="{{ p.href }}">{{ p.label }}</a>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+        <p class="ax-muted" style="margin: 8px 0 0">Düzelttikten sonra belgeyi yeniden gönderin. Numara ve ETTN değişmez.</p>
+      @else
+        <p style="margin: 0">{{ problem }}</p>
+        <p class="ax-muted" style="margin: 8px 0 0">Kayıtlarda eksik görünmüyor. Belgeyi güncel bilgilerle yeniden gönderin; numara ve ETTN değişmez.</p>
       @end
     @end
+  @elseif(problem)
+    @component('ui::components/accordion', { title: 'Açıklama', open: true })
+      <p style="margin: 0">{{ problem }}</p>
+    @end
   @end
+  @if(undecided)
+    <section id="karar">
+      @component('ui::components/accordion', { title: 'Alıcı bu belgeyi reddetti', open: true })
+        <p style="margin: 0 0 12px"><b>Ret gerekçesi:</b> {{ doc.responseReason || 'Belirtilmedi' }}</p>
+        <div class="ax-form-grid">
+          @if(doc.kind === 'efatura')
+            @component('ui::components/field_group', { title: 'Fatura geçersizse' })
+              <p style="margin: 0">Ret yanıtı e-Faturayı iptal eder; ayrıca GİB portalında işlem gerekmez. Finanstaki kaydı da iptal edin, satış geçerliyse düzeltip yeni fatura kesin.</p>
+              <div>
+                @!component('ui::components/button', { text: 'Faturayı finansta iptal et', icon: 'ti ti-ban', variant: 'primary', href: links.source + '#cancel' })
+              </div>
+            @end
+          @else
+            @component('ui::components/field_group', { title: 'Mal geri geldiyse' })
+              <p style="margin: 0">Sevk ekranındaki İade belgesi aç düğmesiyle malı stoğa geri alın. Ardından kararı burada kaydedin.</p>
+              <div>
+                @!component('ui::components/button', { text: 'Sevki aç', icon: 'ti ti-arrow-back-up', variant: 'primary', href: links.source })
+              </div>
+            @end
+          @end
+          @if(canSettle)
+            <form method="POST" action="{{ links.settle }}">
+              {{ csrfField() }}
+              <input type="hidden" name="version" value="{{ doc.version }}" />
+              @component('ui::components/field_group', { title: doc.kind === 'efatura' ? 'Kaydı değiştirmeden kapatmak için' : 'Karar' })
+                @!component('ui::components/textarea', { name: 'note', label: 'Ne yapıldı', value: note, rows: 2, required: true, error: err('note'), hint: doc.kind === 'efatura' ? 'Örneğin alıcı dışarıda ayrıca kabul etti. Belge yapılacaklardan çıkar, faturanın kaydı değişmez.' : 'Örneğin mal iade alındı ya da yeniden sevk edildi. Belge yapılacaklardan çıkar.' })
+                <div>
+                  @!component('ui::components/button', { text: 'Kararı kaydet', icon: 'ti ti-check', variant: 'secondary', type: 'submit' })
+                </div>
+              @end
+            </form>
+          @end
+        </div>
+      @end
+    </section>
+  @end
+  @if(resolved)
+    @component('ui::components/accordion', { title: 'Ret kararı', open: true })
+      <p style="margin: 0">{{ resolved.note }} <span class="ax-muted">{{ resolved.at }}</span></p>
+    @end
+  @end
+  @include('edocument::partials/_next')
   @component('ui::components/accordion', { title: 'Genel', open: true })
     <div class="ax-form-grid">
       @component('ui::components/field_group', { title: 'Belge' })
@@ -38,6 +104,11 @@
       @end
       @component('ui::components/field_group', { title: 'Alıcı ve gönderim' })
         @!component('ui::components/kv_list', { items: receiver })
+        @if(doc.partnerId)
+          <div>
+            @!component('ui::components/button', { text: 'Cari kartını aç', href: links.partner, variant: 'subtle', size: 'sm', icon: 'ti ti-user' })
+          </div>
+        @end
       @end
     </div>
   @end
@@ -48,6 +119,37 @@
   @end
   @component('ui::components/accordion', { title: 'Durum geçmişi', open: true })
     @!component('ui::components/timeline', { items: history })
+  @end
+  @if(email)
+    <section id="email">
+      @component('ui::components/accordion', { title: 'E-posta ile gönder', open: !!email.failure })
+        @if(!email.canSend)
+          <p class="ax-muted" style="margin: 0">Bu kurulumda e-posta gönderimi kapalı. Sistem yöneticisi ATLAS_MAIL_TRANSPORT ayarını açınca belge buradan gönderilir; PDF çıktısını indirip kendiniz de gönderebilirsiniz.</p>
+        @else
+          @if(email.failure)
+            @!component('ui::components/alert', { variant: 'danger', message: email.failure.message, layout: 'singleline' })
+            <div style="height: 12px"></div>
+          @end
+          <form method="POST" action="{{ links.email }}">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ doc.version }}" />
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'İleti' })
+                @!component('ui::components/input', { name: 'recipient', id: 'email-recipient', label: 'Alıcı', type: 'email', value: email.recipient, required: true, error: email.failure && email.failure.fields.recipient })
+                @!component('ui::components/input', { name: 'subject', id: 'email-subject', label: 'Konu', value: email.subject, required: true, error: email.failure && email.failure.fields.subject })
+                <div>
+                  @!component('ui::components/button', { text: 'Gönder', icon: 'ti ti-mail-forward', variant: 'primary', type: 'submit' })
+                </div>
+              @end
+              @component('ui::components/field_group', { title: 'Metin' })
+                @!component('ui::components/textarea', { name: 'body', id: 'email-body', label: 'İleti metni', rows: 7, value: email.body, required: true, error: email.failure && email.failure.fields.body })
+                <p class="ax-muted" style="margin: 0">Belgenin PDF çıktısı eklenir. Yanıtlar kendi e-posta adresinize gelir.</p>
+              @end
+            </div>
+          </form>
+        @end
+      @end
+    </section>
   @end
   @if(canPortal)
     <section id="portal">

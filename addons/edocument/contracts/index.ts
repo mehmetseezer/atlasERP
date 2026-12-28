@@ -7,4 +7,5 @@ export * from './events/edocument.v1.ts'
 export * from './content.ts'
 export * from './inbox.ts'
 export * from './events/inbox-received.v1.ts'
+export * from './work.ts'
 // atlas:exports

@@ -1,0 +1,11 @@
+{{-- Bu belgede iş kalmadığında sıradaki belge: `next` (presentation/http/work.ts) --}}
+@if(next)
+  @component('ui::components/accordion', { title: 'Sıradaki iş', open: true })
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+      @!component('ui::components/badge', { text: next.badge.text, variant: next.badge.variant })
+      <span style="flex: 1 1 240px"><b>{{ next.no }}</b> · {{ next.partner }}{{ next.detail ? ' · ' + next.detail : '' }}</span>
+      @!component('ui::components/button', { text: next.action, icon: 'ti ti-arrow-right', href: next.href, variant: 'secondary' })
+      @!component('ui::components/button', { text: 'Yapılacakların tümü (' + next.total + ')', href: next.all, variant: 'subtle', size: 'sm', icon: 'ti ti-list' })
+    </div>
+  @end
+@end

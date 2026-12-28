@@ -159,7 +159,7 @@ describe('e-Belge · gelen kutusu ve e-İrsaliye', () => {
     expect(list).toContain('Örnek Tedarik Sanayi A.Ş.')
     expect(list).toContain('Yanıt bekliyor')
     expect((await web.get('/edocument/inbox-eirsaliye?view=waiting')).text).toContain('ORI2026000000001')
-    expect((await web.get('/edocument/workspace')).text).toContain('Gelen, işlem bekleyen')
+    expect((await web.get('/edocument/workspace')).text).toContain('İncele ve yanıtla')
     const preview = await web.get(`/edocument/inbox-efatura/${docs.basic}/preview`)
     expect(preview.text).toContain('Çelik vida M6')
     expect(preview.text).toContain('720,00')
@@ -250,6 +250,31 @@ describe('e-Belge · gelen kutusu ve e-İrsaliye', () => {
     expect(await inbox(id)).toMatchObject({ status: 'ignored', canConvert: false })
     await web.post(`/edocument/inbox-efatura/${id}/ignore`, { version: await version(), ignored: 'false' })
     expect(await inbox(id)).toMatchObject({ status: 'new', canConvert: true })
+  })
+
+  it('yanıt bekleyen fatura tek adımda kabul edilip kaydedilir; aynı numaralı fatura varsa ona bağlanır', async () => {
+    const id = docs.commercial
+    const reopen = () => sql("UPDATE edocument_inbox SET response = '', response_state = 'waiting', response_deadline = ? WHERE id = ?", TODAY, id)
+    reopen()
+    const work = await q<{ items: Array<{ work: string; id: string; daysLeft: number }> }>('get-worklist')
+    // Bugün dolan yanıt süresi listenin başındadır; aynı belge ayrıca "kayda al" işi olmaz.
+    expect(work.items[0]).toMatchObject({ work: 'answer', id, daysLeft: 0 })
+    expect(work.items.filter((i) => i.id === id)).toHaveLength(1)
+    expect((await web.get(`/edocument/inbox-efatura/${id}`)).text).toContain('Kabul et ve alış faturası oluştur')
+    const done = await web.post(`/edocument/inbox-efatura/${id}/convert`, { version: String((await inbox(id)).version), accept: 'true', line_0: '1', variant_0: screw, line_1: '2', variant_1: '' })
+    expect(done.text).toContain('Taslak alış faturası açıldı')
+    await settle()
+    const first = await inbox(id)
+    expect(first).toMatchObject({ status: 'converted', response: 'accepted', responseState: 'sent' })
+    await expect(act('convert-inbox', id, { accept: true })).rejects.toThrow()
+
+    // Belge yeniden açılırsa aynı numaralı fatura hazır seçilir; ikinci borç açılmaz.
+    sql("UPDATE edocument_inbox SET status = 'new', target_type = '', target_id = '' WHERE id = ?", id)
+    const { candidates } = await q<{ candidates: Array<{ id: string; sameNumber: boolean }> }>('get-inbox-conversion', { id })
+    expect(candidates[0]).toMatchObject({ id: first.target!.id, sameNumber: true })
+    expect((await web.get(`/edocument/inbox-efatura/${id}`)).text).toContain('İkinci kez borç yazılmaması için')
+    const linked = await act<{ document: Inbox }>('convert-inbox', id, { targetId: first.target!.id })
+    expect(linked.document.target).toMatchObject({ id: first.target!.id })
   })
 
   it('sevk doğrulanınca e-İrsaliye doğar; eksik taşıma bilgisi sevkte tamamlanıp yeniden gönderilir', async () => {

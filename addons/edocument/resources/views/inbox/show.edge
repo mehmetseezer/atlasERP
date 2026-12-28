@@ -1,4 +1,4 @@
-{{-- e-Belge · Gelen belge: içerik, kabul/ret yanıtı ve kayda dönüştürme --}}
+{{-- e-Belge · Gelen belge: içerik, tek adımda kabul ve kayıt, ret yanıtı --}}
 @let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
@@ -6,8 +6,9 @@
     tabs: [{ label: kindLabel, active: true }],
     groups: [
       ...(canRespond || conversion || canIgnore || canRestore ? [{ caption: 'İşlem', items: [
-        ...(conversion && !conversion.blocker ? [{ text: conversion.action, icon: conversion.target === 'bill' ? 'ti ti-file-invoice' : 'ti ti-package', variant: 'primary', type: 'submit', form: 'convert-form' }] : []),
-        ...(canRespond ? [{ text: 'Yanıt ver', icon: 'ti ti-check', href: '#yanit' }] : []),
+        ...(conversion && !conversion.blocker ? [{ text: conversion.action, icon: conversion.accept ? 'ti ti-check' : (conversion.target === 'bill' ? 'ti ti-file-invoice' : 'ti ti-package'), variant: 'primary', type: 'submit', form: 'convert-form', ...(conversion.accept ? { attributes: { name: 'accept', value: 'true' } } : {}) }] : []),
+        ...(canRespond ? [{ text: conversion && !conversion.blocker ? 'Reddet ya da yalnız yanıtla' : 'Yanıt ver', icon: 'ti ti-message', href: '#yanit' }] : []),
+        ...(conversion && !conversion.blocker && conversion.accept ? [{ text: conversion.plainAction, icon: 'ti ti-file-import', type: 'submit', form: 'convert-form' }] : []),
         ...(canIgnore ? [{ text: 'Yok say', icon: 'ti ti-eye-off', type: 'submit', form: 'ignore-form' }] : []),
         ...(canRestore ? [{ text: 'Geri al', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'ignore-form' }] : [])
       ] }] : []),
@@ -23,11 +24,23 @@
     <form id="ignore-form" method="POST" action="{{ links.ignore }}" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /><input type="hidden" name="ignored" value="{{ canIgnore ? 'true' : 'false' }}" /></form>
   @end
   <div style="height: 14px"></div>
-  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.senderName, variant: 'neutral', badge: badge, meta: meta, figs: [] })
+  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.senderName, variant: 'neutral', badge: badge, meta: meta, steps: steps, figs: [] })
   @include('edocument::partials/_messages')
   @each(w in warnings)
     @!component('ui::components/alert', { variant: 'warning', message: w, layout: 'singleline' })
     <div style="height: 12px"></div>
+  @end
+  @if(links.target)
+    @component('ui::components/accordion', { title: 'Kayıt', open: true })
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
+        <span style="flex: 1 1 240px">{{ doc.target.type === 'bill' ? 'Belge alış faturasına bağlı. Taslaksa satırlarını ve hesaplarını denetleyip finansta kesinleştirin.' : 'Belge mal kabule bağlı. Gelen miktarları stokta sayıp doğrulayın.' }}</span>
+        @!component('ui::components/button', { text: targetLabel, icon: 'ti ti-arrow-right', href: links.target, variant: 'primary' })
+      </div>
+    @end
+  @end
+  @include('edocument::partials/_next')
+  @component('ui::components/accordion', { title: 'Belge içeriği', open: true })
+    @include('edocument::partials/_content')
   @end
   @if(response)
     @component('ui::components/accordion', { title: 'Yanıt', open: true })
@@ -50,6 +63,9 @@
             @else
               <p style="margin: 0">{{ doc.senderVkn }} numaralı cari yok. Dönüştürürken belgedeki unvan, vergi dairesi ve adresle tedarikçi kartı açılır.</p>
             @end
+          @end
+          @if(conversion.duplicate)
+            @!component('ui::components/alert', { variant: 'warning', message: conversion.duplicate, layout: 'multiline' })
           @end
           @if(conversion.candidates.length)
             @component('ui::components/field_group', { title: 'Kayıt' })
@@ -85,7 +101,7 @@
   @end
   @if(canRespond)
     <section id="yanit">
-      @component('ui::components/accordion', { title: 'Yanıt ver', open: true })
+      @component('ui::components/accordion', { title: conversion && !conversion.blocker ? 'Reddet ya da yalnız yanıtla' : 'Yanıt ver', open: !conversion || !!conversion.blocker || !!err('reason') || answerLines.some((l) => l.rejected) })
         <form method="POST" action="{{ links.respond }}">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -124,8 +140,5 @@
         </form>
       @end
     </section>
-  @end
-  @component('ui::components/accordion', { title: 'Belge içeriği', open: true })
-    @include('edocument::partials/_content')
   @end
 @end

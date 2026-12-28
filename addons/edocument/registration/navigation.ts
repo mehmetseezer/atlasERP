@@ -27,6 +27,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         permission: 'edocument.document.read',
         children: [
           {
+            id: 'edocument.pending',
+            label: 'Kesinleşecek faturalar',
+            icon: 'ti ti-file-description',
+            route: 'pending.show',
+            permission: 'edocument.document.read',
+          },
+          {
             id: 'edocument.efatura-list',
             label: 'e-Faturalar',
             icon: 'ti ti-file-invoice',
@@ -75,11 +82,17 @@ export function registerNavigation(navigation: NavigationRegistry): void {
       },
       {
         id: 'edocument.inquiry',
-        label: 'Sorgu',
-        icon: 'ti ti-user-check',
-        route: 'taxpayers.index',
-        permission: 'edocument.taxpayer.query',
+        label: 'Kontrol',
+        icon: 'ti ti-calendar-stats',
+        route: 'period.show',
         children: [
+          {
+            id: 'edocument.period',
+            label: 'Dönem kontrolü',
+            icon: 'ti ti-calendar-stats',
+            route: 'period.show',
+            permission: 'edocument.document.read',
+          },
           {
             id: 'edocument.taxpayers',
             label: 'Mükellef sorgula',
@@ -93,9 +106,16 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         id: 'edocument.setup',
         label: 'Kurulum',
         icon: 'ti ti-settings',
-        route: 'settings.show',
+        route: 'setup.show',
         permission: 'edocument.settings.manage',
         children: [
+          {
+            id: 'edocument.guide',
+            label: 'Kurulum rehberi',
+            icon: 'ti ti-list-check',
+            route: 'setup.show',
+            permission: 'edocument.settings.manage',
+          },
           {
             id: 'edocument.settings',
             label: 'e-Belge ayarları',

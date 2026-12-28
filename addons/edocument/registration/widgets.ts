@@ -3,7 +3,7 @@ import { widgetAlarm, widgetDate, type WidgetContext, type WidgetRegistry } from
 import { GetInboxSummary, ListEDocuments } from '../contracts/index.ts'
 
 const PROBLEM: Readonly<Record<string, string>> = translated({ error: 'Hatalı', failed: 'Gönderilemedi', rejected: 'Reddedildi' })
-const problems = async (ctx: WidgetContext) => (await ctx.queries.ask(ListEDocuments, {})).filter((d) => d.status in PROBLEM)
+const problems = async (ctx: WidgetContext) => (await ctx.queries.ask(ListEDocuments, {})).filter((d) => d.status in PROBLEM && !d.resolvedAt)
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {

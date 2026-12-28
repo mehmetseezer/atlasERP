@@ -5,7 +5,7 @@
  * durum sorgusu arka plan işlerindedir. Bu dosyadaki komutlar ağa çıkmaz.
  */
 import { randomUUID } from 'node:crypto'
-import { ConflictError, DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
   defineCommand,
   defineQuery,
@@ -20,6 +20,9 @@ import {
 } from '@atlas/sdk'
 import {
   ConfirmPortalCancellation,
+  EmailDocument,
+  GetDocumentEmail,
+  SettleRejection,
   DocumentDeliveredV1,
   DocumentFailedV1,
   DocumentRejectedV1,
@@ -36,6 +39,8 @@ import {
   SendDocument,
   PageEDocuments,
   type DocumentActionDto,
+  type DocumentEmailDraftDto,
+  type DocumentFixDto,
   type DocumentContentDto,
   type DocumentSourceDto,
   type EDocumentDetailDto,
@@ -79,13 +84,13 @@ import {
 } from './deps.ts'
 import { despatchContent, despatchRoute } from './despatch-content.ts'
 import { CancelDocumentJob, SendDocumentJob } from './job-definitions.ts'
-import { documentContent, planInvoice, type DocumentSource } from './plan.ts'
+import { documentContent, planDto, planInvoice, type DocumentSource } from './plan.ts'
 import type { DocumentRow } from './rows.ts'
 import { retailSource } from './retail-source.ts'
 import { nextNumber } from './series.ts'
 import { activeProvider, type ProviderKey } from './providers.ts'
 import { loadSettings } from './settings.ts'
-import { printContent } from './content-view.ts'
+import { contentView, printContent } from './content-view.ts'
 
 const READ = { permission: 'edocument.document.read' } as const
 /** Kaynak: finans faturası */
@@ -93,6 +98,8 @@ export const INVOICE_SOURCE = { source_module: 'finance', source_type: 'invoice'
 /** Yanıt alınamayan gönderim bu süreden sonra yeniden kuyruğa girer. */
 const STUCK_MS = 15 * 60_000
 const POLL_LIMIT = 200
+/** Alıcıya görüntüsü gönderilebilen belge: GİB'e iletilmiş, reddedilmemiş ve iptal edilmemiş */
+const EMAILABLE: ReadonlySet<Status> = new Set(['sent', 'delivered', 'accepted'])
 const ANSWER_WINDOW_MS = 30 * 86_400_000
 
 // --- Modül içi komutlar -------------------------------------------------------------------------
@@ -181,6 +188,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     ...(RESENDABLE.has(d.status) ? (['resend'] as const) : []),
     ...(canRetryCancel(d.kind, d.status, d.retry_count) ? (['retry-cancel'] as const) : []),
     ...(canConfirmPortalCancel(d.kind, d.status) ? (['confirm-portal'] as const) : []),
+    ...(d.status === 'rejected' && !d.resolved_at ? (['settle'] as const) : []),
   ]
   const toDocument = async (d: Doc): Promise<EDocumentDto> => {
     // XML yalnızca kuyruktaki belgenin düğmesini etkiler; liste her satır için sorgu yapmaz.
@@ -209,6 +217,9 @@ export function documentHandlers(deps: EDocumentDeps) {
       respondedAt: d.responded_at,
       responseReason: d.response_reason,
       retryCount: d.retry_count,
+      resolvedAt: d.resolved_at,
+      resolutionNote: d.resolution_note,
+      emailedAt: d.emailed_at,
       hasXml,
       actions: actionsOf(d, hasXml),
       version: d.version,
@@ -217,6 +228,8 @@ export function documentHandlers(deps: EDocumentDeps) {
   }
   const toDetail = async (d: Doc): Promise<EDocumentDetailDto> => ({
     ...(await toDocument(d)),
+    companyId: d.company_id,
+    fixes: d.status === 'error' ? await fixesOf(d) : [],
     history: (await log.find({ document_id: d.id }, { orderBy: [['at', 'desc'], ['id', 'desc']] })).map((l) => ({
       at: l.at,
       status: l.status,
@@ -237,17 +250,17 @@ export function documentHandlers(deps: EDocumentDeps) {
     const invoice = await deps.invoices.get(d.source_id, d.source_kind)
     return invoice && { invoice, valid: invoice.status === 'posted' }
   }
-  /** Kaynağın güncel verisinden XML ve alıcı; `issues` doluysa belge gönderilemez */
-  async function render(d: Doc): Promise<{ xml: () => string; customer: { name: string; taxId: string }; issues: string[] }> {
+  /** Kaynağın güncel verisinden XML ve alıcı; `fixes` doluysa belge gönderilemez */
+  async function render(d: Doc): Promise<{ xml: () => string; customer: { name: string; taxId: string }; fixes: DocumentFixDto[] }> {
     if (d.kind === 'eirsaliye') {
       const transfer = await deps.stock.despatch(d.source_id)
       if (!transfer) throw new NotFoundError(__('Kaynak sevk bulunamadı.'))
-      const { data, issues } = await despatchContent(deps, d, transfer)
-      return { xml: () => buildDespatchXml(data), customer: data.customer, issues }
+      const { data, fixes } = await despatchContent(deps, d, transfer)
+      return { xml: () => buildDespatchXml(data), customer: data.customer, fixes }
     }
     const source = await invoiceSource(d)
     if (!source) throw new NotFoundError(__('Kaynak fatura bulunamadı.'))
-    const { data, issues } = await documentContent(deps, d, source)
+    const { data, fixes } = await documentContent(deps, d, source)
     // Faturada irsaliye, varsa e-İrsaliye numarasıyla gösterilir; satış modülü transfer numarasını bilir.
     const dispatches = await Promise.all(
       data.dispatches.map(async (x) => {
@@ -255,7 +268,16 @@ export function documentHandlers(deps: EDocumentDeps) {
         return e && e.status !== 'cancelled' ? { no: e.document_no, date: e.issue_date } : x
       })
     )
-    return { xml: () => buildInvoiceXml({ ...data, dispatches }), customer: data.customer, issues }
+    return { xml: () => buildInvoiceXml({ ...data, dispatches }), customer: data.customer, fixes }
+  }
+  /** Kaynağı silinmiş ya da kullanıcının göremediği belgenin eksiği söylenemez; kayıtlı hata iletisi yine görünür. */
+  async function fixesOf(d: Doc): Promise<DocumentFixDto[]> {
+    try {
+      return (await render(d)).fixes
+    } catch (error) {
+      if (error instanceof NotFoundError || error instanceof AuthorizationError) return []
+      throw error
+    }
   }
 
   const writeLog = (ctx: HandlerContext, d: Doc, status: Status, message: string, code = '') =>
@@ -304,9 +326,9 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   /** XML'i güncel verilerle üretir. Veri eksikse belge `error` olur ve false döner. */
   async function build(ctx: HandlerContext, d: Doc): Promise<boolean> {
-    const { xml, customer, issues } = await render(d)
-    if (issues.length) {
-      await fail(ctx, d, 'error', issues.join(' '))
+    const { xml, customer, fixes } = await render(d)
+    if (fixes.length) {
+      await fail(ctx, d, 'error', fixes.map((f) => f.text).join(' '))
       return false
     }
     const row = { xml: xml(), updated_at: ctx.now().toISOString() }
@@ -345,6 +367,9 @@ export function documentHandlers(deps: EDocumentDeps) {
       response: '',
       response_reason: '',
       retry_count: 0,
+      resolved_at: '',
+      resolution_note: '',
+      emailed_at: '',
       created_by: given.created_by ?? ctx.principal?.userId ?? ctx.principal?.onBehalfOf ?? null,
       version: 1,
       created_at: at,
@@ -363,7 +388,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   async function close(ctx: HandlerContext, d: Doc, message: string): Promise<void> {
     if (d.status === 'cancelled') return
     if (UNSENT.has(d.status) || d.kind !== 'earsiv') {
-      // Gönderilmiş e-Fatura buraya ancak portalda iptal edildiği bildirildikten sonra gelir.
+      // Gönderilmiş e-Fatura buraya ancak alıcı reddettikten ya da portalda iptal edildiği bildirildikten sonra gelir.
       await change(ctx, d, { status: 'cancelled', status_detail: '' }, message)
       return
     }
@@ -421,10 +446,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     async handle({ invoiceId, type }, ctx) {
       const inv = await deps.invoices.get(invoiceId, type)
       if (!inv) throw new NotFoundError(__('Fatura bulunamadı.'))
-      const p = await planInvoice(deps, ctx, inv)
-      return p.outcome === 'document'
-        ? { outcome: p.outcome, kind: p.kind, profile: p.profile, invoiceType: p.invoiceType }
-        : p
+      return planDto(await planInvoice(deps, ctx, inv))
     },
   }
   const prepare: CommandHandlerRegistration<{ invoiceId: string; actorId: string }, void> = {
@@ -640,7 +662,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       await notify(ctx, after, {
         kind: 'edocument.document-rejected',
         title: sourceText('{receiver_name}, {document_no} numaralı {kind} reddetti', { receiver_name: d.receiver_name, document_no: d.document_no, kind: d.kind === 'eirsaliye' ? sourceText('irsaliyeyi') : sourceText('faturayı') }),
-        body: `${s.message} ${d.kind === 'eirsaliye' ? sourceText('Sevk stokta geri alınmaz; mal dönerse iade kabulü açın.') : sourceText('Fatura kendiliğinden iptal edilmez; iade ya da iptal kararı sizindir.')}`.trim(),
+        body: `${s.message} ${d.kind === 'eirsaliye' ? sourceText('Sevk stokta geri alınmaz; mal dönerse iade kabulü açın.') : sourceText('Fatura finansta açık kalır; iptal edip doğrusunu düzenleyin ya da belgeyi gerekçesiyle kapatın.')}`.trim(),
       })
     },
   }
@@ -724,6 +746,74 @@ export function documentHandlers(deps: EDocumentDeps) {
     },
   }
 
+  const settle: CommandHandlerRegistration<Ref & { note: string }, EDocumentDetailDto> = {
+    command: SettleRejection,
+    access: { permission: 'edocument.document.cancel' },
+    validate: validator((r) => ({ ...readRef(r), note: r.text('note', { required: true, max: 500 }) ?? '' })),
+    async handle(input, ctx) {
+      const d = await load(input.id)
+      if (d.version !== input.version) throw new ConflictError(__('Belge siz bakarken değişti; sayfayı yenileyin.'))
+      if (d.status !== 'rejected' || d.resolved_at) throw new ConflictError(__('Yalnızca karar bekleyen reddedilmiş belge kapatılır.'))
+      await change(ctx, d, { status: 'rejected', resolved_at: ctx.now().toISOString(), resolution_note: input.note }, sourceText('Ret kapatıldı: {note}', { note: input.note }))
+      return toDetail(await load(d.id))
+    },
+  }
+
+  // --- Alıcıya e-posta --------------------------------------------------------------------------
+
+  const emailDraft: QueryHandlerRegistration<{ id: string }, DocumentEmailDraftDto | null> = {
+    query: GetDocumentEmail,
+    access: READ,
+    validate: validator(readId),
+    async handle({ id }, ctx) {
+      const d = await load(id)
+      if (!EMAILABLE.has(d.status)) return null
+      const row = await contents.findOne({ id })
+      if (!row) return null
+      const content = readUbl(row.xml)
+      const v = contentView(content)
+      const total = v.totals.at(-1)?.value
+      return {
+        canSend: ctx.correspondence.canSend,
+        recipient: content.customer.email,
+        subject: `${v.title} ${d.document_no} · ${content.supplier.name}`,
+        body: [
+          sourceText('Merhaba,'),
+          '',
+          total
+            ? sourceText('{no} numaralı, {total} tutarındaki faturanız ektedir.', { no: d.document_no, total })
+            : sourceText('{no} numaralı irsaliyeniz ektedir.', { no: d.document_no }),
+          sourceText('ETTN: {uuid}', { uuid: d.uuid }),
+          '',
+          sourceText('İyi çalışmalar dileriz.'),
+          content.supplier.name,
+        ].join('\n'),
+      }
+    },
+  }
+  const email: CommandHandlerRegistration<Ref & { recipient: string; subject: string; body: string }, EDocumentDetailDto> = {
+    command: EmailDocument,
+    access: { permission: 'edocument.document.write-message' },
+    // Adres, konu ve metin kuralları yazışma servisindedir (ADR-0024).
+    validate: validator((r) => ({
+      ...readRef(r),
+      recipient: r.text('recipient', { required: true, max: 254 }) ?? '',
+      subject: r.text('subject', { required: true, max: 200 }) ?? '',
+      body: r.text('body', { required: true, max: 20_000 }) ?? '',
+    })),
+    async handle({ id, version, ...message }, ctx) {
+      const d = await load(id)
+      const row = await contents.findOne({ id })
+      if (!EMAILABLE.has(d.status) || !row) throw new DomainError(__('Yalnızca entegratöre iletilmiş belge alıcıya e-postayla gönderilir.'))
+      await documents.updateVersioned({ id }, version, { emailed_at: ctx.now().toISOString(), updated_at: ctx.now().toISOString() })
+      const data = await ctx.documents.pdf(printContent(readUbl(row.xml)))
+      await ctx.correspondence.send(DOCUMENT_RESOURCE, id, { ...message, attachments: [{ name: `${d.document_no}.pdf`, data }] })
+      await ctx.activity.note(DOCUMENT_RESOURCE, id, sourceText('Belge {recipient} adresine e-postayla gönderildi.', { recipient: message.recipient }))
+      ctx.audit.resource(DOCUMENT_RESOURCE, id)
+      return toDetail(await load(id))
+    },
+  }
+
   // --- Sorgular ---------------------------------------------------------------------------------
 
   const list: QueryHandlerRegistration<EDocumentFilter, EDocumentDto[]> = {
@@ -740,12 +830,12 @@ export function documentHandlers(deps: EDocumentDeps) {
   const page: QueryHandlerRegistration<EDocumentPageFilter, EDocumentPageDto> = {
     query: PageEDocuments,
     access: READ,
-    async handle({ kind, statuses, ...input }, ctx) {
+    async handle({ kind, statuses, undecided, ...input }, ctx) {
       const found = await tablePage<Doc>(
         documents,
         {
           views: { mine: [{ created_by: ctx.principal?.userId ?? '' }], open: [{ status: { in: ['queued', 'sending', 'sent', 'error', 'failed', 'cancel_requested'] } }] },
-          where: { kind, ...(statuses?.length ? { status: { in: statuses } } : {}) },
+          where: { kind, ...(statuses?.length ? { status: { in: statuses } } : {}), ...(undecided ? { status: 'rejected', resolved_at: '' } : {}) },
           orderBy: [
             ['issue_date', 'desc'],
             ['document_no', 'desc'],
@@ -807,7 +897,7 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   return {
     lifecycle,
-    queries: [plan, checkCancel, cancelRequest, list, page, get, xml, pdf, content, bySource],
+    queries: [plan, checkCancel, cancelRequest, list, page, get, emailDraft, xml, pdf, content, bySource],
     commands: [
       assign,
       prepare,
@@ -820,6 +910,8 @@ export function documentHandlers(deps: EDocumentDeps) {
       recordStatus,
       closeCancelled,
       confirmPortal,
+      settle,
+      email,
       recordCancel,
     ],
   }

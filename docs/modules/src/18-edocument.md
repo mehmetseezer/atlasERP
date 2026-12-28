@@ -53,7 +53,7 @@ Gelen belge: `new` → `accepted` / `rejected` (ticari) → `converted` (taslak 
 6. UBL-TR doğrulaması (şema ve şematron) gönderim öncesi yerel olarak yapılır; hata varsa `error` durumuna geçer ve finance faturası panelinde gösterilir.
 7. Gönderim Core outbox ile yapılır: geçici hatada üstel bekleme ile en fazla 10 deneme, sonra `failed` ve bildirim.
 8. Durum sorgusu entegratörden periyodik iş (5 dakika) ile çekilir; webhook destekleyen entegratörde webhook tercih edilir.
-9. Ticari faturaya gelen ret yanıtı finance'ta faturayı iptal etmez; kullanıcıya bildirim ve fatura panelinde uyarı verilir, iade/iptal kararını kullanıcı verir.
+9. Ticari faturaya gelen ret yanıtı finance'ta faturayı iptal etmez; kullanıcıya bildirim ve fatura panelinde uyarı verilir, iade/iptal kararını kullanıcı verir. Karar verilene kadar belge yapılacaklarda kalır (ADR-0067).
 10. `finance.can-cancel-invoice`: e-Fatura'da `sent` veya sonrası durumdaki belge için "hayır, GİB portalından iptal veya iade faturası gerekir" döner; e-Arşiv'de iptal süresi içindeyse "evet" döner ve iptal entegratöre iletilir.
 11. e-İrsaliye `stock.delivery-done` olayında oluşturulur (sevk irsaliyesi şirkette e-İrsaliye açıksa ve alıcı kayıtlıysa); araç plakası ve sürücü bilgisi transferden gelir, eksikse belge `error` olur.
 12. Gelen e-Fatura dönüştürme: gönderici VKN ile cari bulunur (yoksa cari oluşturma önerisi), satırlar tedarikçi ürün kodu ve ürün adına göre ürünle eşleştirilir; eşleşmeyen satır açıklama olarak kalır. Satın alma siparişi referansı varsa taslak faturaya eklenir ve purchase eşleştirmesi bu referansla çalışır.
@@ -66,7 +66,10 @@ Modül seçicide **e-Belge** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | e-Belge çalışma alanı (hatalı belgeler, gönderim kuyruğu, yanıt bekleyen gelen faturalar, bugünkü gönderimler) | Çalışma alanı |
+| — | e-Belge çalışma alanı (yapılacaklar: yanıt, düzeltme, ret kararı, gönderim ve kayda alma işleri aciliyet sırasıyla) | Çalışma alanı |
+| Giden | Kesinleşecek faturalar | Liste |
+| Kontrol | Dönem kontrolü | Rapor |
+| Kurulum | Kurulum rehberi | Adımlar |
 | Giden | e-Faturalar, e-Arşiv faturaları, e-İrsaliyeler, e-Müstahsil, e-SMM | Liste, Kayıt (önizleme, durum geçmişi, XML/PDF indir, yeniden gönder) |
 | Gelen | Gelen e-Faturalar, Gelen e-İrsaliyeler | Liste, Kayıt (önizleme, kabul/ret, dönüştür) |
 | Araçlar | Mükellef sorgula, Toplu yeniden gönder | Kayıt |
@@ -155,6 +158,17 @@ Karar ADR-0044'tedir.
 - **e-İrsaliye** sevk ve tedarikçiye iade tamamlanınca düzenlenir; carisiz çıkışta düzenlenmez. Plaka ve sürücü ya da taşıyıcı eksikse belge `error` olur, sevkin Taşıma bölümünde tamamlanıp yeniden gönderilir. Kullanıcı olmayan alıcının irsaliyesi GİB sanal alıcısına (3900892152) iletilir; içinde gerçek alıcı yazar. Taşıyıcının il ve ilçesi sistemde tutulmadığı için şemanın istediği alana "-" yazılır.
 - **PDF ve önizleme** saklanan XML'den üretilir (ADR-0041). Karekod GİB'in belge görüntüsündeki alanları taşır; hukuken geçerli olan XML'dir.
 - **Test entegratörünün gelen kutusunda** üç örnek belge vardır: temel fatura, ticari fatura ve irsaliye.
+
+### İş akışı
+
+Karar ADR-0067'dedir.
+
+- **Çalışma alanı tek listedir.** İş türleri: `answer` yanıtla, `fix` düzelt, `cancel` iptali yeniden ilet, `decide` ret kararı, `send` elle gönder, `convert` kayda al. Süresi iki gün içinde dolan yanıt en üsttedir. Belge kaydında iş kalmayınca "Sıradaki iş" bir sonraki belgeyi açar.
+- **Hatalı belge**, eksikleri güncel kayıtlardan yeniden hesaplar (`fixes`) ve her birinin düzeltileceği ekrana bağlantı verir.
+- **Reddedilen belge** karar bekler. Ret e-Faturayı GİB'de iptal ettiği için fatura finansta portal bildirimi istenmeden iptal edilir; ya da belge gerekçesiyle kapatılır (`SettleRejection`).
+- **Gelen belge** tek adımda kabul edilip kayda alınır (`ConvertInbox.accept`). Aynı numarayla elle girilmiş fatura varsa hazır seçilir; ikinci borç açılmaz.
+- **E-posta:** entegratöre iletilmiş belgenin PDF'i kayıttan gönderilir, ileti Yazışma sekmesine düşer (`edocument.document.write-message`).
+- **Kesinleşecek faturalar** taslakların hangi belgeye dönüşeceğini ve eksiğini gösterir (en yeni 100). **Dönem kontrolü** ayın toplamlarını, bitmemiş işlerini ve e-belgesiz faturalarını gösterir. **Kurulum rehberi** test entegratörü etkinken tamam sayılmaz.
 
 ### Entegratör eklemek ve değiştirmek
 

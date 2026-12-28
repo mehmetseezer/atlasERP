@@ -2,7 +2,7 @@
  * Gelen belgenin kayda dönüştürülmesi (iş kuralı 12): e-Faturadan taslak alış faturası, e-İrsaliyeden mal kabul emri;
  * ya da belgenin var olan taslağa / bekleyen kabule bağlanması. Kayıt açma yetkisi finansta ve stokta denetlenir.
  */
-import { ConflictError, DomainError, __, sourceText } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ConvertInbox,
@@ -16,7 +16,8 @@ import {
 import { itemKey, priceLine, rounded, samePercent, scaled } from '../domain/bill-lines.ts'
 import { readUbl } from '../domain/ubl-reader.ts'
 import { INBOX_RESOURCE, failOn, readId, readRef, today, validator, type EDocumentDeps, type Ref } from './deps.ts'
-import { INBOX_CONVERT, inboxContent, inboxDetail, liveTarget, loadInbox } from './inbox.ts'
+import { RespondInboxJob } from './job-definitions.ts'
+import { INBOX_CONVERT, acceptance, inboxContent, inboxDetail, liveTarget, loadInbox } from './inbox.ts'
 import type { BillLine, CatalogProduct } from './ports/targets.ts'
 import type { InboxRow } from './rows.ts'
 
@@ -113,10 +114,10 @@ async function billLines(
 export function inboxConvertHandlers(deps: EDocumentDeps) {
   const candidates = async (r: InboxRow, partnerId: string | undefined) => {
     if (!partnerId) return []
-    if (r.kind === 'eirsaliye') return deps.stock.openReceipts(partnerId)
-    // Numarası bu belgeyle aynı olan elle girilmiş taslak önde gelir.
-    const drafts = await deps.bills.drafts(partnerId)
-    return [...drafts.filter((b) => b.supplierNo === r.document_no), ...drafts.filter((b) => b.supplierNo !== r.document_no)]
+    if (r.kind === 'eirsaliye') return (await deps.stock.openReceipts(partnerId)).map((t) => ({ ...t, sameNumber: false }))
+    // Numarası bu belgeyle aynı olan, elle girilmiş fatura önde gelir; ikinci kez açılırsa borç iki kat görünür.
+    const bills = (await deps.bills.linkable(partnerId, r.document_no)).map((b) => ({ id: b.id, label: b.label, sameNumber: b.supplierNo === r.document_no }))
+    return [...bills.filter((b) => b.sameNumber), ...bills.filter((b) => !b.sameNumber)]
   }
 
   const conversion: QueryHandlerRegistration<{ id: string }, InboxConversionDto> = {
@@ -137,7 +138,7 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
         partner: partner ?? null,
         lines: d.lines.map((l) => ({ lineNo: l.no, variantId: matched.get(l.no) ?? '' })),
         products,
-        candidates: (await candidates(r, partner?.id)).map((c) => ({ id: c.id, label: c.label })),
+        candidates: await candidates(r, partner?.id),
       }
     },
   }
@@ -192,7 +193,7 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
     return { type: 'receipt' as const, record: receipt, warnings: [] as string[] }
   }
 
-  type Input = Ref & { targetId?: string; lines?: ReadonlyArray<{ lineNo: string; variantId?: string }> }
+  type Input = Ref & { targetId?: string; accept?: boolean; lines?: ReadonlyArray<{ lineNo: string; variantId?: string }> }
   const convert: CommandHandlerRegistration<Input, { document: InboxDetailDto; warnings: readonly string[] }> = {
     command: ConvertInbox,
     access: INBOX_CONVERT,
@@ -209,7 +210,8 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
             return { lineNo, ...(variantId ? { variantId } : {}) }
           })
         : undefined
-      return { ...readRef(r), ...(targetId ? { targetId } : {}), ...(lines ? { lines } : {}) }
+      const accept = r.bool('accept') === true
+      return { ...readRef(r), ...(accept ? { accept } : {}), ...(targetId ? { targetId } : {}), ...(lines ? { lines } : {}) }
     }),
     async handle(input, ctx) {
       const r = await loadInbox(deps, input.id)
@@ -218,6 +220,9 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
       if (blocker) throw new DomainError(blocker)
       const d = readUbl(await inboxContent(deps, r.id))
       const known = await deps.inboxPartners.find(r.sender_vkn)
+      if (input.accept && !(await ctx.can('edocument.inbox.respond')))
+        throw new AuthorizationError(__('Gelen belgeyi kabul etme yetkiniz yok.'))
+      const answer = input.accept ? acceptance(ctx, r, d.lines) : {}
 
       let made
       if (input.targetId) {
@@ -239,9 +244,14 @@ export function inboxConvertHandlers(deps: EDocumentDeps) {
         target_type: made.type,
         target_id: made.record.id,
         target_no: made.record.number,
+        ...answer,
         updated_at: ctx.now().toISOString(),
       })
       ctx.audit.resource(INBOX_RESOURCE, r.id, { status: { before: r.status, after: 'converted' }, target: { after: `${made.type}:${made.record.id}` } })
+      if (input.accept) {
+        ctx.audit.resource(INBOX_RESOURCE, r.id, { response: { before: r.response, after: 'accepted' } })
+        await ctx.jobs.enqueue(RespondInboxJob, { inboxId: r.id })
+      }
       const what = made.type === 'bill' ? __('alış faturasına') : __('mal kabule')
       await ctx.activity.note(INBOX_RESOURCE, r.id, `${input.targetId ? sourceText('Var olan') : sourceText('Yeni')} ${what} ${input.targetId ? sourceText('bağlandı') : sourceText('dönüştürüldü')} (${dmy(today(ctx))}).`)
       return { document: await inboxDetail(deps, ctx, r.id), warnings: made.warnings }

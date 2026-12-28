@@ -3,7 +3,7 @@
  * önbellekten okunur; ağ çağrısı yapılmaz.
  */
 import { Money, ratio, type Ratio, __, sourceText } from '@atlas/kernel'
-import type { InvoiceKindDto } from '../contracts/index.ts'
+import type { DocumentFixDto, InvoiceKindDto, InvoicePlanDto } from '../contracts/index.ts'
 import {
   DOCUMENT_NO,
   FOREIGN_VKN,
@@ -34,6 +34,10 @@ export type Plan =
       receiverAlias: string
       deliveryMethod: 'electronic' | 'paper'
     }
+
+/** Ekranda gösterilen plan: alıcının VKN'si ve posta kutusu taşınmaz */
+export const planDto = (p: Plan): InvoicePlanDto =>
+  p.outcome === 'document' ? { outcome: p.outcome, kind: p.kind, profile: p.profile, invoiceType: p.invoiceType } : p
 
 const parseRate = (text: string): Ratio => {
   const [n, d] = text.split('/').map(Number)
@@ -165,18 +169,20 @@ export async function planInvoice(deps: EDocumentDeps, ctx: { now(): Date }, inv
   }
 }
 
+export const inArea = (area: DocumentFixDto['area'], issues: readonly string[]): DocumentFixDto[] => issues.map((text) => ({ area, text }))
+
 /** Belgenin kaynağı: finans faturası ya da perakende satış; perakendede alıcı carinin kartından değil fişten gelir. */
 export interface DocumentSource {
   readonly invoice: SourceInvoice
   readonly receiver?: Receiver
 }
 
-/** Kesinleşmiş faturanın UBL-TR verisi; `issues` doluysa belge gönderilemez. */
+/** Kesinleşmiş faturanın UBL-TR verisi; `fixes` doluysa belge gönderilemez. */
 export async function documentContent(
   deps: EDocumentDeps,
   doc: DocumentRow,
   { invoice: inv, receiver: given }: DocumentSource
-): Promise<{ data: UblInvoice; issues: string[] }> {
+): Promise<{ data: UblInvoice; fixes: DocumentFixDto[] }> {
   const [supplier, receiver, content] = await Promise.all([
     loadSettings(deps).then((s) => senderParty(deps, s)),
     given ?? deps.receivers.get(inv.partnerId),
@@ -203,5 +209,13 @@ export async function documentContent(
     taxes: content.taxes,
     totals: { net: inv.totals.subtotal, discount: inv.totals.discount, total: inv.totals.total, payable: inv.totals.payable },
   }
-  return { data, issues: [...senderIssues(supplier), ...partyIssues(__('Alıcı'), customer), ...contentIssues(data)] }
+  return {
+    data,
+    fixes: [
+      ...inArea('company', senderIssues(supplier)),
+      // Perakende fişinin alıcısı cari kartından değil fişten gelir.
+      ...inArea(given ? 'source' : 'receiver', partyIssues(__('Alıcı'), customer)),
+      ...inArea('source', contentIssues(data)),
+    ],
+  }
 }
