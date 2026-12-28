@@ -216,7 +216,6 @@
   "Onaydaki belgeyi iptal etmek için rolünüzde \"Onay taleplerini görüntüle\" (base.approval.read) izni de olmalı; açık onay talebi belgeyle birlikte kapanır.": "To cancel a document in approval your role also needs the \"View approval requests\" (base.approval.read) permission; the open approval request is closed with the document.",
   "Onaylanmış sipariş iptal edilse de silinemez.": "An approved order cannot be deleted even if cancelled.",
   "Onaylanmış, kapanmamış satın alma siparişleri.": "Approved purchase orders not yet closed.",
-  "Onaylı": "Approved",
   "Onayımı bekleyen": "Awaiting my approval",
   "Onayımı bekleyen talepler": "Requisitions awaiting my approval",
   "Organizasyon": "Organization",

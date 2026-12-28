@@ -1,33 +1,18 @@
-{{-- Proje · Zaman çizelgesi (Gantt) --}}
+{{-- Proje · Proje takvimi: açık projeler aynı çizelgede --}}
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    tabs: [{ label: 'Zaman çizelgesi', active: true }],
-    groups: [
-      ...(canShift && conflicts ? [{ caption: 'Plan', items: [{ text: 'Planı kaydır', icon: 'ti ti-arrow-right-circle', variant: 'primary', type: 'submit', form: 'shift-form' }] }] : []),
-      ...(canLink ? [{ caption: 'Yeni', items: [{ text: 'Bağımlılık ekle', icon: 'ti ti-arrow-ramp-right', href: links.link }] }] : []),
-      { caption: 'Görünüm', items: [{ text: 'Görev panosu', icon: 'ti ti-layout-kanban', href: links.board }] }
-    ]
+    tabs: [{ label: 'Proje takvimi', active: true }],
+    groups: [{ caption: 'Görünüm', items: [{ text: 'Proje listesi', icon: 'ti ti-list', href: links.projects }, ...(links.capacity ? [{ text: 'Kapasite ve doluluk', icon: 'ti ti-users-group', href: links.capacity }] : [])] }]
   })
-  @!component('ui::components/page_header', { title: 'Zaman çizelgesi', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman çizelgesi' }], meta: project ? [{ text: project.title }] : [] })
-  @include('project::partials/_messages')
-  @if(project)
-    <form id="shift-form" method="POST" action="{{ links.shift }}">
-      {{ csrfField() }}
-    </form>
-    <form method="GET" action="{{ links.self }}" x-data style="max-width: 420px; margin-bottom: 16px">
-      @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: project.id, options: projects, attributes: { 'x-on:change': '$el.form.requestSubmit()' } })
-    </form>
-    @if(conflicts)
-      @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: conflicts + ' görev, öncülü bitmeden başlıyor.' + (canShift ? ' "Planı kaydır" bu görevleri ve ardıllarını ileri taşır.' : '') })
-      <div style="height: 12px"></div>
-    @end
-    @!component('ui::components/gantt_timeline', { id: 'project-gantt', data: chart })
-    @if(unplanned.length)
-      <div style="margin-top: 16px">
-        @!component('ui::components/link_list', { label: 'Tarihi olmayan görevler', groups: [{ title: 'Tarihi olmayan görevler', links: unplanned }] })
-      </div>
-    @end
+  @!component('ui::components/page_header', { title: 'Proje takvimi', breadcrumbs: [{ label: 'Proje' }, { label: 'Projeler', url: links.projects }, { label: 'Proje takvimi' }] })
+  @if(chart.totalItems)
+    @!component('ui::components/gantt_timeline', { id: 'project-portfolio', data: chart })
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-timeline', title: 'Açık proje yok', description: 'Görev planı olan projeler burada çizelge olarak görünür.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-timeline', title: 'Takvimde proje yok', description: 'Başlangıç ya da bitiş tarihi olan açık projeler burada görünür.', actionText: 'Projelere git', actionIcon: 'ti ti-briefcase', actionHref: links.projects })
+  @end
+  @if(undated.length)
+    <div style="margin-top: 16px">
+      @!component('ui::components/link_list', { label: 'Tarihi olmayan projeler', groups: [{ title: 'Tarihi olmayan projeler', links: undated }] })
+    </div>
   @end
 @end

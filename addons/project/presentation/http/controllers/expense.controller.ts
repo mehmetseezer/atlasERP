@@ -16,6 +16,7 @@ import {
   type ExpenseInput,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { afterSave, fromProject, placeOf, tabUrl } from '../place.ts'
 
 const PREFIX = 'expenses'
 const can = (ctx: HttpRequestContext) =>
@@ -150,6 +151,8 @@ async function form(
       deletable: !!record && canDelete && open,
       ...flow,
       ...extra,
+      place: await placeOf(ctx, values.projectId, 'billing', { route: `${PREFIX}.index`, label: __('Proje masrafları') }),
+      returns: fromProject(ctx) ? 'project' : '',
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
@@ -200,18 +203,19 @@ const inputOf = (v: Values) =>
   }) as ExpenseInput
 
 /** Yeni kayıt formunda dolu gelen değerler */
-const defaults = (): Partial<Values> => ({
+const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
+  projectId: str(ctx.query.projectId),
   spentOn: localDate(new Date()),
   billable: '',
 })
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(), {})
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(ctx), {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)
   try {
     const record = await ctx.commands.dispatch(CreateExpense, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    return respond.redirect(afterSave(ctx, record.projectId, 'billing', ctx.url(`${PREFIX}.show`, { id: record.id })))
   } catch (error) {
     return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
   }
@@ -258,7 +262,7 @@ export function act(transition: TransitionId) {
         id: record.id,
         version: Number(ctx.body.version) || record.version,
       })
-      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+      return respond.redirect(afterSave(ctx, record.projectId, 'billing', ctx.url(`${PREFIX}.show`, { id: record.id })))
     } catch (error) {
       return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
     }
@@ -266,11 +270,11 @@ export function act(transition: TransitionId) {
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetExpense, { id: ctx.params.id! })
   try {
     await ctx.commands.dispatch(DeleteExpense, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    return respond.redirect(tabUrl(ctx, record.projectId, 'billing'))
   } catch (error) {
-    const record = await ctx.queries.ask(GetExpense, { id: ctx.params.id! })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }

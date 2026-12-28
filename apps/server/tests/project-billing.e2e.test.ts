@@ -171,11 +171,11 @@ describe('Proje · planlama ve faturalama', () => {
 
     const plan = await ask<{ tasks: Array<{ id: string; conflicts: string[] }> }>('get-project-plan', { projectId: p.id })
     expect(plan.tasks.find((t) => t.id === b!.id)!.conflicts).toEqual([a!.number])
-    expect((await web.get(`/project/gantt?projectId=${p.id}`)).text).toContain('2 görev, öncülü bitmeden başlıyor')
+    expect((await web.get(`/project/projects/${p.id}/plan`)).text).toContain('2 görev, öncülü bitmeden başlıyor')
     expect((await web.post(`/project/gantt/${p.id}/shift`, {})).status).toBe(303)
     expect(await ask<Task>('get-task', { id: b!.id })).toMatchObject({ plannedStart: '2026-03-07', plannedEnd: '2026-03-08' })
     expect(await ask<Task>('get-task', { id: c!.id })).toMatchObject({ plannedStart: '2026-03-10', plannedEnd: '2026-03-11' })
-    expect((await web.get(`/project/gantt?projectId=${p.id}`)).text).not.toContain('öncülü bitmeden başlıyor')
+    expect((await web.get(`/project/projects/${p.id}/plan`)).text).not.toContain('öncülü bitmeden başlıyor')
 
     await expect(run('move-task', { id: b!.id, statusId: statuses.BITTI! })).rejects.toThrow(/öncül görev bitmedi: .*Analiz/)
     await settings({ linkRule: 'warn' })

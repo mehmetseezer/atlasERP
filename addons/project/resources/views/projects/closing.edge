@@ -1,0 +1,29 @@
+{{-- Proje · Kapanış: açık kalan işler görülür, sonra kapatılır --}}
+@component('ui::components/layout')
+  @include('project::projects/_head')
+  @component('ui::components/card', { title: 'Kapatmadan önce', subtitle: left ? left + ' konu açık' : 'Açık konu kalmadı', flush: true })
+    <ul style="list-style: none; margin: 0; padding: 0">
+      @each((c, i) in checks)
+        <li style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px{{ i ? '; border-top: 1px solid var(--ax-border)' : '' }}">
+          <i class="{{ c.ok ? 'ti ti-circle-check' : 'ti ti-alert-triangle' }}" aria-hidden="true" style="font-size: 20px; color: {{ c.ok ? 'var(--ax-success)' : 'var(--ax-warning)' }}"></i>
+          <div style="flex: 1 1 220px; min-width: 0">
+            <b style="display: block; font-weight: 600">{{ c.title }}</b>
+            @if(c.detail)
+              <span style="color: var(--ax-fg-2)">{{ c.detail }}</span>
+            @end
+          </div>
+          @if(c.action)
+            @!component('ui::components/button', { text: c.action.text, href: c.action.href, variant: 'secondary', size: 'sm' })
+          @end
+        </li>
+      @end
+    </ul>
+    <form method="POST" action="{{ links.close }}" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--ax-border)">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ version }}" />
+      @!component('ui::components/button', { text: left ? 'Yine de kapat' : 'Projeyi kapat', type: 'submit', icon: 'ti ti-flag', disabled: !canClose || blocked })
+      @!component('ui::components/button', { text: 'Vazgeç', href: links.show, variant: 'secondary' })
+      <span style="color: var(--ax-fg-2)">Kapanan projeye zaman ve görev eklenemez; bilgileri ve raporları görünmeye devam eder.</span>
+    </form>
+  @end
+@end

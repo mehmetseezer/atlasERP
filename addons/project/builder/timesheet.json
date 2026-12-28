@@ -153,12 +153,6 @@
   ],
   "panels": [
     {
-      "slot": "project.project-panel",
-      "input": "projectId",
-      "field": "projectId",
-      "title": "Zaman kayıtları"
-    },
-    {
       "slot": "project.task-panel",
       "input": "taskId",
       "field": "taskId",

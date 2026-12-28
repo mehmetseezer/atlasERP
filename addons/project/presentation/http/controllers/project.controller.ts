@@ -1,28 +1,26 @@
 /** Proje · Projeler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, numberLocale } from '@atlas/kernel'
-import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { AuthorizationError, __ } from '@atlas/kernel'
+import { localDate, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateProject,
   DeleteProject,
   GetProject,
-  ListProjectBudgets,
+  ListProjectHealth,
   UpdateProject,
-  StartProject,
-  HoldProject,
-  CloseProject,
-  CancelProject,
   ProjectMachine,
   ProjectBillingTypeOptions,
   ProjectPrivacyOptions,
   ProjectCurrencyCodeOptions,
   ListProjectLinkChoices,
   GetProjectCustomFields,
-  ProjectPanel,
   PageProjects,
   type ProjectDto,
   type ProjectInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { isOpen, projectHead, statusLabel } from '../project-head.ts'
+import { healthBadge } from '../signals.ts'
+import { dmy } from '../time-view.ts'
 
 const PREFIX = 'projects'
 const can = (ctx: HttpRequestContext) =>
@@ -57,36 +55,6 @@ const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListProjectLinkChoices, { source: 'baseUser' }))
 const baseTaxOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListProjectLinkChoices, { source: 'baseTax' }))
-const statusLabel = (id: string) => ProjectMachine.states.find((st) => st.id === id)?.label ?? id
-const TRANSITIONS = {
-  'start': StartProject,
-  'hold': HoldProject,
-  'close': CloseProject,
-  'cancel': CancelProject,
-} as const
-type TransitionId = keyof typeof TRANSITIONS
-
-/** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
-async function process(ctx: HttpRequestContext, record: ProjectDto) {
-  const allowed = await Promise.all(ProjectMachine.transitions.map((t) => ctx.can(`project.project.${t.id}`)))
-  return {
-    steps: processSteps(ProjectMachine, record.status),
-    badge: { text: statusLabel(record.status), variant: stateTone(ProjectMachine, record.status) },
-    actions: ProjectMachine.transitions
-      .filter((_t, i) => allowed[i])
-      .map((t) => {
-        const ready = (t.from as readonly string[]).includes(record.status)
-        return {
-          id: t.id,
-          text: t.label,
-          group: t.group,
-          disabled: !ready,
-          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
-        }
-      }),
-  }
-}
-
 /** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('project.project.report'), ctx.can('project.project.export')])
@@ -108,6 +76,7 @@ export function projectViews(ctx: HttpRequestContext, current: 'index' | 'board'
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
+    { text: __('Proje takvimi'), icon: 'ti ti-timeline', href: ctx.url('gantt.index') },
     ...(current === 'index' ? [] : [{ text: mine ? __('Tümünü göster') : __('Yalnızca benimkiler'), icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
@@ -154,14 +123,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageProjects, { grid })
+  const health = new Map((await ctx.queries.ask(ListProjectHealth, { ids: page.rows.map((d) => d.id) })).map((h) => [h.projectId, h]))
+  const today = localDate(new Date())
   return respond.view('project::projects/index', {
     canCreate,
     views: projectViews(ctx, 'index'),
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.code, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(ProjectBillingTypeOptions, d.billingType), optionLabel(baseUserChoices, d.managerUserId), optionLabel(ProjectPrivacyOptions, d.privacy), statusLabel(d.status)],
+      cells: [d.code, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(ProjectBillingTypeOptions, d.billingType), optionLabel(baseUserChoices, d.managerUserId), dmy(d.endDate), statusLabel(d.status)],
       tone: stateTone(ProjectMachine, d.status),
+      late: isOpen(d) && !!d.endDate && d.endDate < today,
+      progress: health.get(d.id)?.progressPercent ?? null,
+      health: healthBadge(d, health.get(d.id)),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -186,37 +160,6 @@ interface Values {
   custom?: Record<string, unknown> | undefined
 }
 
-const decimal = (v: string | null) => (v === null ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: 2 }))
-const amount = (v: string, currency: string) => `${Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
-const meter = (percent: number, alert: number) => ({ value: percent, variant: percent >= 100 ? 'danger' : alert && percent >= alert ? 'warning' : 'primary' })
-
-/** Bütçe takibi: kullanılan süre ve maliyet, faturalanan ve faturalanmayı bekleyen tutar */
-async function figures(ctx: HttpRequestContext, record: ProjectDto) {
-  const [b] = await ctx.queries.ask(ListProjectBudgets, { projectId: record.id })
-  if (!b) return []
-  const billing = record.billingType === 'time_material'
-  return [
-    { label: __('Onaylı süre'), value: `${decimal(b.usedHours)} saat`, ...(b.hoursPercent !== null ? { sub: __('Bütçe {budgetHours} saat · %{hoursPercent}', { budgetHours: decimal(b.budgetHours), hoursPercent: b.hoursPercent }), meter: meter(b.hoursPercent, b.alertPercent) } : { sub: Number(b.pendingHours) ? `${decimal(b.pendingHours)} saat onayda` : '' }) },
-    ...(b.cost !== null
-      ? [{ label: __('Maliyet'), value: amount(b.cost, b.currencyCode), ...(b.amountPercent !== null ? { sub: __('Bütçe {currencyCode} · %{amountPercent}', { currencyCode: amount(b.budgetAmount!, b.currencyCode), amountPercent: b.amountPercent }), meter: meter(b.amountPercent, b.alertPercent) } : {}) }]
-      : []),
-    ...(billing ? [{ label: __('Fatura bekleyen'), value: amount(b.unbilledAmount, b.currencyCode), sub: __('Faturalanan {currencyCode}', { currencyCode: amount(b.invoicedAmount, b.currencyCode) }) }] : []),
-  ]
-}
-
-/** Kayıttan açılan işler, izne göre */
-async function related(ctx: HttpRequestContext, record: ProjectDto) {
-  const [task, tasks, member, bill] = await Promise.all([ctx.can('project.task.create'), ctx.can('project.task.read'), ctx.can('project.member.create'), ctx.can('project.timesheet.invoice')])
-  const open = record.status !== 'done' && record.status !== 'cancelled'
-  const q = `?projectId=${record.id}`
-  return [
-    ...(task && open ? [{ text: __('Yeni görev'), icon: 'ti ti-checklist', href: ctx.url('tasks.new') + q }] : []),
-    ...(tasks ? [{ text: __('Görev panosu'), icon: 'ti ti-layout-kanban', href: ctx.url('tasks.board') + q }] : []),
-    ...(member && open ? [{ text: __('Ekibe ekle'), icon: 'ti ti-user-plus', href: ctx.url('members.new') + q }] : []),
-    ...(bill && record.billingType === 'time_material' ? [{ text: __('Zamanı faturala'), icon: 'ti ti-file-invoice', href: ctx.url('billing.index') + q }] : []),
-  ]
-}
-
 async function form(
   ctx: HttpRequestContext,
   record: ProjectDto | undefined,
@@ -226,17 +169,13 @@ async function form(
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
   const [contactsPartnerChoices, baseUserChoices, baseTaxChoices] = await Promise.all([contactsPartnerOptions(ctx), baseUserOptions(ctx), baseTaxOptions(ctx)])
-  const open = !record || (ProjectMachine.editable as readonly string[]).includes(record.status)
-  const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
-  const panels = record ? await ctx.panels(ProjectPanel, { projectId: record.id, status: record.status }) : []
+  const open = !record || isOpen(record)
+  const shared = record ? await projectHead(ctx, record, 'details') : null
   return respond.view(
     'project::projects/form',
     {
       record: record ?? null,
-      figs: record ? await figures(ctx, record) : [],
-      related: record ? await related(ctx, record) : [],
-      title: record ? record.name : __('Yeni proje'),
-      number: record ? record.code : '',
+      head: shared?.head ?? null,
       values,
       options: {
         partnerId: withCurrent(contactsPartnerChoices, values.partnerId),
@@ -249,15 +188,13 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       system: record ? { salesOrderRef: record.salesOrderRef } : {},
       deletable: !!record && canDelete && record.status === ProjectMachine.initial,
-      ...flow,
-      panels,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
+        back: record ? ctx.url(`${PREFIX}.show`, { id: record.id }) : ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
-        act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
     },
     status
@@ -345,7 +282,8 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
+/** Projenin bilgi formu; genel bakış ve işin sekmeleri hub.controller.ts'tedir. */
+export async function details(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetProject, { id: ctx.params.id! })
   return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
 }
@@ -375,22 +313,6 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
     },
   })
-}
-
-/** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
-export function act(transition: TransitionId) {
-  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
-    const record = await ctx.queries.ask(GetProject, { id: ctx.params.id! })
-    try {
-      await ctx.commands.dispatch(TRANSITIONS[transition], {
-        id: record.id,
-        version: Number(ctx.body.version) || record.version,
-      })
-      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
-    } catch (error) {
-      return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
-    }
-  }
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {

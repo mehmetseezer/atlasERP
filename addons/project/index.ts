@@ -22,8 +22,6 @@ import { memberCommandHandlers, memberQueryHandlers } from './application/member
 import { memberRefs } from './infrastructure/adapters/member-refs.ts'
 import { memberLinkQueryHandlers } from './application/member-links.ts'
 import { memberLinks } from './infrastructure/adapters/member-links.ts'
-import { memberPanelQueryHandlers } from './application/member-panels.ts'
-import { registerMemberPanels } from './infrastructure/adapters/member-panels.ts'
 import { memberExtraQueryHandlers } from './application/member-extras.ts'
 import { taskStatusCommandHandlers, taskStatusQueryHandlers } from './application/task-status.ts'
 import { taskStatusRefs } from './infrastructure/adapters/task-status-refs.ts'
@@ -31,8 +29,6 @@ import { TaskSequence, taskCommandHandlers, taskQueryHandlers } from './applicat
 import { taskRefs } from './infrastructure/adapters/task-refs.ts'
 import { taskLinkQueryHandlers } from './application/task-links.ts'
 import { taskLinks } from './infrastructure/adapters/task-links.ts'
-import { taskPanelQueryHandlers } from './application/task-panels.ts'
-import { registerTaskPanels } from './infrastructure/adapters/task-panels.ts'
 import { taskReportQueryHandlers } from './application/task-reports.ts'
 import { TaskPanel } from './contracts/task.ts'
 import { taskReminderCommandHandlers, taskReminders } from './application/task-reminders.ts'
@@ -60,8 +56,6 @@ import { taskLinkPanelQueryHandlers } from './application/task-link-panels.ts'
 import { registerTaskLinkPanels } from './infrastructure/adapters/task-link-panels.ts'
 import { milestoneCommandHandlers, milestoneQueryHandlers } from './application/milestone.ts'
 import { milestoneRefs } from './infrastructure/adapters/milestone-refs.ts'
-import { milestonePanelQueryHandlers } from './application/milestone-panels.ts'
-import { registerMilestonePanels } from './infrastructure/adapters/milestone-panels.ts'
 import { milestoneReportQueryHandlers } from './application/milestone-reports.ts'
 import { milestoneExtraQueryHandlers } from './application/milestone-extras.ts'
 import { ProgressBillSequence, progressBillCommandHandlers, progressBillQueryHandlers } from './application/progress-bill.ts'
@@ -69,17 +63,15 @@ import { progressBillRefs } from './infrastructure/adapters/progress-bill-refs.t
 import { progressBillActions } from './infrastructure/adapters/progress-bill-actions.ts'
 import { progressBillEventCommandHandlers } from './application/progress-bill-events.ts'
 import { registerProgressBillEvents } from './infrastructure/adapters/progress-bill-events.ts'
-import { progressBillPanelQueryHandlers } from './application/progress-bill-panels.ts'
-import { registerProgressBillPanels } from './infrastructure/adapters/progress-bill-panels.ts'
 import { progressBillReportQueryHandlers } from './application/progress-bill-reports.ts'
 import { progressBillExtraQueryHandlers } from './application/progress-bill-extras.ts'
 import { expenseCommandHandlers, expenseQueryHandlers } from './application/expense.ts'
 import { expenseRefs } from './infrastructure/adapters/expense-refs.ts'
-import { expensePanelQueryHandlers } from './application/expense-panels.ts'
-import { registerExpensePanels } from './infrastructure/adapters/expense-panels.ts'
 import { expenseReportQueryHandlers } from './application/expense-reports.ts'
 import { expenseExtraQueryHandlers } from './application/expense-extras.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
+import { healthQueryHandlers } from './application/health.ts'
+import { planCopyCommandHandlers } from './application/plan-copy.ts'
 import { capacityQueryHandlers } from './application/capacity.ts'
 import { profitabilityQueryHandlers } from './application/profitability.ts'
 import { orderProjectCommandHandlers } from './application/order-project.ts'
@@ -124,6 +116,7 @@ export default defineModule({
       ...progressBillEventCommandHandlers(t, progressBillActions(commandsBus)),
       ...expenseCommandHandlers(t, expenseRefs(t), invoicing),
       ...planningCommandHandlers(t),
+      ...planCopyCommandHandlers(t),
       ...orderProjectCommandHandlers(t),
       // atlas:commands
     ]
@@ -136,12 +129,10 @@ export default defineModule({
       ...projectExtraQueryHandlers(t),
       ...memberQueryHandlers(t),
       ...memberLinkQueryHandlers(memberLinks(bus)),
-      ...memberPanelQueryHandlers(t),
       ...memberExtraQueryHandlers(t),
       ...taskStatusQueryHandlers(t.taskStatuses),
       ...taskQueryHandlers(t),
       ...taskLinkQueryHandlers(taskLinks(bus)),
-      ...taskPanelQueryHandlers(t),
       ...taskReportQueryHandlers(t),
       ...taskExtraQueryHandlers(t),
       ...timesheetQueryHandlers(t),
@@ -152,20 +143,18 @@ export default defineModule({
       ...timesheetWeekQueryHandlers(t),
       ...billingQueryHandlers(t, invoicing),
       ...budgetQueryHandlers(t),
+      ...healthQueryHandlers(t),
       ...lookupQueryHandlers(t),
       overviewPageQueryHandler(bus),
       ...dependencyQueryHandlers(t),
       ...taskLinkPanelQueryHandlers(t),
       ...milestoneQueryHandlers(t),
-      ...milestonePanelQueryHandlers(t),
       ...milestoneReportQueryHandlers(t),
       ...milestoneExtraQueryHandlers(t),
       ...progressBillQueryHandlers(t),
-      ...progressBillPanelQueryHandlers(t),
       ...progressBillReportQueryHandlers(t),
       ...progressBillExtraQueryHandlers(t),
       ...expenseQueryHandlers(t),
-      ...expensePanelQueryHandlers(t),
       ...expenseReportQueryHandlers(t),
       ...expenseExtraQueryHandlers(t),
       ...planningQueryHandlers(t),
@@ -182,10 +171,8 @@ export default defineModule({
     ctx.customFields.target({ type: 'project.project', label: 'Proje' })
     ctx.jobs.register(projectReminders.job as never)
     ctx.jobs.schedule(projectReminders.schedule(process.env.ATLAS_PROJECT_PROJECT_REMINDERS_CRON || '0 8 * * *'))
-    registerMemberPanels(ctx.extensions)
     ctx.sequences.define(TaskSequence)
     ctx.extensions.declare(TaskPanel)
-    registerTaskPanels(ctx.extensions)
     ctx.customFields.target({ type: 'project.task', label: 'Görev' })
     ctx.jobs.register(taskReminders.job as never)
     ctx.jobs.schedule(taskReminders.schedule(process.env.ATLAS_PROJECT_TASK_REMINDERS_CRON || '0 8 * * *'))
@@ -197,11 +184,8 @@ export default defineModule({
     registerFinanceEvents(ctx.events.subscribe)
     registerSalesEvents(ctx.events.subscribe, bus)
     registerTaskLinkPanels(ctx.extensions)
-    registerMilestonePanels(ctx.extensions)
     ctx.sequences.define(ProgressBillSequence)
-    registerProgressBillPanels(ctx.extensions)
     registerProgressBillEvents(ctx.events.subscribe)
-    registerExpensePanels(ctx.extensions)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

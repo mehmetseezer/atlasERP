@@ -1,0 +1,61 @@
+{{-- Proje · Ekip sekmesi --}}
+@component('ui::components/layout')
+  @let(pane = links.capacity ? [{ caption: 'Görünüm', items: [{ text: 'Kapasite ve doluluk', icon: 'ti ti-users-group', href: links.capacity }] }] : [])
+  @include('project::projects/_head')
+  @if(canCreate)
+    <form method="POST" action="{{ links.store }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+      {{ csrfField() }}
+      <input type="hidden" name="back" value="project" />
+      <input type="hidden" name="projectId" value="{{ projectId }}" />
+      <div style="flex: 1 1 220px">
+        @!component('ui::components/select', { name: 'userId', label: 'Ekibe eklenecek kişi', placeholder: 'Kişi seçin', options: people, required: true, searchable: true })
+      </div>
+      <div style="flex: 1 1 180px">
+        @!component('ui::components/input', { name: 'role', label: 'Projedeki rolü', placeholder: 'Analist, geliştirici…' })
+      </div>
+      @if(priced)
+        <div style="flex: 0 1 150px">
+          @!component('ui::components/input', { name: 'billRate', label: 'Saat ücreti (' + currency + ')', inputmode: 'decimal' })
+        </div>
+      @end
+      @if(seesCost)
+        <div style="flex: 0 1 150px">
+          @!component('ui::components/input', { name: 'costRate', label: 'Saat maliyeti (' + currency + ')', inputmode: 'decimal' })
+        </div>
+      @end
+      @!component('ui::components/button', { text: 'Ekle', type: 'submit', icon: 'ti ti-user-plus' })
+    </form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Kişi</th>
+        <th scope="col">Rol</th>
+        <th scope="col" class="ax-num">Açık görev</th>
+        <th scope="col" class="ax-num">Yazdığı süre (saat)</th>
+        @if(priced)
+          <th scope="col" class="ax-num">Saat ücreti</th>
+        @end
+        @if(seesCost)
+          <th scope="col" class="ax-num">Saat maliyeti</th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td>{{ r.role }}</td>
+          <td class="ax-num">{{ r.tasks }}</td>
+          <td class="ax-num">{{ r.hours }}</td>
+          @if(priced)
+            <td class="ax-num">{{ r.bill || 'Ücret yok' }}</td>
+          @end
+          @if(seesCost)
+            <td class="ax-num">{{ r.cost || 'Maliyet yok' }}</td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Ekip boş', description: 'Zamanı yalnızca ekipteki kişiler yazar ve görevler onlara atanır.' })
+  @end
+@end

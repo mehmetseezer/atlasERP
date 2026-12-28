@@ -1,0 +1,165 @@
+{{-- Proje · Faturalama sekmesi: sözleşme türüne göre faturanın hazırlandığı yer --}}
+@component('ui::components/layout')
+  @let(pane = [...(links.bill ? [{ caption: 'Kayıt', items: [{ text: 'Yeni hakediş', icon: 'ti ti-percentage', variant: 'primary', href: links.bill }] }] : []), ...(links.expense ? [{ caption: 'Kayıt', items: [{ text: 'Masraf ekle', icon: 'ti ti-receipt-2', href: links.expense }] }] : [])])
+  @include('project::projects/_head')
+  @if(order)
+    @!component('ui::components/alert', { variant: 'info', layout: 'singleline', message: 'Bu proje satış siparişinden açıldı; bedeli siparişten faturalanır, burada ikinci kez kesilmez.' })
+    <div style="height: 12px"></div>
+  @end
+  @if(noContract)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      Sözleşme bedeli girilmemiş; kalan tutar hesaplanamıyor.
+      @slot('actions')
+        @!component('ui::components/button', { text: 'Bedeli gir', href: links.details, variant: 'secondary', size: 'sm' })
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-ws" style="{{ contract ? '' : 'grid-template-columns: minmax(0, 1fr)' }}">
+    <div class="ax-ws__main">
+      @if(waiting)
+        @component('ui::components/card', { title: 'Zaman ve malzeme' })
+          @slot('headerActions')
+            @if(waiting.href && waiting.ready)
+              @!component('ui::components/button', { text: 'Fatura hazırla', href: waiting.href, icon: 'ti ti-file-invoice', size: 'sm' })
+            @end
+          @end
+          @!component('ui::components/kv_list', { items: waiting.items })
+          <p style="margin: 12px 0 0; color: var(--ax-fg-2)">{{ waiting.ready ? 'Onaylı ve faturalanabilir zaman ile yansıtılacak masraflar tek faturada toplanır.' : 'Zaman onaylandıkça burada faturaya hazır olur.' }}</p>
+          @if(waiting.unrated)
+            <p style="margin: 8px 0 0; color: var(--ax-danger)">{{ waiting.unrated }} onaylı kaydın saat ücreti yok; ücret girilene kadar faturalanamaz.</p>
+          @end
+        @end
+      @end
+      @if(showMilestones)
+        @component('ui::components/card', { title: 'Kilometre taşları', subtitle: kind === 'fixed' ? 'Ulaşılan kilometre taşının tutarı faturalanır.' : '', flush: true })
+          @if(contract && contract.unplanned)
+            <p style="margin: 0; padding: 12px 16px; color: var(--ax-warning)">Sözleşme bedelinin {{ contract.unplanned }} kadarı hiçbir kilometre taşına bağlı değil.</p>
+          @end
+          @if(milestones.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Kilometre taşı</th>
+                <th scope="col">Tarih</th>
+                <th scope="col" class="ax-num">Tutar</th>
+                <th scope="col">Durum</th>
+                <th scope="col" aria-label="İşlem"></th>
+              @end
+              @each(row in milestones)
+                <tr>
+                  <td><a href="{{ row.href }}">{{ row.name }}</a></td>
+                  <td style="white-space: nowrap{{ row.late ? '; color: var(--ax-danger)' : '' }}">{{ row.due }}{{ row.late ? ' · gecikti' : '' }}</td>
+                  <td class="ax-num">{{ row.amount }}</td>
+                  <td>
+                    @!component('ui::components/badge', row.status)
+                  </td>
+                  <td style="text-align: right">
+                    @include('project::projects/_step')
+                  </td>
+                </tr>
+              @end
+            @end
+          @end
+          @if(canAddMilestone)
+            <form method="POST" action="{{ links.milestone }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 12px 16px">
+              {{ csrfField() }}
+              <input type="hidden" name="back" value="project" />
+              <input type="hidden" name="projectId" value="{{ projectId }}" />
+              <div style="flex: 2 1 200px">
+                @!component('ui::components/input', { name: 'name', label: 'Yeni kilometre taşı', placeholder: 'Teslim edilecek sonuç', required: true })
+              </div>
+              <div style="flex: 0 1 160px">
+                @!component('ui::components/datepicker', { name: 'dueDate', label: 'Tarih' })
+              </div>
+              <div style="flex: 0 1 160px">
+                @!component('ui::components/input', { name: 'amount', label: 'Tutar (' + currency + ')', inputmode: 'decimal' })
+              </div>
+              @!component('ui::components/button', { text: 'Ekle', type: 'submit', icon: 'ti ti-plus', variant: 'secondary' })
+            </form>
+          @end
+        @end
+      @end
+      @if(showBills)
+        @component('ui::components/card', { title: 'Hakedişler', subtitle: 'Biten işin yüzdesi girilir; önceki hakedişler düşülüp kalan tutar faturalanır.', flush: true })
+          @if(bills.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Hakediş</th>
+                <th scope="col">Dönem sonu</th>
+                <th scope="col" class="ax-num">Biten iş</th>
+                <th scope="col" class="ax-num">Bu hakediş</th>
+                <th scope="col">Durum</th>
+                <th scope="col" aria-label="İşlem"></th>
+              @end
+              @each(row in bills)
+                <tr>
+                  <td><a href="{{ row.href }}">{{ row.number }}</a></td>
+                  <td style="white-space: nowrap">{{ row.period }}</td>
+                  <td class="ax-num">{{ row.percent }}</td>
+                  <td class="ax-num">{{ row.amount }}</td>
+                  <td>
+                    @!component('ui::components/badge', row.status)
+                  </td>
+                  <td style="text-align: right">
+                    @include('project::projects/_step')
+                  </td>
+                </tr>
+              @end
+            @end
+          @else
+            <p style="margin: 0; padding: 16px; color: var(--ax-fg-2)">Henüz hakediş yok. Dönem sonunda "Yeni hakediş" ile biten işin yüzdesini girin.</p>
+          @end
+        @end
+      @end
+      @if(showExpenses)
+        @component('ui::components/card', { title: 'Masraflar', flush: true })
+          @if(expenses.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Tarih</th>
+                <th scope="col">Masraf</th>
+                <th scope="col">Belge no</th>
+                <th scope="col" class="ax-num">Tutar</th>
+                @if(kind !== 'internal')
+                  <th scope="col">Kim karşılar</th>
+                @end
+                <th scope="col">Durum</th>
+                <th scope="col" aria-label="İşlem"></th>
+              @end
+              @each(row in expenses)
+                <tr>
+                  <td style="white-space: nowrap">{{ row.date }}</td>
+                  <td><a href="{{ row.href }}">{{ row.name }}</a></td>
+                  <td>{{ row.document }}</td>
+                  <td class="ax-num">{{ row.amount }}</td>
+                  @if(kind !== 'internal')
+                    <td>{{ row.billable }}</td>
+                  @end
+                  <td>
+                    @!component('ui::components/badge', row.status)
+                  </td>
+                  <td style="text-align: right">
+                    @include('project::projects/_step')
+                  </td>
+                </tr>
+              @end
+            @end
+          @else
+            <p style="margin: 0; padding: 16px; color: var(--ax-fg-2)">Bu projeye masraf girilmedi.</p>
+          @end
+        @end
+      @end
+    </div>
+    @if(contract)
+      <aside class="ax-ws__side">
+        @if(contract)
+          @component('ui::components/card', { title: 'Sözleşme' })
+            @!component('ui::components/progress_bar', { value: contract.percent, label: 'Faturalanan', showValue: true })
+            <div style="height: 12px"></div>
+            @!component('ui::components/kv_list', { items: contract.items })
+          @end
+        @end
+      </aside>
+    @end
+  </div>
+@end
