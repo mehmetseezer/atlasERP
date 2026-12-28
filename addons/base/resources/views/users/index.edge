@@ -23,7 +23,12 @@
         @end
         @each(u in users)
           <tr>
-            <td><a href="{{ links.show(u.id) }}">{{ u.name }}</a></td>
+            <td>
+              <span class="ax-thumb-cell">
+                @!component('ui::components/avatar', { userId: u.id, name: u.name, size: 28 })
+                <a href="{{ links.show(u.id) }}">{{ u.name }}</a>
+              </span>
+            </td>
             <td>{{ u.email }}</td>
             <td>{{ u.phone || '—' }}</td>
             <td>{{ u.hasPassword ? 'Tanımlı' : 'Tanımlı değil' }}</td>

@@ -1,9 +1,9 @@
 {{--
   Atlas v4 — Avatar (Fluent 2 Avatar)
-  Props: src, name, initials, size (20–56, varsayılan 32), shape ('circular'|'square'),
+  Props: src ya da userId (kullanıcının yüklediği profil resmi), name, initials, size (20–56, varsayılan 32), shape ('circular'|'square'),
          color ('brand'|'neutral'), presence ('available'|'busy'|'away'|'dnd'|'offline'), class
 --}}
-@let(src = $props.get('src'))
+@let(src = $props.get('src') || ($props.get('userId') && typeof userPhoto === 'function' ? await userPhoto($props.get('userId')) : ''))
 @let(name = $props.get('name') || '')
 @let(rawInitials = $props.get('initials') || '')
 @let(initials = rawInitials

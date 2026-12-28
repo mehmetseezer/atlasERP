@@ -230,6 +230,7 @@ export class MessageBus implements CommandBus, QueryBus {
     return {
       store: async (input) => files(true).store(input),
       read: async (id) => files(false).read(id),
+      thumbnail: async (id) => files(false).thumbnail(id),
       hide: async (id) => files(true).hide(id),
     }
   }

@@ -2,6 +2,7 @@
  * Kayıt sayfalarının ortak yan paneli (Modül Kitapçığı 02, "Kurallar" 5 ve "Etkinlik akışı, yorum ve ekler"):
  * Bilgi, Etkinlik ve Ekler sekmeleri; kaydı göremeyen kullanıcı panelini de göremez.
  */
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type CookieClient, type HttpHarness } from './http-harness.ts'
 
@@ -110,6 +111,35 @@ describe('kayıt paneli', () => {
     expect((await admin.post(`${link}/hide`)).status).toBe(303)
     expect((await admin.get(`${base}/files`)).text).toContain('Ek dosya yok.')
     expect((await admin.get(link)).status).toBe(404)
+  })
+
+  it('birden çok dosya bir arada eklenir; resmin küçük hâli gösterilir, resim ve PDF tarayıcıda açılır', async () => {
+    const base = panel('contacts.partners.show', partner.id)
+    const png = await sharp({ create: { width: 640, height: 480, channels: 3, background: '#2266aa' } }).png().toBuffer()
+    const pdf = { field: 'file', name: 'teklif.pdf', content: '%PDF-1.4 teklif' }
+    const mixed = await admin.upload(`${base}/files`, {}, { field: 'file', name: 'raf.png', content: png }, { ...pdf, name: 'betik.exe' }, pdf)
+    expect(mixed.status).toBe(422)
+    expect(mixed.text).toMatch(/betik\.exe: Bu dosya türüne izin verilmiyor/)
+    for (const name of ['raf.png', 'teklif.pdf']) expect(mixed.text).toContain(`>${name}</a>`)
+    const thumb = /src="([^"]+\/thumb)"/.exec(mixed.text)![1]!
+    const small = await admin.get(thumb)
+    expect([small.status, small.headers.get('content-type')]).toEqual([200, 'image/webp'])
+    expect((await seller.get(thumb.replace(base, panel('crm.leads.show', other.id)))).status).toBe(404)
+    const opened = await admin.get(`${thumb.replace('/thumb', '')}?view=1`)
+    expect(opened.headers.get('content-disposition')).toMatch(/^inline/)
+
+    // Tarayıcıda çalışabilecek tür açılmaz, indirilir.
+    await admin.upload(`${base}/files`, {}, { field: 'file', name: 'fatura.xml', content: '<a/>' })
+    const xml = /href="([^"]+)"[^>]*>fatura\.xml/.exec((await admin.get(`${base}/files`)).text)![1]!
+    expect((await admin.get(`${xml}?view=1`)).headers.get('content-disposition')).toMatch(/^attachment/)
+  })
+
+  it('ek sınırı kurulum ayarıdır', async () => {
+    const base = panel('contacts.partners.show', partner.id)
+    const upload = (mb: number) => admin.upload(`${base}/files`, {}, { field: 'file', name: `${mb}.txt`, content: new Uint8Array(mb * 1024 * 1024).fill(65) })
+    expect((await upload(12)).status).toBe(303)
+    const large = await upload(21)
+    expect([large.status, large.text.includes('en fazla 20 MB')]).toEqual([422, true])
   })
 
   it('kaydı göremeyen kullanıcı panelin hiçbir ucunu kullanamaz', async () => {

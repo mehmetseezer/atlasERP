@@ -5,6 +5,7 @@ import { NotFoundError, ValidationError, type IdGenerator, __ } from '@atlas/ker
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { FileAccess } from '@atlas/sdk'
+import { thumbnailOf } from './images.ts'
 
 /** Dosya içeriği portu (PDF: Storage, yerel dosya sistemi; ileride nesne deposu). */
 export interface BlobStore {
@@ -88,6 +89,11 @@ const TYPES: Record<string, { mime: string; magic?: readonly number[][] }> = {
 
 export const DEFAULT_FILE_EXTENSIONS = Object.keys(TYPES)
 
+/** Şirkete bağlı olmayan dosyaların (profil resmi) `company_id` değeri */
+const PLATFORM = ''
+/** Küçük resimlerin dizini. Özgün dosyadan yeniden üretilebilir; veritabanında ve yedekte yer almaz. */
+const THUMBNAILS = 'thumbs/'
+
 export interface StoredFile {
   readonly id: string
   readonly companyId: string
@@ -166,8 +172,11 @@ export class FileService {
     this.#extensions = new Set((options.extensions ?? DEFAULT_FILE_EXTENSIONS).map((e) => e.toLowerCase()))
   }
 
-  async store(input: { name: string; data: Uint8Array; owner?: string }): Promise<StoredFile> {
-    const companyId = this.#o.context.requireCompanyId()
+  store(input: { name: string; data: Uint8Array; owner?: string }): Promise<StoredFile> {
+    return this.#store(input, this.#o.context.requireCompanyId())
+  }
+
+  async #store(input: { name: string; data: Uint8Array; owner?: string }, companyId: string): Promise<StoredFile> {
     const name = sanitizeFileName(input.name)
     const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : ''
     const type = TYPES[ext]
@@ -181,7 +190,7 @@ export class FileService {
     }
     const id = this.#o.ids.next()
     const now = this.#o.context.now()
-    const key = `${companyId.replace(/[^A-Za-z0-9_-]/g, '_')}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${id}`
+    const key = `${(companyId || 'platform').replace(/[^A-Za-z0-9_-]/g, '_')}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${id}`
     const row: FileRow = {
       id,
       company_id: companyId,
@@ -216,13 +225,41 @@ export class FileService {
   }
 
   async read(id: string): Promise<{ file: StoredFile; data: Buffer }> {
-    const row = await this.#row(id, false)
-    const data = await this.#o.blobs.read(row.storage_key)
-    return { file: toFile(row), data }
+    return this.#content(await this.#row(id, false))
+  }
+
+  /** Resmin küçük hâli: ilk istekte üretilir ve saklanır. Resim olmayan dosyada "bulunamadı" verir. */
+  async thumbnail(id: string): Promise<{ mime: string; data: Buffer }> {
+    return this.#thumbnail(await this.#row(id, false))
   }
 
   async hide(id: string): Promise<void> {
-    await this.#row(id, false)
+    await this.#hide(await this.#row(id, false))
+  }
+
+  async #content(row: FileRow): Promise<{ file: StoredFile; data: Buffer }> {
+    return { file: toFile(row), data: await this.#o.blobs.read(row.storage_key) }
+  }
+
+  async #thumbnail(row: FileRow): Promise<{ mime: string; data: Buffer }> {
+    if (!row.mime.startsWith('image/')) throw new NotFoundError(__('Bu dosyanın küçük resmi yok.'))
+    const key = `${THUMBNAILS}${row.created_at.slice(0, 7).replace('-', '/')}/${row.id}`
+    const kept = await this.#o.blobs.read(key).catch(() => undefined)
+    if (kept) return { mime: 'image/webp', data: kept }
+    const { data } = await this.#content(row)
+    let small: Buffer
+    try {
+      small = await thumbnailOf(data)
+    } catch {
+      // Açılamayan resim (bozuk ek): tarayıcı özgün dosyayla dener
+      return { mime: row.mime, data }
+    }
+    // Aynı anda gelen iki istekten biri yazar; yazamayan da resmi döner.
+    await this.#o.blobs.put(key, small).catch(() => undefined)
+    return { mime: 'image/webp', data: small }
+  }
+
+  async #hide({ id }: FileRow): Promise<void> {
     await this.#o.tx.transaction((uow) =>
       uow.connection.run('UPDATE core_files SET hidden_at = ?, hidden_by = ? WHERE id = ? AND hidden_at IS NULL', [
         this.#o.context.now().toISOString(),
@@ -234,19 +271,25 @@ export class FileService {
 
   /** Modülün kendi dosyaları: başka modülün dosyası ya da kayda eklenen dosya "bulunamadı" verir. */
   accessFor(owner: string): FileAccess {
+    return this.#access(owner, () => this.#o.context.requireCompanyId())
+  }
+
+  /** Şirkete bağlı olmayan dosyalar (profil resmi); yalnızca platform servisleri kullanır. */
+  platformAccess(owner: string): FileAccess {
+    return this.#access(owner, () => PLATFORM)
+  }
+
+  #access(owner: string, companyId: () => string): FileAccess {
     const own = async (id: string) => {
-      if ((await this.#row(id, false)).owner !== owner) throw new NotFoundError(__('Dosya bulunamadı.'))
+      const row = await this.#row(id, false, companyId())
+      if (row.owner !== owner) throw new NotFoundError(__('Dosya bulunamadı.'))
+      return row
     }
     return {
-      store: ({ name, data }) => this.store({ name, data, owner }),
-      read: async (id) => {
-        await own(id)
-        return this.read(id)
-      },
-      hide: async (id) => {
-        await own(id)
-        await this.hide(id)
-      },
+      store: async ({ name, data }) => this.#store({ name, data, owner }, companyId()),
+      read: async (id) => this.#content(await own(id)),
+      thumbnail: async (id) => this.#thumbnail(await own(id)),
+      hide: async (id) => this.#hide(await own(id)),
     }
   }
 
@@ -257,7 +300,9 @@ export class FileService {
     let removed = 0
     for await (const blob of this.#o.blobs.list()) {
       if (blob.modifiedAt.getTime() > cutoff) continue
-      const row = await reader.get('SELECT 1 AS x FROM core_files WHERE storage_key = ?', [blob.key])
+      const row = blob.key.startsWith(THUMBNAILS)
+        ? await reader.get('SELECT 1 AS x FROM core_files WHERE id = ?', [blob.key.split('/').pop()!])
+        : await reader.get('SELECT 1 AS x FROM core_files WHERE storage_key = ?', [blob.key])
       if (!row) {
         await this.#o.blobs.delete(blob.key)
         removed++
@@ -266,8 +311,7 @@ export class FileService {
     return removed
   }
 
-  async #row(id: string, includeHidden: boolean): Promise<FileRow> {
-    const companyId = this.#o.context.requireCompanyId()
+  async #row(id: string, includeHidden: boolean, companyId = this.#o.context.requireCompanyId()): Promise<FileRow> {
     const row = await this.#o.tx
       .connectionForRead()
       .get<FileRow>('SELECT * FROM core_files WHERE id = ? AND company_id = ?', [id, companyId])

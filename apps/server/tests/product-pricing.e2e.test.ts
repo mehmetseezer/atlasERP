@@ -3,6 +3,7 @@
  * fiyat bulma (kabul 3–4), maliyet izni (kabul 6), yaşam döngüsü, ayarlar, iç barkod, çalışma
  * alanı, içe/dışa aktarma ve ekranlar.
  */
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
@@ -386,9 +387,9 @@ describe('Ürün bilgileri · fiyat, vergi ve yaşam döngüsü', () => {
     const client = harness.client()
     await client.login(ADMIN.email, ADMIN.password)
     const card = `/product/products/${product.id}`
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-    for (const name of ['on.png', 'arka.png']) expect((await client.upload(`${card}/images`, {}, { field: 'image', name, content: png })).status).toBe(303)
-    expect((await client.upload(`${card}/images`, {}, { field: 'image', name: 'kotu.png', content: new Uint8Array([1, 2, 3]) })).text).toContain('uyuşmuyor')
+    const png = await sharp({ create: { width: 640, height: 480, channels: 3, background: '#2266aa' } }).png().toBuffer()
+    expect((await client.upload(`${card}/images`, {}, ...['on.png', 'arka.png'].map((name) => ({ field: 'image', name, content: png })))).status).toBe(303)
+    expect((await client.upload(`${card}/images`, {}, { field: 'image', name: 'kotu.png', content: new Uint8Array([1, 2, 3]) })).text).toContain('kotu.png: Resim açılamadı')
     expect((await client.upload(`${card}/images`, {}, { field: 'image', name: 'liste.pdf', content: png })).text).toContain('PNG, JPG, WEBP ya da GIF olmalı')
     const images = () => q<Array<{ id: string; name: string }>>('product.list-images.v1', { templateId: product.id })
     const [front, back] = await images()
@@ -397,6 +398,9 @@ describe('Ürün bilgileri · fiyat, vergi ve yaşam döngüsü', () => {
     const shown = await client.get(`/product/images/${front!.id}`)
     expect(shown.status).toBe(200)
     expect(shown.headers.get('content-type')).toContain('image/png')
+    const small = `/product/images/${front!.id}?size=small`
+    expect((await client.get(small)).headers.get('content-type')).toContain('image/webp')
+    expect((await client.get('/product/products')).text).toContain(small)
     expect((await client.post(`${card}/images/${back!.id}/first`)).status).toBe(303)
     expect((await images()).map((i) => i.name)).toEqual(['arka.png', 'on.png'])
     expect((await client.post(`${card}/images/${front!.id}/delete`)).status).toBe(303)

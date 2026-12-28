@@ -53,6 +53,7 @@ import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
 import { registerLocaleRoutes } from '../http/locale_routes.ts'
+import { registerPhotoRoutes } from '../http/photo_routes.ts'
 import { registerSettingsRoutes } from '../http/settings_routes.ts'
 import { SESSION_COMPANY_KEY, SESSION_MUST_CHANGE_KEY } from '../http/middleware/request_context_middleware.ts'
 
@@ -177,6 +178,7 @@ registerTourRoutes()
 registerPasswordRoutes()
 registerLocaleRoutes()
 registerSettingsRoutes()
+registerPhotoRoutes()
 registerBackupRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()

@@ -1,0 +1,33 @@
+{{--
+  Atlas v4 — Dosya yükleme alanı: sürükle bırak ya da tıklayıp seç. `enctype="multipart/form-data"` formun içinde kullanılır.
+  Props: name, id, label, hint, accept, multiple, required, icon, error,
+         auto (seçilince form gönderilir; kendi düğmesi yoktur), maxMb (varsayılan kurulumun sınırı)
+--}}
+@let(name = $props.get('name') || 'file')
+@let(id = $props.get('id') || name)
+@let(multiple = Boolean($props.get('multiple')))
+@let(maxMb = $props.get('maxMb') || (typeof uploadMaxMb === 'function' ? uploadMaxMb() : 20))
+@let(error = $props.get('error'))
+<div class="ax-field">
+  @if($props.get('label'))
+    <div class="ax-field__top"><span class="ax-field__label" id="{{ id }}-label">{{ $props.get('label') }}</span></div>
+  @end
+  <div class="ax-drop" data-file-drop data-max-mb="{{ maxMb }}" {{ $props.get('auto') ? 'data-auto' : '' }}>
+    <input class="ax-drop__input" type="file" id="{{ id }}" name="{{ name }}" accept="{{ $props.get('accept') || '' }}"
+      aria-describedby="{{ id }}-hint {{ id }}-error" {{ multiple ? 'multiple' : '' }} {{ $props.get('required') || $props.get('auto') ? 'required' : '' }} />
+    <label class="ax-drop__zone" for="{{ id }}">
+      <i class="{{ $props.get('icon') || 'ti ti-upload' }}" aria-hidden="true"></i>
+      <span>
+        <b>{{ multiple ? 'Dosyaları sürükleyin ya da seçin' : 'Dosyayı sürükleyin ya da seçin' }}</b>
+        <small id="{{ id }}-hint">
+          @if($props.get('hint'))
+            <span>{{ $props.get('hint') }}</span>
+          @end
+          <span>En çok {{ maxMb }} MB.</span>
+        </small>
+      </span>
+    </label>
+    <p class="ax-drop__status" data-drop-status role="status" hidden></p>
+  </div>
+  <p class="ax-field__error" id="{{ id }}-error" data-drop-error role="alert" {{ error ? '' : 'hidden' }}>{{ error || '' }}</p>
+</div>

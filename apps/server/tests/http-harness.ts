@@ -150,12 +150,12 @@ export class CookieClient {
   upload(
     path: string,
     fields: Record<string, string>,
-    file: { field: string; name: string; content: string | Uint8Array; type?: string }
+    ...files: Array<{ field: string; name: string; content: string | Uint8Array; type?: string }>
   ) {
     const form = new FormData()
     form.set('_csrf', this.csrfToken)
     for (const [k, v] of Object.entries(fields)) form.set(k, v)
-    form.set(file.field, new Blob([file.content], { type: file.type ?? 'text/csv' }), file.name)
+    for (const file of files) form.append(file.field, new Blob([file.content], { type: file.type ?? 'text/csv' }), file.name)
     return this.request('POST', path, { body: form })
   }
 

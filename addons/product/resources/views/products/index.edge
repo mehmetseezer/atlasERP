@@ -13,6 +13,7 @@
     meta: [{ text: grid.total + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : []), ...(brandName ? [{ icon: 'ti ti-rosette-discount-check', text: brandName }] : [])]
   })
   @include('product::partials/_messages')
+  @let(pictured = rows.some((p) => p.coverImageId))
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')
@@ -30,7 +31,16 @@
       @each(p in rows)
         <tr>
           <td style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
-          <td>{{ p.name }}</td>
+          <td>
+            @if(pictured)
+              <span class="ax-thumb-cell">
+                @!component('ui::components/thumbnail', { src: p.coverImageId ? links.image(p.coverImageId) : '', size: 26 })
+                <span>{{ p.name }}</span>
+              </span>
+            @else
+              {{ p.name }}
+            @end
+          </td>
           <td style="white-space: nowrap">{{ typeLabels[p.type] }}</td>
           <td>{{ p.categoryName }}</td>
           @if(hasBrands)

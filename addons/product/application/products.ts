@@ -575,8 +575,12 @@ export function productQueryHandlers(deps: ProductDeps) {
         input.grid,
         { code: 'code', name: 'name' }
       )
-      const counts = await activeCounts(found.rows.map((t) => t.id))
-      return { ...found, rows: found.rows.map((t) => toSummary(t, counts.get(t.id) ?? 0)) }
+      const ids = found.rows.map((t) => t.id)
+      const counts = await activeCounts(ids)
+      const covers = new Map<string, string>()
+      for (const i of await deps.t.images.select({ where: { template_id: { in: ids } }, orderBy: [['sequence', 'asc']] }))
+        if (!covers.has(i.template_id)) covers.set(i.template_id, i.id)
+      return { ...found, rows: found.rows.map((t) => ({ ...toSummary(t, counts.get(t.id) ?? 0), ...opt('coverImageId', covers.get(t.id)) })) }
     },
   }
 

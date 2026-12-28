@@ -116,6 +116,13 @@
   @component('ui::kitchen_sink/block', { key: 'image', stack: true })
     @!component('ui::components/image', { src: '/favicon.svg', alt: 'Atlas', caption: 'Görsel açıklaması', size: 'small' })
   @end
+  @component('ui::kitchen_sink/block', { key: 'thumbnail' })
+    @!component('ui::components/thumbnail', { src: '/favicon.svg', alt: 'Atlas', size: 40 })
+    @!component('ui::components/thumbnail', { icon: 'ti ti-file-text', size: 40 })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'file-drop', stack: true })
+    @!component('ui::components/file_drop', { name: 'ks_file', label: 'Belge', multiple: true, hint: 'PDF ya da resim.' })
+  @end
   @component('ui::kitchen_sink/block', { key: 'spacer', stack: true })
     @!component('ui::components/spacer', { size: 'small' })
   @end

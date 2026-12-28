@@ -491,6 +491,16 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         PRIMARY KEY (user_id, name)
       );`,
   },
+  {
+    // Profil resmi (ADR-0066): kullanıcı başına bir tane; dosyası şirkete bağlı değildir (core_files.company_id boş)
+    id: '0029_core_user_photos',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_user_photos (
+        user_id TEXT PRIMARY KEY NOT NULL,
+        file_id TEXT NOT NULL REFERENCES core_files (id),
+        updated_at TEXT NOT NULL
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -522,6 +532,7 @@ export const CORE_TABLES = [
   'core_saved_views',
   'core_tour_seen',
   'core_user_preferences',
+  'core_user_photos',
   'core_schema',
 ] as const
 

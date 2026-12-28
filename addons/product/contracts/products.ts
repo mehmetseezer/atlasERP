@@ -79,6 +79,8 @@ export interface ProductSummaryDto {
   readonly lifecycle: LifecycleDto
   readonly variantCount: number
   readonly isActive: boolean
+  /** Kapak görseli; yalnızca `PageProducts` doldurur. */
+  readonly coverImageId?: string
 }
 
 export interface ProductDto extends ProductSummaryDto {
@@ -266,9 +268,9 @@ export interface ProductImageDto {
 }
 /** İzin: product.product.read. Ürünün görselleri; ilki kapaktır. */
 export const ListProductImages = defineQuery<{ readonly templateId: string }, ProductImageDto[]>('product.list-images.v1')
-/** İzin: product.product.read */
+/** İzin: product.product.read. `thumbnail` küçük resmi (WEBP) okur. */
 export const ReadProductImage = defineQuery<
-  { readonly id: string },
+  { readonly id: string; readonly thumbnail?: boolean },
   { readonly name: string; readonly mime: string; readonly data: Uint8Array }
 >('product.read-image.v1')
 /** İzin: product.product.update. PNG, JPG, WEBP ya da GIF; bir üründe en çok 12 görsel. */

@@ -1,6 +1,9 @@
 import { defineConfig } from '@adonisjs/core/bodyparser'
 import { uploadRoutes } from '../http/upload_routes.ts'
 
+/** Kurulumun dosya sınırı (config/atlas.ts → uploadMaxMb); aynı istekte birden çok dosya gelebilir. */
+const uploadMaxMb = Number(process.env.ATLAS_UPLOAD_MAX_MB) || 20
+
 /** PDF 8.4 adım 3 / 8.10: body limiti → 413. */
 
 const bodyParserConfig = defineConfig({
@@ -25,7 +28,7 @@ const bodyParserConfig = defineConfig({
     convertEmptyStringsToNull: true,
     trimWhitespaces: true,
     processManually: [],
-    limit: '10mb',
+    limit: `${uploadMaxMb * 2 + 1}mb`,
     types: ['multipart/form-data'],
   },
 })

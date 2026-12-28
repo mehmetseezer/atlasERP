@@ -1346,6 +1346,87 @@ a.ax-kpi:hover,
   outline-offset: 2px;
 }
 
+/* Dosya yükleme alanı: sürükle bırak ya da tıkla */
+.ax-drop {
+  position: relative;
+}
+.ax-drop__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.ax-drop__zone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--ax-border-strong);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  cursor: pointer;
+}
+.ax-drop__zone > .ti {
+  font-size: 22px;
+  color: var(--ax-primary);
+}
+.ax-drop__zone b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ax-drop__zone small {
+  color: var(--ax-fg-2);
+  font: var(--ax-caption1);
+}
+.ax-drop__zone:hover,
+.ax-drop.is-over .ax-drop__zone {
+  border-color: var(--ax-primary);
+  background: var(--ax-surface-2);
+}
+.ax-drop__input:focus-visible + .ax-drop__zone {
+  outline: 2px solid var(--ax-focus-outer);
+  outline-offset: 2px;
+}
+.ax-drop.is-busy {
+  pointer-events: none;
+}
+.ax-drop.is-busy .ax-drop__zone {
+  opacity: 0.6;
+}
+.ax-drop__status {
+  margin: 6px 0 0;
+  color: var(--ax-fg-2);
+  font: var(--ax-caption1);
+  overflow-wrap: anywhere;
+}
+
+/* Küçük resim */
+.ax-thumb {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface-2);
+  color: var(--ax-fg-3);
+}
+.ax-thumb .ti {
+  font-size: 16px;
+}
+.ax-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ax-thumb-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Odak çizgisi: ortadan iki yana açılan 2 px alt çizgi. Arka planda çizilir, bu yüzden odakta
    alanın yüksekliği değişmez. Bütün alan türleri aynı kuralı kullanır. */
 .ax-input,

@@ -185,15 +185,24 @@
   text-align: center;
 }
 .ax-header__me {
+  display: block;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   border: 0;
+  padding: 0;
   cursor: pointer;
   background: var(--ax-brand-150);
   color: var(--ax-brand-60);
   font: 700 12px/32px var(--ax-font);
   margin-left: 4px;
+}
+.ax-header__me img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .dark .ax-header__me {
   background: var(--ax-brand-40);

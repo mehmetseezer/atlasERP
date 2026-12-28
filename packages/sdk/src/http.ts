@@ -54,14 +54,18 @@ export type HttpResponse =
       readonly filename: string
       readonly contentType: string
       readonly body: string | Uint8Array
+      /** Resim ya da PDF tarayıcıda açılır ve kısa süre önbellekte kalır; başka türler yine indirilir. */
+      readonly inline?: boolean
     }
 
-/** Yüklenen dosya (yalnızca `uploads: true` route'larda; içerik belleğe okunmuş olarak gelir). */
+/** Yüklenen dosya (yalnızca `uploads` route'larında; içerik belleğe okunmuş olarak gelir). */
 export interface UploadedFile {
   readonly name: string
   readonly size: number
   readonly contentType: string
   readonly bytes: Uint8Array
+  /** `documents` ve `images` route'larında dosya kabul edilmediyse nedeni; `bytes` boştur. */
+  readonly error?: string
 }
 
 /** Route handler'ına verilen, framework'süz istek bağlamı. */
@@ -75,6 +79,8 @@ export interface HttpRequestContext {
   readonly body: Readonly<Record<string, unknown>>
   /** multipart/form-data ile gelen dosyalar (alan adına göre); yükleme yapmayan route'ta boş. */
   readonly files: Readonly<Record<string, UploadedFile>>
+  /** Aynı alandan birden çok dosya seçildiyse hepsi, seçildiği sırayla */
+  readonly fileLists: Readonly<Record<string, readonly UploadedFile[]>>
   /** Turbo Frame isteğiyse frame id'si (Turbo-Frame başlığı). */
   readonly turboFrame: string | undefined
   /** İstemci Turbo Stream yanıtı kabul ediyor mu. */
@@ -149,8 +155,12 @@ export interface RouteDefinition {
   /** Modül içinde benzersiz ad; tam ad '<modül>.<ad>' olur. */
   readonly name: string
   readonly access: RouteAccess
-  /** Route dosya kabul eder mi (multipart/form-data, dosya başına en çok 5 MB). */
-  readonly uploads?: boolean
+  /**
+   * Route dosya kabul eder mi (multipart/form-data). `true`: içe aktarma dosyası, en çok 5 MB. `documents` ve `images`:
+   * kurulumun dosya sınırı (ATLAS_UPLOAD_MAX_MB); reddedilen dosya `error` taşır. `images` ayrıca resmi saklanacak
+   * hâline getirir: yönü düzeltilir, küçültülür, çekim yeri gibi üst verileri atılır.
+   */
+  readonly uploads?: boolean | 'documents' | 'images'
   /** Kayıt sayfası (`/…/:id`): ortak yan panel gösterilir. */
   readonly record?: RecordDefinition | undefined
   /** Liste sayfası: görünüm seçici gösterilir. */

@@ -152,13 +152,27 @@ export function registerRecordRoutes(): void {
     })
   }
 
+  const FILE_ICONS: ReadonlyArray<readonly [RegExp, string]> = [
+    [/pdf$/, 'ti ti-file-type-pdf'],
+    [/^image\//, 'ti ti-photo'],
+    [/sheet$|csv$/, 'ti ti-file-spreadsheet'],
+    [/zip$/, 'ti ti-archive'],
+  ]
+
   async function showFiles(ctx: HttpContext, r: OpenRecord, error?: string) {
     const files = await activity().attachments(r.record.type, r.id)
     return ctx.view.render('partials/record_files', {
       base: r.base,
       canEdit: r.canEdit,
       error,
-      files: files.map((f) => ({ id: f.id, name: f.file.name, info: [size(f.file.size), f.by, when(f.at)].filter(Boolean).join(' · ') })),
+      files: files.map((f) => ({
+        id: f.id,
+        name: f.file.name,
+        image: f.file.mime.startsWith('image/'),
+        opens: f.file.mime.startsWith('image/') || f.file.mime === 'application/pdf',
+        icon: FILE_ICONS.find(([mime]) => mime.test(f.file.mime))?.[1] ?? 'ti ti-file-text',
+        info: [size(f.file.size), f.by, when(f.at)].filter(Boolean).join(' · '),
+      })),
     })
   }
 
@@ -283,14 +297,21 @@ export function registerRecordRoutes(): void {
     .post(`${BASE}/files`, async (ctx) => {
       const r = await open(ctx)
       requireEdit(r)
-      try {
-        const { file } = await readUploads(ctx)
-        if (!file) throw new ValidationError(__('Dosya seçin.'))
-        await activity().upload(r.record.type, r.id, { name: file.name, data: file.bytes })
-      } catch (error) {
-        if (!(error instanceof ValidationError)) throw error
+      const files = (await readUploads(ctx, 'documents')).fileLists.file ?? []
+      const failures = files.length ? [] : [__('Dosya seçin.')]
+      // Biri reddedilince ötekiler yine eklenir; reddedilenler nedeniyle listelenir.
+      for (const file of files) {
+        try {
+          if (file.error) throw new ValidationError(file.error)
+          await activity().upload(r.record.type, r.id, { name: file.name, data: file.bytes })
+        } catch (error) {
+          if (!(error instanceof ValidationError)) throw error
+          failures.push(`${file.name}: ${error.message}`)
+        }
+      }
+      if (failures.length) {
         ctx.response.status(422)
-        return showFiles(ctx, r, error.message)
+        return showFiles(ctx, r, failures.join(' '))
       }
       return ctx.response.redirect().status(303).toPath(`${r.base}/files`)
     })
@@ -300,9 +321,17 @@ export function registerRecordRoutes(): void {
     .get(`${BASE}/files/:file`, async (ctx) => {
       const found = await attached(await open(ctx), String(ctx.params.file))
       const { file, data } = await atlas.container.resolve(ServicesTokens.Files).read(found.file.id)
-      return attachment(ctx, { filename: file.name, contentType: file.mime, body: data })
+      return attachment(ctx, { filename: file.name, contentType: file.mime, body: data, inline: ctx.request.qs().view === '1' })
     })
     .as('records.download')
+
+  router
+    .get(`${BASE}/files/:file/thumb`, async (ctx) => {
+      const found = await attached(await open(ctx), String(ctx.params.file))
+      const { mime, data } = await atlas.container.resolve(ServicesTokens.Files).thumbnail(found.file.id)
+      return attachment(ctx, { filename: found.file.name, contentType: mime, body: data, inline: true })
+    })
+    .as('records.thumb')
 
   router
     .post(`${BASE}/files/:file/hide`, async (ctx) => {

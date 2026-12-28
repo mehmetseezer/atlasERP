@@ -7,6 +7,7 @@ import { createApplication, type Application } from '../start/kernel.ts'
 import { atlasApplicationOptions, setAtlasApplication } from './atlas_state.ts'
 import { registerShellGlobals } from './shell.ts'
 import { registerLocaleGlobals } from './locale_routes.ts'
+import { registerPhotoGlobals } from './photo_routes.ts'
 import { DISPLAY_GLOBALS, registerSettingsGlobals } from './settings_routes.ts'
 import { startRealtime } from './realtime.ts'
 import { RESTART_EXIT_CODE, isSupervised } from '../bin/supervise.ts'
@@ -54,6 +55,7 @@ export default class AtlasProvider {
     registerShellGlobals(edge)
     registerLocaleGlobals(edge)
     registerSettingsGlobals(edge)
+    registerPhotoGlobals(edge)
   }
 
   /** PDF 14.5: canlı iletim relay'i HTTP dinlemeye başlamadan hemen önce açılır. */

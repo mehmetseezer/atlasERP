@@ -1,9 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { readFile, rm } from 'node:fs/promises'
-import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, TurboStream, UploadedFile } from '@atlas/sdk'
+import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, RouteDefinition, TurboStream, UploadedFile } from '@atlas/sdk'
 import { AuthenticationError, AuthorizationError, InfrastructureError, SYSTEM_PRINCIPAL, ValidationError, __ } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
-import { ServicesTokens } from '@atlas/core-services'
+import { ServicesTokens, prepareImage } from '@atlas/core-services'
 import { RuntimeTokens, type PresentationRegistry, type RegisteredRoute } from '@atlas/core-runtime'
 import { atlasApplication } from './atlas_state.ts'
 import { openPublicLink } from './public_links.ts'
@@ -11,27 +11,51 @@ import { defaultViewOf, listViewsOf } from './list_views.ts'
 
 const INTERNAL_FIELDS = new Set(['_csrf', '_method'])
 const TURBO_STREAM = 'text/vnd.turbo-stream.html'
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024
+/** Tarayıcıda açılmasında sakınca olmayan türler; betik çalıştırabilen (SVG, HTML, XML) hiçbir tür yoktur. */
+const INLINE = /^(image\/(png|jpeg|webp|gif)|application\/pdf)$/
+
+type UploadKind = NonNullable<RouteDefinition['uploads']>
+
+/** Kurulumun dosya sınırı (MB); yükleme alanı da bunu gösterir. */
+export const uploadMaxMb = (): number => atlasApplication().config.uploadMaxMb
+
+/** Kabul edilen dosyanın saklanacak adı ve içeriği; reddedilirse nedeni */
+async function accept(kind: UploadKind, name: string, size: number, read: () => Promise<Uint8Array>): Promise<{ name: string; bytes: Uint8Array; error?: string }> {
+  try {
+    if (size > uploadMaxMb() * 1024 * 1024) throw new ValidationError(__('Dosya çok büyük (en fazla {max} MB).', { max: uploadMaxMb() }))
+    const bytes = await read()
+    if (kind !== 'images') return { name, bytes }
+    const image = await prepareImage({ name, data: bytes })
+    return { name: image.name, bytes: image.data }
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    return { name, bytes: new Uint8Array(), error: error.message }
+  }
+}
 
 /** Yüklenen dosyaları belleğe okur ve geçici dosyaları siler (yalnızca `uploads` route'ları). */
-export async function readUploads(ctx: HttpContext): Promise<Readonly<Record<string, UploadedFile>>> {
-  const files: Record<string, UploadedFile> = {}
+export async function readUploads(ctx: HttpContext, kind: UploadKind): Promise<Pick<HttpRequestContext, 'files' | 'fileLists'>> {
+  const lists: Record<string, UploadedFile[]> = {}
   const all = ctx.request.allFiles() as Record<string, unknown>
   try {
     for (const [field, value] of Object.entries(all)) {
-      const file = (Array.isArray(value) ? value[0] : value) as
+      for (const file of (Array.isArray(value) ? value : [value]) as Array<
         { tmpPath?: string; clientName: string; size: number; type?: string; subtype?: string } | undefined
-      if (!file?.tmpPath) continue
-      if (file.size > MAX_UPLOAD_BYTES)
-        throw new ValidationError(__('Dosya en çok {MAX_UPLOAD_BYTES} MB olabilir.', { MAX_UPLOAD_BYTES: MAX_UPLOAD_BYTES / 1024 / 1024 }), [
-          { path: field, message: __('dosya çok büyük') },
-        ])
-      files[field] = Object.freeze({
-        name: file.clientName,
-        size: file.size,
-        contentType: file.type && file.subtype ? `${file.type}/${file.subtype}` : 'application/octet-stream',
-        bytes: new Uint8Array(await readFile(file.tmpPath)),
-      })
+      >) {
+        if (!file?.tmpPath) continue
+        const read = async () => new Uint8Array(await readFile(file.tmpPath!))
+        if (kind === true && file.size > MAX_IMPORT_BYTES)
+          throw new ValidationError(__('Dosya en çok {max} MB olabilir.', { max: MAX_IMPORT_BYTES / 1024 / 1024 }), [{ path: field, message: __('dosya çok büyük') }])
+        const accepted = kind === true ? { name: file.clientName, bytes: await read() } : await accept(kind, file.clientName, file.size, read)
+        ;(lists[field] ??= []).push(
+          Object.freeze({
+            ...accepted,
+            size: file.size,
+            contentType: file.type && file.subtype ? `${file.type}/${file.subtype}` : 'application/octet-stream',
+          })
+        )
+      }
     }
   } finally {
     for (const value of Object.values(all)) {
@@ -39,7 +63,10 @@ export async function readUploads(ctx: HttpContext): Promise<Readonly<Record<str
         if (f?.tmpPath) await rm(f.tmpPath, { force: true })
     }
   }
-  return Object.freeze(files)
+  return {
+    files: Object.freeze(Object.fromEntries(Object.entries(lists).map(([field, files]) => [field, files[0]!]))),
+    fileLists: Object.freeze(lists),
+  }
 }
 
 /**
@@ -75,7 +102,7 @@ export function routeHandler(route: RegisteredRoute) {
       params: Object.freeze({ ...(ctx.params as Record<string, string>) }),
       query: Object.freeze({ ...ctx.request.qs() }),
       body: Object.freeze(body),
-      files: route.definition.uploads ? await readUploads(ctx) : Object.freeze({}),
+      ...(route.definition.uploads ? await readUploads(ctx, route.definition.uploads) : { files: Object.freeze({}), fileLists: Object.freeze({}) }),
       turboFrame: ctx.request.header('turbo-frame') ?? undefined,
       acceptsTurboStream: (ctx.request.header('accept') ?? '').includes(TURBO_STREAM),
       userId: principal?.userId ?? undefined,
@@ -196,17 +223,18 @@ async function send(ctx: HttpContext, route: RegisteredRoute, response: HttpResp
   }
 }
 
-/** Yanıtı indirilen dosya olarak yazar (dosya adı Türkçe karakterlerini korur, içerik tarayıcıda açılmaz). */
+/** Yanıtı dosya olarak yazar (adı Türkçe karakterlerini korur). `inline` istenmedikçe içerik tarayıcıda açılmaz. */
 export function attachment(
   ctx: HttpContext,
-  file: { readonly filename: string; readonly contentType: string; readonly body: string | Uint8Array }
+  file: { readonly filename: string; readonly contentType: string; readonly body: string | Uint8Array; readonly inline?: boolean }
 ): string | Buffer {
   const ascii = file.filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
+  const inline = file.inline === true && INLINE.test(file.contentType)
   ctx.response
     .status(200)
     .header('Content-Type', file.contentType)
-    .header('Content-Disposition', `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`)
-    .header('Cache-Control', 'no-store')
+    .header('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`)
+    .header('Cache-Control', inline ? 'private, max-age=3600' : 'no-store')
   return typeof file.body === 'string' ? file.body : Buffer.from(file.body)
 }
 

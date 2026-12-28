@@ -14,6 +14,8 @@ export interface FileAccess {
   /** Dosyayı yazar; uzantı, imza ve boyut platformda denetlenir. Command transaction'ına katılır. */
   store(input: { readonly name: string; readonly data: Uint8Array }): Promise<FileInfo>
   read(id: string): Promise<{ readonly file: FileInfo; readonly data: Uint8Array }>
+  /** Resmin küçük hâli (en çok 320 piksel); resim olmayan dosyada "bulunamadı" verir. */
+  thumbnail(id: string): Promise<{ readonly mime: string; readonly data: Uint8Array }>
   /** Dosya silinmez, gizlenir; sonraki okuma "bulunamadı" verir. */
   hide(id: string): Promise<void>
 }
