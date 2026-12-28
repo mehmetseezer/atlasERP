@@ -31,7 +31,7 @@
         @component('ui::components/field_group', { title: 'Konum' })
           @!component('ui::components/select', { name: 'countryCode', label: 'Ülke', value: v.countryCode, options: countryOptions, searchable: true, required: true, disabled: locked, error: err('countryCode') })
           @!component('ui::components/select', { name: 'cityCode', label: 'İl', value: v.cityCode, options: cityOptions, searchable: true, placeholder: 'Seçin', disabled: locked, error: err('cityCode'), hint: 'Türkiye adresinde zorunlu' })
-          @!component('ui::components/select', { name: 'districtId', label: 'İlçe', value: v.districtId, options: districtOptions, searchable: true, placeholder: 'Seçin', disabled: locked, error: err('districtId'), hint: 'Seçtiğiniz ile ait ilçe' })
+          @!component('ui::components/select', { name: 'districtId', label: 'İlçe', value: v.districtId, options: districtOptions, searchable: true, dependsOn: 'cityCode', waitingText: 'Önce il seçin.', placeholder: 'Seçin', disabled: locked, error: err('districtId'), hint: 'Seçtiğiniz ile ait ilçe' })
           @!component('ui::components/input', { name: 'postalCode', label: 'Posta kodu', value: v.postalCode, readonly: locked, error: err('postalCode'), attributes: { inputmode: 'numeric' } })
         @end
         @component('ui::components/field_group', { title: 'Diğer' })
