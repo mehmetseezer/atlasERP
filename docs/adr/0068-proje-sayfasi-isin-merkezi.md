@@ -1,4 +1,4 @@
-# ADR-0067: Proje sayfası işin merkezidir
+# ADR-0068: Proje sayfası işin merkezidir
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-28

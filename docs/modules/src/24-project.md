@@ -67,7 +67,7 @@ Modül seçicide **Proje** adıyla görünür.
 | Raporlar | Bölüm "Raporlar" | Rapor |
 | Kurulum | Ekip ve ücretler, Görev durumları, Proje ayarları | Liste, Kayıt |
 
-### Proje sayfası (ADR-0067)
+### Proje sayfası (ADR-0068)
 
 | Sekme | Ne yapılır |
 |---|---|

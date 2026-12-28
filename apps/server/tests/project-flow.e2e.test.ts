@@ -1,4 +1,4 @@
-/** Projenin baştan sona akışı ekranlardan: hazırlık, plan kopyalama, görev, zaman, onay, fatura ve kapanış (ADR-0067). */
+/** Projenin baştan sona akışı ekranlardan: hazırlık, plan kopyalama, görev, zaman, onay, fatura ve kapanış (ADR-0068). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, withInvoiceAddress, type HttpHarness } from './http-harness.ts'
 
