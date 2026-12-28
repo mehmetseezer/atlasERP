@@ -1,5 +1,5 @@
 /** Proje · Görevler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __, dateText, numberLocale } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTask,
@@ -11,14 +11,19 @@ import {
   TaskPriorityOptions,
   ListProjects,
   ListTaskStatuses,
+  ListMembers,
+  GetProject,
+  MoveTask,
   ListTaskLinkChoices,
   GetTaskCustomFields,
   TaskPanel,
   PageTasks,
   type TaskDto,
+  type TaskStatusDto,
   type TaskInput,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { afterSave, fromProject, placeOf, tabUrl } from '../place.ts'
 
 const PREFIX = 'tasks'
 const can = (ctx: HttpRequestContext) =>
@@ -52,14 +57,36 @@ const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListProjects, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
   )
-const taskOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+/** Proje belliyse yalnızca onun görevleri */
+const taskOptions = (ctx: HttpRequestContext, projectId?: string): Promise<Option[]> =>
   readable(async () =>
-    (await ctx.queries.ask(ListTasks, {})).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
+    (await ctx.queries.ask(ListTasks, {})).filter((d) => !projectId || d.projectId === projectId).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
   )
 const taskStatusOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListTaskStatuses, {})).map((d) => ({ value: d.id, label: d.name }))
   )
+/** Projenin kendi durumları, yoksa ortak durumlar; proje belli değilse hepsi. */
+export async function statusesFor(ctx: HttpRequestContext, projectId: string | undefined): Promise<TaskStatusDto[]> {
+  const all = await ctx.queries.ask(ListTaskStatuses, {})
+  if (!projectId) return all
+  const own = all.filter((s) => s.projectId === projectId)
+  return (own.length ? own : all.filter((s) => !s.projectId)).sort((a, b) => a.sequence - b.sequence)
+}
+/** Göreve yalnızca ekipten kişi atanır; projeyi bütün şirket görüyorsa herkes. */
+export async function assigneeOptions(ctx: HttpRequestContext, projectId: string | undefined): Promise<Option[]> {
+  const people = withMe(ctx, await baseUserOptions(ctx))
+  if (!projectId) return people
+  try {
+    const [project, members] = await Promise.all([ctx.queries.ask(GetProject, { id: projectId }), ctx.queries.ask(ListMembers, {})])
+    if (project.privacy === 'company') return people
+    const team = new Set([project.managerUserId, ...members.filter((m) => m.projectId === projectId).map((m) => m.userId)])
+    return people.filter((o) => team.has(o.value))
+  } catch (error) {
+    if (error instanceof AuthorizationError || error instanceof NotFoundError) return people
+    throw error
+  }
+}
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTaskLinkChoices, { source: 'baseUser' }))
 /** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
@@ -178,7 +205,8 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
-  const [projectChoices, taskChoices, taskStatusChoices, baseUserChoices] = await Promise.all([projectOptions(ctx), taskOptions(ctx), taskStatusOptions(ctx), baseUserOptions(ctx)])
+  const [projectChoices, taskChoices, taskStatusChoices, baseUserChoices] = await Promise.all([projectOptions(ctx), taskOptions(ctx, values.projectId), readable(async () => (await statusesFor(ctx, values.projectId)).map((d) => ({ value: d.id, label: d.name }))), assigneeOptions(ctx, values.projectId)])
+  const children = record && (await ctx.can('project.task.read')) ? (await ctx.queries.ask(ListTasks, {})).filter((x) => x.parentId === record.id).reverse() : []
   const panels = record ? await ctx.panels(TaskPanel, { taskId: record.id }) : []
   return respond.view(
     'project::tasks/form',
@@ -192,17 +220,24 @@ async function form(
         projectId: withCurrent(projectChoices, values.projectId),
         parentId: withCurrent(taskChoices, values.parentId),
         statusId: withCurrent(taskStatusChoices, values.statusId),
-        assigneeId: withCurrent(withMe(ctx, baseUserChoices), values.assigneeId),
+        assigneeId: withCurrent(baseUserChoices, values.assigneeId),
         priority: TaskPriorityOptions,
       },
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,
+      meta: record ? [{ icon: 'ti ti-circle-dot', text: optionLabel(taskStatusChoices, record.statusId) }].filter((m) => m.text) : [],
+      moves: record && canUpdate ? taskStatusChoices.filter((o) => o.value !== record.statusId) : [],
+      children: children.map((x) => ({ href: ctx.url(`${PREFIX}.show`, { id: x.id }), name: `${x.number} ${x.name}`, status: optionLabel(taskStatusChoices, x.statusId), person: optionLabel(baseUserChoices, x.assigneeId), due: dmy(x.plannedEnd) })),
       panels,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
+      place: await placeOf(ctx, values.projectId, 'tasks', { route: `${PREFIX}.index`, label: __('Görevler') }),
+      returns: fromProject(ctx) ? 'project' : '',
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
+        status: record ? ctx.url(`${PREFIX}.set-status`, { id: record.id }) : '',
+        child: record && canCreate ? `${ctx.url(`${PREFIX}.new`)}?projectId=${record.projectId}&parentId=${record.id}` : '',
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
         time: record && (await ctx.can('project.timesheet.create')) ? `${ctx.url('timesheets.new')}?projectId=${record.projectId}&taskId=${record.id}` : '',
       },
@@ -262,6 +297,7 @@ const inputOf = (v: Values) =>
 /** Yeni kayıt formunda dolu gelen değerler */
 const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
   projectId: str(ctx.query.projectId),
+  parentId: str(ctx.query.parentId),
   assigneeId: ctx.userId ?? '',
   priority: 'normal',
   billable: 'true',
@@ -273,7 +309,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     const record = await ctx.commands.dispatch(CreateTask, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    return respond.redirect(afterSave(ctx, record.projectId, 'tasks', ctx.url(`${PREFIX}.show`, { id: record.id })))
   } catch (error) {
     return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
   }
@@ -299,6 +335,19 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+/** Görevin durumunu düğmeyle değiştirir; panoda sürüklemeyle aynı komuttur. */
+export async function setStatus(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTask, { id: ctx.params.id! })
+  try {
+    await ctx.commands.dispatch(MoveTask, { id: record.id, statusId: str(ctx.body.statusId) })
+    const own = ctx.url(`${PREFIX}.show`, { id: record.id })
+    return respond.redirect(str(ctx.body.back) === 'workspace' ? ctx.url('workspace.index') : afterSave(ctx, record.projectId, 'tasks', own))
+  } catch (error) {
+    const failure = formFailure(error)
+    return form(ctx, record, valuesOf(record), { failure: error instanceof ValidationError ? { ...failure, message: error.message } : failure }, 422)
+  }
+}
+
 export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetTask, { id: ctx.params.id! })
   return respond.view('project::tasks/delete', {
@@ -312,11 +361,11 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTask, { id: ctx.params.id! })
   try {
     await ctx.commands.dispatch(DeleteTask, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    return respond.redirect(tabUrl(ctx, record.projectId, 'tasks'))
   } catch (error) {
-    const record = await ctx.queries.ask(GetTask, { id: ctx.params.id! })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }

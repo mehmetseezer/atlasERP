@@ -1,52 +1,108 @@
-{{-- Proje · Çalışma alanı (üreten: atlas module:new) --}}
+{{-- Proje · Çalışma alanı: ilgilenilecek konular, kendi işim ve süren projeler --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { tabs: [{ label: 'Proje', active: true }], groups: [] })
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Proje', active: true }], groups: actions })
   @!component('ui::components/page_header', { title: 'Proje', breadcrumbs: [{ label: 'Proje' }, { label: 'Çalışma alanı' }] })
-  <div class="ax-ws">
-    <div class="ax-ws__main">
-      <section>
-        <h2 class="ax-ws__title">Özet</h2>
-        @if(tiles.length)
-          <div class="ax-tiles">
-            @each(t in tiles)
-              @!component('ui::components/stat_card', t)
-            @end
-          </div>
-        @else
-          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+  <div class="ax-ws__main">
+    @if(tiles.length)
+      <div class="ax-tiles">
+        @each(t in tiles)
+          @!component('ui::components/stat_card', t)
         @end
-      </section>
-      @!component('ui::components/report_charts', { src: charts })
-      @if(mine.length)
-        <section>
-          <h2 class="ax-ws__title">Görevlerim</h2>
-          @component('ui::components/data_table', { columnFilters: false })
-            @slot('header')
-              <th scope="col">Görev</th>
-              <th scope="col">Proje</th>
-              <th scope="col">Durum</th>
-              <th scope="col">Termin</th>
-            @end
-            @each(t in mine)
-              <tr>
-                <td><a href="{{ t.href }}">{{ t.name }}</a></td>
-                <td>{{ t.project }}</td>
-                <td>{{ t.status }}</td>
-                <td style="white-space: nowrap">
-                  @if(t.late)
-                    @!component('ui::components/badge', { text: t.due + ' gecikti', variant: 'danger' })
-                  @else
-                    {{ t.due }}
-                  @end
-                </td>
-              </tr>
-            @end
-          @end
-        </section>
+      </div>
+    @end
+    @if(empty)
+      @!component('ui::components/empty_state', { icon: 'ti ti-briefcase', title: 'Henüz proje yok', description: 'Projeyi açın; ekip, görev ve faturalama adımlarını projenin sayfası sırayla gösterir.', actionText: create ? 'Yeni proje' : '', actionHref: create })
+    @elseif(!seesProjects && !tiles.length)
+      @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+    @end
+    @if(todos.length)
+      @component('ui::components/card', { title: 'İlgilenmeniz gerekenler', flush: true })
+        @include('project::projects/_todos')
+        @if(moreTodos)
+          <p style="margin: 0; padding: 12px 16px; border-top: 1px solid var(--ax-border)"><a href="{{ links.projects }}">{{ moreTodos }} konu daha var, projelere bak</a></p>
+        @end
       @end
-    </div>
-    <aside class="ax-ws__side">
-      @!component('ui::components/link_list', { groups: sideLinks })
-    </aside>
+    @end
+    @if(mine.length)
+      @component('ui::components/card', { title: 'Görevlerim', flush: true })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Görev</th>
+            <th scope="col">Proje</th>
+            <th scope="col">Durum</th>
+            <th scope="col">Termin</th>
+            <th scope="col" aria-label="İşlem"></th>
+          @end
+          @each(t in mine)
+            <tr>
+              <td><a href="{{ t.href }}">{{ t.name }}</a></td>
+              <td><a href="{{ t.projectHref }}">{{ t.project }}</a></td>
+              <td>{{ t.status }}</td>
+              <td style="white-space: nowrap">
+                @if(t.late)
+                  @!component('ui::components/badge', { text: t.due + ' gecikti', variant: 'danger' })
+                @else
+                  {{ t.due }}
+                @end
+              </td>
+              <td style="white-space: nowrap; text-align: right">
+                @if(t.time)
+                  @!component('ui::components/button', { text: 'Zaman yaz', href: t.time, icon: 'ti ti-clock', size: 'sm', variant: 'subtle' })
+                @end
+                @if(t.finish)
+                  <form method="POST" action="{{ t.finish.url }}" style="display: inline">
+                    {{ csrfField() }}
+                    <input type="hidden" name="statusId" value="{{ t.finish.statusId }}" />
+                    <input type="hidden" name="back" value="workspace" />
+                    @!component('ui::components/button', { text: 'Bitir', type: 'submit', icon: 'ti ti-check', size: 'sm', variant: 'subtle', attributes: { 'aria-label': t.name + ' görevini bitir' } })
+                  </form>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+        @if(moreTasks)
+          <p style="margin: 0; padding: 12px 16px"><a href="{{ links.tasks }}">{{ moreTasks }} görev daha</a></p>
+        @end
+      @end
+    @end
+    @if(running.length)
+      @component('ui::components/card', { title: 'Süren projeler', flush: true })
+        @slot('headerActions')
+          @!component('ui::components/button', { text: 'Bütün projeler', href: links.projects, variant: 'subtle', size: 'sm' })
+        @end
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Proje</th>
+            <th scope="col">İlerleme</th>
+            <th scope="col" class="ax-num">Kullanılan bütçe</th>
+            <th scope="col">Bitiş</th>
+            <th scope="col">Sağlık</th>
+          @end
+          @each(r in running)
+            <tr>
+              <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+              <td style="min-width: 120px">
+                @if(r.progress !== null)
+                  @!component('ui::components/progress_bar', { value: r.progress, label: '%' + r.progress })
+                @else
+                  Görev yok
+                @end
+              </td>
+              <td class="ax-num" style="{{ r.budget !== null && r.budget >= 100 ? 'color: var(--ax-danger)' : '' }}">{{ r.budget === null ? 'Bütçe yok' : '%' + r.budget }}</td>
+              <td style="white-space: nowrap{{ r.late ? '; color: var(--ax-danger)' : '' }}">{{ r.end }}</td>
+              <td>
+                @if(r.health)
+                  @!component('ui::components/badge', { text: r.health.text, variant: r.health.variant, dot: true })
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+    @if(others.length)
+      @!component('ui::components/link_list', { groups: others })
+    @end
   </div>
 @end

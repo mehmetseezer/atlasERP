@@ -1,24 +1,16 @@
 {{-- Proje · Proje kaydı (üreten: atlas make:entity) --}}
 @let(err = (k) => failure && failure.fields[k])
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', {
-    backUrl: links.index,
-    tabs: [{ label: record ? 'Proje' : 'Yeni proje', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : []), ...(related.length ? [{ caption: 'Proje', items: related }] : [])]
-  })
+  @let(pane = [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])])
   @if(record)
-    @each(a in actions)
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
-        {{ csrfField() }}
-        <input type="hidden" name="version" value="{{ record.version }}" />
-      </form>
-    @end
+    @include('project::projects/_head')
+  @else
+    @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Yeni proje', active: true }], groups: pane })
+    @!component('ui::components/page_header', { title: 'Yeni proje', breadcrumbs: [{ label: 'Proje' }, { label: 'Projeler', url: links.index }, { label: 'Yeni' }] })
+    @include('project::partials/_messages')
+    @!component('ui::components/alert', { variant: 'info', layout: 'singleline', message: 'Proje hazırlıkta açılır. Kaydettikten sonra ekip, görev ve bütçe adımlarını projenin sayfası sırayla gösterir; hazır olunca projeyi başlatırsınız.' })
+    <div style="height: 12px"></div>
   @end
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Proje' }, { label: 'Projeler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
-  @if(record)
-    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: figs })
-  @end
-  @include('project::partials/_messages')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
@@ -58,9 +50,4 @@
       @end
     @end
   </form>
-  @each(p in panels)
-    @component('ui::components/accordion', { title: p.title, open: true })
-      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
-    @end
-  @end
 @end

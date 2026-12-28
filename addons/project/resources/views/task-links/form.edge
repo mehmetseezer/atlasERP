@@ -2,14 +2,17 @@
 @let(err = (k) => failure && failure.fields[k])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    backUrl: links.index,
+    backUrl: place.back,
     tabs: [{ label: record ? 'Görev bağımlılığı' : 'Yeni görev bağımlılığı', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: place.back }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
   })
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Proje' }, { label: 'Görev bağımlılıkları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [...place.crumbs, { label: record ? (number || title) : 'Yeni' }] })
   @include('project::partials/_messages')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
+    @if(returns)
+      <input type="hidden" name="back" value="{{ returns }}" />
+    @end
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
     @end

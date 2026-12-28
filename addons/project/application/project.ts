@@ -36,7 +36,7 @@ import {
   type ProjectDto,
   type ProjectInput,
 } from '../contracts/index.ts'
-import { signalProject } from './project-signals.ts'
+import { signalProject, signalStart } from './project-signals.ts'
 import { visibleProject, projectScope } from './access.ts'
 import { isDate } from '../domain/time.ts'
 import type { ProjectAppTables, ProjectRow } from './rows.ts'
@@ -250,6 +250,7 @@ function transition(
       const after: ProjectRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, projectChanges(before, after))
       await signalProject(ctx, id, toProject(after), toProject(before))
+      if (id === 'start' && before.status === ProjectMachine.initial) await signalStart(ctx, toProject(after), (await t.members.find({ project_id: after.id })).map((m) => m.user_id))
       return toProject(after)
     },
   }

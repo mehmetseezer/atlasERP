@@ -1,7 +1,7 @@
 /** Zaman ekranlarının ortak okuma ve yazım yardımcıları. */
-import { AuthorizationError, dateText, numberLocale } from '@atlas/kernel'
+import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
 import type { HttpRequestContext } from '@atlas/sdk'
-import { ListProjects, ListTasks, ListTimesheetLinkChoices } from '../../contracts/index.ts'
+import { ListProjectLinkChoices, ListProjects, ListTasks, ListTimesheetLinkChoices } from '../../contracts/index.ts'
 
 export const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
 export const hourText = (v: string | null, digits = 4) => (v === null || v === '' ? '' : Number(v).toLocaleString(numberLocale(), { maximumFractionDigits: digits }))
@@ -24,6 +24,13 @@ export const taskNames = (ctx: HttpRequestContext) =>
   names(async () => (await ctx.queries.ask(ListTasks, {})).map((t) => [t.id, `${t.number} ${t.name}`] as const))
 export const personNames = (ctx: HttpRequestContext) =>
   names(async () => (await ctx.queries.ask(ListTimesheetLinkChoices, { source: 'baseUser' })).map((u) => [u.value, u.label] as const))
+/** Kişi listesini göremeyen kullanıcıda ad yerine "Siz" ya da genel ifade: atanmış iş "atanmadı" görünmez. */
+export async function peopleNames(ctx: HttpRequestContext): Promise<(id: string | null) => string> {
+  const name = await personNames(ctx)
+  return (id) => (id ? name(id) || (id === ctx.userId ? __('Siz') : __('Adı görüntülenemeyen kişi')) : '')
+}
+export const partnerNames = (ctx: HttpRequestContext) =>
+  names(async () => (await ctx.queries.ask(ListProjectLinkChoices, { source: 'contactsPartner' })).map((c) => [c.value, c.label] as const))
 
 /** Seçim kutuları "pick_<kimlik>" adıyla gelir. */
 export const picked = (ctx: HttpRequestContext): string[] =>

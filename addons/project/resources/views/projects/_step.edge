@@ -1,0 +1,11 @@
+{{-- Satırın sıradaki adımı ya da kesilmiş faturası: `row.step`, `row.invoice` --}}
+@if(row.step)
+  <form method="POST" action="{{ row.step.url }}" style="display: inline">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ row.step.version }}" />
+    <input type="hidden" name="back" value="project" />
+    @!component('ui::components/button', { text: row.step.text, type: 'submit', size: 'sm', variant: 'secondary' })
+  </form>
+@elseif(row.invoice)
+  @!component('ui::components/button', { text: 'Faturayı aç', href: row.invoice, size: 'sm', variant: 'subtle' })
+@end

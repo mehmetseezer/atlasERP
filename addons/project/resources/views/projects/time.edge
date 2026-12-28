@@ -1,0 +1,98 @@
+{{-- Proje · Zaman sekmesi: bekleyen onaylar, kişi toplamları ve son kayıtlar --}}
+@component('ui::components/layout')
+  @let(pane = [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Zaman yaz', icon: 'ti ti-clock-plus', variant: 'primary', href: links.create }, { text: 'Haftalık çizelge', icon: 'ti ti-calendar-time', href: links.week }] }] : []), ...(count ? [{ caption: 'Görünüm', items: [{ text: 'Bütün kayıtlar', icon: 'ti ti-list', href: links.all }] }] : [])])
+  @include('project::projects/_head')
+  <div class="ax-ws" style="{{ people.length ? '' : 'grid-template-columns: minmax(0, 1fr)' }}">
+    <div class="ax-ws__main">
+      @if(pending.length)
+        @component('ui::components/card', { title: 'Onayınızı bekleyen ' + pending.length + ' kayıt', flush: true })
+          <form method="POST" action="{{ links.approve }}" x-data>
+            {{ csrfField() }}
+            <input type="hidden" name="projectId" value="{{ projectId }}" />
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col" class="ax-grid__check"><input type="checkbox" class="ax-native-choice" checked aria-label="Tümünü seç" x-on:change="$el.closest('form').querySelectorAll('input[name^=pick_]').forEach((c) => (c.checked = $el.checked))" /></th>
+                <th scope="col">Tarih</th>
+                <th scope="col">Kişi</th>
+                <th scope="col">Görev</th>
+                <th scope="col">Açıklama</th>
+                <th scope="col" class="ax-num">Süre (saat)</th>
+              @end
+              @each(r in pending)
+                <tr>
+                  <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" name="pick_{{ r.id }}" value="1" checked aria-label="{{ r.cells[0] + ' ' + r.cells[1] }} seç" /></td>
+                  <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.cells[0] }}</a></td>
+                  <td>{{ r.cells[1] }}</td>
+                  <td>{{ r.cells[2] }}</td>
+                  <td>{{ r.cells[3] }}</td>
+                  <td class="ax-num">{{ r.cells[4] }}</td>
+                </tr>
+              @end
+            @end
+            <div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 12px 16px">
+              @!component('ui::components/button', { text: 'Seçilenleri onayla', type: 'submit', icon: 'ti ti-check' })
+              @if(canReject)
+                <div style="flex: 1 1 220px; max-width: 360px; margin-left: auto">
+                  @!component('ui::components/input', { name: 'rejectReason', label: 'Ret nedeni', placeholder: 'Reddederken yazın; kişiye iletilir' })
+                </div>
+                @!component('ui::components/button', { text: 'Seçilenleri reddet', type: 'submit', variant: 'secondary', attributes: { formaction: links.reject } })
+              @end
+            </div>
+          </form>
+        @end
+      @end
+      @if(rows.length)
+        @component('ui::components/card', { title: 'Son kayıtlar', subtitle: count > rows.length ? count + ' kaydın son ' + rows.length + ' tanesi' : count + ' kayıt', flush: true })
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Tarih</th>
+              <th scope="col">Kişi</th>
+              <th scope="col">Görev</th>
+              <th scope="col">Açıklama</th>
+              <th scope="col" class="ax-num">Süre (saat)</th>
+              <th scope="col">Durum</th>
+            @end
+            @each(r in rows)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.cells[0] }}</a></td>
+                <td>{{ r.cells[1] }}</td>
+                <td>{{ r.cells[2] }}</td>
+                <td>{{ r.cells[3] }}</td>
+                <td class="ax-num">{{ r.cells[4] }}</td>
+                <td>
+                  @!component('ui::components/badge', r.status)
+                </td>
+              </tr>
+            @end
+          @end
+        @end
+      @else
+        @!component('ui::components/empty_state', { icon: 'ti ti-clock', title: 'Bu projeye zaman yazılmadı', description: canCreate ? 'Ekip görevden, haftalık çizelgeden ya da buradan zaman yazar.' : 'Ekip zaman yazdıkça kayıtlar burada görünür.' })
+      @end
+    </div>
+    @if(people.length)
+      <aside class="ax-ws__side">
+        @if(people.length)
+          @component('ui::components/card', { title: 'Kişi başına süre (saat)', flush: true })
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Kişi</th>
+                <th scope="col" class="ax-num">Taslak</th>
+                <th scope="col" class="ax-num">Onayda</th>
+                <th scope="col" class="ax-num">Onaylı</th>
+              @end
+              @each(p in people)
+                <tr>
+                  <td style="white-space: nowrap">{{ p.name }}</td>
+                  <td class="ax-num">{{ p.cells[0] }}</td>
+                  <td class="ax-num">{{ p.cells[1] }}</td>
+                  <td class="ax-num">{{ p.cells[2] }}</td>
+                </tr>
+              @end
+            @end
+          @end
+        @end
+      </aside>
+    @end
+  </div>
+@end

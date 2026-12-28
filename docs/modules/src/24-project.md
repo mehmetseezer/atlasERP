@@ -59,13 +59,35 @@ Modül seçicide **Proje** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | Proje çalışma alanı (görevlerim, bu haftaki zaman çizelgem, onay bekleyen zamanlar, bütçesi aşılan projeler, yaklaşan kilometre taşları) | Çalışma alanı |
-| Projeler | Projeler | Liste, Kanban, Kayıt (sekmeler: Görevler, Gantt, Zaman, Masraf, Faturalama, Kârlılık) |
-| Görevler | Görevlerim, Tüm görevler | Liste, Kanban, Takvim |
-| Zaman | Zaman çizelgem, Onay bekleyenler | Haftalık giriş tablosu, Liste |
-| Faturalama | Faturalanacak zamanlar, Hakedişler | Liste |
+| — | Proje çalışma alanı (ilgilenilmesi gerekenler, görevlerim, süren projeler) | Çalışma alanı |
+| Projeler | Projeler, Proje takvimi, Kapasite ve doluluk | Liste, Kanban, Zaman çizelgesi, Proje sayfası |
+| Görevler | Görevler | Liste, Kanban, Takvim |
+| Zaman | Haftalık çizelge, Zaman kayıtları, Zaman onayı | Haftalık giriş tablosu, Liste |
+| Faturalama | Faturalanacaklar, Kilometre taşları, Hakedişler, Proje masrafları | Liste |
 | Raporlar | Bölüm "Raporlar" | Rapor |
-| Kurulum | Görev durumları, Proje şablonları, Ücret oranları | Liste, Kayıt |
+| Kurulum | Ekip ve ücretler, Görev durumları, Proje ayarları | Liste, Kayıt |
+
+### Proje sayfası (ADR-0068)
+
+| Sekme | Ne yapılır |
+|---|---|
+| Genel bakış | Hazırlıkta başlatma adımları; sürerken sıradaki işler, yaklaşan görevler, sözleşme özeti |
+| Görevler | Liste ya da pano, hızlı ekleme, bitirme; boş projede başka projenin planını kopyalama |
+| Plan | Zaman çizelgesi, öncül çakışması ve planı kaydırma, bağımlılıklar |
+| Ekip | Üyeler, rol ve ücretler, kişinin açık görevi ve yazdığı süre |
+| Zaman | Onay bekleyenler (yönetici buradan onaylar), kişi toplamları, son kayıtlar |
+| Faturalama | Sözleşme türüne göre kilometre taşı, hakediş ya da onaylı zaman; masraflar. İç projede "Masraflar" |
+| Proje bilgileri | Müşteri, tarihler, bütçe, sözleşme ve ücret formu |
+
+Kapanış ayrı sayfadır: açık görev, onaylanmamış zaman, faturalanmamış tutar ve taslaklar gösterilir; onaylanmamış zaman kapanışı engeller.
+
+### Baştan sona akış
+
+1. **Yönetici** projeyi açar, hazırlık adımlarını tamamlar (ücret ya da bedel, ekip, görevler, bütçe) ve başlatır. Ekip bildirim alır.
+2. **Ekip üyesi** işini çalışma alanında görür, durumunu değiştirir, zamanını görevden ya da haftalık çizelgeden yazar. Açık görevleri çizelgede hazır gelir.
+3. **Yönetici** "Sırada ne var" listesinden geciken işi, bütçeyi ve onay bekleyen zamanı izler, onaylar.
+4. **Faturayı kesen** "Faturalanacaklar" sayfasından projeye geçer ve faturayı hazırlar.
+5. **Yönetici** kapanış sayfasında açık kalanları görür ve projeyi kapatır.
 
 ## Sözleşmeler
 
@@ -73,7 +95,9 @@ Modül seçicide **Proje** adıyla görünür.
 |---|---|---|
 | Komut | `LogTime(projectRef, taskRef?, userId, date, hours, description, source)` | helpdesk |
 | Komut | `CreateProjectFromSource(source, partner, template?)` | sales olayına ek olarak dış kullanım |
+| Komut | `CopyProjectPlan(fromProjectId, toProjectId, team?)` | Planı görevi olmayan projeye kopyalar |
 | Sorgu | `GetProject(id)`, `ListProjectsByPartner(partnerId)` | helpdesk, portal |
+| Sorgu | `ListProjectHealth(ids?)` | İlerleme, dikkat isteyen konular, sözleşme özeti |
 | Olay | `project.project-created.v1`, `project.project-closed.v1` | |
 | Olay | `project.task-done.v1`, `project.milestone-reached.v1` | |
 | Olay | `project.timesheet-approved.v1` | payroll fazla mesai için opsiyonel kullanım |
@@ -92,7 +116,7 @@ Proje kârlılığı, bütçe ve gerçekleşen (saat ve tutar), zaman raporu (ki
 
 ## Bildirimler
 
-Görev atandı → atanan; zaman çizelgesi onaya gönderildi → proje yöneticisi; bütçenin %80'i kullanıldı → proje yöneticisi; kilometre taşına ulaşıldı → proje yöneticisi ve finans.
+Proje başladı → yönetici ve ekip; görev atandı → atanan; zaman çizelgesi onaya gönderildi → proje yöneticisi; bütçenin %80'i kullanıldı → proje yöneticisi; kilometre taşına ulaşıldı → proje yöneticisi ve finans.
 
 ## Türkiye'ye özgü
 

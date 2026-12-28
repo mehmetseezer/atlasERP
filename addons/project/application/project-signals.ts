@@ -30,3 +30,7 @@ export async function signalProject(ctx: HandlerContext, on: ProjectSignal, afte
   if (on === 'create') await notify(ctx, [after.managerUserId], 'project.project-manager-assigned', sourceText('Size yeni proje verildi'), after)
   if (before && before.managerUserId !== after.managerUserId) await notify(ctx, [before.managerUserId, after.managerUserId], 'project.project-manager-changed', sourceText('Projenin yöneticisi değişti'), after)
 }
+
+/** Hazırlıkta atanan işlerden ekip, proje başlayınca tek bildirimle haberdar olur. */
+export const signalStart = (ctx: HandlerContext, project: ProjectDto, team: readonly string[]): Promise<void> =>
+  notify(ctx, [project.managerUserId, ...team], 'project.project-started', sourceText('Yer aldığınız proje başladı'), project)

@@ -1,8 +1,9 @@
 /** Proje · Zaman çizelgesi (Gantt), kapasite ve kârlılık ekranları. */
 import { __, translated, decimalText } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetCapacity, GetProjectPlan, ListProfitability, ListProjects, MilestoneMachine, ProjectMachine, ShiftProjectPlan, type ProjectPlanDto } from '../../../contracts/index.ts'
-import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { GetCapacity, ListProfitability, ListProjectHealth, ListProjects, MilestoneMachine, ProjectMachine, type ProjectPlanDto } from '../../../contracts/index.ts'
+import { str } from '../form-errors.ts'
+import { healthBadge } from '../signals.ts'
 import { dmy, hourText, moneyText, personNames } from '../time-view.ts'
 
 const DAY = 86_400_000
@@ -17,18 +18,29 @@ const COLORS = { task: '#0f6cbd', late: '#c50f1f', done: '#107c10', milestone: '
 /** Çizelgede en çok bu kadar sütun; plan uzunsa sütunlar birkaç haftayı kapsar. */
 const COLUMNS = 16
 
-function chart(ctx: HttpRequestContext, plan: ProjectPlanDto, person: (id: string | null) => string) {
-  const today = localDate(new Date())
-  const bars = plan.tasks.flatMap((t) => (t.start || t.end ? [{ ...t, from: (t.start ?? t.end)!, to: (t.end ?? t.start)! }] : []))
-  const flags = plan.milestones.flatMap((m) => (m.dueDate ? [{ ...m, dueDate: m.dueDate }] : []))
-  const dates = [...bars.flatMap((b) => [b.from, b.to]), ...flags.map((f) => f.dueDate)].sort()
-  const first = monday(dates[0] ?? today)
-  const weeks = Math.max(4, Math.ceil((between(first, dates.at(-1) ?? today) + 1) / 7))
+/** Çizelgenin sütunları ve tarihlerin yatay konumu */
+function axis(dates: readonly string[], today: string) {
+  const sorted = [...dates].sort()
+  const first = monday(sorted[0] ?? today)
+  const weeks = Math.max(4, Math.ceil((between(first, sorted.at(-1) ?? today) + 1) / 7))
   const step = Math.ceil(weeks / COLUMNS)
   const columns = Array.from({ length: Math.ceil(weeks / step) }, (_, i) => addDays(first, i * step * 7))
   const total = columns.length * step * 7
   const percent = (days: number) => Math.round((days / total) * 10_000) / 100
   const todayAt = between(first, today)
+  return {
+    first,
+    percent,
+    columns: columns.map((c) => ({ label: `${Number(c.slice(8))} ${MONTHS[Number(c.slice(5, 7)) - 1]}`, subLabel: c.slice(0, 4), isToday: today >= c && today < addDays(c, step * 7) })),
+    todayPercent: todayAt >= 0 && todayAt < total ? percent(todayAt) : null,
+  }
+}
+
+export function planChart(ctx: HttpRequestContext, plan: ProjectPlanDto, person: (id: string | null) => string) {
+  const today = localDate(new Date())
+  const bars = plan.tasks.flatMap((t) => (t.start || t.end ? [{ ...t, from: (t.start ?? t.end)!, to: (t.end ?? t.start)! }] : []))
+  const flags = plan.milestones.flatMap((m) => (m.dueDate ? [{ ...m, dueDate: m.dueDate }] : []))
+  const { first, percent, columns, todayPercent } = axis([...bars.flatMap((b) => [b.from, b.to]), ...flags.map((f) => f.dueDate)], today)
   const late = (b: (typeof bars)[number]) => !b.done && b.to < today
   const tasks = bars.map((b) => ({
     title: `${b.number} ${b.name}`,
@@ -56,53 +68,58 @@ function chart(ctx: HttpRequestContext, plan: ProjectPlanDto, person: (id: strin
   }))
   return {
     leftHeader: __('Görev'),
-    columns: columns.map((c) => ({ label: `${Number(c.slice(8))} ${MONTHS[Number(c.slice(5, 7)) - 1]}`, subLabel: c.slice(0, 4), isToday: today >= c && today < addDays(c, step * 7) })),
+    columns,
     groups: [
       { label: __('Görevler'), dotHex: COLORS.task, items: tasks },
       { label: __('Kilometre taşları'), dotHex: COLORS.milestone, items: milestones },
     ],
-    todayPercent: todayAt >= 0 && todayAt < total ? percent(todayAt) : null,
+    todayPercent,
     totalItems: tasks.length + milestones.length,
     overdueCount: bars.filter(late).length,
     emptyMessage: __('Planlanan başlangıcı ya da bitişi olan görev yok.'),
   }
 }
 
-async function ganttPage(ctx: HttpRequestContext, projectId: string, extra: { failure?: FormFailure; saved?: string } = {}, status = 200): Promise<HttpResponse> {
-  const [projects, person, canShift, canLink] = await Promise.all([ctx.queries.ask(ListProjects, {}), personNames(ctx), ctx.can('project.task.update'), ctx.can('project.task-link.create')])
-  const project = projects.find((p) => p.id === projectId) ?? projects.find((p) => p.status === 'active') ?? projects.find((p) => !isClosed(p.status))
-  const plan = project ? await ctx.queries.ask(GetProjectPlan, { projectId: project.id }) : null
-  return respond.view(
-    'project::gantt',
-    {
-      project: project ? { id: project.id, title: `${project.code} · ${project.name}`, href: ctx.url('projects.show', { id: project.id }) } : null,
-      projects: projects.filter((p) => !isClosed(p.status) || p.id === project?.id).map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` })),
-      chart: plan && chart(ctx, plan, person),
-      conflicts: plan?.tasks.filter((t) => t.conflicts.length).length ?? 0,
-      unplanned: plan?.tasks.filter((t) => !t.start && !t.end && !t.done).map((t) => ({ label: `${t.number} ${t.name}`, href: ctx.url('tasks.show', { id: t.id }) })) ?? [],
-      canShift: canShift && !!project && !isClosed(project.status),
-      canLink,
-      saved: extra.saved ?? '',
-      failure: extra.failure ?? null,
-      links: { self: ctx.url('gantt.index'), shift: project ? ctx.url('gantt.shift', { id: project.id }) : '', link: ctx.url('task-links.new'), board: ctx.url('tasks.board') },
+/** Açık projeler aynı takvimde: hangi projeler üst üste biniyor, hangisi bitişine yaklaşıyor. Çubuk projenin planına gider. */
+async function portfolio(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [all, health, person] = await Promise.all([ctx.queries.ask(ListProjects, {}), ctx.queries.ask(ListProjectHealth, {}), personNames(ctx)])
+  const today = localDate(new Date())
+  const byId = new Map(health.map((h) => [h.projectId, h]))
+  const open = all.filter((p) => !isClosed(p.status))
+  const dated = open.flatMap((p) => (p.startDate || p.endDate ? [{ ...p, from: (p.startDate ?? p.endDate)!, to: (p.endDate ?? p.startDate)! }] : []))
+  const { first, percent, columns, todayPercent } = axis(dated.flatMap((p) => [p.from, p.to]), today)
+  const late = (p: (typeof dated)[number]) => !!p.endDate && p.endDate < today
+  const item = (p: (typeof dated)[number]) => ({
+    title: `${p.code} · ${p.name}`,
+    href: ctx.url('projects.plan', { id: p.id }),
+    subtitle: healthBadge(p, byId.get(p.id))?.text ?? '',
+    dateLabel: `${dmy(p.startDate) || '…'} - ${dmy(p.endDate) || '…'}`,
+    isOverdue: late(p),
+    initials: initials(person(p.managerUserId)),
+    ownerName: person(p.managerUserId),
+    leftPercent: percent(between(first, p.from)),
+    widthPercent: percent(between(p.from, p.to) + 1),
+    progressPercent: byId.get(p.id)?.progressPercent ?? 0,
+    barColor: byId.get(p.id)?.level === 'critical' ? COLORS.late : COLORS.task,
+  })
+  return respond.view('project::gantt', {
+    chart: {
+      leftHeader: __('Proje'),
+      columns,
+      groups: ProjectMachine.states.filter((s) => !isClosed(s.id)).map((s) => ({ label: s.label, dotHex: COLORS.task, items: dated.filter((p) => p.status === s.id).map(item) })),
+      todayPercent,
+      totalItems: dated.length,
+      overdueCount: dated.filter(late).length,
+      emptyMessage: __('Tarihi girilmiş açık proje yok.'),
     },
-    status
-  )
+    undated: open.filter((p) => !p.startDate && !p.endDate).map((p) => ({ label: `${p.code} · ${p.name}`, href: ctx.url('projects.details', { id: p.id }) })),
+    links: { projects: ctx.url('projects.index'), capacity: (await ctx.can('project.capacity.read')) ? ctx.url('capacity.index') : '' },
+  })
 }
 
-export const gantt = (ctx: HttpRequestContext) => {
-  const moved = Number(str(ctx.query.moved) || NaN)
-  return ganttPage(ctx, str(ctx.query.projectId), Number.isInteger(moved) ? { saved: moved ? __('{moved} görev ileri alındı.', { moved }) : __('Kaydırılacak görev yok.') } : {})
-}
-
-export async function shift(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const projectId = ctx.params.id!
-  try {
-    const { moved } = await ctx.commands.dispatch(ShiftProjectPlan, { projectId })
-    return respond.redirect(`${ctx.url('gantt.index')}?projectId=${projectId}&moved=${moved}`)
-  } catch (error) {
-    return ganttPage(ctx, projectId, { failure: formFailure(error) }, 422)
-  }
+export async function gantt(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const id = str(ctx.query.projectId)
+  return id ? respond.redirect(ctx.url('projects.plan', { id })) : portfolio(ctx)
 }
 
 export async function capacity(ctx: HttpRequestContext): Promise<HttpResponse> {

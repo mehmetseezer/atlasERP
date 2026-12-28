@@ -13,6 +13,7 @@ import {
   type MemberInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { afterSave, fromProject, placeOf, tabUrl } from '../place.ts'
 
 const PREFIX = 'members'
 const can = (ctx: HttpRequestContext) =>
@@ -104,6 +105,8 @@ async function form(
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,
       ...extra,
+      place: await placeOf(ctx, values.projectId, 'team', { route: `${PREFIX}.index`, label: __('Ekip ve ücretler') }),
+      returns: fromProject(ctx) ? 'project' : '',
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
@@ -149,7 +152,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)
   try {
     const record = await ctx.commands.dispatch(CreateMember, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    return respond.redirect(afterSave(ctx, record.projectId, 'team', ctx.url(`${PREFIX}.show`, { id: record.id })))
   } catch (error) {
     return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
   }
@@ -188,11 +191,11 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetMember, { id: ctx.params.id! })
   try {
     await ctx.commands.dispatch(DeleteMember, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    return respond.redirect(tabUrl(ctx, record.projectId, 'team'))
   } catch (error) {
-    const record = await ctx.queries.ask(GetMember, { id: ctx.params.id! })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }

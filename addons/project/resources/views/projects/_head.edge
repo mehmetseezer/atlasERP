@@ -1,0 +1,26 @@
+{{-- Proje sayfalarının ortak üst bölümü: işlem bölmesi, yol, kimlik bandı, sekmeler. `head` project-head.ts'ten, `pane` sekmenin kendi düğmeleri. --}}
+@!component('ui::components/action_pane', {
+  backUrl: head.current === head.tabs[0].label ? head.links.index : head.links.show,
+  tabs: [{ label: 'Proje', active: true }],
+  groups: [...(typeof pane !== 'undefined' && pane ? pane : []), ...(head.actions.length ? [{ caption: 'Süreç', items: head.actions.map((a) => (a.link ? { text: a.text, icon: 'ti ti-flag', href: a.url } : { text: a.text, icon: a.id === 'start' ? 'ti ti-player-play' : a.id === 'hold' ? 'ti ti-player-pause' : 'ti ti-ban', type: 'submit', form: 'act-' + a.id })) }] : [])]
+})
+@each(a in head.actions)
+  @if(!a.link)
+    <form id="act-{{ a.id }}" method="POST" action="{{ a.url }}" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ head.version }}" />
+    </form>
+  @end
+@end
+<nav class="ax-breadcrumb" aria-label="Sayfa yolu" style="margin: 12px 0 8px">
+  <a href="{{ head.links.index }}">Projeler</a>
+  <i class="ti ti-chevron-right" aria-hidden="true"></i>
+  <a href="{{ head.links.show }}">{{ head.number }}</a>
+  <i class="ti ti-chevron-right" aria-hidden="true"></i>
+  <span aria-current="page">{{ head.current }}</span>
+</nav>
+@!component('ui::components/record_header', { number: head.number, title: head.title, badge: head.badge, steps: head.steps, figs: head.figs, meta: head.meta })
+<div style="margin: 12px 0 16px">
+  @!component('ui::components/tabs', { tabs: head.tabs })
+</div>
+@include('project::partials/_messages')

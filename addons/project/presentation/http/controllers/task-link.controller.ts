@@ -13,6 +13,7 @@ import {
   type TaskLinkInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { afterSave, fromProject, placeOf, tabUrl } from '../place.ts'
 
 const PREFIX = 'task-links'
 const can = (ctx: HttpRequestContext) =>
@@ -99,6 +100,8 @@ async function form(
       system: record ? { projectId: optionLabel(projectChoices, record.projectId) } : {},
       deletable: !!record && canDelete,
       ...extra,
+      place: await placeOf(ctx, record?.projectId || str(ctx.query.projectId) || str(ctx.body.projectId), 'plan', { route: `${PREFIX}.index`, label: __('Görev bağımlılıkları') }),
+      returns: fromProject(ctx) ? 'project' : '',
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
@@ -143,7 +146,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)
   try {
     const record = await ctx.commands.dispatch(CreateTaskLink, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    return respond.redirect(afterSave(ctx, record.projectId, 'plan', ctx.url(`${PREFIX}.show`, { id: record.id })))
   } catch (error) {
     return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
   }
@@ -182,11 +185,11 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTaskLink, { id: ctx.params.id! })
   try {
     await ctx.commands.dispatch(DeleteTaskLink, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    return respond.redirect(record.projectId ? tabUrl(ctx, record.projectId, 'plan') : ctx.url(`${PREFIX}.index`))
   } catch (error) {
-    const record = await ctx.queries.ask(GetTaskLink, { id: ctx.params.id! })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }

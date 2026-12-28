@@ -17,6 +17,7 @@ import {
   type MilestoneInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { afterSave, fromProject, placeOf, tabUrl } from '../place.ts'
 
 const PREFIX = 'milestones'
 const can = (ctx: HttpRequestContext) =>
@@ -48,9 +49,10 @@ const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListProjects, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
   )
-const taskOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+/** Proje belliyse yalnızca onun görevleri */
+const taskOptions = (ctx: HttpRequestContext, projectId?: string): Promise<Option[]> =>
   readable(async () =>
-    (await ctx.queries.ask(ListTasks, {})).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
+    (await ctx.queries.ask(ListTasks, {})).filter((d) => !projectId || d.projectId === projectId).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
   )
 const statusLabel = (id: string) => MilestoneMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS = {
@@ -135,7 +137,7 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
-  const [projectChoices, taskChoices] = await Promise.all([projectOptions(ctx), taskOptions(ctx)])
+  const [projectChoices, taskChoices] = await Promise.all([projectOptions(ctx), taskOptions(ctx, values.projectId)])
   const open = !record || record.status === MilestoneMachine.initial
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   return respond.view(
@@ -154,6 +156,8 @@ async function form(
       deletable: !!record && canDelete && open,
       ...flow,
       ...extra,
+      place: await placeOf(ctx, values.projectId, 'billing', { route: `${PREFIX}.index`, label: __('Kilometre taşları') }),
+      returns: fromProject(ctx) ? 'project' : '',
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
@@ -197,13 +201,13 @@ const inputOf = (v: Values) =>
     notes: v.notes,
   }) as MilestoneInput
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, { projectId: str(ctx.query.projectId) }, {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)
   try {
     const record = await ctx.commands.dispatch(CreateMilestone, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    return respond.redirect(afterSave(ctx, record.projectId, 'billing', ctx.url(`${PREFIX}.show`, { id: record.id })))
   } catch (error) {
     return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
   }
@@ -250,7 +254,7 @@ export function act(transition: TransitionId) {
         id: record.id,
         version: Number(ctx.body.version) || record.version,
       })
-      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+      return respond.redirect(afterSave(ctx, record.projectId, 'billing', ctx.url(`${PREFIX}.show`, { id: record.id })))
     } catch (error) {
       return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
     }
@@ -258,11 +262,11 @@ export function act(transition: TransitionId) {
 }
 
 export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetMilestone, { id: ctx.params.id! })
   try {
     await ctx.commands.dispatch(DeleteMilestone, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    return respond.redirect(tabUrl(ctx, record.projectId, 'billing'))
   } catch (error) {
-    const record = await ctx.queries.ask(GetMilestone, { id: ctx.params.id! })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }

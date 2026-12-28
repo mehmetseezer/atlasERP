@@ -111,14 +111,6 @@
       "group": "Fatura"
     }
   ],
-  "panels": [
-    {
-      "slot": "project.project-panel",
-      "input": "projectId",
-      "field": "projectId",
-      "title": "Masraflar"
-    }
-  ],
   "export": true,
   "reports": [
     {

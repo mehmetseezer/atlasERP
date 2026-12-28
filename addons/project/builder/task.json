@@ -97,14 +97,6 @@
     }
   ],
   "panelSlot": true,
-  "panels": [
-    {
-      "slot": "project.project-panel",
-      "input": "projectId",
-      "field": "projectId",
-      "title": "Görevler"
-    }
-  ],
   "export": true,
   "reports": [
     {

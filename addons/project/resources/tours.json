@@ -1,8 +1,8 @@
 {
-  "module": "Projeleri, görevleri, harcanan zamanı ve bütçeyi izler. Onaylanan zaman ve masraf müşteriye faturalanabilir.",
+  "module": "Projeyi hazırlıktan kapanışa kadar tek sayfadan yönetirsiniz: görevler, plan, ekip, zaman ve faturalama. Onaylanan iş müşteriye faturalanır.",
   "pages": {
     "projects.index": {
-      "text": "Bütün projeler; sorumlusu, tarihleri ve durumlarıyla."
+      "text": "Bütün projeler; ilerlemesi, bitiş tarihi ve sağlığıyla. Projeye girince bütün işi kendi sayfasından yürütürsünüz."
     },
     "projects.board": {
       "text": "Projeleri durumlarına göre sütunlarda gösterir."
@@ -20,7 +20,7 @@
       "text": "Görevleri bitiş tarihlerine göre takvimde gösterir."
     },
     "gantt.index": {
-      "text": "Görevleri zaman çizgisi üzerinde, birbirine bağlı olarak gösterir."
+      "text": "Açık projeleri aynı takvimde gösterir; çubuğa basınca projenin planı açılır."
     },
     "task-links.index": {
       "text": "Hangi görevin hangisi bitmeden başlayamayacağı."
@@ -38,7 +38,7 @@
       "text": "Ekibinizin onay bekleyen zaman kayıtları."
     },
     "billing.index": {
-      "text": "Onaylanmış zaman ve masraflardan fatura hazırlarsınız."
+      "text": "Faturaya hazır işi olan projeler ve tutarları."
     },
     "milestones.index": {
       "text": "Projenin önemli teslim tarihleri."
