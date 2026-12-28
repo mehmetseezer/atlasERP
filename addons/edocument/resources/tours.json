@@ -27,6 +27,15 @@
     },
     "provider.show": {
       "text": "Belgelerin gönderildiği özel entegratörün bağlantı bilgileri."
+    },
+    "pending.show": {
+      "text": "Kesinleşmemiş satış faturaları: hangisi hangi e-belgeye dönüşecek, hangisinin eksiği var. Eksikleri kesinleştirmeden önce buradan giderirsiniz."
+    },
+    "period.show": {
+      "text": "Ay kapanmadan bitmesi gereken işler ve o ayın giden, gelen belge toplamları."
+    },
+    "setup.show": {
+      "text": "e-Belgeyi açmak için sırayla yapılacaklar ve eksik kalanlar."
     }
   }
 }

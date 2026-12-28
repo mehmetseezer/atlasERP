@@ -38,6 +38,7 @@ import { seriesHandlers } from './application/series.ts'
 import { providerHandlers } from './application/providers.ts'
 import { settingsHandlers } from './application/settings.ts'
 import { taxpayerHandlers } from './application/taxpayers.ts'
+import { workHandlers } from './application/work.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -124,6 +125,7 @@ export default defineModule({
     ]
     const queries: unknown[] = [
       ...documents.queries,
+      ...workHandlers(deps).queries,
       ...inbox.queries,
       ...inboxConvert.queries,
       ...series.queries,

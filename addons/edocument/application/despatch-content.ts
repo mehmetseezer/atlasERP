@@ -1,9 +1,10 @@
 /** e-İrsaliyenin güncel içeriği ve iletileceği adres; belge yaşam döngüsü ve gönderim işi kullanır. */
-import { NotFoundError, sourceText } from '@atlas/kernel'
-import type { TaxpayerInfo } from '../contracts/index.ts'
+import { NotFoundError, __, sourceText } from '@atlas/kernel'
+import type { DocumentFixDto, TaxpayerInfo } from '../contracts/index.ts'
 import { VIRTUAL_RECEIVER_VKN, despatchIssues, type UblDespatch } from '../domain/despatch.ts'
+import { partyIssues } from '../domain/ubl-party.ts'
 import type { EDocumentDeps } from './deps.ts'
-import { receiverParty } from './plan.ts'
+import { inArea, receiverParty } from './plan.ts'
 import type { DespatchSource } from './ports/targets.ts'
 import type { DocumentRow } from './rows.ts'
 import { loadSettings, senderIssues, senderParty } from './settings.ts'
@@ -14,8 +15,8 @@ export function despatchRoute(receiverVkn: string, despatch: TaxpayerInfo['despa
   return isUser ? { vkn: receiverVkn, alias: despatch.aliases[0] ?? '' } : { vkn: VIRTUAL_RECEIVER_VKN, alias: '' }
 }
 
-/** Belgenin güncel verisi; `issues` doluysa gönderilemez. */
-export async function despatchContent(deps: EDocumentDeps, doc: DocumentRow, t: DespatchSource): Promise<{ data: UblDespatch; issues: string[] }> {
+/** Belgenin güncel verisi; `fixes` doluysa gönderilemez. */
+export async function despatchContent(deps: EDocumentDeps, doc: DocumentRow, t: DespatchSource): Promise<{ data: UblDespatch; fixes: DocumentFixDto[] }> {
   const supplier = await senderParty(deps, await loadSettings(deps))
   const receiver = await deps.receivers.get(doc.partner_id)
   if (!receiver) throw new NotFoundError(sourceText('Alıcı carisi bulunamadı.'))
@@ -40,5 +41,13 @@ export async function despatchContent(deps: EDocumentDeps, doc: DocumentRow, t: 
     carrier: t.carrier,
     lines: t.lines,
   }
-  return { data, issues: [...senderIssues(supplier), ...despatchIssues(data)] }
+  const receiverIssues = partyIssues(__('Alıcı'), data.customer)
+  return {
+    data,
+    fixes: [
+      ...inArea('company', senderIssues(supplier)),
+      ...inArea('receiver', receiverIssues),
+      ...inArea('source', despatchIssues(data).filter((issue) => !receiverIssues.includes(issue))),
+    ],
+  }
 }

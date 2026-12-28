@@ -30,7 +30,8 @@ export interface BillLine {
 export interface Bills {
   /** Silinmiş ya da iptal edilmişse undefined */
   find(id: string): Promise<TargetRecord | undefined>
-  drafts(partnerId: string): Promise<ReadonlyArray<{ readonly id: string; readonly label: string; readonly supplierNo: string }>>
+  /** Bağlanabilecek faturalar: taslaklar ve aynı belge numarasıyla girilmiş olanlar */
+  linkable(partnerId: string, documentNo: string): Promise<ReadonlyArray<{ readonly id: string; readonly label: string; readonly supplierNo: string }>>
   create(input: {
     readonly inboxId: string
     readonly partnerId: string
@@ -51,6 +52,8 @@ export interface DespatchSource {
   readonly status: string
   readonly partnerId: string | null
   readonly doneDate: string
+  /** Sevki açan belge: `sales.order`, `pos.receipt` */
+  readonly sourceType: string
   readonly sourceNo: string
   readonly deliveryAddress: string
   readonly notes: string

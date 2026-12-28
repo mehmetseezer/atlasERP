@@ -1,0 +1,38 @@
+{{-- e-Belge · Kurulum · Kurulum rehberi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Kurulum rehberi', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Kurulum rehberi', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Kurulum' }, { label: 'Kurulum rehberi' }], meta: [{ text: progress + ' adım tamam' }] })
+  @!component('ui::components/bpf_bar', { stages: bar })
+  <div style="height: 12px"></div>
+  @if(complete)
+    @!component('ui::components/alert', { variant: 'success', message: 'Kurulum tamam. Kesinleşen faturalar ve doğrulanan sevkler e-belgeye dönüşüyor.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @component('ui::components/data_table', { columnFilters: false, comfortable: true })
+    @slot('header')
+      <th scope="col">Adım</th>
+      <th scope="col">Yapılacak</th>
+      <th scope="col">Durum</th>
+      <th scope="col" aria-label="İşlem"></th>
+    @end
+    @each(s in steps)
+      <tr>
+        <td style="white-space: nowrap"><b>{{ s.no }}. {{ s.title }}</b></td>
+        <td>
+          {{ s.text }}
+          @each(n in s.notes)
+            <div class="ax-muted">{{ n }}</div>
+          @end
+        </td>
+        <td style="white-space: nowrap">
+          @!component('ui::components/badge', { text: s.done ? 'Tamam' : 'Eksik', variant: s.done ? 'success' : 'warning' })
+        </td>
+        <td style="white-space: nowrap; text-align: right">
+          @if(s.href)
+            @!component('ui::components/button', { text: s.action, href: s.href, variant: s.current ? 'primary' : 'secondary', size: 'sm' })
+          @end
+        </td>
+      </tr>
+    @end
+  @end
+@end

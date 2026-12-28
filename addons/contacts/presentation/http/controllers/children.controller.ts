@@ -59,7 +59,7 @@ const SPECS: Record<ChildKind, KindSpec> = translated({
       deliveryNotes: str(ctx.body.deliveryNotes),
     }),
     async options(ctx) {
-      // İlçe listesi bütün iller için tek aramalı listede; il ile uyumu sunucu denetler.
+      // Bütün ilçeler sayfaya iner; ekran yalnızca seçilen ilinkileri listeler, uyumu sunucu yine denetler.
       const { countries, cities, districts } = await ctx.queries.ask(GetPartnerLookups, {
         sets: ['countries', 'cities', 'districts'],
       })
@@ -67,7 +67,7 @@ const SPECS: Record<ChildKind, KindSpec> = translated({
         typeOptions: Object.entries(ADDRESS_TYPE_LABELS).map(([value, label]) => ({ value, label })),
         countryOptions: countries.map((c) => ({ value: c.code, label: c.name, sublabel: c.code })),
         cityOptions: cities.map((c) => ({ value: c.code, label: c.name, sublabel: c.plateCode })),
-        districtOptions: districts.map((d) => ({ value: d.id, label: d.name, sublabel: d.cityName })),
+        districtOptions: districts.map((d) => ({ value: d.id, label: d.name, parent: d.cityCode })),
       }
     },
     save: (ctx, partnerId, v, id) =>

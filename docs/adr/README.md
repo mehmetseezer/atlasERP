@@ -68,6 +68,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0064](0064-dil-destegi.md) | Dil desteği: kaynak metin anahtardır, çeviriler modülün yanında durur | Öneri |
 | [0065](0065-kisisel-ayarlar.md) | Kişisel ayarlar: tercih hesapta durur, sayı ve tarih gösterilirken biçimlenir | Öneri |
 | [0066](0066-dosya-ve-resim-yukleme.md) | Dosya ve resim yükleme: ortak alan, işlenen resim, profil resmi | Öneri |
-| [0067](0067-demo-verisi.md) | Demo verisi: ayrı veritabanı, gerçek komutlarla oynanan senaryolar | Öneri |
+| [0067](0067-e-belge-is-akisi.md) | e-Belge iş akışı: yapılacaklar listesi, ret kararı, tek adımda kabul ve kayıt | Öneri |
+| [0068](0068-demo-verisi.md) | Demo verisi: ayrı veritabanı, gerçek komutlarla oynanan senaryolar | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

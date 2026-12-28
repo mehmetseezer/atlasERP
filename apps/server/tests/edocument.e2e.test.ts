@@ -33,6 +33,12 @@ interface Doc {
   history: Array<{ status: string; message: string; code: string }>
 }
 
+interface Worklist {
+  items: Array<{ work: string; id: string; documentNo: string }>
+  counts: Record<string, number>
+  drafts: number | null
+}
+
 describe('e-Belge · giden faturalar', () => {
   let harness: HttpHarness
   let companyId: string
@@ -139,6 +145,7 @@ describe('e-Belge · giden faturalar', () => {
       // İşler testte elle çalıştırılır; kuyruktaki belge böylece gözlenebilir.
       env: {
         ATLAS_EMBEDDED_WORKER: 'false',
+        ATLAS_MAIL_TRANSPORT: 'log',
         // Ayrı entegratör modülü ve şifre kasasının anahtarı
         ATLAS_ADDONS_PATH: 'addons,apps/server/tests/fixtures/addons',
         ATLAS_FIELD_KEYS: `k1:${randomBytes(32).toString('base64')}`,
@@ -401,6 +408,108 @@ describe('e-Belge · giden faturalar', () => {
     await run('set-taxpayer-profile', { vkn: taxNumber, profile: '' })
   })
 
+  it('reddedilen fatura karar bekler: finansta doğrudan iptal edilir ya da gerekçeyle kapatılır', async () => {
+    const taxNumber = (await ask<{ taxNumber: string }>('contacts.get-partner.v1', { id: bora })).taxNumber
+    await run('set-taxpayer-profile', { vkn: taxNumber, profile: 'TICARIFATURA' })
+    const [cancelled, kept] = [await post(await draft(bora, {}, { notes: '[test:red]' })), await post(await draft(bora, {}, { notes: '[test:red]' }))]
+    await settle()
+    await harness.runSchedule('edocument.poll-documents')
+    await settle()
+    const decisions = async () => (await q<Worklist>('get-worklist', {})).items.filter((i) => i.work === 'decide').map((i) => i.documentNo)
+    expect(await decisions()).toEqual(expect.arrayContaining([cancelled.number, kept.number]))
+    expect((await web.get('/edocument/efatura?view=undecided')).text).toContain(kept.number)
+    const page = (await web.get(`/edocument/efatura/${(await docOf(cancelled.id)).id}`)).text
+    expect(page).toContain(`/finance/invoices/${cancelled.id}#cancel`)
+    // Ret, faturayı GİB'de iptal eder; portal bildirimi istenmez.
+    expect(page).not.toContain('Portal iptalini bildir')
+    expect((await web.get(`/finance/invoices/${cancelled.id}`)).text).toContain('id="cancel"')
+
+    const { version } = await ask<Invoice>('finance.get-invoice.v1', { id: cancelled.id })
+    expect((await call<Invoice>('finance.cancel-invoice.v1', { id: cancelled.id, version, reason: 'Alıcı reddetti' })).status).toBe('cancelled')
+    await settle()
+    expect((await docOf(cancelled.id)).status).toBe('cancelled')
+
+    const d = await docOf(kept.id)
+    const settleUrl = `/edocument/efatura/${d.id}/actions/settle`
+    expect((await web.post(settleUrl, { version: String(d.version), note: '' })).status).toBe(422)
+    expect((await web.post(settleUrl, { version: String(d.version), note: 'Alıcı yazılı kabul etti' })).status).toBe(303)
+    expect(await docOf(kept.id)).toMatchObject({ status: 'rejected', resolutionNote: 'Alıcı yazılı kabul etti' })
+    expect((await ask<Invoice>('finance.get-invoice.v1', { id: kept.id })).status).toBe('posted')
+    const left = await decisions()
+    expect(left).not.toContain(cancelled.number)
+    expect(left).not.toContain(kept.number)
+    expect((await web.post(settleUrl, { version: String((await docOf(kept.id)).version), note: 'Tekrar' })).status).toBe(422)
+    await run('set-taxpayer-profile', { vkn: taxNumber, profile: '' })
+  })
+
+  it('hatalı belge eksiğin düzeltileceği yeri gösterir; eksik kalmayınca yeniden gönderilir', async () => {
+    const posted = await post(await draft(bora, {}, { notes: '[test:kalici-hata]' }))
+    await settle()
+    const d = await docOf(posted.id)
+    const url = `/edocument/efatura/${d.id}`
+    expect((await web.get(url)).text).toContain('Kayıtlarda eksik görünmüyor')
+    const c = await ask<{ id: string; version: number }>('base.get-company.v1', {})
+    const save = async (address: string) => {
+      const { version } = await ask<{ version: number }>('base.get-company.v1', {})
+      await call('base.update-company.v1', { id: c.id, version, code: 'ACME', legalName: 'Acme Ticaret A.Ş.', taxNumber: '9876543217', taxOffice: 'Kadıköy', address })
+    }
+    await save('')
+    expect(await q('get-document', { id: d.id })).toMatchObject({ fixes: [{ area: 'company' }] })
+    expect((await web.get(url)).text).toContain(`/base/companies/${c.id}`)
+    expect((await q<Worklist>('get-worklist', {})).items).toContainEqual(expect.objectContaining({ work: 'fix', id: d.id }))
+    await save('Bağdat Cad. No 1')
+    expect(await q('get-document', { id: d.id })).toMatchObject({ fixes: [] })
+  })
+
+  it('gönderilen belge alıcıya e-postayla iletilir; gönderilmemiş belge iletilmez', async () => {
+    const posted = await post(await draft(ayse))
+    await settle()
+    const d = await docOf(posted.id)
+    const url = `/edocument/earsiv/${d.id}/actions/email`
+    expect((await web.get(`/edocument/earsiv/${d.id}`)).text).toContain('E-posta ile gönder')
+    const mail = { version: String(d.version), subject: 'Faturanız', body: 'Ektedir.' }
+    expect((await web.post(url, { ...mail, recipient: 'adres-degil' })).status).toBe(422)
+    expect((await web.post(url, { ...mail, recipient: 'ayse@example.test' })).status).toBe(303)
+    await settle()
+    const db = new Database(harness.dbFile, { readonly: true })
+    try {
+      expect(db.prepare('SELECT count(*) AS n FROM core_messages WHERE resource_id = ?').get(d.id)).toEqual({ n: 1 })
+    } finally {
+      db.close()
+    }
+    expect((await docOf(posted.id)) as unknown as { emailedAt: string }).toMatchObject({ emailedAt: expect.stringMatching(/^20/) })
+    const failed = (await q<Doc[]>('list-documents', { status: 'error' }))[0]!
+    expect(await q('get-document-email', { id: failed.id })).toBeNull()
+    await expect(run('email-document', { id: failed.id, version: failed.version, recipient: 'a@example.test', subject: 'x', body: 'y' })).rejects.toThrow('entegratöre iletilmiş')
+  })
+
+  it('kesinleşecek faturalar, dönem kontrolü ve kurulum rehberi eksikleri gösterir', async () => {
+    const blocked = await draft(await partner('Eksik Adres Ltd.', {}, null), {}, { invoiceDate: '2026-07-05' })
+    const { rows } = await q<{ rows: Array<{ id: string; plan: { outcome: string } }> }>('list-pending-invoices', {})
+    expect(rows.find((r) => r.id === blocked.id)).toMatchObject({ plan: { outcome: 'blocked' } })
+    const pending = (await web.get('/edocument/pending?view=blocked')).text
+    expect(pending).toContain('Eksik Adres Ltd.')
+    expect(pending).toContain('Alıcı: adres gerekli.')
+    expect((await web.get('/edocument/pending?view=ready')).text).not.toContain('Eksik Adres Ltd.')
+
+    await expect(q('get-period-check', { month: '2026-13' })).rejects.toThrow('Geçersiz girdi')
+    const invoice = await post(await draft(ayse, {}, { invoiceDate: '2026-07-06' }))
+    await settle()
+    const july = await q<{ outgoing: Array<{ kind: string; done: number; amounts: unknown[] }>; drafts: number; undocumented: unknown[] }>('get-period-check', { month: '2026-07' })
+    expect(july).toMatchObject({ drafts: 1, undocumented: [] })
+    expect(july.outgoing.find((o) => o.kind === 'earsiv')).toMatchObject({ done: 1, amounts: [{ currencyCode: 'TRY', amount: '1200.00' }] })
+    expect((await q<{ undocumented: Array<{ number: string }> }>('get-period-check', { month: '2026-06' })).undocumented.length).toBeGreaterThan(0)
+    expect((await web.get('/edocument/period?month=2026-07')).text).toContain('Temmuz 2026')
+    expect((await web.get('/edocument/period?month=bozuk')).status).toBe(200)
+    expect(invoice.status).toBe('posted')
+
+    const setup = await q<{ started: boolean; steps: Array<{ key: string; done: boolean }> }>('get-setup-status', {})
+    expect(setup.started).toBe(true)
+    // Deneme entegratörüyle kurulum tamam sayılmaz.
+    expect(Object.fromEntries(setup.steps.map((s) => [s.key, s.done]))).toMatchObject({ company: true, start: true, provider: false })
+    expect((await web.get('/edocument/setup')).text).toContain('Entegratörü ayarla')
+  })
+
   it('sorgulanmamış alıcıya fatura kesinleşmez; sorgu bitince kesinleşir', async () => {
     const { id } = await call<{ id: string }>('contacts.create-partner.v1', {
       kind: 'company',
@@ -500,6 +609,14 @@ describe('e-Belge · giden faturalar', () => {
     await expect(run('resend-document', { id: d.id, version: d.version }, user.id)).rejects.toThrow()
     await expect(q('get-settings', {}, user.id)).rejects.toThrow()
     expect(await q<Doc[]>('list-documents', {}, user.id)).not.toHaveLength(0)
+    // Göremediği gelen belge ve finans faturası çalışma alanında sayılmaz.
+    expect(await q<Worklist>('get-worklist', {}, user.id)).toMatchObject({ drafts: null, counts: { answer: 0, convert: 0 } })
+    expect(await q('list-pending-invoices', {}, user.id)).toEqual({ rows: [], total: 0 })
+    const reader = harness.client()
+    await reader.login('okur@acme.test', 'Belge-Okuma-Parolasi-1')
+    expect((await reader.get('/edocument/workspace')).status).toBe(200)
+    expect((await reader.get('/edocument/period')).status).toBe(200)
+    expect((await reader.get('/edocument/setup')).status).toBe(403)
   })
 
   describe('entegratör ayrı modülden gelir ve ekrandan değiştirilir', () => {

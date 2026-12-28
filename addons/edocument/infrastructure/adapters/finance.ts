@@ -2,7 +2,7 @@
  * finance sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden): fatura numarası (finance iş kuralı 1),
  * iptal kontrolü (iş kuralı 5), fatura ekranındaki e-Belge paneli ve kaynak faturanın okunması.
  */
-import { NotFoundError, __, dateText } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, __, amountText, dateText } from '@atlas/kernel'
 import { allow, deny, type CommandBus, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   CanCancelInvoice,
@@ -11,7 +11,9 @@ import {
   GetVendorBill,
   InvoiceNumbering,
   InvoicePanel,
+  ListInvoices,
   ListVendorBills,
+  type InvoiceDto,
 } from '@atlas/addon-finance/contracts'
 import {
   GetDocumentStatusBySource,
@@ -20,7 +22,7 @@ import {
   type InvoicePlanDto,
 } from '../../contracts/index.ts'
 import { AssignDocument, CheckInvoiceCancel } from '../../application/documents.ts'
-import type { Invoices } from '../../application/ports/sources.ts'
+import type { Invoices, InvoiceSummary } from '../../application/ports/sources.ts'
 import type { Bills } from '../../application/ports/targets.ts'
 
 export {
@@ -32,6 +34,32 @@ export {
 
 const VENDOR_SIDE = new Set(['purchase', 'purchase_return', 'freelance', 'expense_slip'])
 
+/** Bizim düzenlediğimiz faturalar */
+const SIDES = [
+  { query: ListInvoices, type: 'sale' },
+  { query: ListVendorBills, type: 'purchase_return' },
+] as const
+const summary = (i: InvoiceDto): InvoiceSummary => ({
+  id: i.id,
+  type: i.type,
+  number: i.number,
+  status: i.status,
+  partnerId: i.partnerId,
+  partnerName: i.partnerName,
+  invoiceDate: i.invoiceDate,
+  payable: i.totals.payable,
+  currencyCode: i.currencyCode,
+})
+/** Kullanıcının göremediği taraf listeye girmez. */
+async function visible(list: Promise<InvoiceDto[]>): Promise<InvoiceDto[]> {
+  try {
+    return await list
+  } catch (error) {
+    if (error instanceof AuthorizationError) return []
+    throw error
+  }
+}
+
 export function financeInvoices(bus: () => QueryBus): Invoices {
   return {
     async get(id, type) {
@@ -41,6 +69,14 @@ export function financeInvoices(bus: () => QueryBus): Invoices {
         if (error instanceof NotFoundError) return undefined
         throw error
       }
+    },
+    async pending() {
+      const lists = await Promise.all(SIDES.map(({ query, type }) => visible(bus().ask(query, { type }))))
+      return lists.flat().filter((i) => i.status === 'draft' || i.status === 'pending_approval').map(summary)
+    },
+    async posted(from, to) {
+      const lists = await Promise.all(SIDES.map(({ query, type }) => visible(bus().ask(query, { type, status: 'posted' }))))
+      return lists.flat().filter((i) => i.invoiceDate >= from && i.invoiceDate <= to).map(summary)
     },
     async supplierReference(id) {
       const bill = await bus().ask(GetVendorBill, { id })
@@ -61,13 +97,20 @@ export function financeBills(bus: () => QueryBus, commands: () => CommandBus): B
         throw error
       }
     },
-    async drafts(partnerId) {
-      const found = await bus().ask(ListVendorBills, { partnerId, status: 'draft', type: 'purchase' })
-      return found.map((b) => ({
-        id: b.id,
-        supplierNo: b.supplierInvoiceNo,
-        label: [b.supplierInvoiceNo || __('Taslak'), dateText(b.invoiceDate), `${b.totals.payable} ${b.currencyCode}`].join(' · '),
-      }))
+    async linkable(partnerId, documentNo) {
+      const found = await bus().ask(ListVendorBills, { partnerId, type: 'purchase' })
+      return found
+        .filter((b) => b.status === 'draft' || (b.status !== 'cancelled' && b.supplierInvoiceNo === documentNo))
+        .map((b) => ({
+          id: b.id,
+          supplierNo: b.supplierInvoiceNo,
+          label: [
+            b.supplierInvoiceNo || __('Taslak'),
+            dateText(b.invoiceDate),
+            `${amountText(b.totals.payable)} ${b.currencyCode}`,
+            ...(b.status === 'draft' ? [] : [b.status === 'posted' ? __('kesinleşmiş') : __('onay bekliyor')]),
+          ].join(' · '),
+        }))
     },
     async create({ inboxId, ...input }) {
       const b = await commands().dispatch(CreateVendorBillDraft, {

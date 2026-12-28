@@ -1,5 +1,5 @@
 /**
- * `npm run demo`: örnek şirketi ayrı bir veritabanına (var/demo) doldurur ve geliştirme sunucusunu onunla açar (ADR-0067).
+ * `npm run demo`: örnek şirketi ayrı bir veritabanına (var/demo) doldurur ve geliştirme sunucusunu onunla açar (ADR-0068).
  * `npm run dev` ile çalışan veritabanına dokunmaz. `--reset` demoyu silip bugünün tarihine göre yeniden doldurur,
  * `--fill-only` sunucuyu açmaz.
  */
