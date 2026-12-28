@@ -1,6 +1,6 @@
 {
   "name": "@atlas/addon-edocument",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "e-Belge: e-Fatura, e-Arşiv ve e-İrsaliye; numaralandırma, UBL-TR üretimi, özel entegratörle gönderim ve durum izleme, mükellef sorgusu, gelen kutusu.",

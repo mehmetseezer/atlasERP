@@ -7,6 +7,9 @@ import * as taxpayers from './controllers/taxpayers.controller.ts'
 import * as series from './controllers/series.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as provider from './controllers/provider.controller.ts'
+import * as pending from './controllers/pending.controller.ts'
+import * as period from './controllers/period.controller.ts'
+import * as setup from './controllers/setup.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -23,9 +26,9 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
 
 /** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
 const RECORDS: Readonly<Record<string, RecordDefinition>> = {
-  'efatura.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send' },
-  'earsiv.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send' },
-  'eirsaliye.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send' },
+  'efatura.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send', messages: { permission: 'edocument.document.write-message' } },
+  'earsiv.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send', messages: { permission: 'edocument.document.write-message' } },
+  'eirsaliye.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send', messages: { permission: 'edocument.document.write-message' } },
   'inbox-efatura.show': { type: 'edocument.inbox', read: GetInboxDocument, edit: 'edocument.inbox.convert' },
   'inbox-eirsaliye.show': { type: 'edocument.inbox', read: GetInboxDocument, edit: 'edocument.inbox.convert' },
   // atlas:records
@@ -38,6 +41,9 @@ export function registerRoutes(http: HttpRegistry): void {
   type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     ['GET', '/workspace', 'workspace.index', p('edocument.workspace.read'), workspace.index],
+    ['GET', '/pending', 'pending.show', p('edocument.document.read'), pending.show],
+    ['GET', '/period', 'period.show', p('edocument.document.read'), period.show],
+    ['GET', '/setup', 'setup.show', p('edocument.settings.manage'), setup.show],
     ['GET', '/efatura', 'efatura.index', p('edocument.document.read'), documents.efatura],
     ['GET', '/earsiv', 'earsiv.index', p('edocument.document.read'), documents.earsiv],
     ['GET', '/eirsaliye', 'eirsaliye.index', p('edocument.document.read'), documents.eirsaliye],
@@ -50,7 +56,7 @@ export function registerRoutes(http: HttpRegistry): void {
       ['GET', `/${kind}/:id/preview`, `${kind}.preview`, p('edocument.document.read'), documents.preview],
       ['GET', `/${kind}/:id/pdf`, `${kind}.pdf`, p('edocument.document.read'), documents.pdf],
       ['GET', `/${kind}/:id/xml`, `${kind}.xml`, p('edocument.document.read'), documents.xml],
-      // Gönder, yeniden gönder ve portal iptali; asıl yetki komutta denetlenir.
+      // Gönder, yeniden gönder, ret kararı, e-posta ve portal iptali; asıl yetki komutta denetlenir.
       ['POST', `/${kind}/:id/actions/:action`, `${kind}.act`, p('edocument.document.read'), documents.act],
     ]),
     ...(['efatura', 'eirsaliye'] as const).flatMap((kind): Array<[Method, string, string, RouteAccess, Handler]> => [

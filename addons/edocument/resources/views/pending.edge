@@ -1,0 +1,48 @@
+{{-- e-Belge · Giden · Kesinleşecek faturalar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Kesinleşecek faturalar', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Kesinleşecek faturalar', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Giden' }, { label: 'Kesinleşecek faturalar' }], meta: [{ text: total + ' fatura' }], view: { label: active, items: views } })
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false, comfortable: true })
+      @slot('header')
+        <th scope="col">Fatura</th>
+        <th scope="col">Alıcı</th>
+        <th scope="col" class="ax-num">Ödenecek</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Oluşacak belge ya da eksik</th>
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap">
+            <a href="{{ r.href }}">{{ r.type }}</a><br />
+            <span class="ax-muted">{{ r.date }} · {{ r.status }}</span>
+          </td>
+          <td><a href="{{ r.partnerHref }}">{{ r.partner }}</a></td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td>
+            {{ r.text }}
+            @each(i in r.issues)
+              <div>{{ i }}</div>
+            @end
+          </td>
+          <td style="white-space: nowrap; text-align: right">
+            @if(r.taxpayer)
+              @!component('ui::components/button', { text: 'Mükellef sorgula', href: r.taxpayer, variant: 'secondary', size: 'sm' })
+            @else
+              @!component('ui::components/button', { text: 'Faturayı aç', href: r.href, variant: 'secondary', size: 'sm' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    @if(limited)
+      <p class="ax-muted" style="margin: 8px 0 0">En yeni {{ limited }} fatura gösteriliyor.</p>
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-description', title: 'Fatura yok', description: 'Taslak ve onay bekleyen satış faturaları ile alış iadeleri burada görünür. Kesinleşince buradan çıkar, e-Belgesi listelere düşer.' })
+  @end
+@end

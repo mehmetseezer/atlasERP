@@ -29,7 +29,7 @@ export const ISSUED_TYPES: ReadonlySet<string> = new Set(['sale', 'purchase_retu
 /** Entegratöre hiç ulaşmamış belge: düzeltilip yeniden gönderilir, fatura iptalinde sessizce kapanır. */
 export const UNSENT: ReadonlySet<Status> = new Set(['queued', 'failed', 'error'])
 export const RESENDABLE: ReadonlySet<Status> = new Set(['failed', 'error'])
-const RECEIVED: ReadonlySet<Status> = new Set(['sent', 'delivered', 'accepted', 'rejected'])
+const RECEIVED: ReadonlySet<Status> = new Set(['sent', 'delivered', 'accepted'])
 /** GİB portalında iptal edildiği bildirilebilen belge */
 export const canConfirmPortalCancel = (kind: Kind, status: Status) => kind === 'efatura' && RECEIVED.has(status)
 
@@ -57,6 +57,7 @@ export function cancelBlocker(
   today: string,
   earsivCancelDays: number
 ): string | undefined {
+  // Ret yanıtı faturayı GİB'de iptal eder (e-Fatura İptal, İhtar/İtiraz Bildirim Kılavuzu); geriye defter kaydı kalır.
   if (d.status === 'sending') return __('{documentNo} şu anda entegratöre gönderiliyor; birkaç saniye sonra yeniden deneyin.', { documentNo: d.documentNo })
   if (!RECEIVED.has(d.status)) return undefined
   if (d.kind === 'efatura')

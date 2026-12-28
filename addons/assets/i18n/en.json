@@ -194,7 +194,6 @@
   "Satış KDV oranı": "Sales VAT rate",
   "Satış bedeli": "Sale price",
   "Satış bedeli (KDV hariç, TL)": "Sale price (excl. VAT, TL)",
-  "Satış faturası": "Sales invoice",
   "Satış için rolünüzde \"Satış faturası taslağı aç\" (finance.invoice.create) izni de olmalı.": "For a sale your role also needs the \"Create draft sales invoice\" permission (finance.invoice.create).",
   "Satış vergisi": "Sales tax",
   "Satışta zorunlu": "Required for a sale",

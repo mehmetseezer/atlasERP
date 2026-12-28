@@ -123,7 +123,7 @@ export interface InboxConversionDto {
   }>
   readonly products: ReadonlyArray<{ readonly id: string; readonly code: string; readonly name: string }>
   /** Yeni kayıt açmak yerine bağlanabilecek taslak alış faturaları ya da bekleyen mal kabuller */
-  readonly candidates: ReadonlyArray<{ readonly id: string; readonly label: string }>
+  readonly candidates: ReadonlyArray<{ readonly id: string; readonly label: string; /** Aynı belge numarasıyla elle girilmiş fatura */ readonly sameNumber: boolean }>
 }
 /** İzin: edocument.inbox.convert */
 export const GetInboxConversion = defineQuery<{ readonly id: string }, InboxConversionDto>('edocument.get-inbox-conversion.v1')
@@ -136,6 +136,8 @@ export const ConvertInbox = defineCommand<
     readonly id: string
     readonly version: number
     readonly targetId?: string
+    /** Yanıt bekleyen belge aynı adımda bütünüyle kabul edilir. İzin: edocument.inbox.respond */
+    readonly accept?: boolean
     /** Satırın ürünü; faturada boş satır açıklamasıyla aktarılır, irsaliyede her satır ürün ister */
     readonly lines?: ReadonlyArray<{ readonly lineNo: string; readonly variantId?: string }>
   },

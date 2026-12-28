@@ -19,6 +19,7 @@ import {
 import { contentView } from '../../../application/content-view.ts'
 import { dateTime, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { INBOX_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
+import { left, nextWork } from '../work.ts'
 
 const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
@@ -38,7 +39,6 @@ const FIELDS = translated([
 ])
 const TITLES: Record<InboxKindDto, string> = translated({ efatura: 'Gelen e-Faturalar', eirsaliye: 'Gelen e-İrsaliyeler' })
 
-const left = (days: number) => (days <= 0 ? __('bugün son gün') : __('{days} gün kaldı', { days }))
 function responseBadge(d: InboxDocumentDto): { text: string; variant: string } | null {
   switch (d.responseState) {
     case '':
@@ -110,12 +110,27 @@ const formLines = (ctx: HttpRequestContext) => {
   return out
 }
 
+type StepState = 'done' | 'current' | 'todo'
+/** Gelen belgenin yolu; yok sayılan ve reddedilen belge kayda alınmaz */
+function stepsOf(doc: InboxDetailDto): Array<{ label: string; state: StepState }> {
+  if (doc.status === 'ignored') return []
+  const steps: Array<{ label: string; done: boolean }> = [{ label: __('Geliş'), done: true }]
+  if (doc.responseState) steps.push({ label: doc.response === 'rejected' ? __('Ret yanıtı') : __('Yanıt'), done: doc.responseState !== 'waiting' && doc.responseState !== 'failed' })
+  if (doc.response !== 'rejected') steps.push({ label: __('Kayıt'), done: doc.status === 'converted' })
+  const at = steps.findIndex((s) => !s.done)
+  return steps.map(({ label, done }, i) => ({ label, state: done ? 'done' : i === at ? 'current' : 'todo' }))
+}
+
 async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, status?: number): Promise<HttpResponse> {
   const [mayRespond, mayConvert] = await Promise.all([ctx.can('edocument.inbox.respond'), ctx.can('edocument.inbox.convert')])
   const conversion = mayConvert && doc.canConvert ? await ctx.queries.ask(GetInboxConversion, { id: doc.id }) : null
   const content = contentView(doc.content)
   const url = (name: string) => ctx.url(`inbox-${doc.kind}.${name}`, { id: doc.id })
   const posted = 'version' in ctx.body
+  // Yanıt bekleyen belge kabul ve kayıt işlemlerini tek düğmede toplar.
+  const canAccept = mayRespond && doc.canRespond
+  const next = !conversion && !(mayRespond && doc.canRespond) ? await nextWork(ctx, doc.id) : null
+  const same = conversion?.candidates.find((c) => c.sameNumber)
   const badge = responseBadge(doc)
   const answered = doc.responseState && doc.responseState !== 'waiting'
   const rejectedText = doc.responseLines
@@ -130,6 +145,8 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
       warnings: extra.warnings ?? [],
       kindLabel: __('Gelen {kind}', { kind: KIND[doc.kind] }),
       badge: INBOX_STATUS[doc.status],
+      steps: stepsOf(doc),
+      next,
       meta: [
         { icon: 'ti ti-calendar', text: dmy(doc.issueDate) },
         ...(doc.kind === 'efatura' ? [{ icon: 'ti ti-coins', text: `${trMoney(doc.total)} ${doc.currencyCode}` }] : []),
@@ -155,8 +172,17 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
       reason: str(ctx.body.reason),
       conversion: conversion && {
         ...conversion,
-        action: conversion.target === 'bill' ? __('Alış faturası oluştur') : __('Mal kabul oluştur'),
-        targetId: str(ctx.body.targetId),
+        accept: canAccept,
+        action: canAccept
+          ? conversion.target === 'bill'
+            ? __('Kabul et ve alış faturası oluştur')
+            : __('Kabul et ve mal kabul oluştur')
+          : conversion.target === 'bill'
+            ? __('Alış faturası oluştur')
+            : __('Mal kabul oluştur'),
+        plainAction: __('Yanıtlamadan kayda al'),
+        duplicate: same ? __('{number} numarasıyla girilmiş bir alış faturanız var. İkinci kez borç yazılmaması için o fatura seçildi; belge ona bağlanır.', { number: doc.documentNo }) : '',
+        targetId: posted ? str(ctx.body.targetId) : (same?.id ?? ''),
         candidates: conversion.candidates.map((c) => ({ value: c.id, label: c.label })),
         hasProducts: conversion.products.length > 0,
         products: conversion.products.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })),
@@ -242,7 +268,7 @@ export const convert = (ctx: HttpRequestContext) =>
       const variantId = str(ctx.body[`variant_${index}`])
       return { lineNo, ...(variantId ? { variantId } : {}) }
     })
-    const { document, warnings } = await ctx.commands.dispatch(ConvertInbox, { ...ref, ...(targetId ? { targetId } : {}), ...(lines.length ? { lines } : {}) })
+    const { document, warnings } = await ctx.commands.dispatch(ConvertInbox, { ...ref, ...(ctx.body.accept === 'true' ? { accept: true } : {}), ...(targetId ? { targetId } : {}), ...(lines.length ? { lines } : {}) })
     if (targetId) return 'linked'
     // Uyarılar yalnızca dönüştürme anında bilinir; sayfa yönlendirilmeden gösterilir.
     const saved = document.target!.type === 'bill' ? __('Taslak alış faturası açıldı; denetleyip kesinleştirin.') : __('Mal kabul {number} açıldı.', { number: document.target!.number })

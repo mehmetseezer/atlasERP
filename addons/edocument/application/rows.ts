@@ -36,6 +36,9 @@ export interface DocumentRow extends TableRow {
   response: '' | 'accepted' | 'rejected'
   response_reason: string
   retry_count: number
+  resolved_at: string
+  resolution_note: string
+  emailed_at: string
   created_by: string | null
   version: number
   created_at: string

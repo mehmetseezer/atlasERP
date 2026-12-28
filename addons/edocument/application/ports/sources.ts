@@ -51,7 +51,24 @@ export interface SourceInvoice {
   }>
 }
 
+export interface InvoiceSummary {
+  readonly id: string
+  readonly type: string
+  /** Taslakta boş */
+  readonly number: string
+  readonly status: string
+  readonly partnerId: string
+  readonly partnerName: string
+  readonly invoiceDate: string
+  readonly payable: string
+  readonly currencyCode: string
+}
+
 export interface Invoices {
+  /** Kesinleşmemiş satış ve alış iade faturaları; kullanıcının göremedikleri gelmez */
+  pending(): Promise<readonly InvoiceSummary[]>
+  /** Tarih aralığında kesinleşmiş satış ve alış iade faturaları */
+  posted(from: string, to: string): Promise<readonly InvoiceSummary[]>
   get(id: string, type: string): Promise<SourceInvoice | undefined>
   /** Bize gelen asıl faturanın satıcıdaki numarası ve tarihi */
   supplierReference(id: string): Promise<{ number: string; date: string }>

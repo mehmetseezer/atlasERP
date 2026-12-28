@@ -1,28 +1,53 @@
-{{-- e-Belge · Çalışma alanı (Modül Kitapçığı edocument, "Ekranlar ve menü") --}}
+{{-- e-Belge · Çalışma alanı: yapılacaklar (Modül Kitapçığı edocument, "Ekranlar ve menü") --}}
 @component('ui::components/layout')
   @!component('ui::components/realtime', { module: 'edocument', events: ['edocument.document-sent.v1', 'edocument.document-delivered.v1', 'edocument.document-rejected.v1', 'edocument.document-failed.v1', 'edocument.inbox-received.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: 'e-Belge', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'e-Belge', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Çalışma alanı' }] })
   <div class="ax-ws">
     <div class="ax-ws__main">
-      <section>
-        <h2 class="ax-ws__title">Özet</h2>
-        @if(tiles.length)
+      @if(!started)
+        <section>
+          @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'e-Belge henüz açılmadı', description: 'Şirket bilgisi, seri, başlangıç tarihi ve entegratör tamamlanınca kesinleşen faturalar kendiliğinden e-belgeye dönüşür. Kurulum rehberi sırayı ve eksikleri gösterir.', actionText: 'Kurulum rehberini aç', actionHref: setupUrl, actionIcon: 'ti ti-list-check' })
+        </section>
+      @elseif(testProvider)
+        @!component('ui::components/alert', { variant: 'warning', message: 'Test entegratörü etkin: belgeler GİB’e ve alıcıya gitmez.', layout: 'singleline' })
+      @end
+      @if(tiles.length)
+        <section>
+          <h2 class="ax-ws__title">Özet</h2>
           <div class="ax-tiles">
             @each(t in tiles)
               @!component('ui::components/stat_card', t)
             @end
           </div>
-        @end
-        @if(!started)
-          @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'e-Belge henüz açılmadı', description: 'Seri tanımlayıp e-Fatura ve e-Arşiv için başlangıç tarihi girin. O tarihten sonraki satış faturaları kesinleşince e-belgeye dönüşür.' })
-          <div style="margin-top: 12px">
-            @!component('ui::components/button', { text: 'e-Belge ayarları', icon: 'ti ti-settings', href: setupUrl })
-          </div>
-        @end
-      </section>
+        </section>
+      @end
+      @if(started || rows.length)
+        <section>
+          <h2 class="ax-ws__title">Yapılacaklar</h2>
+          @if(filtered)
+            <div style="margin: 0 0 8px">
+              @!component('ui::components/button', { text: 'Bütün işleri göster', href: allUrl, variant: 'subtle', size: 'sm', icon: 'ti ti-list' })
+            </div>
+          @end
+          @if(rows.length)
+            @include('edocument::partials/_work')
+            @if(more > 0)
+              <p class="ax-muted" style="margin: 8px 0 0">{{ more }} iş daha var; bunlar bittikçe listeye gelir.</p>
+            @end
+          @else
+            @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Bekleyen iş yok', description: 'Hata, ret, yanıt süresi ya da kayda alınacak belge olunca burada görünür.' })
+          @end
+        </section>
+      @end
     </div>
     <aside class="ax-ws__side">
+      @if(side.length)
+        @!component('ui::components/kv_list', { items: side })
+      @end
+      @if(syncError)
+        <p class="ax-muted">Gelen belgeler alınırken hata oluştu: {{ syncError }}</p>
+      @end
       @!component('ui::components/link_list', { groups: sideLinks })
     </aside>
   </div>

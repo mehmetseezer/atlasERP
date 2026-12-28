@@ -106,8 +106,27 @@ export async function liveTarget(deps: EDocumentDeps, r: InboxRow): Promise<Inbo
 const OPEN_RESPONSE = new Set<InboxRow['response_state']>(['waiting', 'failed'])
 const canRespond = (r: InboxRow, date: string) => OPEN_RESPONSE.has(r.response_state) && date <= r.response_deadline
 
+/** Belgenin bütünüyle kabulü; gönderene arka plan işi iletir. */
+export function acceptance(
+  ctx: Pick<HandlerContext, 'now' | 'principal'>,
+  r: InboxRow,
+  lines: ReadonlyArray<{ readonly no: string; readonly qty: string }>
+): Partial<InboxRow> {
+  if (!canRespond(r, today(ctx))) throw new DomainError(__('Bu belge yanıt beklemiyor; yanıt vermeden kayda alın.'))
+  return {
+    response: 'accepted',
+    response_state: 'queued',
+    response_reason: '',
+    response_lines: JSON.stringify(r.kind === 'eirsaliye' ? lines.map((l) => ({ lineNo: l.no, received: rounded(scaled(l.qty), 3), rejected: '0.000' })) : []),
+    response_error: '',
+    responded_at: ctx.now().toISOString(),
+    responded_by: ctx.principal?.userId ?? null,
+    retry_count: 0,
+  }
+}
+
 /** Listenin hazır görünümleri */
-const VIEWS: Readonly<Record<NonNullable<InboxPageFilter['view']>, TableFilter<InboxRow>>> = {
+export const VIEWS: Readonly<Record<NonNullable<InboxPageFilter['view']>, TableFilter<InboxRow>>> = {
   todo: { status: 'new', response: { in: ['', 'accepted'] } },
   waiting: { response_state: { in: ['waiting', 'failed'] } },
   converted: { status: 'converted' },
