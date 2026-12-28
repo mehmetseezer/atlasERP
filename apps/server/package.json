@@ -65,6 +65,7 @@
   },
   "scripts": {
     "dev": "node bin/dev.ts",
+    "demo": "node bin/demo.ts",
     "start": "node bin/server.ts",
     "build:assets": "vite build -c vite.config.ts",
     "console": "node bin/console.ts"

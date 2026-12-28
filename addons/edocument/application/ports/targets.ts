@@ -52,6 +52,8 @@ export interface DespatchSource {
   readonly status: string
   readonly partnerId: string | null
   readonly doneDate: string
+  /** Sevki açan belge: `sales.order`, `pos.receipt` */
+  readonly sourceType: string
   readonly sourceNo: string
   readonly deliveryAddress: string
   readonly notes: string

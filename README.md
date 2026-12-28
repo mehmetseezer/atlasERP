@@ -28,6 +28,8 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | `npm test`                 | Vitest birim testleri                                               |
 | `npm run verify`           | Hepsini sırayla çalıştırır                                          |
 | `npm run dev`              | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme)            |
+| `npm run demo`             | Örnek şirketi ayrı veritabanına (`var/demo`) doldurur ve uygulamayı onunla açar; giriş bilgisi ekrana yazılır (ADR-0069) |
+| `npm run demo:reset`       | Demoyu siler ve bugünün tarihine göre yeniden doldurur             |
 | `npm start -w @atlas/server` | HTTP sunucusu (üretim); gözetmen altında çalışır, Modüller ekranından yeniden başlatılabilir |
 | `npm run build:assets`     | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
 | `npm run atlas -- <komut>` | Modül Oluşturucu: `module:new`, `make:*`, `module:validate` (aşağıda); tarayıcıdan `/_dev/builder` |

@@ -55,8 +55,8 @@ export function despatchHandlers(deps: EDocumentDeps, lifecycle: DocumentLifecyc
       const { eirsaliyeSince } = await loadSettings(deps)
       if (!eirsaliyeSince || (await lifecycle.bySource(sourceOf(transferId)))) return
       const t = await deps.stock.despatch(transferId)
-      // Carisiz çıkışın (mağaza satışı, sayım) alıcısı yoktur; irsaliye düzenlenmez.
-      if (!t?.partnerId || t.status !== 'done' || !OUTGOING.has(t.type) || !isActiveOn(eirsaliyeSince, t.doneDate) || !t.lines.length) return
+      // Carisiz çıkışın (sayım, fire) alıcısı yoktur; kasa satışında malı müşteri mağazadan alır, yolda taşınan mal yoktur.
+      if (!t?.partnerId || t.sourceType.startsWith('pos.') || t.status !== 'done' || !OUTGOING.has(t.type) || !isActiveOn(eirsaliyeSince, t.doneDate) || !t.lines.length) return
       // Seri silinmiş olabilir; olay kuyruğu tıkanmaz, transfer ekranından elle düzenlenir.
       if (!(await deps.t.series.count({ kind: 'eirsaliye', is_default: 1 }))) return
       await issue(ctx, t, actorId)
