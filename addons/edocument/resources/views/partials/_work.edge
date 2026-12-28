@@ -1,0 +1,28 @@
+{{-- Yapılacak işler tablosu: `rows` (presentation/http/work.ts) --}}
+@component('ui::components/data_table', { columnFilters: false, comfortable: true })
+  @slot('header')
+    <th scope="col">İş</th>
+    <th scope="col">Belge</th>
+    <th scope="col">Karşı taraf</th>
+    <th scope="col" class="ax-num">Tutar</th>
+    <th scope="col">Açıklama</th>
+    <th scope="col" aria-label="İşlem"></th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td style="white-space: nowrap">
+        @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+      </td>
+      <td style="white-space: nowrap">
+        <a href="{{ r.href }}">{{ r.no }}</a><br />
+        <span class="ax-muted">{{ r.kind }} · {{ r.date }}</span>
+      </td>
+      <td>{{ r.partner }}</td>
+      <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+      <td>{{ r.detail }}</td>
+      <td style="white-space: nowrap; text-align: right">
+        @!component('ui::components/button', { text: r.action, href: r.href, variant: 'secondary', size: 'sm', attributes: { 'aria-label': r.no + ': ' + r.action } })
+      </td>
+    </tr>
+  @end
+@end

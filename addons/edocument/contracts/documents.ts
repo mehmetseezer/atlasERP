@@ -21,7 +21,13 @@ export type DocumentStatusDto =
   | 'cancel_requested'
   | 'cancelled'
 
-export type DocumentActionDto = 'send' | 'resend' | 'retry-cancel' | 'confirm-portal'
+export type DocumentActionDto = 'send' | 'resend' | 'retry-cancel' | 'confirm-portal' | 'settle'
+/** Eksiğin düzeltileceği yer: şirket kartı ve e-Belge ayarları, alıcının cari kartı ya da kaynak belge */
+export type FixAreaDto = 'company' | 'receiver' | 'source'
+export interface DocumentFixDto {
+  readonly area: FixAreaDto
+  readonly text: string
+}
 
 /**
  * Kaynak belge: finans faturası `{ module: 'finance', type: 'invoice', id }`, perakende satış fişi ya da stok sevki
@@ -62,6 +68,11 @@ export interface EDocumentDto {
   readonly respondedAt: string
   readonly responseReason: string
   readonly retryCount: number
+  /** Reddedilen belgede karar verildiği an; karar bekliyorsa ya da ret yoksa boş */
+  readonly resolvedAt: string
+  readonly resolutionNote: string
+  /** Alıcıya e-postayla son gönderim; gönderilmediyse boş */
+  readonly emailedAt: string
   /** UBL-TR oluşturuldu */
   readonly hasXml: boolean
   /** Belgenin durumunun izin verdiği işlemler; kullanıcı izni ayrıca denetlenir */
@@ -71,6 +82,9 @@ export interface EDocumentDto {
 }
 
 export interface EDocumentDetailDto extends EDocumentDto {
+  readonly companyId: string
+  /** Hatalı belgenin güncel kayıtlardaki eksikleri; boşsa belge olduğu gibi yeniden gönderilebilir */
+  readonly fixes: readonly DocumentFixDto[]
   readonly history: ReadonlyArray<{
     readonly at: string
     readonly status: DocumentStatusDto
@@ -107,6 +121,8 @@ export interface EDocumentPageFilter {
   readonly kind: DocumentKindDto
   /** Boşsa bütün durumlar */
   readonly statuses?: readonly DocumentStatusDto[]
+  /** Yalnızca reddedilmiş ve kararı verilmemiş belgeler */
+  readonly undecided?: boolean
   readonly grid: PageRequest
 }
 export interface EDocumentPageDto extends PageResult<EDocumentDto> {
@@ -154,3 +170,24 @@ export const ResendPendingDocuments = defineCommand<Record<string, never>, { rea
 export const ConfirmPortalCancellation = defineCommand<Ref & { readonly reason: string }, EDocumentDetailDto>(
   'edocument.confirm-portal-cancellation.v1'
 )
+/**
+ * Reddedilen belgeyi iptal etmeden kapatır (alıcıyla anlaşıldı, mal döndü); gerekçe geçmişe yazılır. Fatura iptal
+ * edilecekse finansta iptal edilir, belge kendiliğinden kapanır. İzin: edocument.document.cancel
+ */
+export const SettleRejection = defineCommand<Ref & { readonly note: string }, EDocumentDetailDto>('edocument.settle-rejection.v1')
+
+/** E-posta kutusuna önerilen alıcı, konu ve metin. İzin: edocument.document.read */
+export interface DocumentEmailDraftDto {
+  /** Kurulumda e-posta gönderimi açık */
+  readonly canSend: boolean
+  readonly recipient: string
+  readonly subject: string
+  readonly body: string
+}
+/** Alıcıya ulaşmamış ya da iptal edilmiş belgede null */
+export const GetDocumentEmail = defineQuery<{ readonly id: string }, DocumentEmailDraftDto | null>('edocument.get-document-email.v1')
+/** Belgenin PDF çıktısını alıcıya e-postayla gönderir; ileti kaydın yazışmasına düşer. İzin: edocument.document.write-message */
+export const EmailDocument = defineCommand<
+  Ref & { readonly recipient: string; readonly subject: string; readonly body: string },
+  EDocumentDetailDto
+>('edocument.email-document.v1')

@@ -1,7 +1,9 @@
-/** e-Belge · Çalışma alanı: bekleyen, hatalı ve reddedilen giden belgeler, işlem ve yanıt bekleyen gelen belgeler. */
+/** e-Belge · Çalışma alanı: kullanıcının yapacağı işler, aciliyet sırasıyla. */
 import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetEDocumentSettings, GetInboxSummary, ListEDocuments, type DocumentStatusDto } from '../../../contracts/index.ts'
+import { GetSetupStatus, GetWorklist, type WorkKindDto } from '../../../contracts/index.ts'
+import { dateTime, str } from '../form-errors.ts'
+import { workRow } from '../work.ts'
 
 interface Tile {
   title: string
@@ -12,65 +14,52 @@ interface Tile {
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [canRead, canInbox, canQuery, canSetup, canProvider] = await Promise.all([
+  const [canRead, canInbox, canSetup] = await Promise.all([
     ctx.can('edocument.document.read'),
     ctx.can('edocument.inbox.read'),
-    ctx.can('edocument.taxpayer.query'),
     ctx.can('edocument.settings.manage'),
-    ctx.can('edocument.provider.manage'),
   ])
+  const [work, setup] = await Promise.all([ctx.queries.ask(GetWorklist, {}), canSetup ? ctx.queries.ask(GetSetupStatus, {}) : null])
+  const c = work.counts
+  // Kutucuk yalnızca o türden işleri gösterir; belge hangi listedeyse oraya gidilir.
+  const only = str(ctx.query.work)
+  const filters: ReadonlyArray<{ key: string; works: readonly WorkKindDto[] }> = [
+    { key: 'answer', works: ['answer'] },
+    { key: 'problem', works: ['fix', 'cancel', 'decide'] },
+    { key: 'send', works: ['send'] },
+    { key: 'convert', works: ['convert'] },
+  ]
+  const filter = filters.find((f) => f.key === only)
+  const base = ctx.url('workspace.index')
+  const items = filter ? work.items.filter((i) => filter.works.includes(i.work)) : work.items
   const tiles: Tile[] = []
+  const tile = (title: string, icon: string, count: number, href: string, alert = false) => tiles.push({ title, value: String(count), icon, href, alert: alert && count > 0 })
+  if (canInbox) tile(__('Yanıt bekleyen'), 'ti ti-clock', c.answer, `${base}?work=answer`, work.items.some((i) => i.daysLeft !== null && i.daysLeft <= 2))
+  if (canRead) tile(__('Sorunlu giden belge'), 'ti ti-alert-triangle', c.fix + c.cancel + c.decide, `${base}?work=problem`, true)
+  if (canRead && c.send) tile(__('Elle gönderilecek'), 'ti ti-send', c.send, `${base}?work=send`)
+  if (canInbox) tile(__('Kayda alınacak gelen'), 'ti ti-inbox', c.convert, `${base}?work=convert`)
+  if (work.drafts !== null) tile(__('Kesinleşecek fatura'), 'ti ti-file-description', work.drafts, ctx.url('pending.show'))
+  const total = filter ? filter.works.reduce((sum, w) => sum + c[w], 0) : Object.values(c).reduce((a, b) => a + b, 0)
   const links: Array<{ label: string; href: string }> = []
-  if (canRead) {
-    const all = await ctx.queries.ask(ListEDocuments, {})
-    const tile = (title: string, icon: string, statuses: DocumentStatusDto[], alert = false) => {
-      const found = all.filter((d) => statuses.includes(d.status))
-      // Kutucuk, belgelerin bulunduğu listeyi açar.
-      const kind = (['earsiv', 'eirsaliye'] as const).find((k) => found.length && found.every((d) => d.kind === k)) ?? 'efatura'
-      tiles.push({
-        title,
-        value: String(found.length),
-        icon,
-        href: `${ctx.url(`${kind}.index`)}?view=${statuses.includes('error') ? 'problem' : statuses[0]!}`,
-        alert: alert && found.length > 0,
-      })
-    }
-    tile(__('Kuyrukta'), 'ti ti-clock', ['queued', 'sending'])
-    tile(__('Hatalı ya da gönderilemeyen'), 'ti ti-alert-triangle', ['error', 'failed'], true)
-    tile(__('Alıcının reddettiği'), 'ti ti-x', ['rejected'], true)
-    links.push({ label: __('e-Faturalar'), href: ctx.url('efatura.index') })
-    links.push({ label: __('e-Arşiv faturalar'), href: ctx.url('earsiv.index') })
-    links.push({ label: __('e-İrsaliyeler'), href: ctx.url('eirsaliye.index') })
-  }
-  if (canInbox) {
-    const s = await ctx.queries.ask(GetInboxSummary, {})
-    const inboxTile = (title: string, icon: string, counts: { efatura: number; eirsaliye: number }, view: string, alert = false) =>
-      tiles.push({
-        title,
-        value: String(counts.efatura + counts.eirsaliye),
-        icon,
-        href: `${ctx.url(counts.eirsaliye && !counts.efatura ? 'inbox-eirsaliye.index' : 'inbox-efatura.index')}?view=${view}`,
-        alert,
-      })
-    inboxTile(__('Gelen, işlem bekleyen'), 'ti ti-inbox', s.todo, 'todo')
-    inboxTile(s.urgent ? __('Yanıt bekleyen ({urgent} tanesinin süresi doluyor)', { urgent: s.urgent }) : __('Yanıt bekleyen'), 'ti ti-clock', s.waiting, 'waiting', s.urgent + s.failed > 0)
-    links.push({ label: __('Gelen e-Faturalar'), href: ctx.url('inbox-efatura.index') })
-    links.push({ label: __('Gelen e-İrsaliyeler'), href: ctx.url('inbox-eirsaliye.index') })
-  }
-  if (canQuery) links.push({ label: __('Mükellef sorgula'), href: ctx.url('taxpayers.index') })
-  let started = true
-  if (canSetup) {
-    const s = await ctx.queries.ask(GetEDocumentSettings, {})
-    started = !!(s.efaturaSince || s.earsivSince || s.eirsaliyeSince)
-    links.push({ label: __('e-Belge ayarları'), href: ctx.url('settings.show') })
-    links.push({ label: __('Seriler'), href: ctx.url('series.index') })
-  }
-  if (canProvider) links.push({ label: __('Entegratör'), href: ctx.url('provider.show') })
+  if (canRead) links.push({ label: __('Dönem kontrolü'), href: ctx.url('period.show') })
+  if (await ctx.can('edocument.taxpayer.query')) links.push({ label: __('Mükellef sorgula'), href: ctx.url('taxpayers.index') })
+  if (canSetup) links.push({ label: __('Kurulum rehberi'), href: ctx.url('setup.show') })
   // atlas:tiles
   return respond.view('edocument::workspace', {
-    started,
+    started: setup?.started ?? true,
+    setupUrl: ctx.url('setup.show'),
+    setupLeft: setup ? setup.steps.filter((s) => !s.done).length : 0,
+    testProvider: work.testProvider,
     tiles,
-    setupUrl: ctx.url('settings.show'),
-    sideLinks: [{ title: __('Kayıtlar'), links }],
+    rows: items.map((i) => workRow(ctx, i)),
+    more: total - items.length,
+    filtered: !!filter,
+    allUrl: base,
+    side: [
+      ...(work.inbox ? [{ label: __('Gelen belgeler son alındı'), value: dateTime(work.inbox.syncedAt) || __('Henüz alınmadı') }] : []),
+      ...(canRead ? [{ label: __('Yolda olan giden belge'), value: String(work.inProgress) }] : []),
+    ],
+    syncError: work.inbox?.error ?? '',
+    sideLinks: [{ title: __('Sık işler'), links }],
   })
 }
