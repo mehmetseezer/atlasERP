@@ -1,6 +1,7 @@
 import { Token } from '@atlas/core-kernel'
 import type { SequenceService } from './sequences.ts'
 import type { FileService } from './storage.ts'
+import type { UserPhotoService } from './user-photos.ts'
 import type { BackupService } from './backup.ts'
 import type { PasswordService } from './passwords.ts'
 import type { ActivityService } from './activity.ts'
@@ -23,6 +24,7 @@ import type { CustomFieldService } from './custom-fields.ts'
 export const ServicesTokens = {
   Sequences: new Token<SequenceService>('services.sequences'),
   Files: new Token<FileService>('services.files'),
+  UserPhotos: new Token<UserPhotoService>('services.user-photos'),
   Backups: new Token<BackupService>('services.backups'),
   Passwords: new Token<PasswordService>('services.passwords'),
   Activity: new Token<ActivityService>('services.activity'),

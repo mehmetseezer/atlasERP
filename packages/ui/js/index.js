@@ -45,6 +45,7 @@ import { registerScanInput } from './components/scan_input.js'
 import { installPageTour } from './modules/page_tour.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
+import { installFileDrop } from './modules/file_drop.js'
 import { installBulkSelect } from './modules/bulk_select.js'
 import { installFormGuard } from './modules/form_guard.js'
 import { installGridLayout } from './modules/grid_layout.js'
@@ -113,6 +114,7 @@ installTurboHooks(Alpine)
 installSubmitGuard(Alpine)
 installPageScripts()
 installShowWhen()
+installFileDrop()
 installBulkSelect()
 installGridLayout()
 installNotices(Alpine)

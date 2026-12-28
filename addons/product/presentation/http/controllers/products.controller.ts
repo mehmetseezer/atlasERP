@@ -2,7 +2,7 @@
  * Ürün listeleri ve ürün kartı (Modül Kitapçığı product, "Ekranlar ve menü"): Genel, Birimler,
  * Stok, Teknik özellikler, Vergi, Ek bilgiler; kart altında Varyantlar ile Birimler ve barkodlar.
  */
-import { __, translated, dateText, decimalText } from '@atlas/kernel'
+import { ValidationError, __, translated, dateText, decimalText } from '@atlas/kernel'
 import {
   pageGrid,
   pageRequest,
@@ -130,6 +130,7 @@ async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Prom
     links: {
       create: `${ctx.url('products.new')}${type === 'service' ? '?type=service' : ''}`,
       show: (id: string) => ctx.url('products.show', { id }),
+      image: (id: string) => `${ctx.url('images.file', { id })}?size=small`,
       toggleInactive: includeInactive ? base : `${base}?inactive=1`,
       clearCategory: base,
     },
@@ -319,7 +320,7 @@ async function productForm(
       categoryOptions: categories.map((c) => ({ value: c.id, label: c.path, sublabel: c.code })),
       // Pasif marka yalnızca ürünün kendi markasıysa listede kalır.
       brandOptions: brands.filter((b) => b.isActive || b.id === product?.brandId).map((b) => ({ value: b.id, label: b.name })),
-      images: images.map((i) => ({ ...i, url: ctx.url('images.file', { id: i.id }) })),
+      images: images.map((i) => ({ ...i, url: ctx.url('images.file', { id: i.id }), small: `${ctx.url('images.file', { id: i.id })}?size=small` })),
       taxGroupOptions: taxGroups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
       canCost,
       canDelete,
@@ -538,12 +539,13 @@ export function generate(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export function addImage(ctx: HttpRequestContext): Promise<HttpResponse> {
   return section(ctx, 'images', async () => {
-    const file = ctx.files.image
-    await ctx.commands.dispatch(AddProductImage, {
-      templateId: ctx.params.id!,
-      name: file?.name ?? '',
-      data: file?.bytes ?? new Uint8Array(),
-    })
+    const files = ctx.fileLists.image ?? []
+    const reject = (message: string) => new ValidationError(__('Geçersiz girdi'), [{ path: 'image', message }])
+    if (!files.length) throw reject(__('Dosya seçin.'))
+    for (const file of files) {
+      if (file.error) throw reject(`${file.name}: ${file.error}`)
+      await ctx.commands.dispatch(AddProductImage, { templateId: ctx.params.id!, name: file.name, data: file.bytes })
+    }
     return 'saved=images'
   })
 }
@@ -564,8 +566,8 @@ export function removeImage(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 /** Görselin içeriği; `<img>` bu adresi gösterir. */
 export async function image(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const { name, mime, data } = await ctx.queries.ask(ReadProductImage, { id: ctx.params.id! })
-  return { kind: 'download', filename: name, contentType: mime, body: data }
+  const { name, mime, data } = await ctx.queries.ask(ReadProductImage, { id: ctx.params.id!, ...(ctx.query.size === 'small' ? { thumbnail: true } : {}) })
+  return { kind: 'download', filename: name, contentType: mime, body: data, inline: true }
 }
 
 export function addBarcode(ctx: HttpRequestContext): Promise<HttpResponse> {

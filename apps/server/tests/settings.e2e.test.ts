@@ -1,4 +1,5 @@
 /** Kişisel ayarlar (ADR-0065): tercih hesapta saklanır, yalnızca sahibini etkiler ve bütün listelerde geçerlidir. */
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type CookieClient, type HttpHarness } from './http-harness.ts'
 
@@ -65,6 +66,31 @@ describe('kişisel ayarlar', () => {
     await admin.post('/account/preferences', { pageSize: '', dateFormat: '' })
     expect(await rows()).toBe(18)
     expect((await admin.get('/base/audit')).text).toMatch(/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/)
+  })
+
+  it('profil resmini yalnızca kendisi değiştirir, aynı şirketin üyeleri görür', async () => {
+    const other = await open(OTHER)
+    const png = await sharp({ create: { width: 900, height: 300, channels: 3, background: '#aa2266' } }).png().toBuffer()
+    const photo = { field: 'photo', name: 'ben.png', content: png }
+    const bad = await admin.upload('/account/photo', {}, { ...photo, content: 'resim değil' })
+    expect([bad.status, bad.text.includes('Resim açılamadı')]).toEqual([422, true])
+    expect((await admin.upload('/account/photo', {}, photo)).status).toBe(303)
+    const url = /src="(\/account\/photos\/[^"]+)"/.exec((await admin.get('/')).text)![1]!
+    const shown = await other.get(url)
+    expect([shown.status, shown.headers.get('content-type')]).toEqual([200, 'image/webp'])
+    expect((await admin.get('/base/users')).text).toContain(url)
+    expect((await other.get('/')).text).not.toContain('/account/photos/')
+
+    const foreign = await harness.dispatch<{ id: string }>('base.create-company.v1', { code: 'DIS', legalName: 'Dış Ltd' }, companyId)
+    const outsider = { email: 'c@dis.test', password: 'Mavi-Deniz-Kalem-41' }
+    const user = await harness.dispatch<{ id: string }>('base.create-user.v1', { name: 'Third', email: outsider.email, roleIds: [] }, foreign.id)
+    await harness.dispatch('base.set-user-password.v1', { id: user.id, password: outsider.password }, foreign.id)
+    expect((await (await open(outsider)).get(url)).status).toBe(404)
+    expect((await harness.client().get(url)).status).toBe(404)
+
+    expect((await admin.post('/account/photo/remove')).status).toBe(303)
+    expect((await admin.get('/')).text).not.toContain('/account/photos/')
+    expect((await admin.get(url)).status).toBe(404)
   })
 
   it('listede olmayan değer kaydedilmez', async () => {

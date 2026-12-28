@@ -240,7 +240,7 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       'notifications.open',
       'notifications.read-all',
       'account.settings',
-      'account.settings.save',
+      'account.settings.save', 'account.photo', 'account.photo.save', 'account.photo.remove',
       'account.preferences',
       'account.notifications',
       'account.notifications.save',
@@ -254,7 +254,7 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       'account.api-tokens.revoke',
     ]
     // Kaydın ve listenin kendi iznini denetler (record-panel ve list-views.e2e.test.ts)
-    platformSignedIn.push('records.info', 'records.activity', 'records.comment', 'records.follow', 'records.files', 'records.attach', 'records.download', 'records.hide', 'records.messages', 'records.message-file', 'records.write', 'records.resend', 'records.message-file')
+    platformSignedIn.push('records.info', 'records.activity', 'records.comment', 'records.follow', 'records.files', 'records.attach', 'records.download', 'records.thumb', 'records.hide', 'records.messages', 'records.message-file', 'records.write', 'records.resend', 'records.message-file')
     platformSignedIn.push('views.save', 'views.delete')
     // Kullanıcının kendi tanıtım turu kaydı (tours.e2e.test.ts)
     platformSignedIn.push('tours.seen')

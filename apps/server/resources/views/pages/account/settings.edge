@@ -10,6 +10,24 @@
     <div style="height: 12px"></div>
   @end
   <p class="ax-muted" style="margin: 0 0 12px">Bu ayarlar yalnızca sizin ekranınızı değiştirir ve oturum açtığınız her cihazda geçerlidir.</p>
+  <section class="ax-card ax-card__body" style="max-width: 760px; margin-bottom: 12px">
+    <h2 class="ax-home__title" style="margin: 0 0 12px">Profil resmi</h2>
+    @let(photo = await userPhoto(auth.user.id))
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+      @!component('ui::components/avatar', { src: photo, name: auth.user.fullName, size: 72 })
+      <form method="POST" action="/account/photo" enctype="multipart/form-data" style="flex: 1; min-width: 240px">
+        {{ csrfField() }}
+        @!component('ui::components/file_drop', { name: 'photo', accept: 'image/png,image/jpeg,image/webp,image/gif', auto: true, icon: 'ti ti-upload', hint: 'PNG, JPG, WEBP ya da GIF. Resim ortasından kare kesilir.', error: photoError })
+      </form>
+      @if(photo)
+        <form method="POST" action="/account/photo/remove">
+          {{ csrfField() }}
+          @!component('ui::components/button', { text: 'Resmi kaldır', type: 'submit', variant: 'subtle', icon: 'ti ti-trash' })
+        </form>
+      @end
+    </div>
+    <p class="ax-muted" style="margin: 12px 0 0">Resminizi aynı şirkette çalışan kullanıcılar görür.</p>
+  </section>
   {{-- Tam sayfa yenilenir: tarayıcı metinleri ve tema yeni seçimle yüklenir. --}}
   <form id="user-settings" method="POST" action="/account/settings" data-turbo="false" style="display: grid; gap: 12px; max-width: 760px">
     {{ csrfField() }}

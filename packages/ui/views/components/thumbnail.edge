@@ -1,0 +1,12 @@
+{{--
+  Atlas v4 — Küçük resim (liste satırı, ek satırı). Resim yoksa aynı boyda ikon gösterilir; satırlar kaymaz.
+  Props: src, alt (yanında adı yazıyorsa boş bırakılır), icon (varsayılan 'ti ti-photo'), size (24–64, varsayılan 32)
+--}}
+@let(size = Number($props.get('size') || 32))
+<span class="ax-thumb" style="width: {{ size }}px; height: {{ size }}px">
+  @if($props.get('src'))
+    <img src="{{ $props.get('src') }}" alt="{{ $props.get('alt') || '' }}" loading="lazy" />
+  @else
+    <i class="{{ $props.get('icon') || 'ti ti-photo' }}" aria-hidden="true"></i>
+  @end
+</span>

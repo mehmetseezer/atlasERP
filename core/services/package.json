@@ -8,10 +8,11 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlas/kernel": "*",
-    "@atlas/core-kernel": "*",
     "@atlas/core-data": "*",
+    "@atlas/core-kernel": "*",
+    "@atlas/core-security": "*",
+    "@atlas/kernel": "*",
     "@atlas/sdk": "*",
-    "@atlas/core-security": "*"
+    "sharp": "^0.35.6"
   }
 }

@@ -56,6 +56,9 @@ function choices(chosen: UserPreferences) {
   }
 }
 
+/** Sayfanın verisi; profil resmi reddedilince sayfa nedeniyle yeniden çizilir. */
+export const settingsPage = (ctx: HttpContext, photoError?: string) => ({ saved: ctx.request.qs().saved === '1', photoError, ...choices(ctx.atlas.preferences) })
+
 /** Gönderilen tercihler; formda olmayan tercih değişmez. Gövde çözümleyici boş alanı null yapar: seçim kaldırılmıştır. */
 function submitted(ctx: HttpContext): UserPreferences {
   const body = ctx.request.body()
@@ -72,7 +75,7 @@ export function registerSettingsRoutes(): void {
   router
     .get('/account/settings', async (ctx) => {
       if (!ctx.atlas.principal?.userId) return ctx.response.redirect().toPath('/')
-      return ctx.view.render('pages/account/settings', { saved: ctx.request.qs().saved === '1', ...choices(ctx.atlas.preferences) })
+      return ctx.view.render('pages/account/settings', settingsPage(ctx))
     })
     .as('account.settings')
 

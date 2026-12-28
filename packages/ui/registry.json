@@ -284,6 +284,9 @@
         "src": {
           "type": "url"
         },
+        "userId": {
+          "type": "string"
+        },
         "initials": {
           "type": "string"
         },
@@ -476,6 +479,43 @@
           "values": ["bullet", "number", "check", "pairs"],
           "default": "bullet"
         }
+      }
+    },
+    "thumbnail": {
+      "partial": "ui::components/thumbnail",
+      "file": "views/components/thumbnail.edge",
+      "label": "Thumbnail",
+      "icon": "ti ti-photo",
+      "category": "display",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "src": { "type": "path" },
+        "alt": { "type": "string" },
+        "icon": { "type": "string" },
+        "size": { "type": "number", "default": 32 }
+      }
+    },
+    "file-drop": {
+      "partial": "ui::components/file_drop",
+      "file": "views/components/file_drop.edge",
+      "label": "File drop",
+      "icon": "ti ti-upload",
+      "category": "forms",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "name": { "type": "string" },
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "hint": { "type": "string" },
+        "accept": { "type": "string" },
+        "multiple": { "type": "boolean" },
+        "required": { "type": "boolean" },
+        "auto": { "type": "boolean" },
+        "icon": { "type": "string" },
+        "maxMb": { "type": "number", "default": 20 },
+        "error": { "type": "string" }
       }
     },
     "image": {

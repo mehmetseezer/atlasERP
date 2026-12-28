@@ -6,7 +6,8 @@ import { userPrincipal } from '@atlas/kernel'
 import { ExecutionContext, FixedClock, UlidGenerator } from '@atlas/core-kernel'
 import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import { AuditService } from '@atlas/core-security'
-import { ActivityService, FileService, LocalBlobStore, parseMentions, sanitizeFileName } from '../src/index.ts'
+import sharp from 'sharp'
+import { ActivityService, FileService, LocalBlobStore, UserPhotoService, parseMentions, prepareImage, sanitizeFileName } from '../src/index.ts'
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37])
 let dir: string
@@ -38,6 +39,7 @@ afterEach(async () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
+const picture = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#2266aa' } })
 const ali = userPrincipal('u-ali', { permissions: [] })
 const as = <T>(companyId: string, fn: () => Promise<T>) => context.run({ principal: ali, companyId, correlationId: 'c' }, fn)
 
@@ -81,6 +83,25 @@ describe('FileService', () => {
     await expect(as('c1', () => files.accessFor('crm').hide(f.id))).rejects.toThrow(/bulunamadı/)
     await as('c1', () => own.hide(f.id))
     await expect(as('c1', () => own.read(f.id))).rejects.toThrow(/bulunamadı/)
+  })
+
+  it('küçük resim bir kez üretilir, modül sınırına uyar ve özgün dosya silinmedikçe temizlenmez', async () => {
+    const own = new FileService({ tx, context, ids: new UlidGenerator(new FixedClock('2026-06-01T10:00:00.000Z')), blobs }).accessFor('product')
+    const f = await as('c1', async () => own.store({ name: 'kapak.png', data: await picture(800, 400).png().toBuffer() }))
+    const small = await as('c1', () => own.thumbnail(f.id))
+    expect(small.mime).toBe('image/webp')
+    expect(await sharp(small.data).metadata()).toMatchObject({ format: 'webp', width: 320, height: 160 })
+    await expect(as('c1', () => files.accessFor('crm').thumbnail(f.id))).rejects.toThrow(/bulunamadı/)
+    await expect(as('c2', () => own.thumbnail(f.id))).rejects.toThrow(/bulunamadı/)
+    const kept = join(dir, 'storage', 'thumbs', '2026', '06', f.id)
+    utimesSync(kept, new Date('2026-05-01'), new Date('2026-05-01'))
+    writeFileSync(join(dir, 'storage', 'thumbs', 'yetim'), 'x')
+    utimesSync(join(dir, 'storage', 'thumbs', 'yetim'), new Date('2026-05-01'), new Date('2026-05-01'))
+    expect(await files.collectOrphans()).toBe(1)
+    writeFileSync(kept, 'saklanan')
+    expect(Buffer.from((await as('c1', () => own.thumbnail(f.id))).data).toString()).toBe('saklanan')
+    const pdf = await as('c1', () => own.store({ name: 'a.pdf', data: PDF }))
+    await expect(as('c1', () => own.thumbnail(pdf.id))).rejects.toThrow(/küçük resmi yok/)
   })
 
   it('dosya adı ve anahtar güvenliği', async () => {
@@ -144,5 +165,39 @@ describe('ActivityService', () => {
 
   it('bahsetmeleri ayrıştırır', () => {
     expect(parseMentions('selam @ali, @ali ve mail@site.com @veli.')).toEqual(['ali', 'veli'])
+  })
+})
+
+describe('resimler', () => {
+  it('yönü düzeltilir, küçültülür ve üst verileri atılır', async () => {
+    const photo = await picture(3000, 1000).withExif({ IFD0: { Copyright: 'Konum: Ankara' } }).withMetadata({ orientation: 6 }).jpeg().toBuffer()
+    const saved = await prepareImage({ name: 'Raf.JPEG', data: photo })
+    expect(saved.name).toBe('Raf.jpg')
+    const meta = await sharp(saved.data).metadata()
+    expect([meta.format, meta.width, meta.height, meta.orientation, meta.exif]).toEqual(['jpeg', 683, 2048, undefined, undefined])
+    expect((await prepareImage({ name: 'a.gif', data: await picture(10, 10).gif().toBuffer() })).name).toBe('a.png')
+  })
+
+  it('resim olmayan ya da bozuk dosya reddedilir', async () => {
+    await expect(prepareImage({ name: 'a.pdf', data: PDF })).rejects.toThrow(/PNG, JPG/)
+    await expect(prepareImage({ name: 'a.png', data: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]) })).rejects.toThrow(/açılamadı/)
+  })
+
+  it('profil resmi şirkete bağlı değildir, kare kesilir; değişince eskisi gizlenir', async () => {
+    const all = new FileService({ tx, context, ids: new UlidGenerator(new FixedClock('2026-06-01T10:00:00.000Z')), blobs })
+    const photos = new UserPhotoService({ tx, context, files: all.platformAccess('account') })
+    const image = async (w: number, h: number) => ({ name: 'ben.png', data: await picture(w, h).png().toBuffer() })
+    const user = userPrincipal('u-ali', { permissions: [] })
+    const me = <T>(fn: () => Promise<T>) => context.run({ principal: user, correlationId: 'c' }, fn)
+    await me(async () => photos.save(await image(900, 300)))
+    const first = (await photos.fileOf('u-ali'))!
+    const shown = await sharp((await photos.read('u-ali')).data).metadata()
+    expect([shown.width, shown.height]).toEqual([320, 320])
+    await expect(as('c1', () => all.read(first))).rejects.toThrow(/bulunamadı/)
+    await me(async () => photos.save(await image(300, 300)))
+    expect(await photos.fileOf('u-ali')).not.toBe(first)
+    await expect(all.platformAccess('account').read(first)).rejects.toThrow(/bulunamadı/)
+    await me(() => photos.remove())
+    await expect(photos.read('u-ali')).rejects.toThrow(/bulunamadı/)
   })
 })

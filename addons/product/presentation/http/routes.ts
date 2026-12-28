@@ -132,7 +132,7 @@ export function registerRoutes(http: HttpRegistry): void {
     path: '/products/:id/images',
     name: 'products.images.store',
     access: update,
-    uploads: true,
+    uploads: 'images',
     handle: products.addImage,
   })
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

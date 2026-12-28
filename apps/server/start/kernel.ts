@@ -69,6 +69,7 @@ import {
   PublicLinkService,
   ExtensionRegistry,
   FileService,
+  UserPhotoService,
   BackupService,
   PasswordService,
   JobQueue,
@@ -459,6 +460,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(ServicesTokens.CustomFields, { useValue: customFields })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
+      container.register(ServicesTokens.UserPhotos, { useValue: new UserPhotoService({ tx, context, files: files.platformAccess('account') }) })
       // Kayda bağlı yazışma: e-posta kapalıyken de kurulur (eski iletiler okunur, bekleyen iş sonuçlanır)
       const correspondence = new CorrespondenceService({
         tx,

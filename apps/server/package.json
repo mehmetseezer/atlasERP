@@ -59,6 +59,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/nodemailer": "^8.0.2",
     "hot-hook": "^1.1.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4"
   },

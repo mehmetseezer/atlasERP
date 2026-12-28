@@ -35,13 +35,20 @@ export function imageQueryHandlers(deps: ProductDeps) {
       return rows.map(toImage)
     },
   }
-  const read: QueryHandlerRegistration<{ id: string }, { name: string; mime: string; data: Uint8Array }> = {
+  const read: QueryHandlerRegistration<{ id: string; thumbnail?: boolean }, { name: string; mime: string; data: Uint8Array }> = {
     query: ReadProductImage,
     access: READ,
-    validate: readId,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const thumbnail = r.bool('thumbnail') ?? false
+      r.done()
+      return { id, thumbnail }
+    },
     async handle(input, ctx) {
       const row = await deps.t.images.findOne({ id: input.id })
       if (!row) throw new NotFoundError(__('Görsel bulunamadı.'))
+      if (input.thumbnail) return { name: row.file_name, ...(await ctx.files.thumbnail(row.file_id)) }
       const { file, data } = await ctx.files.read(row.file_id)
       return { name: file.name, mime: file.mime, data }
     },
