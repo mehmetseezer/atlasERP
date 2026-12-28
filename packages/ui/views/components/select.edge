@@ -1,7 +1,9 @@
 {{--
   Atlas v4 — Select / arama destekli Lookup (D365 lookup davranışı)
-  Props: name, id, value, placeholder, options [{value,label,sublabel,disabled}], label, hint, error, icon,
+  Props: name, id, value, placeholder, options [{value,label,sublabel,disabled,parent}], label, hint, error, icon,
          required, disabled, searchable, size ('sm'|'md'|'lg'), class, attributes (yalnızca yerel <select>: x-model, aria-label…)
+         dependsOn (yalnızca searchable: aynı formdaki üst alanın adı; o alanın değerine eşit `parent`'lı seçenekler listelenir),
+         waitingText (üst alan boşken panelde yazan metin)
   Slot: main (<option> listesi)
   searchable: panel body'ye taşınır (modal içinde kırpılmaz); ok tuşları, Enter ve Escape desteklenir.
 --}}
@@ -17,6 +19,8 @@
 @let(required = $props.get('required') || false)
 @let(disabled = $props.get('disabled') || false)
 @let(searchable = Boolean($props.get('searchable')))
+@let(dependsOn = $props.get('dependsOn') || '')
+@let(waitingText = $props.get('waitingText') || '')
 @let(size = $props.get('size') || 'md')
 @let(customClass = $props.get('class') || '')
 @let(slotContent = await $slots.main())
@@ -25,7 +29,7 @@
 
 <div class="ax-field {{ customClass }}"
   @if(searchable)
-    x-data="atlasLookup({ value: {{ JSON.stringify(value) }}, options: {{ JSON.stringify(options.map((opt) => ({ value: String(typeof opt === 'object' ? opt.value : opt), label: String(typeof opt === 'object' ? opt.label : opt), sublabel: typeof opt === 'object' && opt.sublabel ? String(opt.sublabel) : '', disabled: typeof opt === 'object' && !!opt.disabled }))) }} })"
+    x-data="atlasLookup({ value: {{ JSON.stringify(value) }}, dependsOn: {{ JSON.stringify(dependsOn) }}, options: {{ JSON.stringify(options.map((opt) => ({ value: String(typeof opt === 'object' ? opt.value : opt), label: String(typeof opt === 'object' ? opt.label : opt), sublabel: typeof opt === 'object' && opt.sublabel ? String(opt.sublabel) : '', disabled: typeof opt === 'object' && !!opt.disabled, ...(dependsOn ? { parent: String(opt.parent || '') } : {}) }))) }} })"
     x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window.capture="reposition()"
   @end
 >
@@ -75,7 +79,10 @@
               <i class="ti ti-check" x-show="opt.value === selected" aria-hidden="true"></i>
             </button>
           </template>
-          <div class="ax-lookup__empty" x-show="filtered.length === 0">Eşleşen kayıt yok.</div>
+          @if(dependsOn && waitingText)
+            <div class="ax-lookup__empty" x-show="waiting">{{ waitingText }}</div>
+          @end
+          <div class="ax-lookup__empty" x-show="filtered.length === 0{{ dependsOn && waitingText ? ' && !waiting' : '' }}">Eşleşen kayıt yok.</div>
         </div>
       </div>
     </template>
