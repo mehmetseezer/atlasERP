@@ -16,6 +16,8 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @atlas/server",
+    "demo": "npm run demo -w @atlas/server",
+    "demo:reset": "npm run demo -w @atlas/server -- --reset",
     "env:key": "node apps/server/bin/env-key.ts",
     "build:assets": "npm run build:assets -w @atlas/server",
     "atlas": "node packages/cli/bin/atlas.ts",

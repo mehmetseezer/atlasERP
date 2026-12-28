@@ -5,6 +5,7 @@
     "apps/*/config/**/*.ts",
     "apps/*/start/**/*.ts",
     "apps/*/http/**/*.ts",
+    "apps/*/demo/**/*.ts",
     "apps/*/adonisrc.ts",
     "apps/*/vite.config.ts",
     "apps/*/tests/**/*.ts",
