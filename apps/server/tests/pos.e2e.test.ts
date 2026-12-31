@@ -287,6 +287,23 @@ describe('Perakende satış', () => {
     await settings({ postInvoice: false })
   })
 
+  it('otomatik kesinleşme açıkken iadeli vardiya takılmadan kapanır; iade faturası vardiya numarasını taşır', async () => {
+    await settings({ postInvoice: true })
+    const [k, v] = [await register(), await product('120', '10')]
+    const shift = await open(k.id, '0')
+    const sold = await receiptOf((await sell(k.id, sale(v, '120', '2', { payments: [{ method: 'cash', amount: '240' }] }))).id)
+    const { approvalId } = await approve(k.id, 'return')
+    const back = await post(k.id, 'returns', { uuid: randomUUID(), receiptId: sold.id, lines: [{ lineId: sold.lines[0]!.id, qty: '1' }], method: 'cash', reason: 'Beğenilmedi', approvalId })
+    expect(back.status, back.body.message).toBe(200)
+    expect((await close(k.id, shift.id, '120')).status).toBe(200)
+    await settle()
+    const done = await shiftOf(shift.id)
+    expect(done, done.postError).toMatchObject({ status: 'closed', postError: '' })
+    expect(await ask<Invoice>('finance.get-invoice', { id: done.invoiceId! })).toMatchObject({ status: 'posted', totals: { total: '240.00' } })
+    expect(await ask<Invoice>('finance.get-invoice', { id: done.returnInvoiceId! })).toMatchObject({ status: 'posted', type: 'sale_return', supplierInvoiceNo: shift.number, totals: { total: '120.00' } })
+    await settings({ postInvoice: false })
+  })
+
   it('iskonto sınırını aşan satış PIN onayı ister; beş yanlış PIN kilitler', async () => {
     const [k, v] = [await register(), await product('100')]
     await open(k.id)

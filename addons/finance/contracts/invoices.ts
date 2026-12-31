@@ -268,6 +268,8 @@ export interface CreateInvoiceDraftInput {
   readonly edocumentPolicy?: EDocumentPolicyDto
   /** Asıl faturası tek tek gösterilemeyen iadelerin toplu faturası (perakende iadeleri) */
   readonly isReturn?: boolean
+  /** İadede karşı tarafın belge numarası; şirket carisinin iadesi numarasız kesinleşmez */
+  readonly supplierInvoiceNo?: string
   /** Aynı anahtarla ikinci çağrı yeni taslak açmaz, ilk taslağı döner (kabul 6) */
   readonly idempotencyKey: string
 }

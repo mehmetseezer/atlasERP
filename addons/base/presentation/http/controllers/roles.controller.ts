@@ -1,6 +1,6 @@
 import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { AddBusinessRoles, CreateRole, GetRole, ListMissingBusinessRoles, ListRoles, UpdateRole, type RoleDto } from '../../../contracts/index.ts'
+import { AddBusinessRoles, CompleteBusinessRole, CreateRole, GetRole, ListBusinessRoleGaps, ListMissingBusinessRoles, ListRoles, UpdateRole, type RoleDto } from '../../../contracts/index.ts'
 import { formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
 /** İzin kataloğu modül bazında gruplanır; grup başlığı modülün adıdır. */
@@ -40,6 +40,7 @@ export function roleControllers(catalog: PermissionCatalog) {
     return respond.view('base::roles/index', {
       roles,
       canManage,
+      gaps: canManage ? Object.fromEntries((await ctx.queries.ask(ListBusinessRoleGaps, {})).map((g) => [g.roleId, g.permissions.length])) : {},
       templates: canManage ? await ctx.queries.ask(ListMissingBusinessRoles, {}) : [],
       links: {
         templates: ctx.url('roles.templates'),
@@ -65,6 +66,8 @@ export function roleControllers(catalog: PermissionCatalog) {
   ) {
     const action = data.role ? ctx.url('roles.update', { id: data.role.id }) : ctx.url('roles.store')
     const roles = await ctx.queries.ask(ListRoles, {})
+    const gap = data.role && extra.canManage ? (await ctx.queries.ask(ListBusinessRoleGaps, {})).find((g) => g.roleId === data.role!.id) : undefined
+    const labels = new Map(catalog.permissions().map((p) => [p.name, p.label ?? p.name]))
     return respond.view(
       'base::roles/form',
       {
@@ -72,7 +75,8 @@ export function roleControllers(catalog: PermissionCatalog) {
         ...extra,
         parentOptions: roles.filter((r) => r.id !== data.role?.id).map((r) => ({ value: r.id, label: r.name })),
         groups: await groups(catalog, data.values.permissions),
-        links: { index: ctx.url('roles.index'), action },
+        missing: gap ? gap.permissions.map((p) => labels.get(p) ?? p) : [],
+        links: { index: ctx.url('roles.index'), action, complete: data.role ? ctx.url('roles.complete', { id: data.role.id }) : '' },
       },
       status
     )
@@ -139,5 +143,11 @@ export function roleControllers(catalog: PermissionCatalog) {
     }
   }
 
-  return { index, addTemplates, create, store, show, update }
+  async function complete(ctx: HttpRequestContext): Promise<HttpResponse> {
+    const id = ctx.params.id!
+    await ctx.commands.dispatch(CompleteBusinessRole, { id, version: Number(ctx.body.version) })
+    return respond.redirect(`${ctx.url('roles.show', { id })}?saved=1`)
+  }
+
+  return { index, addTemplates, create, store, show, update, complete }
 }

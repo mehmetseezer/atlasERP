@@ -15,12 +15,13 @@ sipariş ve fatura fiyatını biliyordu.
 - **Dağıtım mal bedeline, miktara ya da ağırlığa göredir.** Payların toplamı her zaman masrafa eşittir.
 - **Stok maliyeti stok modülünün komutuyla değişir** (`AddReceiptCost`). Eldeki malın payı stok değerine, çıkmış malın payı satılan malın
   maliyetine yazılır. Maliyet düzeltmeleri toplanır; sonradan gelen fiyat farkı masraf payını silmez.
-- **Muhasebede kaynak 159'dur** (`stock_landed_cost`). Masraf faturası 159'a yazılır, dağıtım 159'dan stoka aktarır.
+- **Muhasebede kaynak 157'dir** (`stock_landed_cost`). Masraf faturası 157'ye yazılır, dağıtım 157'den stoka aktarır. İlk seçilen 159 cari
+  bazında izlenir; dağıtım fişinin carisi olmadığı için fiş kesilemiyordu.
 - **Dağıtım geri alınabilir.** Aynı kabulün aynı miktarı iki dosyaya giremez.
 
 ## Sonuçlar
 
-- Masraf hizmetlerinin ürün kategorisine "Alış (hizmet)" rolü için 159 kuralı eklenmelidir; eklenmezse fatura gidere yazılır ve 159 alacak kalır.
+- Masraf hizmetlerinin ürün kategorisine "Alış (hizmet)" rolü için 157 kuralı eklenmelidir; eklenmezse fatura gidere yazılır ve 157 alacak kalır.
 - Fiyatı da değişmiş malda masraf payı fiyat farkına eklenir; ikisi birbirini ezmez.
 
 ## Değerlendirilen alternatifler

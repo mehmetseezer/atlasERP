@@ -28,6 +28,9 @@
             @if(r.isSystemAdmin)
               @!component('ui::components/badge', { text: 'Sistem yöneticisi', variant: 'warning' })
             @end
+            @if(gaps[r.id])
+              @!component('ui::components/badge', { text: gaps[r.id] + ' izin eksik', variant: 'warning' })
+            @end
           </td>
           <td>{{ r.description || '—' }}</td>
           <td class="ax-num">{{ r.isSystemAdmin ? 'Tümü' : r.permissions.length }}</td>

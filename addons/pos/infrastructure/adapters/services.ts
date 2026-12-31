@@ -167,6 +167,8 @@ export const posServices = (bus: () => Buses): PosServices => {
         // Satışlar fişte ya da e-Arşiv'de belgelendi; toplu fatura ikinci kez e-belge olmaz (iş kuralı 7).
         edocumentPolicy: 'skip',
         isReturn: i.isReturn,
+        // Şirket carisinden dönen mal belge numarası ister; toplu iadenin belgesi vardiyanın kendisidir.
+        ...(i.isReturn ? { supplierInvoiceNo: i.number } : {}),
         notes: `${i.number} vardiyasının perakende ${i.isReturn ? __('iadeleri') : __('satışları')}`,
         lines: i.lines.map((l) => ({ description: l.description, qty: '1', unitPrice: l.net, taxIds: [l.taxId] })),
       })

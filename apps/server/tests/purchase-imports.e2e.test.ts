@@ -127,6 +127,21 @@ describe('Satın alma · ithalat dosyası', () => {
     expect(await unitCost(v)).toBe('13.0000')
   })
 
+  it('dağıtımın fişi hazır kurallarla kesilir: masraf 157 hesabından stoka geçer', async () => {
+    await run('accounting.open-fiscal-year.v1', { year: Number(TODAY.slice(0, 4)), costSet: '7A' })
+    const v = await product('ITH-F')
+    const o = await receivedOrder([{ variantId: v, qty: '10', unitPrice: '10' }])
+    const f = await file('add-import-cost', { id: (await opened('Muhasebe', o)).id, kind: 'freight', basis: 'value', currencyCode: 'TRY', amount: '50' })
+    await file('allocate-import-file', { id: f.id, version: f.version })
+    await settle()
+    const rules = await q<Array<{ accountRole: string; accountCode: string }>>('accounting.list-mapping-rules.v1')
+    expect(rules.filter((r) => r.accountRole === 'stock_landed_cost')).toMatchObject([{ accountCode: '157' }])
+    const events = await q<Array<{ eventType: string; status: string; error: string; entryId: string | null }>>('accounting.list-posting-events.v1', {})
+    const landed = events.filter((e) => e.eventType.startsWith('stock.') && e.status === 'posted')
+    const entries = await Promise.all(landed.map((e) => q<{ lines: Array<{ accountCode: string; debit: string; credit: string }> }>('accounting.get-journal-entry.v1', { id: e.entryId })))
+    expect(entries.map((e) => e.lines.map((l) => [l.accountCode, l.debit, l.credit]))).toEqual([[['153', '50.00', '0.00'], ['157', '0.00', '50.00']]])
+  })
+
   it('ekran: dosya açılır, sipariş ve masraf eklenir, hata girilenle görünür, dağıtılır', async () => {
     const v = await product('ITH-E')
     const o = await receivedOrder([{ variantId: v, qty: '10', unitPrice: '10' }])

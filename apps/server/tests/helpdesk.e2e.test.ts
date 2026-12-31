@@ -286,6 +286,22 @@ describe('Destek', () => {
     expect((await web.get('/base/roles')).text).not.toContain('Hazır rolleri ekle')
   })
 
+  it('açılmış hazır rolün eksik izni ekranda görünür; tek düğmeyle eklenir, rolün kendi izinleri kalır', async () => {
+    type Role = { id: string; name: string; version: number; permissions: string[] }
+    const role = async () => (await harness.query<Role[]>('base.list-roles.v1', {}, companyId)).find((r) => r.name === 'Destek temsilcisi')!
+    const full = await role()
+    expect((await web.get('/base/roles')).text).not.toContain('izin eksik')
+    const own = 'hr.employee.read'
+    await harness.dispatch('base.update-role.v1', { id: full.id, version: full.version, permissions: [...full.permissions.filter((p) => p !== 'contacts.partner.read-all'), own] }, companyId)
+    expect((await web.get('/base/roles')).text).toContain('1 izin eksik')
+    const page = await web.get(`/base/roles/${full.id}`)
+    expect(page.text).toContain('Eksik izinleri ekle')
+    expect(page.text).not.toContain('@!component')
+    expect((await web.post(`/base/roles/${full.id}/complete`, { version: String((await role()).version) })).status).toBe(303)
+    expect((await role()).permissions.toSorted()).toEqual([...full.permissions, own].toSorted())
+    expect((await web.get(`/base/roles/${full.id}`)).text).not.toContain('Eksik izinleri ekle')
+  })
+
   it('ekranlar açılır; yanıt, şablon ve hatalı yanıt formda çalışır', async () => {
     const t = await open({ partnerId: partner, teamId: team, assigneeId: users.can, subject: '<b>Ekran</b>' })
     const macro = await run<Doc>('create-macro', { name: 'Karşılama', body: 'Sayın {musteri}, {bilet} kaydınız alındı.', nextStatus: 'pending_customer', active: true })

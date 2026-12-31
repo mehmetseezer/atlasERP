@@ -458,7 +458,7 @@ export interface StockSource {
  * Stok değerleme kayıtları (ADR-0034). Satın alınan malın girişini ve iadesini fatura yazar; burada atlanır.
  * Çıkış: 621 / stok. Sayım: stok / 397 ya da 197 / stok. Fire: 659 / stok. Üretime çıkış: 710 / stok ve
  * 151 / 711; üretimden giriş: stok / 151. Bakımda kullanılan parça gider yazılır, yarı mamule girmez: 770 / stok. Fiyat farkının çıkmış mala düşen payı: 621 / stok.
- * Sonradan eklenen masraf payı: stok ve 621 / 159.
+ * Sonradan eklenen masraf payı: stok ve 621 / 157.
  */
 export function stockLines(doc: StockSource): DraftLine[] {
   if (doc.currencyCode !== LOCAL_CURRENCY)

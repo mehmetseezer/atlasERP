@@ -143,6 +143,13 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     access: roleManage,
     handle: roles.update,
   })
+  http.route({
+    method: 'POST',
+    path: '/roles/:id/complete',
+    name: 'roles.complete',
+    access: roleManage,
+    handle: roles.complete,
+  })
 
   const accessManage = { permission: 'base.access.manage' }
   http.route({ method: 'GET', path: '/access', name: 'access.index', access: accessManage, handle: access.index })

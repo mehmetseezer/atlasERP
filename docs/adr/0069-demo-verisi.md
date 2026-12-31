@@ -24,7 +24,7 @@ faturaya, tahsilata ve muhasebe fişine dönüşmeli. Elle veri girmek uzun sür
 
 - Yeni modül ya da akış, `apps/server/demo/scenarios/` altına senaryosuyla eklenir.
 - Demo eskir: tarihleri doldurulduğu günde kalır. İki haftadan eskiyse komut bunu söyler; `npm run demo:reset` yeniden doldurur.
-- Hazır iş rolleri tek modüle göre yazılmıştır. Belge başka modüle iş verince o modülün izni de gerekir; demo bunu ayrı bir rolle verir.
+- Demo kullanıcıları yalnızca hazır iş rollerini taşır; rol, belgesinin başka modülde doğurduğu işe yetmezse senaryo düşer.
 - Hazır bordro paketinde yeni yılın bir değeri yoksa demo eskisini sürdürür ve parametrenin kaynağına bunu yazar.
 
 ## Değerlendirilen alternatifler

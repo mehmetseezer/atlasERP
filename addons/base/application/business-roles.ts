@@ -1,8 +1,14 @@
-/** Hazır iş rolleri: kurulu modüllerin izin kataloğundan, şirkette aynı adla rol yoksa açılır. */
+/**
+ * Hazır iş rolleri: kurulu modüllerin izin kataloğundan, şirkette aynı adla rol yoksa açılır. Açılmış role sonradan gelen
+ * izin (yeni modül, genişleyen şablon) kendiliğinden eklenmez; eksik rol kaydında gösterilir ve kullanıcı ekler.
+ */
+import { ConflictError, __ } from '@atlas/kernel'
 import type { CommandHandlerRegistration, QueryHandlerRegistration } from '@atlas/sdk'
-import { AddBusinessRoles, ListMissingBusinessRoles } from '../contracts/index.ts'
+import { AddBusinessRoles, CompleteBusinessRole, ListBusinessRoleGaps, ListMissingBusinessRoles, type BusinessRoleGapDto, type RoleDto } from '../contracts/index.ts'
+import { roleNotFound } from '../domain/errors.ts'
 import { businessRoles } from '../domain/role-templates.ts'
-import type { BaseDeps } from './service.ts'
+import { invalidateAfterCommit, toRoleDto, type BaseDeps } from './service.ts'
+import { ID, InputReader } from './validate.ts'
 
 const MANAGE = { permission: 'base.role.manage' } as const
 
@@ -42,5 +48,46 @@ export function businessRoleHandlers(deps: BaseDeps, installed: () => readonly s
       return roles.map((r) => r.name)
     },
   }
-  return { list, add }
+  const gapsOf = async (companyId: string): Promise<BusinessRoleGapDto[]> => {
+    const templates = new Map(businessRoles(installed()).map((r) => [r.name, r.permissions]))
+    const out: BusinessRoleGapDto[] = []
+    for (const role of await deps.t.roles.find({ company_id: companyId, is_system_admin: 0 })) {
+      const template = templates.get(role.name)
+      if (!template) continue
+      const has = new Set((await deps.t.rolePermissions.find({ role_id: role.id })).map((p) => p.permission))
+      const permissions = template.filter((p) => !has.has(p))
+      if (permissions.length) out.push({ roleId: role.id, permissions })
+    }
+    return out
+  }
+  const gaps: QueryHandlerRegistration<Record<string, never>, readonly BusinessRoleGapDto[]> = {
+    query: ListBusinessRoleGaps,
+    access: MANAGE,
+    handle: async (_input, ctx) => gapsOf(ctx.companyId!),
+  }
+  const complete: CommandHandlerRegistration<{ id: string; version: number }, RoleDto> = {
+    command: CompleteBusinessRole,
+    access: MANAGE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      r.done()
+      return { id, version }
+    },
+    async handle({ id, version }, ctx) {
+      const role = await deps.t.roles.findOne({ id, company_id: ctx.companyId! })
+      if (!role) throw roleNotFound(id)
+      const gap = (await gapsOf(ctx.companyId!)).find((g) => g.roleId === id)
+      if (!gap) throw new ConflictError(__('Bu rolde hazır şablona göre eksik izin yok.'))
+      const patch = { updated_at: ctx.now().toISOString() }
+      const next = await deps.t.roles.updateVersioned({ id }, version, patch)
+      const before = (await deps.t.rolePermissions.find({ role_id: id })).map((p) => p.permission).sort()
+      for (const permission of gap.permissions) await deps.t.rolePermissions.insert({ role_id: id, permission })
+      ctx.audit.resource('role', id, { permissions: { before, after: [...before, ...gap.permissions].sort() } })
+      invalidateAfterCommit(deps, ctx)
+      return toRoleDto(deps, { ...role, ...patch, version: next })
+    },
+  }
+  return { list, add, gaps, complete }
 }

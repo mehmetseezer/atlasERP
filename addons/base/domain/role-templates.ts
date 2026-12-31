@@ -60,7 +60,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = translated([
 /**
  * İş rolleri (Modül Kitapçığı 03, "Rol şablonları"). Kurulu modüllerin izinlerinden üretilir ve Roller ekranındaki
  * "Hazır rolleri ekle" düğmesiyle açılır; şirket açılırken iş modülleri henüz kurulmamış olabilir. `*` tek bölümün
- * yerini tutar: `crm.*.read`. `read-all` verilmeyen rol yalnızca kendi kayıtlarını görür.
+ * yerini tutar: `crm.*.read`. `read-all` verilmeyen rol yalnızca kendi kayıtlarını görür. Belge başka modüle iş verince
+ * (sipariş → sevk emri, kredi kontrolü, fatura taslağı) o modülün izni de rolde yer alır.
  */
 interface BusinessRole {
   readonly name: string
@@ -71,10 +72,18 @@ interface BusinessRole {
   readonly deny?: readonly string[]
 }
 
-const COMMON = ['base.master-data.read', 'base.currency.read', 'base.tax.read']
+const COMMON = ['base.company.read', 'base.master-data.read', 'base.currency.read', 'base.tax.read']
 const PARTNER_EDIT = ['contacts.partner.read', 'contacts.partner.create', 'contacts.partner.update']
 const CATALOG_READ = ['product.product.read', 'product.pricelist.read']
 const STOCK_READ = ['stock.workspace.read', 'stock.move.read']
+/** Belgesini onay kuralından geçiren rol; kural bu izinle denetlenir */
+const APPROVAL = 'base.approval.read'
+/** Kayda sorumlu kişi atayan rol */
+const USERS = 'base.user.read'
+/** Belgesinde satış temsilcisine bağlı cariler de geçen rol; `read-all` olmadan o cari seçilemez */
+const PARTNER_ALL = ['contacts.partner.read', 'contacts.partner.read-all']
+/** Makineyi kullanan herkes bakım ekibine arıza bildirebilir */
+const REPORT_FAULT = ['maintenance.request.create', 'maintenance.request.read']
 /** Yalnızca sistemin çağırdığı ya da modül yöneticisine kalan izinler */
 const INTERNAL = ['*.settings.manage', 'edocument.provider.manage', '*.*.record', 'sales.order.record-fulfilment']
 
@@ -85,6 +94,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     modules: ['sales', 'crm'],
     allow: [
       ...COMMON,
+      USERS,
       ...PARTNER_EDIT,
       ...CATALOG_READ,
       ...STOCK_READ,
@@ -102,7 +112,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
   },
   {
     name: 'Satış yöneticisi',
-    description: 'Bütün satış ve CRM kayıtları, sipariş onayı, fiyat değiştirme, blokaj kaldırma ve raporlar.',
+    description: 'Bütün satış ve CRM kayıtları, sipariş onayı, fiyat değiştirme, blokaj kaldırma ve raporlar; siparişin sevk emri, kredi kontrolü ve fatura taslağı.',
     modules: ['sales', 'crm'],
     allow: [
       ...COMMON,
@@ -115,32 +125,37 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'product.cost.read',
       'crm.*.*',
       'sales.*.*',
-      'base.approval.read',
+      APPROVAL,
+      USERS,
+      'stock.order.request',
+      'finance.ledger.read',
+      'finance.invoice.read',
+      'finance.invoice.create',
     ],
   },
   {
     name: 'Satın alma uzmanı',
-    description: 'Talep, teklif isteği, sipariş ve tedarikçi fiyatları; tedarikçi kartı güncelleme.',
+    description: 'Talep, teklif isteği, sipariş ve tedarikçi fiyatları; tedarikçi kartı güncelleme, mal kabul emri ve satıcı faturası taslağı.',
     modules: ['purchase'],
-    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'purchase.*.*'],
+    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'contacts.partner.read-all', APPROVAL, 'stock.order.request', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'purchase.*.*'],
     deny: ['purchase.requisition.approve', 'purchase.*.delete', 'purchase.match.resolve', 'purchase.agreement.manage'],
   },
   {
     name: 'Depo sorumlusu',
     description: 'Stok hareketleri, sevk, mal kabul ve sayım; ürün okuma.',
     modules: ['stock'],
-    allow: [...COMMON, 'contacts.partner.read', 'product.product.read', 'stock.*.*', 'purchase.order.receive'],
-    deny: ['stock.valuation.*', 'stock.order.request', 'stock.production.post', 'stock.quarantine.post'],
+    allow: [...COMMON, ...PARTNER_ALL, 'product.product.read', 'stock.*.*', 'purchase.order.receive', ...REPORT_FAULT],
+    deny: ['stock.valuation.*', 'stock.production.post', 'stock.quarantine.post'],
   },
   {
     name: 'Üretim planlamacı',
-    description: 'Reçete, rota, iş merkezi ve iş emirleri, üretim maliyeti; ürün ve stok okuma.',
+    description: 'Reçete, rota, iş merkezi ve iş emirleri, üretim maliyeti; ürün ve stok okuma, eksik malzeme için satın alma talebi.',
     modules: ['manufacturing'],
-    allow: [...COMMON, 'base.company.read', 'product.product.read', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'stock.production.post', 'contacts.partner.read', 'hr.holiday.read', 'manufacturing.*.*'],
+    allow: [...COMMON, 'product.product.read', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'stock.production.post', ...PARTNER_ALL, 'hr.holiday.read', APPROVAL, 'purchase.requisition.read', 'purchase.requisition.create', 'purchase.requisition.update', 'purchase.requisition.submit', ...REPORT_FAULT, 'manufacturing.*.*'],
   },
   {
     name: 'Üretim operatörü',
-    description: 'İş emirlerini görür; operasyon başlatır, malzeme ve üretim bildirir.',
+    description: 'İş emirlerini görür; operasyon başlatır, malzeme ve üretim bildirir, makine arızasını bakıma iletir.',
     modules: ['manufacturing'],
     allow: [
       'base.master-data.read',
@@ -155,13 +170,14 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'manufacturing.routing.read',
       'manufacturing.work-order.read',
       'manufacturing.shopfloor.operate',
+      ...REPORT_FAULT,
     ],
   },
   {
     name: 'Bakım planlamacı',
     description: 'Ekipman, bakım planı, arıza bildirimleri ve bütün bakım iş emirleri; parça için ürün ve stok.',
     modules: ['maintenance'],
-    allow: [...COMMON, 'base.company.read', 'product.product.read', ...STOCK_READ, 'stock.production.post', 'manufacturing.workcenter.read', 'assets.asset.read', 'maintenance.*.*'],
+    allow: [...COMMON, USERS, 'product.product.read', ...STOCK_READ, 'stock.production.post', 'manufacturing.workcenter.read', 'assets.asset.read', 'maintenance.*.*'],
   },
   {
     name: 'Bakım teknisyeni',
@@ -188,7 +204,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     name: 'Filo sorumlusu',
     description: 'Bütün araçlar, sürücüler, yakıt, yasal takip, servis, ceza ve filo raporları; satıcı faturası taslağı.',
     modules: ['fleet'],
-    allow: [...COMMON, 'base.company.read', 'contacts.partner.read', 'hr.employee.read', 'hr.department.read', 'assets.asset.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'fleet.*.*'],
+    allow: [...COMMON, USERS, 'contacts.partner.read', 'product.product.read', 'hr.employee.read', 'hr.department.read', 'assets.asset.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'fleet.*.*'],
   },
   {
     name: 'Sürücü',
@@ -214,7 +230,6 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     modules: ['pos'],
     allow: [
       ...COMMON,
-      'base.company.read',
       'base.user.read',
       ...PARTNER_EDIT,
       ...CATALOG_READ,
@@ -234,7 +249,6 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     modules: ['pos'],
     allow: [
       ...COMMON,
-      'base.company.read',
       'contacts.partner.read',
       ...CATALOG_READ,
       'stock.order.request',
@@ -252,7 +266,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     name: 'Kalite sorumlusu',
     description: 'Kontrol planı, muayene, uygunsuzluk kararı, karantina, DÖF ve kalite raporları.',
     modules: ['quality'],
-    allow: [...COMMON, 'base.company.read', 'contacts.partner.read', ...CATALOG_READ, ...STOCK_READ, 'stock.transfer.read', 'stock.quarantine.post', 'manufacturing.workcenter.read', 'quality.*.*'],
+    allow: [...COMMON, USERS, ...PARTNER_ALL, ...CATALOG_READ, ...STOCK_READ, 'stock.transfer.read', 'stock.quarantine.post', 'manufacturing.workcenter.read', 'quality.*.*'],
   },
   {
     name: 'Kalite kontrolcü',
@@ -261,7 +275,8 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     allow: [
       'base.master-data.read',
       'base.company.read',
-      'contacts.partner.read',
+      USERS,
+      ...PARTNER_ALL,
       'product.product.read',
       'stock.move.read',
       'stock.transfer.read',
@@ -287,13 +302,14 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       ...PARTNER_EDIT,
       'contacts.partner.read-all',
       'contacts.partner.risk',
+      APPROVAL,
       'finance.*.*',
       'edocument.*.*',
     ],
   },
   {
     name: 'Muhasebeci',
-    description: 'Fiş, dönem, KDV mahsubu ve sabit kıymet; finans kayıtlarını okuma.',
+    description: 'Fiş, dönem, KDV mahsubu ve sabit kıymet (satışının fatura taslağı dahil); finans kayıtlarını okuma.',
     modules: ['accounting'],
     allow: [
       ...COMMON,
@@ -302,6 +318,9 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'contacts.partner.read-all',
       'accounting.*.*',
       'assets.*.*',
+      APPROVAL,
+      USERS,
+      'finance.invoice.create',
       'finance.*.read',
       'finance.*.read-all',
       'edocument.*.read',
@@ -313,7 +332,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     name: 'İK uzmanı',
     description: 'Personel, istihdam dönemi ve izin kayıtlarının tamamı.',
     modules: ['hr'],
-    allow: [...COMMON, 'hr.*.*', 'payroll.*.read'],
+    allow: [...COMMON, APPROVAL, USERS, 'hr.*.*', 'payroll.*.read'],
     deny: ['payroll.report.read'],
   },
   {
@@ -322,7 +341,6 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     modules: ['payroll'],
     allow: [
       ...COMMON,
-      'base.company.read',
       'base.approval.read',
       'hr.employee.read',
       'hr.employee.read-all',
@@ -340,16 +358,16 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
   },
   {
     name: 'Proje yöneticisi',
-    description: 'Yönettiği projeler, görevler, ekip ve zaman onayı.',
+    description: 'Yönettiği projeler, görevler, ekip, zaman onayı ve projenin fatura taslağı.',
     modules: ['project'],
-    allow: [...COMMON, 'contacts.partner.read', 'project.*.*'],
+    allow: [...COMMON, APPROVAL, USERS, ...PARTNER_ALL, 'product.product.read', 'finance.invoice.read', 'finance.invoice.create', 'project.*.*'],
     deny: ['project.*.read-all', 'project.task-status.create', 'project.task-status.update', 'project.task-status.delete'],
   },
   {
     name: 'Destek temsilcisi',
-    description: 'Kendi ve ekibinin biletleri; cari okuma.',
+    description: 'Kendi ve ekibinin biletleri, projeye bağlı bilette süre kaydı; cari okuma.',
     modules: ['helpdesk'],
-    allow: [...COMMON, 'contacts.partner.read', 'helpdesk.*.read', 'helpdesk.ticket.*'],
+    allow: [...COMMON, USERS, ...PARTNER_ALL, 'project.timesheet.read', 'project.timesheet.create', 'project.timesheet.delete', 'helpdesk.*.read', 'helpdesk.ticket.*'],
     deny: ['helpdesk.ticket.read-all', 'helpdesk.ticket.delete', 'helpdesk.ticket.export', 'helpdesk.mailbox.read'],
   },
   {
@@ -357,6 +375,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     description: 'Kendi izin talebi ve kendi zaman kaydı.',
     modules: ['hr', 'project'],
     allow: [
+      APPROVAL,
       'hr.workspace.read',
       'hr.employee.read',
       'hr.leave-type.read',
