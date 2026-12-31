@@ -12,7 +12,7 @@
       "validFrom": "2027-01-01",
       "validTo": "2027-12-31",
       "value": "42966",
-      "source": "Asgari Ücret Tespit Komisyonu Kararı 2026/1; net tutar ÇSGB duyurusuyla uyumlu"
+      "source": "Asgari Ücret Tespit Komisyonu Kararı 2026/1 (RG 25.12.2026, 33471); net tutar ÇSGB duyurusuyla uyumlu"
     },
     {
       "name": "sgk_tavan_katsayi",

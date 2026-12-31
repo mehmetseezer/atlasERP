@@ -61,7 +61,7 @@
   "Bütün satırlar": "All lines",
   "Carinin satın alma kayıtları var; silmek yerine pasife alın.": "The partner has purchasing records; deactivate it instead of deleting.",
   "Dağıtım": "Allocation",
-  "Dağıtım fişi masrafı 159 hesabından alır. Navlun ve gümrük faturalarının da 159'a yazılması için bu hizmetlerin ürün kategorisine muhasebe eşlemesinde \"Alış (hizmet)\" kuralı ekleyin.": "The allocation entry takes the cost from account 159. For freight and customs invoices to be posted to 159 too, add a \"Purchase (service)\" rule to the product category of these services in the account mapping.",
+  "Dağıtım fişi masrafı 157 hesabından alır. Navlun ve gümrük faturalarının da 157'ye yazılması için bu hizmetlerin ürün kategorisine muhasebe eşlemesinde \"Alış (hizmet)\" kuralı ekleyin.": "The allocation entry takes the cost from account 157. For freight and customs invoices to be posted to 157 too, add a \"Purchase (service)\" rule to the product category of these services in the account mapping.",
   "Dağıtım geri alındı; dosya yeniden düzenlenebilir.": "The allocation was undone; the file can be edited again.",
   "Dağıtım yapılamıyor: {value}.": "The allocation cannot be made: {value}.",
   "Dağıtım {allocatedAt}": "Allocated {allocatedAt}",

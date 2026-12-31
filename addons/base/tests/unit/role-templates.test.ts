@@ -19,6 +19,24 @@ describe('hazır iş rolleri', () => {
       expect(r.permissions.filter((p) => /settings\.manage$|\.record(-fulfilment)?$|provider\.manage$|^base\..*\.manage$/.test(p)), r.name).toEqual([])
     }
   })
+  it('belgenin başka modülde doğurduğu işin izni de roldedir', () => {
+    const needs: Record<string, string[]> = {
+      'Satış yöneticisi': ['stock.order.request', 'finance.ledger.read', 'finance.invoice.create', 'base.approval.read', 'base.user.read'],
+      'Filo sorumlusu': ['finance.vendor-bill.create', 'product.product.read'],
+      'Satın alma uzmanı': ['base.company.read', 'stock.order.request', 'finance.vendor-bill.create', 'base.approval.read', 'contacts.partner.read-all'],
+      'Depo sorumlusu': ['stock.order.request', 'maintenance.request.create'],
+      'Üretim planlamacı': ['purchase.requisition.submit', 'base.approval.read'],
+      'Üretim operatörü': ['maintenance.request.create'],
+      'Finans uzmanı': ['base.approval.read'],
+      'Muhasebeci': ['base.approval.read', 'finance.invoice.create'],
+      'Proje yöneticisi': ['finance.invoice.create', 'product.product.read', 'contacts.partner.read-all'],
+      'Destek temsilcisi': ['project.timesheet.create', 'contacts.partner.read-all'],
+      'Çalışan (self servis)': ['base.approval.read'],
+    }
+    for (const [name, permissions] of Object.entries(needs)) expect(role(name), name).toEqual(expect.arrayContaining(permissions))
+    // Görev ayrılığı: tedarikçi anlaşması ve talep onayı satın alma uzmanında değildir
+    expect(role('Satın alma uzmanı').filter((p) => /agreement\.manage|requisition\.approve/.test(p))).toEqual([])
+  })
   it('temsilci kendi kayıtlarıyla sınırlıdır, denetçi değişiklik yapamaz', () => {
     expect(role('Satış temsilcisi')).toEqual(expect.arrayContaining(['crm.lead.convert', 'sales.quotation.create']))
     expect(role('Satış temsilcisi').filter((p) => /read-all|delete|export|order\.(confirm|override-price)/.test(p))).toEqual([])

@@ -79,6 +79,8 @@ export default defineModule({
     const business = businessRoleHandlers(deps, () => ctx.permissions.list().map((p) => p.name))
     ctx.queries.register(business.list)
     ctx.commands.register(business.add)
+    ctx.queries.register(business.gaps)
+    ctx.commands.register(business.complete)
     const moduleNames = async () =>
       new Map((await ctx.administration.access().modules.list()).map((m) => [m.id, m.name]))
     const access = accessHandlers({ ...deps, permissions: () => ctx.permissions.list(), moduleNames })

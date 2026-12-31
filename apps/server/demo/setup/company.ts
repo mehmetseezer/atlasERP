@@ -30,18 +30,6 @@ export const STAFF: ReadonlyArray<readonly [key: string, name: string, ...roles:
   ['surucu', 'Veli Doğan', 'Sürücü'],
 ]
 
-/**
- * Hazır iş rolleri tek modüle göre yazılmıştır; belge başka modüle iş verince (sipariş → sevk emri, kredi kontrolü,
- * onay kuralı) o modülün izni de gerekir. Bütün modüllerin kurulu olduğu demoda bu izinler ayrı bir roldedir.
- */
-const LINK_ROLE = 'Modüller arası işlemler'
-const LINK_PERMISSIONS = ['product.product.read', 'contacts.partner.read-all', 'base.approval.read', 'base.company.read', 'base.user.read', 'stock.order.request', 'finance.ledger.read', 'purchase.agreement.manage', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'finance.invoice.read', 'finance.invoice.create', 'purchase.requisition.create', 'purchase.requisition.submit']
-/** Makineyi kullanan herkes arıza bildirebilir; hazır rollerde bu izin yalnızca bakım ekibindedir. */
-const REPORT_ROLE = 'Arıza bildirimi'
-const REPORTERS: ReadonlySet<string> = new Set(['operator', 'depo', 'uretim'])
-/** Yalnızca kendi ekranını kullananlar */
-const FIELD_STAFF: ReadonlySet<string> = new Set(['operator', 'teknisyen', 'kasiyer', 'surucu'])
-
 export interface Company {
   readonly vat20: string
   readonly vat10: string
@@ -71,11 +59,9 @@ export async function setupCompany(w: World): Promise<Company> {
   w.users.yonetici = userId
 
   await w.run(base.AddBusinessRoles, {})
-  await w.run(base.CreateRole, { name: LINK_ROLE, description: 'Belgenin başka modülde doğurduğu işlemler için gereken izinler', permissions: LINK_PERMISSIONS })
-  await w.run(base.CreateRole, { name: REPORT_ROLE, description: 'Bakım ekibine arıza bildirir', permissions: ['maintenance.request.create', 'maintenance.request.read'] })
   const roles = new Map((await w.ask(base.ListRoles, {})).map((r) => [r.name, r.id]))
   for (const [key, name, ...wanted] of STAFF) {
-    const roleIds = [...wanted, 'Çalışan (self servis)', ...(FIELD_STAFF.has(key) ? [] : [LINK_ROLE]), ...(REPORTERS.has(key) ? [REPORT_ROLE] : [])].map((r) => {
+    const roleIds = [...wanted, 'Çalışan (self servis)'].map((r) => {
       const id = roles.get(r)
       if (!id) throw new Error(`rol bulunamadı: ${r}`)
       return id
@@ -126,12 +112,7 @@ export async function setupCompany(w: World): Promise<Company> {
   }
 }
 
-/**
- * Şirkete göre değişen hesaplar, hazır kurallarda boş bırakılmıştır. İthalat masrafının hazır hesabı (159) cari istediği
- * için fiş kesilemez; demoda cari istemeyen bir hesaba yönlendirilir.
- */
+/** Şirkete göre değişen hesaplar, hazır kurallarda boş bırakılmıştır. */
 async function mapAccounts(w: World): Promise<void> {
   for (const [accountRole, accountCode] of [['cash_entry_in', '501'], ['cash_entry_out', '770'], ['purchase_asset', '253']] as const) await w.run(accounting.CreateMappingRule, { accountRole, accountCode, isActive: true })
-  const landed = (await w.ask(accounting.ListMappingRules, {})).find((r) => r.accountRole === 'stock_landed_cost')!
-  await w.act(accounting.UpdateMappingRule, landed, { accountRole: landed.accountRole, accountCode: '157', isActive: true })
 }

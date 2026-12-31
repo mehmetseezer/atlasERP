@@ -175,8 +175,8 @@ export const ROLES = translated({
   expense_payable: staffExpense('Personele ödenecek masraf', ['335']),
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
-  // Navlun ve gümrük bu hesapta toplanır, ithalat dosyası dağıtılınca kapanır (ADR-0051).
-  stock_landed_cost: stock('Dağıtılacak alış masrafı (navlun, gümrük)', '159'),
+  // Navlun ve gümrük bu hesapta toplanır, ithalat dosyası dağıtılınca kapanır (ADR-0051). 159 cari ister, dağıtım fişinin carisi yoktur.
+  stock_landed_cost: stock('Dağıtılacak alış masrafı (navlun, gümrük)', '157'),
   stock_count_surplus: stock('Sayım fazlası', '397'),
   stock_count_shortage: stock('Sayım noksanı', '197'),
   stock_scrap: stock('Fire ve hurda', '659'),

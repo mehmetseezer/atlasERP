@@ -72,6 +72,11 @@ export interface RoleDto {
   readonly version: number
 }
 
+export interface BusinessRoleGapDto {
+  readonly roleId: string
+  readonly permissions: readonly string[]
+}
+
 export interface SetupInput {
   readonly company: CompanyInput
   readonly admin: {
@@ -142,6 +147,8 @@ export const CreateRole = defineCommand<
 >('base.create-role.v1')
 /** Kurulu modüllerin, şirkette henüz açılmamış hazır iş rollerini açar; açılanların adlarını döner. İzin: base.role.manage */
 export const AddBusinessRoles = defineCommand<Record<string, never>, readonly string[]>('base.add-business-roles.v1')
+/** Hazır rolde sonradan eksik kalan izinleri role ekler; rolün kendi izinlerine dokunmaz. İzin: base.role.manage */
+export const CompleteBusinessRole = defineCommand<{ readonly id: string; readonly version: number }, RoleDto>('base.complete-business-role.v1')
 export const UpdateRole = defineCommand<
   {
     readonly id: string
@@ -189,6 +196,8 @@ export const ListColleagues = defineQuery<Record<string, never>, ColleagueDto[]>
 export const GetUser = defineQuery<{ readonly id: string }, UserDetailDto>('base.get-user.v1')
 /** Açılabilecek hazır iş rollerinin adları. İzin: base.role.manage */
 export const ListMissingBusinessRoles = defineQuery<Record<string, never>, readonly string[]>('base.list-missing-business-roles.v1')
+/** Şirkette açılmış hazır rollerin, şablonda olup kendisinde bulunmayan izinleri. İzin: base.role.manage */
+export const ListBusinessRoleGaps = defineQuery<Record<string, never>, readonly BusinessRoleGapDto[]>('base.list-business-role-gaps.v1')
 export const ListRoles = defineQuery<Record<string, never>, RoleDto[]>('base.list-roles.v1')
 export const GetRole = defineQuery<{ readonly id: string }, RoleDto>('base.get-role.v1')
 

@@ -88,8 +88,8 @@ export async function supplierQuality(d: Demo): Promise<void> {
 export async function purchaseAgreement(d: Demo): Promise<void> {
   const { w, partners, catalog: { variants: v } } = d
   await w.at(-95)
-  const agreement = await w.run(purchase.CreateAgreement, { supplierId: partners.koltuk, type: 'quantity', validFrom: w.day(-95), validTo: w.day(200), currencyCode: 'TRY', notes: 'Yıllık koltuk anlaşması', lines: [{ variantId: v.koltukSiyah, unitPrice: '3950', qtyCommitted: '200' }, { variantId: v.koltukGri, unitPrice: '3950', qtyCommitted: '80' }] }, 'satinalma')
-  await w.act(purchase.ActivateAgreement, agreement, {}, 'satinalma')
+  const agreement = await w.run(purchase.CreateAgreement, { supplierId: partners.koltuk, type: 'quantity', validFrom: w.day(-95), validTo: w.day(200), currencyCode: 'TRY', notes: 'Yıllık koltuk anlaşması', lines: [{ variantId: v.koltukSiyah, unitPrice: '3950', qtyCommitted: '200' }, { variantId: v.koltukGri, unitPrice: '3950', qtyCommitted: '80' }] }, 'yonetici')
+  await w.act(purchase.ActivateAgreement, agreement, {}, 'yonetici')
   await w.at(-90)
   const { orderId } = await w.run(purchase.CreateOrderFromAgreement, { agreementId: agreement.id, lines: [{ variantId: v.koltukSiyah, qty: '40' }, { variantId: v.koltukGri, qty: '10' }] }, 'satinalma')
   await w.act(purchase.ConfirmPurchaseOrder, await w.ask(purchase.GetPurchaseOrder, { id: orderId }), {}, 'satinalma')

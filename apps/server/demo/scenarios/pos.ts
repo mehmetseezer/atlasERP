@@ -1,6 +1,5 @@
 /** Mağaza: kasalar, vardiyalar, fişler, iade, hediye kartı ve kasa farkı. */
 import { createHash } from 'node:crypto'
-import * as finance from '@atlas/addon-finance/contracts'
 import * as pos from '@atlas/addon-pos/contracts'
 import type { Demo } from '../demo.ts'
 import type { ProductKey } from '../setup/catalog.ts'
@@ -25,7 +24,7 @@ const DAYS: ReadonlyArray<readonly [offset: number, ...carts: Cart[]]> = [
 export async function posSetup({ w, partners, catalog, company }: Demo): Promise<void> {
   await w.at(-35, '10:00')
   const settings = await w.ask(pos.GetPosSettings, {})
-  await w.run(pos.UpdatePosSettings, { ...settings, postInvoice: false, discountLimit: '10', differenceLimit: '50' })
+  await w.run(pos.UpdatePosSettings, { ...settings, postInvoice: true, discountLimit: '10', differenceLimit: '50' })
   const store = await w.run(pos.CreateStore, { code: 'KDK', name: 'Kadıköy mağazası', warehouseId: catalog.warehouses.store, pricelistId: catalog.lists.store, customerId: partners.perakende, managerId: w.user('magaza'), address: 'Kadıköy / İstanbul', active: true })
   await w.run(pos.CreateRegister, { code: 'KS-1', name: 'Ana kasa', storeId: store.id, cashboxId: company.storeCashbox, cardAccountId: company.posBank, ecrProvider: 'test', ecrDeviceId: 'DENEME-1', active: true })
   await w.run(pos.CreateCashier, { storeId: store.id, userId: w.user('kasiyer'), role: 'cashier' })
@@ -64,16 +63,6 @@ export async function posDays({ w, catalog }: Demo): Promise<void> {
   const mixed = (amount: number) => (amount > 400 ? [...cash(200), ...card(amount - 200)] : card(amount))
   const methods = [cash, card, mixed]
 
-  /** Vardiyanın toplu faturalarını finans kesinleştirir; iadeninki için belge numarası gerekir. */
-  const postShift = async (id: string, offset: number) => {
-    const { invoiceId, returnInvoiceId } = await w.ask(pos.GetShift, { id })
-    if (invoiceId) await w.step(finance.PostInvoice, finance.GetInvoice, invoiceId, {}, 'finans')
-    if (!returnInvoiceId) return
-    const back = await w.ask(finance.GetInvoice, { id: returnInvoiceId })
-    await w.act(finance.UpdateInvoice, back, { partnerId: back.partnerId, invoiceDate: back.invoiceDate, currencyCode: back.currencyCode, supplierInvoiceNo: `GP-${w.day(offset).replaceAll('-', '')}` }, 'finans')
-    await w.step(finance.PostInvoice, finance.GetInvoice, returnInvoiceId, {}, 'finans')
-  }
-
   for (const [day, [offset, ...carts]] of DAYS.entries()) {
     await w.at(offset, '10:00')
     const shift = await w.run(pos.OpenShift, { registerId: register.id, openingCash: '1000' }, 'kasiyer')
@@ -102,7 +91,6 @@ export async function posDays({ w, catalog }: Demo): Promise<void> {
     const short = offset === -6 ? 85 : 0
     await w.run(pos.CloseShift, { shiftId: shift.id, countedCash: (Number(expectedCash) - short).toFixed(2), zReportNo: `Z-${String(day + 1).padStart(4, '0')}`, ...(short ? { note: 'Para üstü hatası olabilir', approvalId: await approve('difference') } : {}) }, 'kasiyer')
     await w.work()
-    await postShift(shift.id, offset)
   }
   // Bugünün açık vardiyası: iki fiş ve askıda bir sepet
   await w.at(0, '09:00')
