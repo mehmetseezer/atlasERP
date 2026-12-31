@@ -96,7 +96,8 @@ describe('mevzuat parametreleri', () => {
   it('tarihi gelmemiş ya da bitmiş değer kullanılmaz', () => {
     const next = new Legal(versions, '2027-01-31')
     expect(text(next.money('asgari_ucret_brut'))).toBe('42966.00')
-    expect(next.missing(['gv_dilimleri', 'kidem_tavani', 'damga_orani'])).toEqual(['gv_dilimleri', 'kidem_tavani'])
-    expect(() => next.text('gv_dilimleri')).toThrow(/2027-01-31/)
+    const later = new Legal(versions, '2028-01-31')
+    expect(later.missing(['gv_dilimleri', 'kidem_tavani', 'damga_orani'])).toEqual(['gv_dilimleri', 'kidem_tavani'])
+    expect(() => later.text('gv_dilimleri')).toThrow(/2028-01-31/)
   })
 })
