@@ -174,7 +174,8 @@ export const QUOTATION_ACTIONS = {
   revise: ['sent', 'expired'],
   won: ['draft', 'sent'],
   lost: ['draft', 'sent'],
-  confirm: ['draft', 'sent'],
+  /** Kazanıldı işaretlenmiş ama siparişi açılmamış teklif de çevrilir. */
+  confirm: ['draft', 'sent', 'won'],
   edit: ['draft', 'sent'],
 } as const satisfies Record<string, readonly QuotationStatus[]>
 

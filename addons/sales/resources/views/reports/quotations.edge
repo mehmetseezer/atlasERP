@@ -1,0 +1,78 @@
+{{-- Satış ve pazarlama · Raporlar · Teklif sonuçları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [{ caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Teklif sonuçları', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: 'Teklif sonuçları' }], meta: [{ text: period }, { text: groupLabel + ' bazında' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+        @component('ui::components/field_group', { title: 'Gruplama' })
+          @!component('ui::components/select', { name: 'groupBy', label: 'Grupla', value: values.groupBy, options: options.groups })
+          <p class="ax-muted" style="margin: 0">Gönderilmiş teklifler teklif tarihine göre sayılır; yenilenen sürümler sayılmaz. Kazanma oranı sonuçlanan tekliflerden hesaplanır, süresi dolan teklif kazanılmamış sayılır.</p>
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 12px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">{{ groupLabel }}</th>
+        <th scope="col" class="ax-num">Gönderilen</th>
+        <th scope="col" class="ax-num">Yanıt bekleyen</th>
+        <th scope="col" class="ax-num">Kazanılan</th>
+        <th scope="col" class="ax-num">Kaybedilen</th>
+        <th scope="col" class="ax-num">Süresi dolan</th>
+        <th scope="col" class="ax-num">Kazanma oranı</th>
+        <th scope="col" class="ax-num">Teklif tutarı (TRY)</th>
+        <th scope="col" class="ax-num">Kazanılan tutar (TRY)</th>
+      @end
+      @each(r in [...rows, totals])
+        <tr style="{{ r === totals ? 'font-weight: 600' : '' }}">
+          <td>{{ r.label }}</td>
+          <td class="ax-num">{{ r.sent }}</td>
+          <td class="ax-num">{{ r.open }}</td>
+          <td class="ax-num">{{ r.won }}</td>
+          <td class="ax-num">{{ r.lost }}</td>
+          <td class="ax-num">{{ r.expired }}</td>
+          <td class="ax-num">{{ r.rate }}</td>
+          <td class="ax-num">{{ r.sentText }}</td>
+          <td class="ax-num">{{ r.wonText }}</td>
+        </tr>
+      @end
+    @end
+    @if(reasons.length)
+      <div style="height: 16px"></div>
+      @component('ui::components/card', { title: 'Neden kaybettik', flush: true })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Kayıp nedeni</th>
+            <th scope="col" class="ax-num">Teklif</th>
+            <th scope="col" class="ax-num">Tutar (TRY)</th>
+          @end
+          @each(r in reasons)
+            <tr>
+              <td>{{ r.name }}</td>
+              <td class="ax-num">{{ r.count }}</td>
+              <td class="ax-num">{{ r.total }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Bu dönemde gönderilmiş teklif yok', description: 'Dönemi genişletin ya da teklifleri gönderildi olarak işaretleyin.' })
+  @end
+@end

@@ -68,7 +68,9 @@ export async function resolveHeader(
   deps: SalesDeps,
   ctx: Pick<HandlerContext, 'now'>,
   input: DocumentHeaderInput,
-  customerTermsPricelistId: string | null
+  customerTermsPricelistId: string | null,
+  /** Yeni belgede temsilci seçilmediyse ve carinin temsilcisi yoksa belgeyi açan kişi: sahipsiz belge takip edilmez. */
+  creatorId: string | null = null
 ): Promise<{ header: ResolvedHeader; customer: CustomerRef }> {
   const issues: InputIssue[] = []
   const customer = await deps.partners.get(input.customerId)
@@ -106,7 +108,7 @@ export async function resolveHeader(
     issues.push({ path: 'paymentTermId', message: __('ödeme koşulu bulunamadı') })
   if (input.incoterm && !(await deps.refs.incoterms()).some((t) => t.code === input.incoterm))
     issues.push({ path: 'incoterm', message: __('teslim koşulu bulunamadı') })
-  const salesRepUserId = input.salesRepUserId ?? customer.salesRepUserId
+  const salesRepUserId = input.salesRepUserId ?? customer.salesRepUserId ?? creatorId
   if (input.salesRepUserId && !(await deps.refs.users()).some((u) => u.id === input.salesRepUserId))
     issues.push({ path: 'salesRepUserId', message: __('kullanıcı bulunamadı') })
   if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)

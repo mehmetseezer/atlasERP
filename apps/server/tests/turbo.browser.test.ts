@@ -198,6 +198,8 @@ describe.skipIf(!browser)('Turbo · tarayıcı', () => {
     await refresh(other)
     await expect.poll(() => other.locator('#main-content').innerText(), { timeout: 10_000 }).toContain('Onaylı')
     expect(await marked(other)).toBe(true)
+    // Kayıt bilgisi görününce yüklenir (loading="lazy"); müşteri özeti onu ekranın altına iter.
+    await other.locator('turbo-frame#record-info').scrollIntoViewIfNeeded()
     await expect.poll(() => other.locator('turbo-frame#record-info').innerText()).not.toBe('Yükleniyor…')
     await page.context().close()
   }, 60_000)

@@ -14,6 +14,7 @@
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Teklif' })
           @!component('ui::components/input', { name: 'quotationValidityDays', label: 'Teklif geçerlilik süresi (gün)', value: String(values.quotationValidityDays), required: true, error: err('quotationValidityDays'), attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/input', { name: 'followUpDays', label: 'Gönderilen teklif kaç gün sonra takip edilsin', value: String(values.followUpDays), required: true, error: err('followUpDays'), hint: 'O sabah temsilciye müşteriyi araması hatırlatılır; teklifin içinden değiştirilebilir.', attributes: { inputmode: 'numeric' } })
           @!component('ui::components/select', { name: 'discountLevels', label: 'Satır iskontosu', value: String(values.discountLevels), options: levelOptions, error: err('discountLevels') })
         @end
         @component('ui::components/field_group', { title: 'Sipariş' })

@@ -95,6 +95,17 @@ export const GetPartnerBalance = defineQuery<{ readonly partnerId: string; reado
 export const GetPartnerExposure = defineQuery<{ readonly partnerId: string }, PartnerExposureDto>(
   'finance.get-partner-exposure.v1'
 )
+/** Satışçının gördüğü özet: risk kullanımı ve vadesi geçen tutar (yerel para); ekstre ve kalemler yoktur. */
+export interface PartnerBalanceSummaryDto {
+  readonly partnerId: string
+  /** Açık bakiye + risk sayılan çekler */
+  readonly exposure: string
+  readonly overdue: string
+}
+/** İzin: finance.balance.read */
+export const GetPartnerBalanceSummary = defineQuery<{ readonly partnerId: string }, PartnerBalanceSummaryDto>(
+  'finance.get-partner-balance-summary.v1'
+)
 export const ListPartnerBalances = defineQuery<Record<string, never>, PartnerBalanceRowDto[]>(
   'finance.list-partner-balances.v1'
 )

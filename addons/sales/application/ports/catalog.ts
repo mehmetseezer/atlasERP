@@ -2,7 +2,7 @@
  * Satışın diğer modüllerden okudukları (Bölüm 4.4). Uygulamaları infrastructure/adapters/ içindedir:
  * cariler (contacts), ürün ve fiyat (product), vergi, kur ve ortak listeler (base).
  */
-import type { LetterheadDto } from '../../contracts/index.ts'
+import type { LetterheadDto, OrderDeliveryDto, OrderInvoiceDto } from '../../contracts/index.ts'
 type Rate = { readonly numerator: number; readonly denominator: number }
 
 export interface CustomerRef {
@@ -161,6 +161,10 @@ export interface ReturnInvoiceRequest {
 export interface Finance {
   /** finance kurulu değilse `null`: kredi kontrolü yalnızca açık siparişlerle yapılır. */
   partnerBalance(customerId: string): Promise<string | null>
+  /** Satışçının özeti; finance kurulu değilse ya da kullanıcı bakiyeyi göremiyorsa `null`. */
+  balanceSummary(customerId: string): Promise<{ exposure: string; overdue: string } | null>
+  /** Siparişin faturaları ödeme durumuyla; finance kurulu değilse ya da faturalar görülemiyorsa `null`. */
+  orderInvoices(orderId: string): Promise<readonly OrderInvoiceDto[] | null>
   // Aşağıdakiler yalnızca `modules.has('finance')` iken çağrılır.
   /** Bu siparişten açılmış faturalar (taslak ve iptal dahil). */
   invoicesOf(orderId: string): Promise<readonly SourceInvoiceRef[]>
@@ -207,6 +211,15 @@ export interface StockOrders {
   }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[]; existing: boolean }>
   /** Siparişin açık sevk emri var mı; kullanıcı sevkleri göremiyorsa `undefined`. */
   hasOpenDelivery(orderId: string): Promise<boolean | undefined>
+  /** Siparişin sevk belgeleri; kullanıcı sevkleri göremiyorsa `undefined`. */
+  deliveries(orderId: string): Promise<readonly OrderDeliveryDto[] | undefined>
+  /** Açık sevk emrinin planlanan tarihini değiştirir. */
+  reschedule(orderId: string, date: string): Promise<number>
+  /**
+   * Serbest ve yoldaki stok, verilen birimde. Stok tutulmayan üründe, birim çevrilemiyorsa ya da stok görülemiyorsa
+   * `undefined`.
+   */
+  availability(input: { variantId: string; uomCode: string; warehouseId: string | null }): Promise<{ available: string; incoming: string } | undefined>
   /** Siparişin açık sevk emirlerini iptal eder. */
   cancel(orderId: string): Promise<number>
   /** Onaylanan iade için müşteri iadesi girişi; hasarlı satırlar karantinaya. */

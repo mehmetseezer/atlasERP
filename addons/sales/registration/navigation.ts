@@ -33,6 +33,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'quotations.index',
             permission: 'sales.quotation.read',
           },
+          { id: 'sales.billing', label: 'Faturalanacaklar', icon: 'ti ti-receipt', route: 'billing.index' },
           {
             id: 'sales.return-list',
             label: 'İade siparişleri',
@@ -54,6 +55,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'Satış özeti',
             icon: 'ti ti-chart-bar',
             route: 'reports.summary',
+            permission: 'sales.report.read',
+          },
+          {
+            id: 'sales.report-quotations',
+            label: 'Teklif sonuçları',
+            icon: 'ti ti-trophy',
+            route: 'reports.quotations',
             permission: 'sales.report.read',
           },
           {

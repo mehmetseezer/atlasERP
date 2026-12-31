@@ -17,7 +17,9 @@ import {
   type SalesWorkspaceDto,
 } from '../contracts/index.ts'
 import { qty, qtyText } from '../domain/fulfilment.ts'
+import { dueDate, isLateOrder } from '../domain/progress.ts'
 import { quotationState } from '../domain/sales.ts'
+import { documentNo } from './format.ts'
 import { DATE, addDays, assertVisible, customerNames, documentScope, today, variantCodes } from './documents.ts'
 import { LOCAL_CURRENCY, O_READ, type SalesDeps } from './deps.ts'
 import { marginDto, showsMargin } from './margin.ts'
@@ -58,12 +60,12 @@ const AGING = translated([
   { key: '61+', label: '61 gün ve üstü', max: Infinity },
 ] as const)
 
-async function visibleOrders(deps: SalesDeps, ctx: Parameters<typeof documentScope>[0]) {
+export async function visibleOrders(deps: SalesDeps, ctx: Parameters<typeof documentScope>[0]) {
   const [rows, scope] = await Promise.all([deps.t.orders.find({}), documentScope(ctx, deps.t)])
   return rows.filter(scope)
 }
 
-async function linesByOrder(deps: SalesDeps, orderIds: ReadonlySet<string>) {
+export async function linesByOrder(deps: SalesDeps, orderIds: ReadonlySet<string>) {
   const map = new Map<string, OrderLineRow[]>()
   for (const l of await deps.t.orderLines.find({}, { orderBy: [['sequence', 'asc']] })) {
     if (!orderIds.has(l.document_id)) continue
@@ -339,7 +341,36 @@ export function reportQueryHandlers(deps: SalesDeps) {
         const c = byCustomer.get(o.customer_id) ?? { total: Money.zero(LOCAL_CURRENCY), count: 0 }
         byCustomer.set(o.customer_id, { total: c.total.add(money(o.total_local)), count: c.count + 1 })
       }
+      const undelivered = orders
+        .filter((o) => o.status === 'confirmed' && o.delivery_status !== 'full' && dueDate(o))
+        .sort((a, b) => dueDate(a).localeCompare(dueDate(b)))
+      const late = undelivered.filter((o) => isLateOrder({ status: o.status, deliveryStatus: o.delivery_status, dueDate: dueDate(o) }, now))
+      const drafts = orders.filter((o) => o.status === 'draft')
+      const line = (o: OrderRow) => ({ id: o.id, number: o.number, customerName: name(o.customer_id), dueDate: dueDate(o) })
       return {
+        submittedOrders: drafts
+          .filter((o) => o.submitted_at)
+          .sort((a, b) => a.submitted_at.localeCompare(b.submitted_at))
+          .map((o) => ({ id: o.id, number: o.number, customerName: name(o.customer_id), totalLocal: o.total_local, submittedAt: o.submitted_at })),
+        draftOrders: drafts.filter((o) => !o.submitted_at).length,
+        lateOrders: late.slice(0, 10).map((o) => ({ ...line(o), daysLate: days(dueDate(o), now) })),
+        lateCount: late.length,
+        upcomingDeliveries: undelivered
+          .filter((o) => dueDate(o) >= now && dueDate(o) <= addDays(now, 7))
+          .slice(0, 10)
+          .map((o) => ({ ...line(o), deliveryStatus: o.delivery_status })),
+        followUps: open
+          .filter(({ q, state }) => state === 'sent' && q.follow_up_date && q.follow_up_date <= now)
+          .sort((a, b) => a.q.follow_up_date.localeCompare(b.q.follow_up_date))
+          .map(({ q }) => ({
+            id: q.id,
+            number: documentNo(q),
+            customerName: name(q.customer_id),
+            followUpDate: q.follow_up_date,
+            note: q.follow_up_note,
+            total: q.total,
+            currencyCode: q.currency_code,
+          })),
         pendingApproval: pending.length,
         onHold: held.length,
         toDeliver: orders.filter((o) => o.status === 'confirmed' && o.delivery_status !== 'full').length,

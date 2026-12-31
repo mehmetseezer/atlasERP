@@ -9,12 +9,15 @@ import {
   GetOrderAging,
   GetPendingDeliveries,
   GetQuotation,
+  GetQuotationOutcomes,
   GetSalesOrder,
   GetSalesSummary,
   GetTargetPerformance,
   GetUninvoicedDeliveries,
   RecordOrderPrint,
   RecordQuotationPrint,
+  type OutcomeCountsDto,
+  type OutcomeGroup,
   type SalesSummaryDto,
 } from '../../../contracts/index.ts'
 import { dmy, marginText, trMoney, trPrice, trQty } from '../../../application/format.ts'
@@ -38,6 +41,7 @@ const INVOICE: Record<string, string> = translated({ none: 'Faturalanmadı', par
 export function reportTabs(ctx: HttpRequestContext, active: string) {
   return [
     { label: __('Satış özeti'), href: ctx.url('reports.summary'), active: active === 'summary' },
+    { label: __('Teklif sonuçları'), href: ctx.url('reports.quotations'), active: active === 'quotations' },
     { label: __('Hedef gerçekleşme'), href: ctx.url('reports.targets'), active: active === 'targets' },
     { label: __('Açık sipariş yaşlandırma'), href: ctx.url('reports.aging'), active: active === 'aging' },
     { label: __('Sevk bekleyen'), href: ctx.url('reports.pending'), active: active === 'pending' },
@@ -106,6 +110,37 @@ export async function summary(ctx: HttpRequestContext): Promise<HttpResponse> {
     period: `${dmy(from)} – ${dmy(to)}`,
     options: { groups: Object.entries(GROUPS).map(([value, label]) => ({ value, label })) },
     links: { action: ctx.url('reports.summary') },
+  })
+}
+
+const OUTCOME_GROUPS: Record<OutcomeGroup, string> = translated({ rep: 'Satış temsilcisi', customer: 'Müşteri', month: 'Ay' })
+
+/** Teklif sonuçları: kazanma oranı ve kayıp nedenleri; varsayılan dönem son üç ay */
+export async function quotations(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const q = (k: string) => (typeof ctx.query[k] === 'string' ? (ctx.query[k] as string) : '')
+  const start = new Date(`${today().slice(0, 7)}-01T00:00:00Z`)
+  start.setUTCMonth(start.getUTCMonth() - 2)
+  const from = ISO.test(q('from')) ? q('from') : start.toISOString().slice(0, 10)
+  const to = ISO.test(q('to')) ? q('to') : today()
+  const groupBy = (q('groupBy') in OUTCOME_GROUPS ? q('groupBy') : 'rep') as OutcomeGroup
+  const data = await ctx.queries.ask(GetQuotationOutcomes, { from, to, groupBy })
+  const row = (label: string, r: OutcomeCountsDto) => ({ ...r, label, rate: r.winPercent === null ? '–' : `%${r.winPercent}`, sentText: trMoney(r.sentLocal), wonText: trMoney(r.wonLocal) })
+  const totals = row(__('Toplam'), data.totals)
+  return respond.view('sales::reports/quotations', {
+    tabs: reportTabs(ctx, 'quotations'),
+    values: { from, to, groupBy },
+    groupLabel: OUTCOME_GROUPS[groupBy],
+    period: `${dmy(from)} – ${dmy(to)}`,
+    rows: data.rows.map((r) => row(groupBy === 'month' ? dmy(r.label) : r.label, r)),
+    totals,
+    tiles: [
+      { title: __('Kazanma oranı'), value: totals.rate, icon: 'ti ti-trophy', trendLabel: __('{won} kazanıldı, {lost} kaybedildi, {expired} süresi doldu', { won: totals.won, lost: totals.lost, expired: totals.expired }) },
+      { title: __('Kazanılan (TRY)'), value: totals.wonText, icon: 'ti ti-circle-check' },
+      { title: __('Yanıt bekleyen'), value: String(totals.open), icon: 'ti ti-hourglass', href: `${ctx.url('quotations.index')}?status=sent` },
+    ],
+    reasons: data.reasons.map((r) => ({ name: r.name, count: r.count, total: trMoney(r.totalLocal) })),
+    options: { groups: Object.entries(OUTCOME_GROUPS).map(([value, label]) => ({ value, label })) },
+    links: { action: ctx.url('reports.quotations') },
   })
 }
 

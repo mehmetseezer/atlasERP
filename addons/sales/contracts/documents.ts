@@ -106,6 +106,12 @@ export interface QuotationDto extends DocumentBase {
   readonly proformaNo: string
   /** Teklifi açan kayıt (CRM fırsatı); boşsa satıştan açılmıştır */
   readonly source: string
+  /** Gönderildiği an; gönderilmediyse boş */
+  readonly sentAt: string
+  /** Müşterinin yeniden aranacağı gün */
+  readonly followUpDate: string
+  /** Son görüşme notu */
+  readonly followUpNote: string
 }
 export interface QuotationRevisionDto {
   readonly id: string
@@ -127,6 +133,12 @@ export interface SalesOrderDto extends DocumentBase {
   readonly customerPoNo: string
   readonly customerPoDate: string
   readonly requestedDate: string
+  /** Müşteriye söz verilen teslim tarihi; boşsa istenen tarih geçerlidir */
+  readonly committedDate: string
+  /** Onaylı ve teslim tarihi geçmiş, sevkiyatı tamamlanmamış */
+  readonly isLate: boolean
+  /** Temsilcinin onaya gönderdiği an; gönderilmediyse boş */
+  readonly submittedAt: string
   /** Sevk deposu; boşsa ana depo */
   readonly warehouseId: string | null
   readonly invoicePolicy: InvoicePolicyDto
@@ -225,6 +237,8 @@ export interface SalesSettingsDto {
   readonly showMargin: boolean
   /** stock kurulu değilken onaylanan sipariş sevk edilmiş sayılır */
   readonly deliverWithoutStock: boolean
+  /** Gönderilen teklifin kaç gün sonra takip edileceği */
+  readonly followUpDays: number
   readonly version: number
 }
 
@@ -273,15 +287,19 @@ export interface ListFilter {
 // --- Sorgular -------------------------------------------------------------------------------
 
 /** `source`: yalnızca bu kayıttan açılan teklifler (CRM fırsatı) */
+/** Liste satırı: belge ve temsilcisinin adı */
+export type QuotationListDto = QuotationDto & { readonly salesRepName: string }
+export type SalesOrderListDto = SalesOrderDto & { readonly salesRepName: string }
+
 export const ListQuotations = defineQuery<ListFilter & { readonly source?: string }, QuotationDto[]>('sales.list-quotations.v1')
 /** İzin: sales.quotation.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
-export const PageQuotations = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<QuotationDto>>(
+export const PageQuotations = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<QuotationListDto>>(
   'sales.page-quotations.v1'
 )
 export const GetQuotation = defineQuery<{ readonly id: string }, QuotationDetailDto>('sales.get-quotation.v1')
 export const ListSalesOrders = defineQuery<ListFilter, SalesOrderDto[]>('sales.list-orders.v1')
 /** İzin: sales.order.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
-export const PageSalesOrders = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<SalesOrderDto>>(
+export const PageSalesOrders = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<SalesOrderListDto>>(
   'sales.page-orders.v1'
 )
 export const GetSalesOrder = defineQuery<{ readonly id: string }, SalesOrderDetailDto>('sales.get-order.v1')
@@ -339,7 +357,13 @@ export const MarkQuotationLost = defineCommand<
 >('sales.mark-quotation-lost.v1')
 /** Tekliften sipariş açar; opsiyonel satırlardan yalnızca seçilenler aktarılır (iş kuralı 13). */
 export const ConfirmQuotation = defineCommand<
-  { readonly id: string; readonly version: number; readonly optionalLineIds?: string[] },
+  {
+    readonly id: string
+    readonly version: number
+    readonly optionalLineIds?: string[]
+    readonly customerPoNo?: string
+    readonly requestedDate?: string
+  },
   { readonly orderId: string; readonly orderNumber: string }
 >('sales.confirm-quotation.v1')
 export const DeleteQuotation = defineCommand<{ readonly id: string }, void>('sales.delete-quotation.v1')
@@ -409,6 +433,7 @@ export const SaveLostReason = defineCommand<
   LostReasonDto
 >('sales.save-lost-reason.v1')
 export const UpdateSalesSettings = defineCommand<
-  Omit<SalesSettingsDto, 'version'> & { readonly version: number },
+  /** `followUpDays` verilmezse kayıtlı değer korunur */
+  Omit<SalesSettingsDto, 'version' | 'followUpDays'> & { readonly version: number; readonly followUpDays?: number },
   SalesSettingsDto
 >('sales.update-settings.v1')

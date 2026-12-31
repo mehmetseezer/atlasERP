@@ -243,6 +243,17 @@ export interface SalesWorkspaceDto {
     currencyCode: string
     expiresSoon: boolean
   }>
+  /** Onaya gönderilmiş, onaylanmayı bekleyen taslaklar */
+  readonly submittedOrders: ReadonlyArray<{ id: string; number: string; customerName: string; totalLocal: string; submittedAt: string }>
+  /** Henüz onaya gönderilmemiş taslak sipariş sayısı */
+  readonly draftOrders: number
+  /** Teslim tarihi geçmiş siparişler, en eskisi önce */
+  readonly lateOrders: ReadonlyArray<{ id: string; number: string; customerName: string; dueDate: string; daysLate: number }>
+  readonly lateCount: number
+  /** Önümüzdeki yedi günün teslimleri */
+  readonly upcomingDeliveries: ReadonlyArray<{ id: string; number: string; customerName: string; dueDate: string; deliveryStatus: string }>
+  /** Takip günü gelmiş teklifler */
+  readonly followUps: ReadonlyArray<{ id: string; number: string; customerName: string; followUpDate: string; note: string; total: string; currencyCode: string }>
   readonly topCustomers: ReadonlyArray<{
     customerId: string
     name: string

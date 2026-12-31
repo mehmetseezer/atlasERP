@@ -1,5 +1,6 @@
 import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type ListDefinition, type RecordDefinition, type RouteAccess } from '@atlas/sdk'
 import { GetQuotation, GetSalesOrder, GetSalesReturn } from '../../contracts/index.ts'
+import * as billing from './controllers/billing.controller.ts'
 import * as docs from './controllers/documents.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
@@ -103,6 +104,11 @@ export function registerRoutes(http: HttpRegistry): void {
     )
   }
   routes.push(
+    ['GET', '/quotations/:id/convert', 'quotations.convert', p('sales.quotation.confirm'), (ctx) => docs.convert(ctx)],
+    ['GET', '/billing', 'billing.index', p('sales.order.read'), billing.index],
+    // Taslağı açma yetkisi finance komutunda denetlenir.
+    ['POST', '/billing', 'billing.invoice', p('sales.order.read'), billing.invoice],
+    ['GET', '/reports/quotation-outcomes', 'reports.quotations', p('sales.report.read'), reports.quotations],
     ['GET', '/workspace', 'workspace', p('sales.order.read'), workspace.index],
     ['GET', '/returns', 'returns.index', p('sales.return.read'), returns.index],
     ['GET', '/returns/new', 'returns.new', p('sales.return.create'), returns.create],
