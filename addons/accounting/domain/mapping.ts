@@ -67,11 +67,11 @@ const instrument = (label: string, account: string): RoleInfo => ({
   conditions: ['partnerGroup', 'currency'],
   defaults: [account],
 })
-const counter = (label: string): RoleInfo => ({
+const counter = (label: string, ...defaults: string[]): RoleInfo => ({
   label,
   events: [CASH_ENTRY_POSTED],
   conditions: ['currency'],
-  defaults: [],
+  defaults,
 })
 
 /** Kapatma, dönem sonu değerleme ve kur farkı faturası aynı iki hesabı kullanır. */
@@ -146,6 +146,19 @@ export const ROLES = translated({
   note_issued: instrument('Verilen senetler', '321'),
   cash_entry_in: counter('Kasa/banka giriş fişi karşı hesabı'),
   cash_entry_out: counter('Kasa/banka çıkış fişi karşı hesabı'),
+  // Fişte seçilen karşılık (finance `CashPurposeOptions`): ödeme borcu kapatır, ikinci kez gider yazılmaz (ADR-0070).
+  cash_tax: counter('Vergi ödemesi', '360'),
+  cash_provisional_tax: counter('Geçici vergi ödemesi', '193'),
+  cash_social_security: counter('SGK primi ödemesi', '361'),
+  cash_payroll_deduction: counter('Ücretten kesilen icra, BES ve aidatın ödemesi', '369'),
+  cash_employee_advance: counter('Personel avansı ödemesi ve iadesi', '196'),
+  cash_bank_fee: counter('Banka masrafı', '770', '794'),
+  cash_loan_interest: counter('Kredi faizi', '780', '797'),
+  cash_interest_income: counter('Faiz geliri', '642'),
+  cash_capital: counter('Sermaye ödemesi', '501'),
+  cash_owner: counter('Ortaktan alınan ve ortağa ödenen', '331'),
+  cash_cash_shortage: counter('Kasa noksanı', '197'),
+  cash_cash_surplus: counter('Kasa fazlası', '397'),
   payroll_cost_admin: wages('Ücret gideri (yönetim)', '770'),
   payroll_cost_sales: wages('Ücret gideri (satış ve pazarlama)', '760'),
   payroll_cost_production: wages('Ücret gideri (üretim)', '730'),
@@ -176,7 +189,7 @@ export const ROLES = translated({
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
   // Navlun ve gümrük bu hesapta toplanır, ithalat dosyası dağıtılınca kapanır (ADR-0051). 159 cari ister, dağıtım fişinin carisi yoktur.
-  stock_landed_cost: stock('Dağıtılacak alış masrafı (navlun, gümrük)', '157'),
+  stock_landed_cost: { ...stock('Dağıtılacak alış masrafı (navlun, gümrük)', '157'), events: [INVOICE_POSTED, STOCK_VALUED] },
   stock_count_surplus: stock('Sayım fazlası', '397'),
   stock_count_shortage: stock('Sayım noksanı', '197'),
   stock_scrap: stock('Fire ve hurda', '659'),

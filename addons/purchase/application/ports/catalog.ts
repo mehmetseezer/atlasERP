@@ -102,13 +102,15 @@ export interface Warehouses {
   /** İadenin fiilen çıkan miktarı, iade satırına göre (satırın biriminde). */
   returnShipped(returnId: string): Promise<ReadonlyMap<string, string>>
   /**
-   * Kabul edilen fiyat farkı: siparişin tamamlanmış kabullerinde satırın birim maliyeti (yerel para,
+   * Fatura fiyatı ya da kuru siparişten farklıysa: siparişin tamamlanmış kabullerinde satırın birim maliyeti (yerel para,
    * kabul emrine verilen birimde) düzeltilir. Tamamlanmış kabul yoksa `undefined`.
    */
   adjustCost(input: {
     orderId: string
     lineId: string
     unitCost: string
+    /** Farkın sayılacağı eski birim maliyet; boşsa satırın kabul maliyeti */
+    fromCost?: string
     /** Faturanın kapsadığı miktar ve ondan önce faturalanmış miktar (sipariş biriminde) */
     qty: string
     skipQty: string

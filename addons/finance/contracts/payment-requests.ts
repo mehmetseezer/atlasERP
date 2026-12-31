@@ -32,8 +32,8 @@ export interface PaymentRequestDto extends PaymentRequestInput {
 
 /** İzin: finance.payment-request.create. Aynı kaynak için yinelenirse var olan talep döner; iptal edilmiş talep yeniden açılır. */
 export const CreatePaymentRequest = defineCommand<PaymentRequestInput, PaymentRequestDto>('finance.create-payment-request.v1')
-/** İzin: finance.payment-request.create. Ödenmiş talep iptal edilemez; önce ödeme fişi iptal edilir. Talep yoksa bir şey yapmaz. */
-export const CancelPaymentRequest = defineCommand<PaymentRequestSource, void>('finance.cancel-payment-request.v1')
+/** İzin: finance.payment-request.create. Ödenmiş talep iptal edilemez; önce ödeme fişi iptal edilir. Açık talep geri çekildiyse `true` döner. */
+export const CancelPaymentRequest = defineCommand<PaymentRequestSource, boolean>('finance.cancel-payment-request.v1')
 /** İzin: finance.payment-request.read */
 export const ListPaymentRequests = defineQuery<{ readonly status: PaymentRequestStatus }, PaymentRequestDto[]>('finance.list-payment-requests.v1')
 /**

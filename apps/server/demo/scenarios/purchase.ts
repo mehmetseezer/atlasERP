@@ -6,7 +6,7 @@ import * as quality from '@atlas/addon-quality/contracts'
 import * as stock from '@atlas/addon-stock/contracts'
 import type { Demo } from '../demo.ts'
 import { inspect, supplierNcr } from './quality.ts'
-import { billPurchase, buy, moveGoods, postBill, settle } from '../trade.ts'
+import { billPurchase, buy, expenseBill, moveGoods, postBill, settle } from '../trade.ts'
 
 export async function purchaseSetup({ w, partners, catalog: { variants: v, warehouses } }: Demo): Promise<void> {
   await w.at(-121, '11:00')
@@ -155,4 +155,8 @@ export async function purchaseImport(d: Demo): Promise<void> {
     { kind: 'brokerage', basis: 'qty', currencyCode: 'TRY', amount: '6500' },
   ] as const) current = await w.run(purchase.AddImportCost, { id: file.id, ...cost }, 'satinalma')
   await w.act(purchase.AllocateImportFile, current, {}, 'satinalma')
+  // Masrafın faturası: 157'ye yazılır, dağıtım fişi oradan malın maliyetine alır
+  const landed = (description: string, unitPrice: string, taxIds: string[] = []) => ({ description, qty: '1', unitPrice, taxIds, accountRole: 'landed' as const })
+  await expenseBill(d, 'gumruk', '', 0, 'landed', { currencyCode: 'USD', lines: [landed('Deniz navlunu', '620')] })
+  await expenseBill(d, 'gumruk', '', 0, 'landed', { lines: [landed('Gümrük vergisi, DEMO-GB-0001', '18400'), landed('Gümrük müşavirliği', '6500', [d.company.vat20])] })
 }

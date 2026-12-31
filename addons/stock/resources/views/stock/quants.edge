@@ -23,8 +23,8 @@
           <td>{{ r.locationPath }}</td>
           <td>{{ r.lotCode || '' }}</td>
           <td>{{ r.expiry }}</td>
-          <td class="ax-num">{{ r.qty }}</td>
-          <td class="ax-num">{{ r.reservedQty }}</td>
+          <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }}</td>
+          <td class="ax-num">{{ amountText(r.reservedQty, { min: 0, max: 3 }) }}</td>
         </tr>
       @end
     @end

@@ -59,8 +59,9 @@ export function unitCostLocal(
 export async function upsertMove(
   deps: PurchaseDeps,
   ctx: Ctx,
-  move: Omit<MoveRow, 'id' | 'company_id' | 'is_cancelled' | 'created_at' | 'updated_at' | 'unit_price'> & {
+  move: Omit<MoveRow, 'id' | 'company_id' | 'is_cancelled' | 'created_at' | 'updated_at' | 'unit_price' | 'rate' | 'stock_cost'> & {
     unit_price?: string
+    rate?: string
   }
 ): Promise<void> {
   const now = ctx.now().toISOString()
@@ -76,6 +77,7 @@ export async function upsertMove(
         qty: move.qty,
         source_no: move.source_no,
         unit_price: move.unit_price ?? existing.unit_price,
+        rate: move.rate ?? existing.rate,
         is_cancelled: 0,
         updated_at: now,
       }
@@ -86,6 +88,8 @@ export async function upsertMove(
       company_id: ctx.companyId!,
       ...move,
       unit_price: move.unit_price ?? '',
+      rate: move.rate ?? '',
+      stock_cost: '',
       is_cancelled: 0,
       created_at: now,
       updated_at: now,

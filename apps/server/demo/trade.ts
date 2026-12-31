@@ -94,7 +94,7 @@ export async function billPurchase(d: Demo, orderId: string) {
 }
 
 /** Hizmet ve gider faturası (kira, elektrik, bakım). */
-export async function expenseBill(d: Demo, supplier: SupplierKey, description: string, amount: number, role: 'expense' | 'service' | 'asset' = 'expense', more: Partial<finance.InvoiceInput> = {}) {
+export async function expenseBill(d: Demo, supplier: SupplierKey, description: string, amount: number, role: finance.AccountRoleDto = 'expense', more: Partial<finance.InvoiceInput> = {}) {
   const bill = await d.w.run(finance.CreateVendorBill, {
     partnerId: d.partners[supplier],
     invoiceDate: d.w.day(d.w.time.nowOffset),

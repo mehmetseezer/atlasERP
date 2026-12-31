@@ -27,6 +27,7 @@
             @!component('ui::components/select', { name: 'accountId', label: 'Karşı hesap', value: values.accountId, options: options.accounts, searchable: true, placeholder: 'Hesap seçin', error: err('accountId') })
           </fieldset>
           <fieldset data-when="kind" data-when-in="entry" {{ values.kind === 'entry' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'purpose', label: 'Karşılığı', value: values.purpose, options: options.purposes, placeholder: 'Genel gider ya da diğer', error: err('purpose'), hint: 'Muhasebe fişinin karşı hesabını belirler.' })
             @!component('ui::components/input', { name: 'description', label: 'Fiş açıklaması', value: values.description, error: err('description') })
           </fieldset>
         @end

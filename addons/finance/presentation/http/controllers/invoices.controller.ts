@@ -19,6 +19,7 @@ import {
   ExportVendorBills,
   GetInvoice,
   GetInvoiceLookups,
+  GetVendorBillLookups,
   GetPartnerBalance,
   GetVendorBill,
   InvoicePanel,
@@ -43,6 +44,7 @@ import {
   type PurchaseDocumentDto,
   type PartnerBalanceDto,
 } from '../../../contracts/index.ts'
+import { costKindOptions, sourceLabel } from '../accounts.ts'
 import { settlementRows } from '../settlements.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
@@ -83,7 +85,7 @@ const KINDS = translated({
   sales: {
     type: 'sale',
     returnType: 'sale_return',
-    lookups: 'out',
+    lookups: GetInvoiceLookups,
     route: 'invoices',
     plural: 'Satış faturaları',
     single: 'Satış faturası',
@@ -113,7 +115,7 @@ const KINDS = translated({
   purchase: {
     type: 'purchase',
     returnType: 'purchase_return',
-    lookups: 'in',
+    lookups: GetVendorBillLookups,
     route: 'bills',
     plural: 'Alış faturaları',
     single: 'Alış faturası',
@@ -165,6 +167,7 @@ const LINE_KEYS = [
   'stopajId',
   'withholdingCode',
   'exemptionCode',
+  'accountRole',
 ]
 
 const headerValues = (ctx: HttpRequestContext): Values =>
@@ -340,7 +343,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
     status?: number
   ): Promise<HttpResponse> {
     const [lookups, canCreate, canUpdate, canDelete, canPost, canCancel, canLedger, canPay] = await Promise.all([
-      ctx.queries.ask(GetInvoiceLookups, { direction: k.lookups }),
+      ctx.queries.ask(k.lookups, {}),
       ctx.can(k.perm.create),
       ctx.can(k.perm.update),
       ctx.can(k.perm.delete),
@@ -456,8 +459,9 @@ export function invoiceController(side: 'sales' | 'purchase') {
             l.taxText || __('Vergisiz'),
             ...(l.withholdingCode ? [`tevkifat ${l.withholdingCode}`] : []),
             ...(l.exemptionCode ? [`istisna ${l.exemptionCode}`] : []),
+            ...(l.accountRole === 'landed' ? [__('mal maliyetine dağıtılacak')] : []),
           ].join(' · '),
-          sourceText: l.source ? `${l.source.type}` : '',
+          sourceText: l.source ? sourceLabel(l.source.type) : '',
         })),
         taxes: (doc?.taxes ?? []).map((t) => ({
           name: taxName.get(t.taxId) ?? `${TAX_TYPE[t.type] ?? t.type} ${rateLabel(t.rate)}`,
@@ -496,7 +500,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
           date: dmy(doc?.invoiceDate),
           due: dmy(doc?.dueDate),
           residual: doc && s === 'posted' ? `${trMoney(doc.residual)} ${cur}` : '',
-          source: doc?.source ? `${doc.source.type} · ${doc.source.id}` : '',
+          source: doc?.source ? sourceLabel(doc.source.type) : '',
         },
         options: {
           partners: lookups.partners.map((c) => ({ value: c.id, label: c.name, sublabel: c.code })),
@@ -511,6 +515,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
             .filter((t) => t.type === 'income_withholding')
             .map((t) => ({ value: t.id, label: t.name })),
           withholdings: lookups.withholdings.map((w) => ({ value: w.code, label: `${w.code} · ${w.name}` })),
+          costKinds: k.lookups === GetVendorBillLookups ? costKindOptions() : [],
           exemptions: lookups.exemptions.map((e) => ({ value: e.code, label: `${e.code} · ${e.name}` })),
         },
         productInstalled: lookups.productInstalled,

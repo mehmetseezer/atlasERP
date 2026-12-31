@@ -145,19 +145,19 @@
               <td class="ax-num">{{ l.sequence }}</td>
               <td>{{ l.variantCode }} · {{ l.variantName }}<br><small class="ax-muted">{{ l.uomCode }}{{ l.tracking === 'lot' ? ' · lot takipli' : (l.tracking === 'serial' ? ' · seri takipli' : '') }}</small></td>
               <td>{{ l.from }} → {{ l.to }}</td>
-              <td class="ax-num">{{ l.qtyDemand }}</td>
+              <td class="ax-num">{{ amountText(l.qtyDemand, { min: 0, max: 3 }) }}</td>
               @if(stepped)
-                <td class="ax-num">{{ l.qtyPicked }}</td>
+                <td class="ax-num">{{ amountText(l.qtyPicked, { min: 0, max: 3 }) }}</td>
               @end
-              <td class="ax-num">{{ l.qtyDone }}</td>
+              <td class="ax-num">{{ amountText(l.qtyDone, { min: 0, max: 3 }) }}</td>
               @if(incoming)
-                <td class="ax-num">{{ l.unitCost || '—' }}</td>
+                <td class="ax-num">{{ l.unitCost ? amountText(l.unitCost, { max: 4 }) : '—' }}</td>
               @end
               <td>{{ l.lotText }}</td>
               @if(validating)
                 <td style="min-width: 260px">
                   @if(Number(l.remaining) > 0)
-                    <input class="ax-input ax-input--sm" name="qty_{{ l.id }}" value="{{ l.remaining }}" inputmode="decimal" aria-label="{{ l.variantCode }} yapılan miktar" style="width: 110px" />
+                    <input class="ax-input ax-input--sm" name="qty_{{ l.id }}" value="{{ decimalText(l.remaining) }}" inputmode="decimal" aria-label="{{ l.variantCode }} yapılan miktar" style="width: 110px" />
                     <input type="hidden" name="scan_{{ l.id }}" value="" />
                     @if(options.shelves.length > 1)
                       <select class="ax-input ax-input--sm" name="to_{{ l.id }}" aria-label="{{ l.variantCode }} hedef raf" style="width: 100%; margin-top: 4px">
@@ -238,7 +238,7 @@
             @component('ui::components/field_group', { title: 'Yeni koli' })
               @each(l in lines)
                 @if(Number(l.toPack) > 0)
-                  @!component('ui::components/input', { name: 'pack_' + l.id, label: l.variantCode + ' · ' + l.variantName, value: l.toPack, suffix: l.uomCode, attributes: { inputmode: 'decimal' } })
+                  @!component('ui::components/input', { name: 'pack_' + l.id, label: l.variantCode + ' · ' + l.variantName, value: decimalText(l.toPack), suffix: l.uomCode, attributes: { inputmode: 'decimal' } })
                 @end
               @end
               @!component('ui::components/input', { name: 'weight', label: 'Ağırlık (isteğe bağlı)', value: '', suffix: 'kg', error: err('weight'), attributes: { inputmode: 'decimal' } })

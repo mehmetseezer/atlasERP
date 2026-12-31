@@ -90,6 +90,7 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
           source: { type: 'purchase.order', id: input.orderId, no: '' },
           sourceLineId: input.lineId,
           unitCost: input.unitCost,
+          ...(input.fromCost ? { fromCost: input.fromCost } : {}),
           qty: input.qty,
           skipQty: input.skipQty,
           reason: input.reason,

@@ -11,6 +11,8 @@ export interface InvoicePostedV1Payload {
   readonly invoiceId: string
   readonly invoiceNo: string
   readonly type?: string
+  /** Belge para biriminin fatura kuru (yerel para faturasında "1") */
+  readonly rate?: string
   readonly lines: ReadonlyArray<{
     readonly sourceType: string
     readonly sourceId: string
@@ -30,6 +32,7 @@ export const InvoicePostedV1 = defineEvent<InvoicePostedV1Payload>('finance.invo
 export const InvoiceCancelledV1 = defineEvent<InvoiceCancelledV1Payload>('finance.invoice-cancelled.v1')
 
 const QTY = /^\d{1,12}(\.\d{1,3})?$/
+const RATE = /^\d{1,12}(\.\d{1,6})?$/
 const PRICE = /^\d{1,15}(\.\d{1,4})?$/
 
 function obj(value: unknown, what: string): Record<string, unknown> {
@@ -70,6 +73,7 @@ export function toInboundBill(payload: unknown): InboundBill {
     documentId: text(v, 'invoiceId'),
     documentNo: text(v, 'invoiceNo'),
     isReturn: v.type === 'purchase_return',
+    rate: RATE.test(optional(v, 'rate')) ? optional(v, 'rate') : '',
     lines,
   }
 }

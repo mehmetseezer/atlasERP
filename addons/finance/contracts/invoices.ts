@@ -17,7 +17,8 @@ export type InvoiceDirectionDto = 'out' | 'in'
 export type InvoiceStatusDto = 'draft' | 'pending_approval' | 'posted' | 'cancelled'
 export type PaymentStateDto = 'unpaid' | 'partial' | 'paid'
 export type EDocumentPolicyDto = 'auto' | 'skip'
-export type AccountRoleDto = 'goods' | 'service' | 'expense' | 'asset'
+/** `landed`: yalnızca alışta; navlun, gümrük gibi mal maliyetine dağıtılacak masraf (ADR-0070) */
+export type AccountRoleDto = 'goods' | 'service' | 'expense' | 'asset' | 'landed'
 
 /** Kaynak belge bağı: finance kaynak modülü bilmez, yalnızca bu bağı saklar. */
 export interface InvoiceSourceDto {
@@ -391,7 +392,7 @@ export const SaveVendorReturnLines = defineCommand<
   InvoiceDetailDto
 >('finance.save-vendor-return-lines.v1')
 
-/** Fatura ekranı seçenekleri (cariler yöne göre müşteri veya tedarikçi). */
-export const GetInvoiceLookups = defineQuery<{ readonly direction: InvoiceDirectionDto }, InvoiceLookupsDto>(
-  'finance.get-invoice-lookups.v1'
-)
+/** Satış faturası ekranının seçenekleri (cariler müşteri). İzin: faturayı okuma; taslağı açan satışçı da görür. */
+export const GetInvoiceLookups = defineQuery<Record<string, never>, InvoiceLookupsDto>('finance.get-invoice-lookups.v1')
+/** Satıcı faturası ekranının seçenekleri (cariler tedarikçi) */
+export const GetVendorBillLookups = defineQuery<Record<string, never>, InvoiceLookupsDto>('finance.get-vendor-bill-lookups.v1')

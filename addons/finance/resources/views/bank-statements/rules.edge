@@ -21,6 +21,9 @@
           <fieldset data-when="action" data-when-in="partner" {{ values.action === 'partner' ? '' : 'hidden disabled' }}>
             @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, options: options.partners, searchable: true, placeholder: 'Cari seçin', error: err('partnerId') })
           </fieldset>
+          <fieldset data-when="action" data-when-in="entry" {{ values.action === 'entry' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'purpose', label: 'Karşılığı', value: values.purpose, options: options.purposes, placeholder: 'Genel gider ya da diğer', error: err('purpose'), hint: 'Muhasebe fişinin karşı hesabını belirler. Yalnızca girişte ya da çıkışta kullanılan karşılık için yönü de seçin.' })
+          </fieldset>
         @end
         @component('ui::components/field_group', { title: 'Sıra' })
           @!component('ui::components/input', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), hint: 'Küçük olan önce denenir.', attributes: { inputmode: 'numeric' } })

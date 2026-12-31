@@ -71,5 +71,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0067](0067-e-belge-is-akisi.md) | e-Belge iş akışı: yapılacaklar listesi, ret kararı, tek adımda kabul ve kayıt | Öneri |
 | [0068](0068-proje-sayfasi-isin-merkezi.md) | Proje sayfası işin merkezidir: sekmeler, sıradaki iş, sağlık, kapanış | Öneri |
 | [0069](0069-demo-verisi.md) | Demo verisi: ayrı veritabanı, gerçek komutlarla oynanan senaryolar | Öneri |
+| [0070](0070-defter-alt-kayitlarla-tutar.md) | Defter alt kayıtlarla tutar: ödemenin karşılığı, avans, mal maliyeti fatura tutarı | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

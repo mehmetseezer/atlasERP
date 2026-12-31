@@ -33,10 +33,10 @@
         <tr>
           <td>{{ r.warehouseCode }}</td>
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
-          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+          <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }} {{ r.uomCode }}</td>
           <td>{{ r.last }}</td>
           <td class="ax-num">{{ r.idleDays }}</td>
-          <td class="ax-num">{{ r.value }}</td>
+          <td class="ax-num">{{ amountText(r.value) }}</td>
         </tr>
       @end
     @end

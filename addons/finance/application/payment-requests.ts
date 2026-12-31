@@ -105,16 +105,17 @@ export function paymentRequestCommandHandlers({ t }: FinanceDeps, entries: Entry
       return toRequest(row)
     },
   }
-  const cancel: CommandHandlerRegistration<PaymentRequestSource, void> = {
+  const cancel: CommandHandlerRegistration<PaymentRequestSource, boolean> = {
     command: CancelPaymentRequest,
     access: CREATE,
     validate: readSource,
     async handle(input, ctx) {
       const row = await t.paymentRequests.lockForUpdate({ source_type: input.sourceType, source_id: input.sourceId })
-      if (!row || row.status === 'cancelled') return
+      if (!row || row.status === 'cancelled') return false
       if (row.status === 'paid') throw new ConflictError(__('{payee_name} ödemesi yapılmış; geri almak için önce finansta ödeme fişini iptal edin.', { payee_name: row.payee_name }))
       await t.paymentRequests.updateVersioned({ id: row.id }, row.version, { status: 'cancelled', updated_at: ctx.now().toISOString() })
       ctx.audit.resource(RESOURCE, row.id, { status: { before: 'open', after: 'cancelled' } })
+      return true
     },
   }
   const pay: CommandHandlerRegistration<{ readonly ids: readonly string[]; readonly cashboxId?: string; readonly bankAccountId?: string; readonly date?: string }, { cashEntryId: string; paid: number }> = {

@@ -49,6 +49,12 @@
         @end
         @component('ui::components/field_group', { title: 'Tutar' })
           @!component('ui::components/input', { name: 'amount', label: 'Tutar', value: v.amount, required: true, readonly: !editable, error: err('amount'), attributes: { inputmode: 'decimal' } })
+          <fieldset data-when="type" data-when-in="out" {{ v.type === 'out' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'purposeOut', label: 'Karşılığı', value: v.purposeOut, options: options.purposesOut, placeholder: 'Genel gider ya da diğer', disabled: !editable, error: err('purpose'), hint: 'Muhasebe fişinin karşı hesabını belirler.' })
+          </fieldset>
+          <fieldset data-when="type" data-when-in="in" {{ v.type === 'in' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'purposeIn', label: 'Karşılığı', value: v.purposeIn, options: options.purposesIn, placeholder: 'Diğer giriş', disabled: !editable, error: err('purpose'), hint: 'Muhasebe fişinin karşı hesabını belirler.' })
+          </fieldset>
           @!component('ui::components/input', { name: 'description', label: 'Açıklama', value: v.description, readonly: !editable, error: err('description') })
         @end
       </div>

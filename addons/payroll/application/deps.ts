@@ -45,13 +45,14 @@ export interface PayrollServices {
   leaves(employeeId: string, from: string, to: string): Promise<Leave[]>
   letterhead(): Promise<Letterhead>
   /** Maskeli IBAN; kayıtlı değilse boş */
+  employeeName(employeeId: string): Promise<string>
   maskedIban(employeeId: string): Promise<string>
   /** Açık kimlik bilgisi görüntülemesini hr denetim kaydına yazar. */
   recordIbanView(employeeId: string): Promise<void>
   /** Açık IBAN; önceden `recordIbanView` ister */
   iban(employeeId: string): Promise<string>
   /** finance kurulu değilse undefined */
-  payments(): { request(order: PaymentOrder): Promise<void>; cancel(sourceId: string, sourceType?: string): Promise<void> } | undefined
+  payments(): { request(order: PaymentOrder): Promise<void>; cancel(sourceId: string, sourceType?: string): Promise<boolean> } | undefined
 }
 export interface PayrollDeps {
   readonly t: PayrollTables

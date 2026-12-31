@@ -25,6 +25,7 @@ import {
   type BankLineCandidatesDto,
   type BankLineDto,
   type BankMatchTarget,
+  type CashPurpose,
   type BankStatementDetailDto,
   type BankStatementDto,
   type BankStatementImportResult,
@@ -32,6 +33,7 @@ import {
   type CashEntryInput,
 } from '../contracts/index.ts'
 import { suggestAll, type MatchContext, type MatchInvoice, type MatchMove } from '../domain/bank-match.ts'
+import { readPurpose } from './cash-entries.ts'
 import { findAccount, movesOf, sumMoves } from './accounts.ts'
 import { parseStatement } from './bank-files.ts'
 import { touchStatement } from './bank-release.ts'
@@ -101,7 +103,7 @@ async function matchContext(deps: FinanceDeps, account: { id: string; currency: 
   return {
     moves: moves.map((m): MatchMove => ({ id: m.id, date: m.date, amount: moveAmount(m), docNo: m.doc_no, partnerId: payer.get(m.doc_id) ?? '' })),
     invoices: invoices.map(toInvoice),
-    rules: rules.map((r) => ({ id: r.id, field: r.field, pattern: r.pattern, direction: r.direction, action: r.action, partnerId: r.partner_id })),
+    rules: rules.map((r) => ({ id: r.id, field: r.field, pattern: r.pattern, direction: r.direction, action: r.action, partnerId: r.partner_id, purpose: r.purpose })),
     partnerByIban,
     ownAccounts: new Map(accounts.filter((a) => a.iban && a.id !== account.id).map((a) => [a.iban, a.id])),
     toleranceDays: settings.bankMatchDays,
@@ -130,7 +132,7 @@ async function writeSuggestions(deps: FinanceDeps, ctx: Ctx, statement: BankStat
       ? {
           suggested_kind: s.kind,
           suggested_by: s.by,
-          suggested_ref: s.kind === 'move' ? s.moveId : s.kind === 'payment' ? (s.invoiceId ?? '') : s.kind === 'transfer' ? s.accountId : '',
+          suggested_ref: s.kind === 'move' ? s.moveId : s.kind === 'payment' ? (s.invoiceId ?? '') : s.kind === 'transfer' ? s.accountId : s.kind === 'entry' ? (s.purpose ?? '') : '',
           suggested_partner_id: s.kind === 'payment' ? s.partnerId : '',
         }
       : NO_SUGGESTION
@@ -173,8 +175,9 @@ function targetOf(l: BankLineRow): BankMatchTarget | null {
     case 'transfer':
       return { kind: 'transfer', accountId: l.suggested_ref }
     case 'entry':
+      return { kind: 'entry', ...(l.suggested_ref ? { purpose: l.suggested_ref as CashPurpose } : {}) }
     case 'ignore':
-      return { kind: l.suggested_kind }
+      return { kind: 'ignore' }
     default:
       return null
   }
@@ -325,7 +328,10 @@ function readTarget(r: InputReader): BankMatchTarget {
   else if (kind === 'payment') {
     const invoiceId = readId(t, 'invoiceId')
     target = { kind, partnerId: id('partnerId'), ...(invoiceId ? { invoiceId } : {}) }
-  } else if (kind === 'entry') target = { kind, description: t.text('description', { max: 500 }) ?? '' }
+  } else if (kind === 'entry') {
+    const purpose = readPurpose(t)
+    target = { kind, description: t.text('description', { max: 500 }) ?? '', ...(purpose ? { purpose } : {}) }
+  }
   else if (kind && kind !== 'ignore') t.issues.push({ path: 'kind', message: __('geçersiz') })
   r.absorb('target', t)
   return target
@@ -477,6 +483,7 @@ export function bankStatementCommandHandlers(deps: FinanceDeps, entries: EntryHa
           date: line.date,
           amount,
           description: (target.kind === 'entry' && target.description) || text,
+          ...(target.kind === 'entry' && target.purpose ? { purpose: target.purpose } : {}),
           ...accounts,
         },
         ctx

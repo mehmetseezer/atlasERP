@@ -61,7 +61,7 @@ export async function paymentRuns({ w, company }: Demo): Promise<void> {
 /** Banka ekstresi: işlenen satırlar ve karar bekleyenler */
 export async function bankStatement({ w, partners, company }: Demo): Promise<void> {
   await w.at(-3, '16:20')
-  await w.run(finance.CreateBankRule, { field: 'description', pattern: 'hesap işletim', direction: 'out', action: 'entry', priority: 10, isActive: true }, 'finans')
+  await w.run(finance.CreateBankRule, { field: 'description', pattern: 'hesap işletim', direction: 'out', action: 'entry', purpose: 'bank_fee', priority: 10, isActive: true }, 'finans')
   await w.run(finance.CreateBankRule, { field: 'name', pattern: 'ege yazılım', direction: 'in', action: 'partner', partnerId: partners.ege, priority: 20, isActive: true }, 'finans')
   const date = (offset: number) => w.day(offset).split('-').reverse().join('.')
   const content = [
@@ -74,7 +74,7 @@ export async function bankStatement({ w, partners, company }: Demo): Promise<voi
   const { id } = await w.run(finance.ImportBankStatement, { bankAccountId: company.bank, fileName: `ekstre-${w.day(-3)}.csv`, content }, 'finans')
   const { lines } = await w.ask(finance.GetBankStatement, { id })
   const line = (text: string) => lines.find((l) => l.description.toLocaleLowerCase('tr').includes(text))!
-  await w.act(finance.MatchBankLine, line('hesap işletim'), { target: { kind: 'entry', description: 'Hesap işletim ücreti' } }, 'finans')
+  await w.act(finance.MatchBankLine, line('hesap işletim'), { target: { kind: 'entry', description: 'Hesap işletim ücreti', purpose: 'bank_fee' } }, 'finans')
   await w.act(finance.MatchBankLine, line('ege yazılım'), { target: { kind: 'payment', partnerId: partners.ege } }, 'finans')
 }
 

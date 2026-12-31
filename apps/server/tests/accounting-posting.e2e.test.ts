@@ -291,6 +291,22 @@ describe('Genel muhasebe · finans olaylarından fiş', () => {
     expect(flat((await entriesOf(out.id, 'cash_entry'))[0]!)[0]).toEqual(['770', '10.00', '0.00'])
   })
 
+  it('fişte seçilen karşılık hesabı belirler; mala dağıtılacak masraf faturası 157 hesabına yazılır (ADR-0070)', async () => {
+    const cashEntry = async (type: string, purpose: string) => {
+      const doc = await post('post-cash-entry', await fin('create-cash-entry', { date: '2026-06-14', amount: '10', type, purpose, cashboxId: cashbox }))
+      return flat((await entriesOf(doc.id, 'cash_entry'))[0]!)
+    }
+    for (const [purpose, account] of [['tax', '360'], ['social_security', '361'], ['employee_advance', '196'], ['cash_shortage', '197']] as const)
+      expect(await cashEntry('out', purpose), purpose).toEqual([[account, '10.00', '0.00'], ['100', '0.00', '10.00']])
+    expect(await cashEntry('in', 'capital')).toEqual([['100', '10.00', '0.00'], ['501', '0.00', '10.00']])
+    await expect(fin('create-cash-entry', { date: '2026-06-14', amount: '10', type: 'in', purpose: 'tax', cashboxId: cashbox })).rejects.toThrow()
+
+    const lines = [{ description: 'Navlun', qty: '1', unitPrice: '500', taxIds: [], accountRole: 'landed' }]
+    const bill = await post('post-vendor-bill', await fin('create-vendor-bill', { partnerId: supplier, invoiceDate: '2026-06-12', dueDate: '2026-06-12', supplierInvoiceNo: 'NV-1', lines }))
+    expect(flat((await entriesOf(bill.id))[0]!)).toEqual([['157', '500.00', '0.00'], ['320', '0.00', '500.00']])
+    await expect(fin('create-invoice', { partnerId: customer, invoiceDate: '2026-06-12', dueDate: '2026-06-12', lines })).rejects.toThrow()
+  })
+
   it('kuralı olmayan ürün kategorisinin faturası eşlenemez; kural eklenip yeniden işlenince fişi oluşur (kabul 3)', async () => {
     await toggle('sales_goods', false)
     const invoice = await sale({}, { variantId: shirt, description: undefined, unitPrice: '500' })

@@ -133,7 +133,7 @@ describe('Genel muhasebe · bordrodan fiş', () => {
     expect(JSON.stringify(entry)).not.toContain('Yılmaz')
   })
 
-  it('ödeme talebiyle ödenen net ücret 335 borcunu kapatır, ikinci kez gider yazılmaz; elle açılan fiş kuralını bekler', async () => {
+  it('tek fişle ödenen net ücret 335, personel avansı 196 hesabına yazılır (ADR-0070), ikinci kez gider yazılmaz; elle açılan fiş kuralını bekler', async () => {
     const bank = (await cmd('finance.create-bank-account', { code: 'BNK', name: 'Banka', currencyCode: 'TRY', type: 'current' })).id
     const requests = await q<Array<{ id: string }>>('finance.list-payment-requests', { status: 'open' })
     const cashEntry = async (id: string) => q<Entry[]>('accounting.get-entries-by-source', { module: 'finance', type: 'cash_entry', id })
@@ -141,8 +141,8 @@ describe('Genel muhasebe · bordrodan fiş', () => {
     await settle()
     const [entry] = await cashEntry(paid.cashEntryId)
     const net = byAccount(await live(), 'credit')['335']
-    expect(byAccount(entry!, 'debit')).toEqual({ 335: net })
-    expect(byAccount(entry!, 'credit')).toEqual({ 102: net })
+    expect(byAccount(entry!, 'debit')).toEqual({ 196: 300000, 335: net })
+    expect(byAccount(entry!, 'credit')).toEqual({ 102: net! + 300000 })
     const doc = await q<Doc>('finance.get-cash-entry', { id: paid.cashEntryId })
     await cmd('finance.cancel-cash-entry', { id: doc.id, version: doc.version, reason: 'Deneme' })
     const manual = await cmd('finance.create-cash-entry', { type: 'out', bankAccountId: bank, amount: '10', date: '2026-01-31' })

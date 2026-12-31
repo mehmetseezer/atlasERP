@@ -38,8 +38,8 @@
               {{ r.reason }}
             @end
           </td>
-          <td class="ax-num">{{ r.qty }}</td>
-          <td class="ax-num">{{ r.value }}</td>
+          <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }}</td>
+          <td class="ax-num">{{ amountText(r.value) }}</td>
         </tr>
       @end
     @end

@@ -44,6 +44,7 @@ export interface MatchRule {
   readonly direction: 'any' | 'in' | 'out'
   readonly action: RuleAction
   readonly partnerId: string
+  readonly purpose?: string
 }
 export interface MatchContext {
   readonly moves: readonly MatchMove[]
@@ -62,7 +63,7 @@ export type Suggestion = { readonly by: SuggestedBy } & (
   | { readonly kind: 'move'; readonly moveId: string }
   | { readonly kind: 'payment'; readonly partnerId: string; readonly invoiceId: string | null }
   | { readonly kind: 'transfer'; readonly accountId: string }
-  | { readonly kind: 'entry' }
+  | { readonly kind: 'entry'; readonly purpose?: string }
   | { readonly kind: 'ignore' }
 )
 
@@ -120,7 +121,7 @@ export function suggest(line: MatchLine, c: MatchContext): Suggestion | undefine
   if (rule?.action === 'partner') return pay('rule', rule.partnerId, null)
   if (rule) {
     const entered = rule.action === 'entry' ? near.find((m) => !m.partnerId) : undefined
-    return entered ? { kind: 'move', moveId: entered.id, by: 'rule' } : { kind: rule.action === 'entry' ? 'entry' : 'ignore', by: 'rule' }
+    return entered ? { kind: 'move', moveId: entered.id, by: 'rule' }  : rule.action === 'entry' ? { kind: 'entry', by: 'rule', ...(rule.purpose ? { purpose: rule.purpose } : {}) } : { kind: 'ignore', by: 'rule' }
   }
 
   if (near[0]) return { kind: 'move', moveId: near[0].id, by: 'amount' }

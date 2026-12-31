@@ -76,15 +76,15 @@
                 <td>{{ l.locationPath }}</td>
                 <td>{{ l.variantCode }} · {{ l.variantName }}</td>
                 <td>{{ l.lotCode || '' }}</td>
-                <td class="ax-num">{{ l.qtyExpected }}</td>
+                <td class="ax-num">{{ amountText(l.qtyExpected, { min: 0, max: 3 }) }}</td>
                 <td class="ax-num">
                   @if(entering)
-                    <input class="ax-input ax-input--sm" name="counted_{{ l.id }}" value="{{ l.qtyCounted || '' }}" inputmode="decimal" aria-label="{{ l.variantCode }} {{ l.locationPath }} sayılan" style="width: 110px; text-align: right" />
+                    <input class="ax-input ax-input--sm" name="counted_{{ l.id }}" value="{{ decimalText(l.qtyCounted || '') }}" inputmode="decimal" aria-label="{{ l.variantCode }} {{ l.locationPath }} sayılan" style="width: 110px; text-align: right" />
                   @else
-                    {{ l.qtyCounted === null ? '—' : l.qtyCounted }}
+                    {{ l.qtyCounted === null ? '—' : amountText(l.qtyCounted, { min: 0, max: 3 }) }}
                   @end
                 </td>
-                <td class="ax-num">{{ l.difference === null ? '' : (Number(l.difference) > 0 ? '+' + l.difference : l.difference) }}</td>
+                <td class="ax-num">{{ l.difference === null ? '' : (Number(l.difference) > 0 ? '+' : '') + amountText(l.difference, { min: 0, max: 3 }) }}</td>
               </tr>
             @end
           @end

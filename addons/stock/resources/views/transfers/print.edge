@@ -42,7 +42,7 @@
           <td>{{ l.sequence }}</td>
           <td class="ax-mono">{{ l.variantCode }}</td>
           <td>{{ l.variantName }}</td>
-          <td class="ax-num">{{ l.qty }}</td>
+          <td class="ax-num">{{ amountText(l.qty, { min: 0, max: 3 }) }}</td>
           <td>{{ l.uomCode }}</td>
           <td>{{ l.lotText }}</td>
         </tr>

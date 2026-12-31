@@ -118,6 +118,10 @@ export type MoveRow = {
   source_no: string
   qty: string
   unit_price: string
+  /** Faturanın kuru; kabulde boş */
+  rate: string
+  /** Faturanın stok maliyetine yansıttığı birim maliyet (yerel para); yansıtmadıysa boş */
+  stock_cost: string
   is_cancelled: number
   created_at: string
   updated_at: string

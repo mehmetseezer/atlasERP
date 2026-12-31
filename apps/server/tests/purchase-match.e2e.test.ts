@@ -44,10 +44,11 @@ describe('Satın alma · üçlü eşleştirme (stock kurulu)', () => {
   const get = (id: string) => q<Order>('purchase.get-order.v1', { id })
   const event = (name: string, payload: unknown) =>
     harness.deliverEvent(name, payload, companyId, `01EVT${String(++seq).padStart(21, '0')}`)
-  const bill = (no: string, o: Order, qty: string, unitPrice?: string) =>
+  const bill = (no: string, o: Order, qty: string, unitPrice?: string, rate?: string) =>
     event('finance.invoice-posted.v1', {
       invoiceId: `01BILL${no.padStart(20, '0')}`,
       invoiceNo: `AF-${no}`,
+      ...(rate ? { rate } : {}),
       lines: [{ sourceType: 'purchase.order', sourceId: o.id, sourceLineId: o.lines[0]!.id, qty, ...(unitPrice ? { unitPrice } : {}) }],
     })
   const exceptions = (orderId: string) => q<Exception[]>('purchase.list-match-exceptions.v1', { orderId })
@@ -135,25 +136,47 @@ describe('Satın alma · üçlü eşleştirme (stock kurulu)', () => {
     await run('stock.validate-transfer.v1', { id: out.transfer.id })
     await harness.drainOutbox()
 
-    // Tolerans içindeki fark (%1,5) otomatik kabul edilir.
+    // Tolerans içindeki fark (%1,5) otomatik kabul edilir ve faturanın kapsadığı 50 adedin maliyetine yansır.
     await bill('3', o, '50', '10.15')
     expect(await exceptions(o.id)).toEqual([])
+    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.0750')
     await bill('4', o, '50', '10.40')
     const [ex] = await exceptions(o.id)
     expect(ex).toMatchObject({ type: 'price', status: 'open', expected: '10.0000', actual: '10.4000' })
-    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.0000')
+    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.0750')
 
     await expect(run('purchase.resolve-match-exception.v1', { id: ex!.id, version: ex!.version, decision: 'reject' })).rejects.toThrow(/Geçersiz girdi/)
     const resolved = await run<Exception>('purchase.resolve-match-exception.v1', { id: ex!.id, version: ex!.version, decision: 'accept', note: 'Hammadde zammı' })
     expect(resolved.status).toBe('accepted')
-    // Fatura 100 kabulün son 50'sini kapsar: fark yalnızca bu 50 için yazılır, ortalama 10,20 olur.
+    // Fatura 100 kabulün son 50'sini kapsar: fark yalnızca bu 50 için yazılır; iki faturanın ortalaması 10,275'tir.
     expect((await harness.drainOutbox()).dead).toBe(0)
-    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.2000')
+    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.2750')
     const valuations = await q<{ totals: Array<{ accountRole: string; value: string }> }>('stock.list-valuations.v1', {})
-    expect(valuations.totals.find((t) => t.accountRole === 'variance')?.value).toBe('8.00')
+    expect(valuations.totals.find((t) => t.accountRole === 'variance')?.value).toBe('11.00')
     await expect(run('purchase.resolve-match-exception.v1', { id: ex!.id, version: resolved.version, decision: 'reject', note: 'x' })).rejects.toThrow(/açık/)
     // Kabul ve fatura tamam: sipariş tamamlandı (finance kurulu değil, kabul tamamı yeter).
     expect((await get(o.id)).status).toBe('done')
+  })
+
+  it('dövizli siparişte fatura kuru farklıysa malın maliyeti fatura kuruna çekilir, fatura iptal edilince geri alınır (ADR-0070)', async () => {
+    const v = await product('MAT-D')
+    for (const type of ['buying', 'selling']) await run('base.set-currency-rate.v1', { currencyCode: 'EUR', date: '2026-12-01', type, rate: '40' })
+    const draft = await run<Order>('purchase.create-order.v1', { supplierId: supplier, currencyCode: 'EUR', orderDate: '2026-12-01', expectedDate: '2026-12-05', lines: [{ variantId: v, qty: '10', unitPrice: '10' }] })
+    const o = await run<Order>('purchase.confirm-order.v1', { id: draft.id, version: draft.version })
+    const [t] = await q<Transfer[]>('stock.list-transfers-by-source.v1', { type: 'purchase.order', id: o.id })
+    await run('stock.validate-transfer.v1', { id: t!.id, lines: [{ lineId: t!.lines[0]!.id, qtyDone: '10' }] })
+    await harness.drainOutbox()
+    const cost = async () => (await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost
+    expect(await cost()).toBe('400.0000')
+    await bill('5', o, '4', '10', '42')
+    // 4 adet × 20 TL kur farkı, 10 adedin ortalamasına yayılır.
+    expect(await cost()).toBe('408.0000')
+    await event('finance.invoice-cancelled.v1', { invoiceId: `01BILL${'5'.padStart(20, '0')}`, invoiceNo: 'AF-5' })
+    expect(await cost()).toBe('400.0000')
+    await bill('6', o, '10', '10', '42')
+    expect(await cost()).toBe('420.0000')
+    expect(await exceptions(o.id)).toEqual([])
+    expect((await harness.drainOutbox()).dead).toBe(0)
   })
 
   it('raporlar ve ekranlar: eşleştirme farkları, raporlar ve çalışma alanı', async () => {
@@ -161,9 +184,9 @@ describe('Satın alma · üçlü eşleştirme (stock kurulu)', () => {
       'purchase.get-report.v1',
       { from: '2026-11-01', to: '2026-12-31' }
     )
-    expect(report.bySupplier[0]!.orderCount).toBe(2)
+    expect(report.bySupplier[0]!.orderCount).toBe(3)
     expect(report.exceptions).toMatchObject({ accepted: 1, void: 1 })
-    expect(report.priceChanges).toHaveLength(2)
+    expect(report.priceChanges).toHaveLength(3)
     expect(report.openOrders.some((o) => o.late)).toBe(true)
 
     const client = harness.client()

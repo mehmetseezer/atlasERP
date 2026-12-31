@@ -11,10 +11,12 @@ const STOCK: ReadonlyArray<readonly [ProductKey, qty: number, cost: number]> = [
   ['koltukSiyah', 45, 4150], ['koltukGri', 20, 4150], ['lamba', 60, 630], ['organizer', 150, 138], ['bicak', 4, 2050], ['rulman', 12, 300],
 ]
 
+const CLEANER = { old: { qty: 40, cost: 55 }, fresh: { qty: 120, cost: 58 } }
+
 export async function opening({ w, company, catalog }: Demo): Promise<void> {
   await w.at(-122, '09:00')
   const cash = async (amount: string, description: string, target: Partial<finance.CashEntryInput>) => {
-    const entry = await w.run(finance.CreateCashEntry, { type: 'in', date: w.day(-122), amount, description, ...target }, 'finans')
+    const entry = await w.run(finance.CreateCashEntry, { type: 'in', date: w.day(-122), amount, description, purpose: 'capital', ...target }, 'finans')
     await w.act(finance.PostCashEntry, entry, {}, 'finans')
   }
   await cash('9500000', 'Açılış bakiyesi, banka', { bankAccountId: company.bank })
@@ -28,10 +30,12 @@ export async function opening({ w, company, catalog }: Demo): Promise<void> {
   }
   await receive(catalog.warehouses.main, STOCK.map(([key, qty, cost]) => ({ variantId: catalog.variants[key], qty: String(qty), unitCost: String(cost) })))
   // Son kullanma tarihi yaklaşan lot: stok uyarısı ve "önce süresi dolan çıkar" kuralı burada görülür
-  await receive(catalog.warehouses.store, [{ variantId: catalog.variants.temizleyici, qty: '40', unitCost: '55' }], { code: 'TMZ-ESKI', expiryDate: w.day(35) })
-  await receive(catalog.warehouses.store, [{ variantId: catalog.variants.temizleyici, qty: '120', unitCost: '58' }], { code: 'TMZ-YENI', expiryDate: w.day(420) })
+  await receive(catalog.warehouses.store, [{ variantId: catalog.variants.temizleyici, qty: String(CLEANER.old.qty), unitCost: String(CLEANER.old.cost) }], { code: 'TMZ-ESKI', expiryDate: w.day(35) })
+  await receive(catalog.warehouses.store, [{ variantId: catalog.variants.temizleyici, qty: String(CLEANER.fresh.qty), unitCost: String(CLEANER.fresh.cost) }], { code: 'TMZ-YENI', expiryDate: w.day(420) })
 
-  // Banka ve kasa fişleri 501'e yazıldı; devralınan makine, araç ve demirbaş da sermayeye karşılıktır
+  // Banka ve kasa fişleri 501'e yazıldı; devralınan stok, makine, araç ve demirbaş da sermayeye karşılıktır.
+  // Açılış stoku kendiliğinden fişe dönmez (ADR-0034): 153'e stok değeri kadar burada yazılır.
+  const goods = [...STOCK.map(([, qty, cost]) => qty * cost), ...Object.values(CLEANER).map((c) => c.qty * c.cost)].reduce((a, b) => a + b, 0)
   const [cashIn, machines, vehicles, fixtures] = [9_575_000, 1_450_000, 1_180_000, 163_000]
   const entry = await w.run(accounting.CreateJournalEntry, {
     type: 'opening',
@@ -39,10 +43,11 @@ export async function opening({ w, company, catalog }: Demo): Promise<void> {
     description: 'Ortakların koyduğu sermaye',
     lines: [
       { accountCode: '501', debit: String(cashIn) },
+      { accountCode: '153', debit: goods.toFixed(2) },
       { accountCode: '253', debit: String(machines) },
       { accountCode: '254', debit: String(vehicles) },
       { accountCode: '255', debit: String(fixtures) },
-      { accountCode: '500', credit: String(cashIn + machines + vehicles + fixtures) },
+      { accountCode: '500', credit: (cashIn + goods + machines + vehicles + fixtures).toFixed(2) },
     ],
   }, 'muhasebe')
   await w.act(accounting.PostJournalEntry, entry, {}, 'muhasebe')

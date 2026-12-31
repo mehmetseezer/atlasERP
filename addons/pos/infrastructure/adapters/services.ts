@@ -187,8 +187,8 @@ export const posServices = (bus: () => Buses): PosServices => {
         idempotencyKey: `pos-shift:${shiftId}:${cashboxId ? 'cash' : 'card'}`,
       })
     },
-    async cashEntry({ direction, amount, date, cashboxId, description }) {
-      const entry = await run(CreateCashEntry, { type: direction, date, cashboxId: cashboxId!, amount, description })
+    async cashEntry({ direction, amount, date, cashboxId, description, purpose }) {
+      const entry = await run(CreateCashEntry, { type: direction, date, cashboxId: cashboxId!, amount, description, ...(purpose ? { purpose } : {}) })
       await run(PostCashEntry, { id: entry.id, version: entry.version })
     },
   }

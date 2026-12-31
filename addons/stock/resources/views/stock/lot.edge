@@ -20,8 +20,8 @@
         @each(q in lot.quants)
           <tr>
             <td>{{ q.locationPath }}</td>
-            <td class="ax-num">{{ q.qty }}</td>
-            <td class="ax-num">{{ q.reservedQty }}</td>
+            <td class="ax-num">{{ amountText(q.qty, { min: 0, max: 3 }) }}</td>
+            <td class="ax-num">{{ amountText(q.reservedQty, { min: 0, max: 3 }) }}</td>
           </tr>
         @end
       @end
@@ -50,7 +50,7 @@
               {{ m.reason }}
             @end
           </td>
-          <td class="ax-num">{{ m.qty }}</td>
+          <td class="ax-num">{{ amountText(m.qty, { min: 0, max: 3 }) }}</td>
         </tr>
       @end
     @end

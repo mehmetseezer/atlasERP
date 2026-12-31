@@ -2,7 +2,7 @@
  * Stok yönetimi · Raporlar: envanter (tarihe göre miktar ve değer), SKT raporu, sayım farkları,
  * stok yaşlandırma, ABC analizi, devir hızı ve ölü stok.
  */
-import { __ } from '@atlas/kernel'
+import { __, amountText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAbcReport,
@@ -66,7 +66,7 @@ export async function countDifferences(ctx: HttpRequestContext): Promise<HttpRes
     from,
     to,
     canValue,
-    rows: rows.map((r) => ({ ...r, day: trDate(r.countDate), sign: Number(r.difference) > 0 ? '+' + r.difference : r.difference })),
+    rows: rows.map((r) => ({ ...r, day: trDate(r.countDate), sign: Number(r.difference) > 0 ? '+' + amountText(r.difference, { min: 0, max: 3 }) : amountText(r.difference, { min: 0, max: 3 }) })),
     links: { self: ctx.url('reports.count-differences'), count: (id: string) => ctx.url('counts.show', { id }) },
   })
 }

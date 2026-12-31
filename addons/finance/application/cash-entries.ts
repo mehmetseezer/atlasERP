@@ -21,6 +21,7 @@ import {
   BankTransferPostedV1,
   CanPostOnDate,
   CancelCashEntry,
+  CashPurposeOptions,
   CashEntryCancelledV1,
   CashEntryPostedV1,
   CreateCashEntry,
@@ -32,6 +33,7 @@ import {
   PageCashEntries,
   type CashEntryDto,
   type CashEntryInput,
+  type CashPurpose,
 } from '../contracts/index.ts'
 import type { EntryType } from '../domain/settlement.ts'
 import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate, accountSearch, type Account } from './accounts.ts'
@@ -79,10 +81,25 @@ function toEntry(r: CashEntryRow, name: Awaited<ReturnType<typeof accountNames>>
     rate: r.rate,
     amount: r.amount,
     amountLocal: r.amount_local,
+    purpose: r.purpose,
     description: r.description,
     cancelReason: r.cancel_reason,
     version: r.version,
   }
+}
+
+/** Paranın karşılığı; fişin yönüyle uyumu `purposeIssue` ile denetlenir. */
+export function readPurpose(r: InputReader): CashPurpose | undefined {
+  const purpose = r.text('purpose') || undefined
+  if (purpose && !CashPurposeOptions.some((o) => o.value === purpose)) r.issues.push({ path: 'purpose', message: __('geçersiz') })
+  return purpose as CashPurpose | undefined
+}
+export function purposeIssue(purpose: CashPurpose | undefined, type: EntryType): InputIssue[] {
+  if (!purpose) return []
+  if (type === 'transfer') return [{ path: 'purpose', message: __('virmanda verilmez') }]
+  const { directions } = CashPurposeOptions.find((o) => o.value === purpose)!
+  if ((directions as readonly string[]).includes(type)) return []
+  return [{ path: 'purpose', message: type === 'in' ? __('giriş fişinde kullanılamaz') : __('çıkış fişinde kullanılamaz') }]
 }
 
 const readEntry = (r: InputReader): CashEntryInput => {
@@ -94,6 +111,7 @@ const readEntry = (r: InputReader): CashEntryInput => {
   }
   put('date', readDate(r, 'date'))
   for (const key of ['cashboxId', 'bankAccountId', 'targetCashboxId', 'targetBankAccountId']) put(key, readId(r, key))
+  put('purpose', readPurpose(r))
   put('description', r.text('description', { max: 500 }))
   return out as unknown as CashEntryInput
 }
@@ -110,7 +128,7 @@ const detail = async (deps: FinanceDeps, id: string) =>
   toEntry((await deps.t.cashEntries.findOne({ id }))!, await accountNames(deps))
 
 async function resolve(deps: FinanceDeps, ctx: Ctx, input: CashEntryInput) {
-  const issues: InputIssue[] = []
+  const issues: InputIssue[] = purposeIssue(input.purpose, input.type)
   const pick = async (path: string, cashboxId?: string, bankAccountId?: string) => {
     if (!!cashboxId === !!bankAccountId) {
       issues.push({ path, message: __('bir kasa ya da banka hesabı seçin') })
@@ -145,6 +163,7 @@ async function resolve(deps: FinanceDeps, ctx: Ctx, input: CashEntryInput) {
     rate,
     amount: amount.toDecimalString(),
     amount_local: local,
+    purpose: input.purpose ?? ('' as const),
     description: input.description ?? '',
   }
 }
@@ -328,7 +347,15 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         updated_at: now,
       })
       await writeMoves(deps, ctx, r, accounts, { number, date: r.date, reverse: false })
-      const requesters = new Set((await deps.t.paymentRequests.find({ cash_entry_id: r.id })).map((x) => x.source_type.split('.')[0]!))
+      const requests = await deps.t.paymentRequests.find({ cash_entry_id: r.id })
+      const requesters = new Set(requests.map((x) => x.source_type.split('.')[0]!))
+      const settles = [...new Set(requests.map((x) => x.source_type))].sort().map((sourceType) => ({
+        sourceType,
+        amount: requests
+          .filter((x) => x.source_type === sourceType)
+          .reduce((sum, x) => sum.add(Money.parse(x.amount, r.currency_code)), Money.zero(r.currency_code))
+          .toDecimalString(),
+      }))
       ctx.publish(r.type === 'transfer' ? BankTransferPostedV1 : CashEntryPostedV1, {
         entryId: r.id,
         entryNo: number,
@@ -346,6 +373,8 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         amountLocal: r.amount_local,
         description: r.description,
         ...(requesters.size === 1 ? { requestedBy: [...requesters][0]! } : {}),
+        ...(settles.length ? { settles } : {}),
+        ...(r.purpose ? { purpose: r.purpose } : {}),
       })
       ctx.audit.resource(CASH_ENTRY_RESOURCE, r.id, {
         status: { before: 'draft', after: 'posted' },

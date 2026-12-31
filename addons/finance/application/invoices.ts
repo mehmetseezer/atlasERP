@@ -55,6 +55,7 @@ import {
   ExportVendorBills,
   GetInvoice,
   GetInvoiceLookups,
+  GetVendorBillLookups,
   GetSourceReturn,
   GetVendorBill,
   GetVendorSourceReturn,
@@ -1069,21 +1070,14 @@ function sideQueries(
 }
 
 export function invoiceQueryHandlers(deps: FinanceDeps) {
-  const lookups: QueryHandlerRegistration<{ direction: Direction }, InvoiceLookupsDto> = {
-    query: GetInvoiceLookups,
-    access: { permission: 'finance.workspace.read' },
-    validate(input) {
-      const r = new InputReader(input)
-      const direction = r.text('direction', { required: true })
-      if (direction !== 'out' && direction !== 'in') r.issues.push({ path: 'direction', message: __('out veya in') })
-      r.done()
-      return { direction: direction as Direction }
-    },
-    async handle(input) {
+  const lookups = (direction: Direction): QueryHandlerRegistration<Record<string, never>, InvoiceLookupsDto> => ({
+    query: direction === 'out' ? GetInvoiceLookups : GetVendorBillLookups,
+    access: { permission: direction === 'out' ? 'finance.invoice.read' : 'finance.vendor-bill.read' },
+    async handle() {
       const product = deps.modules.has('product')
-      const scope = input.direction === 'out' ? 'sale' : 'purchase'
+      const scope = direction === 'out' ? 'sale' : 'purchase'
       const [partners, variants, units, currencies, paymentTerms, taxes, withholdings, exemptions] = await Promise.all([
-        deps.partners.list(input.direction === 'out' ? 'customer' : 'supplier'),
+        deps.partners.list(direction === 'out' ? 'customer' : 'supplier'),
         product ? deps.products.variants() : Promise.resolve([]),
         product ? deps.products.units() : Promise.resolve([]),
         deps.refs.currencies(),
@@ -1106,7 +1100,7 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
         productInstalled: product,
       }
     },
-  }
+  })
   return [
     ...sideQueries(deps, SIDES.sales, {
       list: ListInvoices,
@@ -1124,7 +1118,8 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
     }),
     sourceReturnQuery(deps, SIDES.sales, GetSourceReturn),
     sourceReturnQuery(deps, SIDES.purchase, GetVendorSourceReturn),
-    lookups,
+    lookups('out'),
+    lookups('in'),
   ]
 }
 

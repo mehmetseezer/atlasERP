@@ -35,6 +35,7 @@ import { adjustmentLinkQueryHandlers } from './application/adjustment-links.ts'
 import { adjustmentLinks } from './infrastructure/adapters/adjustment-links.ts'
 import { adjustmentReportQueryHandlers } from './application/adjustment-reports.ts'
 import { adjustmentExtraQueryHandlers } from './application/adjustment-extras.ts'
+import { advancePayments } from './application/advance-payments.ts'
 import { AdvanceSequence, advanceCommandHandlers, advanceQueryHandlers } from './application/advance.ts'
 import { advanceRefs } from './infrastructure/adapters/advance-refs.ts'
 import { advanceLinkQueryHandlers } from './application/advance-links.ts'
@@ -99,7 +100,7 @@ export default defineModule({
       ...periodEventCommandHandlers(t.periods, periodActions(commandsBus), steps),
       ...timesheetCommandHandlers(t.timesheets, timesheetRefs(t, bus), timesheetRules(t)),
       ...adjustmentCommandHandlers(t.adjustments, adjustmentRefs(t, bus), adjustmentRules(t)),
-      ...advanceCommandHandlers(t.advances, advanceRefs(bus), advanceRules(t)),
+      ...advanceCommandHandlers(t.advances, advanceRefs(bus), advanceRules(t), advancePayments(deps)),
       ...garnishmentCommandHandlers(t.garnishments, garnishmentRefs(bus), garnishmentRules(t)),
       ...terminationCommandHandlers(t.terminations, terminationRefs(bus), terminationRules(deps), terminationSteps(deps)),
       ...timesheetFillHandlers(deps),

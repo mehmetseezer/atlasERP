@@ -1,5 +1,6 @@
 /** Banka ekstresi, satır eşleştirme ve eşleştirme kuralları (Modül Kitapçığı finance, iş kuralı 12). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
+import type { CashPurpose } from './treasury.ts'
 
 export type StatementFormatDto = 'csv' | 'mt940' | 'camt053'
 export type StatementStatusDto = 'imported' | 'reconciling' | 'done'
@@ -27,7 +28,7 @@ export type BankMatchTarget =
   /** Yön satırın işaretindendir; fatura verilmezse otomatik kapatma ayarı geçerlidir */
   | { readonly kind: 'payment'; readonly partnerId: string; readonly invoiceId?: string }
   | { readonly kind: 'transfer'; readonly accountId: string }
-  | { readonly kind: 'entry'; readonly description?: string }
+  | { readonly kind: 'entry'; readonly description?: string; readonly purpose?: CashPurpose }
   | { readonly kind: 'ignore' }
 
 export interface BankSuggestionDto {
@@ -90,12 +91,15 @@ export interface BankRuleInput {
   readonly direction?: 'any' | 'in' | 'out'
   readonly action: 'partner' | 'entry' | 'ignore'
   readonly partnerId?: string
+  /** `entry` önerisinde açılacak fişin karşılığı */
+  readonly purpose?: CashPurpose
   /** Küçük olan önce denenir */
   readonly priority?: number
   readonly isActive?: boolean
 }
-export interface BankRuleDto extends Required<BankRuleInput> {
+export interface BankRuleDto extends Required<Omit<BankRuleInput, 'purpose'>> {
   readonly id: string
+  readonly purpose: CashPurpose | ''
   readonly partnerName: string
   readonly version: number
 }

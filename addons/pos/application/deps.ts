@@ -80,7 +80,7 @@ export interface PosServices {
   /** Taslak açar, istenirse kesinleştirir; faturanın kimliğini döner */
   invoice(invoice: ShiftInvoice, post: boolean): Promise<string>
   payment(move: MoneyMove & { readonly partnerId: string; readonly shiftId: string; readonly number: string }): Promise<void>
-  cashEntry(move: MoneyMove & { readonly description: string }): Promise<void>
+  cashEntry(move: MoneyMove & { readonly description: string; readonly purpose?: 'cash_shortage' | 'cash_surplus' }): Promise<void>
 }
 export interface PosDeps {
   readonly t: PosTables

@@ -92,6 +92,8 @@ export interface AdjustReceiptCostInput {
   readonly sourceLineId: string
   /** Yeni birim maliyet, kabul emrine verilen birimde ve yerel para biriminde (ölçek 4) */
   readonly unitCost: string
+  /** Farkın sayılacağı eski birim maliyet; boşsa satırın kabul maliyeti. İptal edilen fatura kendi farkını böyle geri alır. */
+  readonly fromCost?: string
   /**
    * Maliyeti değişen miktar (satırın biriminde); boşsa satırın bütün kabulleri. Kabuller geliş
    * sırasıyla sayılır, `skipQty` kadarı atlanır (daha önceki faturaların kapsadığı mal).
@@ -111,8 +113,8 @@ export interface AdjustReceiptCostResult {
 }
 
 /**
- * İzin: stock.order.request. Tamamlanmış mal kabulünün maliyetini düzeltir (satın alma fiyat farkı
- * kabul edildiğinde): eldeki kısım stok değerine, tüketilmiş kısım maliyet farkına yazılır.
+ * İzin: stock.order.request. Tamamlanmış mal kabulünün maliyetini düzeltir (satıcı faturasının fiyatı
+ * ya da kuru siparişten farklıysa): eldeki kısım stok değerine, tüketilmiş kısım maliyet farkına yazılır.
  */
 export const AdjustReceiptCost = defineCommand<AdjustReceiptCostInput, AdjustReceiptCostResult>('stock.adjust-receipt-cost.v1')
 
