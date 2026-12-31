@@ -1421,6 +1421,13 @@ a.ax-kpi:hover,
   height: 100%;
   object-fit: contain;
 }
+/* PDF antetindeki alanla aynı oran (160 × 50 pt) */
+.ax-print-logo {
+  display: block;
+  max-width: 213px;
+  max-height: 67px;
+  margin: 0 0 8px;
+}
 .ax-thumb-cell {
   display: flex;
   align-items: center;

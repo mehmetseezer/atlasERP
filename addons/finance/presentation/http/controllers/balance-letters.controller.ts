@@ -149,6 +149,7 @@ const printView = (letters: readonly BalanceLetterDetailDto[], back: string) => 
       name: company?.name ?? '',
       address: company?.address ?? '',
       email: company?.email ?? '',
+      logoUrl: company?.logoUrl ?? '',
       facts: [
         { label: __('Vergi dairesi / no'), value: `${company?.taxOffice ?? ''} ${company?.taxNumber ?? ''}`.trim() },
         { label: __('Telefon'), value: company?.phone ?? '' },

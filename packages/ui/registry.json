@@ -481,6 +481,20 @@
         }
       }
     },
+    "print_logo": {
+      "partial": "ui::components/print_logo",
+      "file": "views/components/print_logo.edge",
+      "label": "Print logo",
+      "icon": "ti ti-photo",
+      "category": "display",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "src": { "type": "path" },
+        "alt": { "type": "string" },
+        "flush": { "type": "boolean" }
+      }
+    },
     "thumbnail": {
       "partial": "ui::components/thumbnail",
       "file": "views/components/thumbnail.edge",

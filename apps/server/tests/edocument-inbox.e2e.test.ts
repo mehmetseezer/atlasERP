@@ -4,6 +4,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import Database from 'better-sqlite3'
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type CookieClient, type HttpHarness } from './http-harness.ts'
 
@@ -304,7 +305,12 @@ describe('e-Belge · gelen kutusu ve e-İrsaliye', () => {
     expect((await web.get('/edocument/eirsaliye')).text).toContain(doc.documentNo)
     expect((await web.get(`/edocument/eirsaliye/${doc.id}`)).text).toContain('Belge içeriği')
     expect((await web.get(`/edocument/eirsaliye/${doc.id}/preview`)).text).toContain('Can Demir')
-    expect((await web.get(`/edocument/eirsaliye/${doc.id}/pdf`)).text.startsWith('%PDF-')).toBe(true)
+    // Logo yalnızca bizim düzenlediğimiz belgeye basılır, gelen belgeye basılmaz.
+    const logo = new Uint8Array(await sharp({ create: { width: 60, height: 20, channels: 3, background: '#1155aa' } }).png().toBuffer())
+    await harness.dispatch('base.set-company-logo.v1', { id: companyId, name: 'logo.png', data: logo }, companyId)
+    const pdf = (await web.get(`/edocument/eirsaliye/${doc.id}/pdf`)).text
+    expect([pdf.startsWith('%PDF-'), pdf.includes('/Subtype /Image')]).toEqual([true, true])
+    expect((await web.get(`/edocument/inbox-efatura/${docs.basic}/pdf`)).text).not.toContain('/Subtype /Image')
   })
 
   it('kullanıcı olmayan alıcının irsaliyesi sanal alıcıya gider; carisiz çıkışta düzenlenmez', async () => {

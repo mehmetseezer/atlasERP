@@ -202,6 +202,28 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     access: companyManage,
     handle: companies.update,
   })
+  http.route({
+    method: 'POST',
+    path: '/companies/:id/logo',
+    name: 'companies.logo.store',
+    access: companyManage,
+    uploads: 'print-images',
+    handle: companies.storeLogo,
+  })
+  http.route({
+    method: 'POST',
+    path: '/companies/:id/logo/remove',
+    name: 'companies.logo.remove',
+    access: companyManage,
+    handle: companies.removeLogo,
+  })
+  http.route({
+    method: 'GET',
+    path: '/company-logo',
+    name: 'companies.logo',
+    access: companyRead,
+    handle: companies.logo,
+  })
 
   registerMasterDataRoutes(http)
   registerFinanceRoutes(http)

@@ -125,14 +125,14 @@ function qrText(d: DocumentContentDto): string {
     odenecek: d.totals.payable,
   })
 }
-/** Belgenin A4 çıktısı; hukuken geçerli olan XML'dir, çıktı onun okunur görüntüsüdür. */
-export function printContent(d: DocumentContentDto): PrintDocument {
+/** Belgenin A4 çıktısı; hukuken geçerli olan XML'dir, çıktı onun okunur görüntüsüdür. `logo` yalnızca giden belgede verilir. */
+export function printContent(d: DocumentContentDto, logo?: PrintDocument['issuer']['logo']): PrintDocument {
   const v = contentView(d)
   const [issuer, customer] = v.parties
   return {
     title: v.title,
     number: v.number,
-    issuer: { name: issuer!.name, lines: issuer!.lines },
+    issuer: { name: issuer!.name, lines: issuer!.lines, ...(logo ? { logo } : {}) },
     parties: [customer!],
     facts: v.facts.slice(1),
     table: {

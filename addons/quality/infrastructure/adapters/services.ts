@@ -48,7 +48,7 @@ export const qualityServices = (bus: () => Buses): QualityServices => ({
       { label: __('Telefon'), value: c.phone },
       { label: __('E-posta'), value: c.email },
     ]
-    return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
+    return { name: c.legalName, address: c.address, logoUrl: c.logoUrl, facts: facts.filter((f) => f.value) }
   },
   async product(variantId) {
     const { templateId, categoryId, tracking } = await bus().queries.ask(GetProduct, { variantId })

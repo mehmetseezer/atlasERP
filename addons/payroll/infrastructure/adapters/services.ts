@@ -65,7 +65,7 @@ export const payrollServices = (bus: () => Buses): PayrollServices => ({
       { label: __('Vergi dairesi / no'), value: `${c.taxOffice} ${c.taxNumber}`.trim() },
       { label: __('Telefon'), value: c.phone },
     ]
-    return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
+    return { name: c.legalName, address: c.address, logoUrl: c.logoUrl, facts: facts.filter((f) => f.value) }
   },
   maskedIban: async (employeeId) => (await bus().queries.ask(GetEmployeeIdentity, { employeeId })).iban,
   recordIbanView: (employeeId) => bus().commands.dispatch(RecordIdentityView, { employeeId }),

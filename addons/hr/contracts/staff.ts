@@ -86,7 +86,7 @@ export interface AssetHandoverDto {
   readonly department: string
   readonly position: string
   readonly issuedBy: string
-  readonly company: { readonly name: string; readonly address: string; readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }> }
+  readonly company: { readonly name: string; readonly address: string; readonly logoUrl: string; readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }> }
 }
 /** İzin: hr.asset-issue.read. Zimmet tutanağının bilgileri. */
 export const GetAssetHandover = defineQuery<{ readonly id: string }, AssetHandoverDto>('hr.get-asset-handover.v1')

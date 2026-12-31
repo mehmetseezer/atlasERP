@@ -25,8 +25,8 @@ async function accept(kind: UploadKind, name: string, size: number, read: () => 
   try {
     if (size > uploadMaxMb() * 1024 * 1024) throw new ValidationError(__('Dosya çok büyük (en fazla {max} MB).', { max: uploadMaxMb() }))
     const bytes = await read()
-    if (kind !== 'images') return { name, bytes }
-    const image = await prepareImage({ name, data: bytes })
+    if (kind !== 'images' && kind !== 'print-images') return { name, bytes }
+    const image = await prepareImage({ name, data: bytes }, { print: kind === 'print-images' })
     return { name: image.name, bytes: image.data }
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error

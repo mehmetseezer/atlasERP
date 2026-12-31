@@ -27,6 +27,8 @@ export interface ProductFacts {
 export interface Letterhead {
   readonly name: string
   readonly address: string
+  /** Logo yoksa boş */
+  readonly logoUrl: string
   readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }>
 }
 export interface QualityServices {
