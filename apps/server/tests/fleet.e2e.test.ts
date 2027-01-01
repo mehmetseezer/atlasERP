@@ -126,7 +126,7 @@ describe('Filo', () => {
     await run('run-daily', {})
     const link = `/fleet/compliances/${policy.id}`
     for (const to of [manager, driverUser]) {
-      const mine = notices(to, 'fleet.compliance-expiring').filter((n) => n.title.startsWith(v.plate))
+      const mine = notices(to, 'fleet.compliance-expiring').filter((n) => n.link === link)
       expect(mine).toEqual([{ title: `${v.plate}: Trafik sigortası için 30 gün kaldı`, link }])
     }
     // Yenilenen poliçe eskisinin yerine geçer.

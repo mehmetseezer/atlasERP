@@ -120,7 +120,7 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
     return run<{ id: string }>('post-payment', { id: p.id, version: p.version })
   }
   const balance = async (partnerId: string) =>
-    (await q<{ balance: string }>('get-partner-balance', { partnerId, date: '2026-12-31' })).balance
+    (await q<{ balance: string }>('get-partner-balance', { partnerId, date: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) })).balance
   const get = (id: string) => q<Invoice>('get-invoice', { id })
   const aging = async (side: string, partnerId: string, asOf: string) =>
     q<Aging>('get-aging-report', { side, partnerId, asOf })

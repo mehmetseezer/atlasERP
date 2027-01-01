@@ -5,6 +5,8 @@ import { startHttpApp, withInvoiceAddress, type CookieClient, type HttpHarness }
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })
 const YEAR = Number(TODAY.slice(0, 4))
+/** Sabit kıymet kaydı ocak ve şubata tarihlenir; yıl başında da geçmişte kalsın diye önceki yıldır */
+const ASSET_YEAR = YEAR - 1
 
 interface Doc {
   id: string
@@ -58,8 +60,8 @@ describe('Genel muhasebe · stok ve sabit kıymetten fiş', () => {
   const receive = (variantId: string, qty: string, unitCost: string) => transfer('receipt', variantId, qty, {}, { unitCost })
   const work = (no: string) => ({ type: 'manufacturing.work-order', id: `is-${no}`, no })
   const byNo = async (type: string) => (await q<Array<Doc & { type: string }>>('stock.list-transfers', { types: [type] }))[0]!.id
-  const month = async (n: number) =>
-    (await q<Array<{ year: number; periods: Array<Doc & { month: number }> }>>('accounting.list-fiscal-years')).find((y) => y.year === YEAR)!.periods.find((p) => p.month === n)!
+  const month = async (n: number, year = YEAR) =>
+    (await q<Array<{ year: number; periods: Array<Doc & { month: number }> }>>('accounting.list-fiscal-years')).find((y) => y.year === year)!.periods.find((p) => p.month === n)!
 
   beforeAll(async () => {
     harness = await startHttpApp({ installModules: ['base', 'contacts', 'product', 'finance', 'stock', 'assets', 'accounting'] })
@@ -68,7 +70,7 @@ describe('Genel muhasebe · stok ve sabit kıymetten fiş', () => {
     const vat = (await q<Array<{ id: string; type: string; isActive: boolean; scope: string }>>('base.list-taxes')).find((t) => t.type === 'vat' && t.isActive && t.scope !== 'purchase')!
     taxGroupId = (await cmd('product.create-tax-group', { code: 'KDV', name: 'KDV', saleTaxIds: [vat.id], purchaseTaxIds: [vat.id] })).id
     customer = await withInvoiceAddress(harness, companyId, (await cmd('contacts.create-partner', { kind: 'company', name: 'Nordwind GmbH', countryCode: 'DE', foreignTaxId: 'DE100000001', roles: ['customer'] })).id)
-    await cmd('accounting.open-fiscal-year', { year: YEAR, costSet: '7A' })
+    for (const year of [ASSET_YEAR, YEAR]) await cmd('accounting.open-fiscal-year', { year, costSet: '7A' })
     await cmd('accounting.create-cost-center', { code: 'URT', name: 'Üretim', type: 'production' })
     await cmd('assets.load-default-classes', {})
     web = harness.client()
@@ -175,7 +177,7 @@ describe('Genel muhasebe · stok ve sabit kıymetten fiş', () => {
     const classOf = (code: string) => classes.find((c) => c.code === code)!.id
     expect(classes.find((c) => c.code === 'YAZILIM')!.accountRoleSet).toBe('rights')
     await expect(cmd('assets.create-asset-class', { code: 'X', name: 'X', defaultLifeMonths: 12, defaultMethod: 'straight', isIntangible: true, accountRoleSet: 'machinery' })).rejects.toThrow()
-    const start = `${YEAR}-01-05`
+    const start = `${ASSET_YEAR}-01-05`
     const commission = async (code: string, className: string, over: Record<string, unknown> = {}) => {
       const a = await cmd('assets.create-asset', { code, name: `Kıymet ${code}`, classId: classOf(className), acquisitionDate: start, inServiceDate: start, acquisitionCost: '120000', ...over })
       return (await cmd('assets.commission-asset', { id: a.id, version: a.version })).id
@@ -183,17 +185,17 @@ describe('Genel muhasebe · stok ve sabit kıymetten fiş', () => {
     const machine = await commission('M1', 'MAKINE', { costCenter: 'URT' })
     const desk = await commission('D1', 'MOBILYA')
     await commission('Y1', 'YAZILIM', { acquisitionCost: '36000' })
-    const run = await cmd('assets.create-depreciation-run', { period: `${YEAR}-01` })
+    const run = await cmd('assets.create-depreciation-run', { period: `${ASSET_YEAR}-01` })
     await cmd('assets.post-depreciation-run', { id: run.id, version: run.version })
     expect(await only('assets', 'depreciation', run.id)).toEqual(['257 A 3000.00', '268 A 1000.00', '730 B 1000.00', '770 B 3000.00'])
     const [entry] = await entries('assets', 'depreciation', run.id)
-    expect(entry!.date).toBe(`${YEAR}-01-31`)
+    expect(entry!.date).toBe(`${ASSET_YEAR}-01-31`)
     expect(entry!.lines.find((l) => l.accountCode === '730')!.costCenterCode).toBe('URT')
     expect((await web.get(`/assets/depreciation-runs/${run.id}`)).text).toContain('data-panel="accounting.depreciation-entries"')
 
     // İki ay amortismandan sonra net değer 118.000; 125.000'e satışta kâr 7.000. Faturanın 679 alacağı kapanır.
     const dispose = async (input: Record<string, unknown>) => {
-      const d = await cmd('assets.create-disposal', { disposedOn: `${YEAR}-02-15`, ...input })
+      const d = await cmd('assets.create-disposal', { disposedOn: `${ASSET_YEAR}-02-15`, ...input })
       await cmd('assets.complete-disposal', { id: d.id, version: d.version })
       return d.id
     }
@@ -208,13 +210,13 @@ describe('Genel muhasebe · stok ve sabit kıymetten fiş', () => {
 
   it('kilitli dönemde stok hareketi ve amortisman kesinleşmez', async () => {
     const v = await product()
-    const run = await cmd('assets.create-depreciation-run', { period: `${YEAR}-02` })
-    const lock = async (n: number) => cmd('accounting.lock-period', { id: (await month(n)).id, version: (await month(n)).version, mode: 'full' })
-    const open = async (n: number) => cmd('accounting.reopen-period', { id: (await month(n)).id, version: (await month(n)).version, reason: 'Düzeltme' })
+    const run = await cmd('assets.create-depreciation-run', { period: `${ASSET_YEAR}-02` })
+    const lock = async (n: number, year = YEAR) => cmd('accounting.lock-period', { id: (await month(n, year)).id, version: (await month(n, year)).version, mode: 'full' })
+    const open = async (n: number, year = YEAR) => cmd('accounting.reopen-period', { id: (await month(n, year)).id, version: (await month(n, year)).version, reason: 'Düzeltme' })
     const now = Number(TODAY.slice(5, 7))
-    await lock(2)
+    await lock(2, ASSET_YEAR)
     await expect(cmd('assets.post-depreciation-run', { id: run.id, version: run.version })).rejects.toThrow(/kilitli/)
-    await open(2)
+    await open(2, ASSET_YEAR)
     await lock(now)
     await expect(receive(v, '1', '1')).rejects.toThrow(/kilitli/)
     await open(now)

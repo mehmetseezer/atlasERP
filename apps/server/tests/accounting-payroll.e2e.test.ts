@@ -110,6 +110,9 @@ describe('Genel muhasebe · bordrodan fiş', () => {
     await cmd('accounting.reprocess-posting-events', {})
     expect((await events())[0]).toMatchObject({ status: 'failed', error: '2026 mali yılı açılmamış' })
     await cmd('accounting.open-fiscal-year', { year: 2026, costSet: '7A' })
+    // İptalin ters kaydı bugüne tarihlenir
+    const today = new Date().getFullYear()
+    if (today > 2026) await cmd('accounting.open-fiscal-year', { year: today, costSet: '7A' })
     expect(await cmd('accounting.reprocess-posting-events', {})).toMatchObject({ posted: 1, failed: 0 })
   })
 
