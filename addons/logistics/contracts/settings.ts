@@ -12,6 +12,8 @@ export interface LogisticsSettingsDto {
   readonly withholdSale: boolean
   /** Nakliyeci faturasına tevkifat yazılsın */
   readonly withholdPurchase: boolean
+  /** Google Maps Embed API anahtarı; sefer ekranındaki haritada sayfaya yazılır, gizli değildir */
+  readonly mapKey: string
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

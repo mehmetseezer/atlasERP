@@ -42,9 +42,24 @@ export function tripRoute(orders: readonly RouteOrder[]): RoutePoint[] {
 /** Telefon tarayıcısında harita adresi en çok 3 ara nokta alır. */
 const POINTS_PER_LINK = 5
 
+const placesOf = (points: ReadonlyArray<Pick<RoutePoint, 'place' | 'address'>>) =>
+  points.map((p) => [p.address, p.place].filter(Boolean).join(', ')).filter((p, i, all) => p && p !== all[i - 1])
+
+/** Ekrana gömülen harita en çok 20 ara nokta alır. */
+const MAX_EMBED_POINTS = 22
+
+/** Sefer ekranına gömülen harita (Maps Embed API); anahtar yoksa ya da rota sığmıyorsa boş. */
+export function mapEmbed(points: ReadonlyArray<Pick<RoutePoint, 'place' | 'address'>>, key: string): string {
+  const places = placesOf(points)
+  if (!key || places.length < 2 || places.length > MAX_EMBED_POINTS) return ''
+  const query = new URLSearchParams({ key, origin: places[0]!, destination: places.at(-1)!, mode: 'driving', region: 'tr', language: 'tr' })
+  if (places.length > 2) query.set('waypoints', places.slice(1, -1).join('|'))
+  return `https://www.google.com/maps/embed/v1/directions?${query}`
+}
+
 /** Google Haritalar yol tarifi adresleri; uzun rota, son noktası sonrakinin ilk noktası olan bölümlere ayrılır. */
 export function mapLinks(points: ReadonlyArray<Pick<RoutePoint, 'place' | 'address'>>): string[] {
-  const places = points.map((p) => [p.address, p.place].filter(Boolean).join(', ')).filter((p, i, all) => p && p !== all[i - 1])
+  const places = placesOf(points)
   const links: string[] = []
   for (let i = 0; i < places.length - 1; i += POINTS_PER_LINK - 1) {
     const leg = places.slice(i, i + POINTS_PER_LINK)

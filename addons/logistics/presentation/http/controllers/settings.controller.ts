@@ -14,6 +14,7 @@ interface Values {
   withholdingCode: string
   withholdSale: string
   withholdPurchase: string
+  mapKey: string
 }
 
 const valuesOf = (s: LogisticsSettingsDto): Values => ({
@@ -22,6 +23,7 @@ const valuesOf = (s: LogisticsSettingsDto): Values => ({
   withholdingCode: s.withholdingCode,
   withholdSale: s.withholdSale ? 'true' : '',
   withholdPurchase: s.withholdPurchase ? 'true' : '',
+  mapKey: s.mapKey,
 })
 
 async function page(
@@ -53,6 +55,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     withholdingCode: str(ctx.body.withholdingCode).trim(),
     withholdSale: flag(ctx.body.withholdSale) ? 'true' : '',
     withholdPurchase: flag(ctx.body.withholdPurchase) ? 'true' : '',
+    mapKey: str(ctx.body.mapKey).trim(),
   }
   const version = Number(ctx.body.version)
   try {
@@ -62,6 +65,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       withholdingCode: v.withholdingCode,
       withholdSale: v.withholdSale === 'true',
       withholdPurchase: v.withholdPurchase === 'true',
+      mapKey: v.mapKey,
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

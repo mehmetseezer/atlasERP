@@ -188,8 +188,8 @@ const CHECKS = translated({ ok: ['Tamam', 'success'], soon: ['Yaklaşıyor', 'wa
 
 /** Belge denetimi, şoför bağlantısı ve nakliyeci faturası */
 async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
-  if (!d) return { problems: [], passed: [], figs: [], route: null, driverLink: null, canBill: false, related: [] }
-  const [checks, route, canDocument, canUpdate, canBill, canOpenBill] = await Promise.all([ctx.queries.ask(GetTripChecks, { id: d.id }), ctx.queries.ask(GetTripRoute, { id: d.id }), ctx.can('logistics.document.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.bill'), ctx.can('finance.vendor-bill.read')])
+  if (!d) return { problems: [], passed: [], figs: [], route: null, mapSettings: '', driverLink: null, canBill: false, related: [] }
+  const [checks, route, canDocument, canUpdate, canBill, canOpenBill, canSettings] = await Promise.all([ctx.queries.ask(GetTripChecks, { id: d.id }), ctx.queries.ask(GetTripRoute, { id: d.id }), ctx.can('logistics.document.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.bill'), ctx.can('finance.vendor-bill.read'), ctx.can('logistics.settings.manage')])
   const url = d.token && canUpdate && (d.status === 'planned' || d.status === 'on_road') ? ctx.fullUrl('driver.show', { token: d.token }) : ''
   const fine = checks.filter((c) => c.state === 'ok')
   return {
@@ -199,6 +199,8 @@ async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
       { label: __('Kâr (TL)'), value: money(d.profit ?? '0') },
     ],
     route: route.points.length ? routeScreen(route) : null,
+    // Harita anahtarı girilmemişse ayarı açabilen kullanıcıya gösterilir.
+    mapSettings: canSettings && route.mapUrls.length && !route.embedUrl ? ctx.url('settings.show') : '',
     passed: fine.map((c) => ({ label: c.label, value: c.detail })),
     problems: checks.filter((c) => c.state !== 'ok').map((c) => ({
       label: c.label,

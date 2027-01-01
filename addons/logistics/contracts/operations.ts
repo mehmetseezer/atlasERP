@@ -43,6 +43,8 @@ export interface TripRouteDto {
   }>
   /** Google Haritalar yol tarifi; uzun rotada birden çok bölüm */
   readonly mapUrls: readonly string[]
+  /** Ekrana gömülen harita; anahtar girilmemişse boş */
+  readonly embedUrl: string
 }
 /** İzin: logistics.trip.read */
 export const GetTripRoute = defineQuery<{ readonly id: string }, TripRouteDto>('logistics.get-trip-route.v1')

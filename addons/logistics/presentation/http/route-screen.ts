@@ -2,7 +2,8 @@
 import { __, dateText } from '@atlas/kernel'
 import type { TripRouteDto } from '../../contracts/index.ts'
 
-export const routeScreen = ({ points, mapUrls }: TripRouteDto) => ({
+export const routeScreen = ({ points, mapUrls, embedUrl }: TripRouteDto) => ({
+  embed: embedUrl,
   items: points.map((p) => ({
     icon: p.kind === 'load' ? 'ti ti-arrow-up' : 'ti ti-arrow-down',
     title: `${p.kind === 'load' ? __('Yükle') : __('İndir')} · ${p.place}`,
