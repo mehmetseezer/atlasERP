@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizePlate } from '../../domain/plate.ts'
+import { addDays, storageFee } from '../../domain/charges.ts'
 import { jobStatus, shareSale } from '../../domain/legs.ts'
 import { exceedsLimit, tripResult } from '../../domain/profit.ts'
 import { documentCheck, latest } from '../../domain/readiness.ts'
@@ -35,6 +36,14 @@ describe('sefer kârı', () => {
   it('fiyatsız iş varsa ve ağırlıkların hepsi belliyse maliyet ağırlığa göre bölünür', () => {
     expect(tripResult(['9000', null], '4000', null, ['1000', '3000']).shares.map((s) => s.cost)).toEqual(['1000.00', '3000.00'])
     expect(tripResult(['9000', null], '4000', null, ['1000', null]).shares.map((s) => s.cost)).toEqual(['4000.00', '0.00'])
+  })
+  it('ek ücret yalnızca yazıldığı işin gelirine eklenir, maliyetin bölüşümünü değiştirmez', () => {
+    expect(tripResult(['10000', '10000'], '12000', null, [], ['2000', '0'])).toMatchObject({ revenue: '22000.00', profit: '10000.00', shares: [{ cost: '6000.00', profit: '6000.00' }, { cost: '6000.00', profit: '4000.00' }] })
+  })
+  it('depoda bekleme ücreti ücretsiz günü düşer, eksiye inmez', () => {
+    expect(storageFee('2027-02-26', '2027-03-03', 2, 10, '12.50')).toEqual({ days: 3, amount: '375.00' })
+    expect(storageFee('2027-03-01', '2027-03-01', 2, 10, '12.50')).toEqual({ days: 0, amount: '0.00' })
+    expect(addDays('2027-02-26', 7)).toBe('2027-03-05')
   })
   it('tevkifat sınırı KDV dahil tutara bakar', () => {
     expect(exceedsLimit('12500', 20, '15000')).toBe(false)

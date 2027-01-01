@@ -1,6 +1,7 @@
 /** Seferin iş kuralları. */
 import { ConflictError, __ } from '@atlas/kernel'
-import type { TripInput } from '../contracts/index.ts'
+import type { TripDocumentInput, TripInput } from '../contracts/index.ts'
+import { tripTotals } from '../domain/trip.ts'
 import { carrierProblem } from './checks.ts'
 import { releaseDepot, syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
@@ -13,8 +14,9 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
   return {
     async write(input, _ctx, before) {
       const billed = before?.bill_id && (await s.invoiceExists('purchase', before.bill_id))
-      const samePrice = Number(before?.purchase_amount ?? 0) === Number(input.purchaseAmount ?? 0)
-      if (billed && (before.carrier_id !== (input.carrierId ?? null) || !samePrice)) throw new ConflictError(__('Nakliyecinin faturası açılmış; nakliyeci ve tutar değişmez. Önce faturayı finansta silin ya da iptal edin.'))
+      const { carrierExtra } = tripTotals((input as TripDocumentInput).lines)
+      const samePrice = Number(before?.purchase_amount ?? 0) === Number(input.purchaseAmount ?? 0) && Number(before?.carrier_extra ?? 0) === Number(carrierExtra)
+      if (billed && (before.carrier_id !== (input.carrierId ?? null) || !samePrice)) throw new ConflictError(__('Nakliyecinin faturası açılmış; nakliyeci, tutar ve faturasına yazılan giderler değişmez. Önce faturayı finansta silin ya da iptal edin.'))
 
       if (input.source === 'own') {
         if (input.driverId && input.driverId !== before?.driver_id && (await s.driver(input.driverId))?.active === false) throw invalid('driverId', __('sürücü etkin değil'))
@@ -39,6 +41,7 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
       return { ...link, ...(await recalculate(deps, row.id)) }
     },
     async remove(row) {
+      if (await t.tripAdvances.count({ trip_id: row.id })) throw new ConflictError(__('Seferde avans var; önce avansı geri çekin.'))
       if (await t.orders.count({ trip_id: row.id })) throw new ConflictError(__('Seferde taşıma işi var; önce işleri araçtan çıkarın ya da seferi iptal edin.'))
     },
     async step(id, row, ctx) {
@@ -52,6 +55,7 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
         await requireValidDocuments(deps, ctx, row)
       }
       if (id === 'complete' && orders.some((o) => o.status === 'planned' || o.status === 'in_transit')) throw new ConflictError(__('Teslim edilmemiş taşıma işi var; son iş teslim edilince sefer kendiliğinden tamamlanır.'))
+      if (id === 'cancel' && (await t.tripAdvances.count({ trip_id: row.id }))) throw new ConflictError(__('Seferde avans var; önce avansı geri çekin.'))
       if (id === 'cancel' && orders.some((o) => o.status !== 'planned')) throw new ConflictError(__('Yüklenmiş işi olan sefer iptal edilemez.'))
       return {}
     },

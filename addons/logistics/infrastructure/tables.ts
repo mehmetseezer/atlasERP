@@ -10,6 +10,7 @@ import type { OfferRow } from '../application/offer.ts'
 import type { DocumentRow } from '../application/document.ts'
 import type { SettingsRow } from '../application/settings.ts'
 import type { TripBillRow } from '../application/trip-bill-row.ts'
+import type { TripAdvanceRow } from '../application/trip-advance-row.ts'
 // atlas:row-imports
 
 export function logisticsTables(data: RegisterContext['data']): LogisticsTables {
@@ -24,6 +25,7 @@ export function logisticsTables(data: RegisterContext['data']): LogisticsTables 
     documents: data.table<DocumentRow>('logistics_documents'),
     settings: data.table<SettingsRow>('logistics_settings'),
     tripBills: data.table<TripBillRow>('logistics_trip_bills'),
+    tripAdvances: data.table<TripAdvanceRow>('logistics_trip_advances'),
     // atlas:tables
   }
 }

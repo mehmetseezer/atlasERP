@@ -257,7 +257,6 @@
   "Stok yetmese de satışa izin ver": "Allow sale even if stock is insufficient",
   "Stok çıkışı depoda tamamlanacak": "The stock issue will be completed in the warehouse",
   "Teknik sorumlu (ÖKC ve bağlantı bildirimleri)": "Technical contact (cash register and connection notifications)",
-  "Toplam (TL)": "Total (TL)",
   "Toplu fatura": "Collective invoice",
   "Toplu fatura taslağının matrahı vardiya toplamını tutmuyor.": "The tax base of the draft collective invoice does not match the shift total.",
   "Toplu faturayı kendiliğinden kesinleştir": "Post the collective invoice automatically",

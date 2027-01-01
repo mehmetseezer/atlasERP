@@ -25,6 +25,7 @@ import * as documentReports from './controllers/document-reports.controller.ts'
 import * as documentCalendar from './controllers/document-calendar.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as driverPage from './controllers/driver-page.controller.ts'
+import * as orderInvoicing from './controllers/order-invoicing.controller.ts'
 import * as orderSplit from './controllers/order-split.controller.ts'
 import * as orderPlan from './controllers/order-plan.controller.ts'
 // atlas:imports
@@ -98,6 +99,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/trips/:id/depart', 'trips.depart', p('logistics.trip.depart'), trip.act('depart')],
     ['POST', '/trips/:id/complete', 'trips.complete', p('logistics.trip.complete'), trip.act('complete')],
     ['POST', '/trips/:id/bill', 'trips.bill', p('logistics.trip.bill'), trip.bill],
+    ['POST', '/trips/:id/advance', 'trips.advance', p('logistics.trip.advance'), trip.giveAdvance],
+    ['POST', '/trips/:id/withdraw-advance', 'trips.withdraw-advance', p('logistics.trip.advance'), trip.withdrawAdvance],
     ['POST', '/trips/:id/link-bill', 'trips.link-bill', p('logistics.trip.bill'), trip.linkBill],
     ['POST', '/trips/:id/unlink-bill', 'trips.unlink-bill', p('logistics.trip.bill'), trip.unlinkBill],
     ['POST', '/trips/:id/renew-link', 'trips.renew-link', p('logistics.trip.update'), trip.renewLink],
@@ -109,6 +112,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/orders/reports/customers/export', 'orders.report-customers-export', p('logistics.order.export'), orderReports.exportReport('customers')],
     ['GET', '/orders/board', 'orders.board', p('logistics.order.read'), orderBoard.board],
     ['GET', '/orders/calendar', 'orders.calendar', p('logistics.order.read'), orderCalendar.calendar],
+    ['GET', '/orders/invoicing', 'orders.invoicing', p('logistics.order.invoice'), orderInvoicing.show],
+    ['POST', '/orders/invoicing', 'orders.invoicing-save', p('logistics.order.invoice'), orderInvoicing.submit],
     ['POST', '/orders', 'orders.store', p('logistics.order.create'), order.store],
     ['GET', '/orders/:id', 'orders.show', p('logistics.order.read'), order.show],
     ['POST', '/orders/:id', 'orders.update', p('logistics.order.update'), order.update],
@@ -118,6 +123,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/orders/:id/plan', 'orders.plan', p('logistics.order.plan'), orderPlan.submit],
     ['GET', '/orders/:id/split', 'orders.split', p('logistics.order.plan'), orderSplit.show],
     ['POST', '/orders/:id/split', 'orders.split-save', p('logistics.order.plan'), orderSplit.submit],
+    ['POST', '/orders/:id/charges', 'orders.charges', p('logistics.order.update'), order.saveCharges],
+    ['POST', '/orders/:id/storage', 'orders.storage', p('logistics.order.update'), order.chargeStorage],
     ['POST', '/orders/:id/merge', 'orders.merge', p('logistics.order.plan'), order.merge],
     ['POST', '/orders/:id/deliver-stop', 'orders.deliver-stop', p('logistics.order.deliver'), order.deliverStop],
     ['POST', '/orders/:id/release', 'orders.release', p('logistics.order.release'), order.act('release')],

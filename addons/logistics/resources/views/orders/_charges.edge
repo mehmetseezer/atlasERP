@@ -1,0 +1,56 @@
+{{-- Nakliye · İşin ek ücretleri (ADR-0077). Satır ekleme ve silme: axLineRows (packages/ui/js) --}}
+@if(charges.show)
+  @component('ui::components/accordion', { title: 'Ek ücretler', open: charges.rows.length > 0 || charges.failed, summary: [{ label: 'Toplam (TL)', value: charges.total }] })
+    <div data-testid="order-charges">
+      @if(charges.editable)
+        <form method="POST" action="{{ links.act('charges') }}" x-data="axLineRows()">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ record.version }}" />
+          <input type="hidden" name="chargeCount" value="{{ charges.rows.length }}" x-ref="count" />
+          <p class="ax-field__hint" style="margin: 0 0 12px">Müşteriye yansıtılan bekleme, hamaliye gibi ücretler. Her biri faturada ayrı satır olur. Nakliyeciye ödenen bekleme seferin giderlerine yazılır.</p>
+          @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+            @slot('header')
+              <th scope="col" style="min-width: 150px">Ücret</th>
+              <th scope="col" style="min-width: 160px">Açıklama</th>
+              <th scope="col" class="ax-num" style="min-width: 110px">Tutar (KDV hariç, TL)</th>
+              <th scope="col"><span class="sr-only">İşlemler</span></th>
+            @end
+            @each((c, i) in charges.rows)
+              @include('logistics::orders/_charge')
+            @end
+          @end
+          <template x-ref="blank">
+            @each(c in [{ kind: 'waiting', description: '', amount: '' }])
+              @let(i = '__i__')
+              @include('logistics::orders/_charge')
+            @end
+          </template>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
+            @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Ücret ekle', attributes: { '@click': 'addLine()' } })
+            @!component('ui::components/button', { variant: 'primary', size: 'sm', text: 'Ücretleri kaydet', type: 'submit' })
+            @if(charges.canStore)
+              @!component('ui::components/button', { variant: 'secondary', size: 'sm', text: 'Depoda bekleme ücretini hesapla', type: 'submit', attributes: { form: 'storage-form' } })
+            @end
+            @if(charges.canInvoice)
+              @!component('ui::components/button', { variant: 'secondary', size: 'sm', text: 'Ek ücreti faturala', type: 'submit', attributes: { form: 'charge-invoice-form' } })
+            @end
+          </div>
+        </form>
+        @if(charges.canStore)
+          <form id="storage-form" method="POST" action="{{ links.act('storage') }}" hidden>
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+          </form>
+        @end
+        @if(charges.canInvoice)
+          <form id="charge-invoice-form" method="POST" action="{{ charges.invoiceUrl }}" hidden>
+            {{ csrfField() }}
+            <input type="hidden" name="ids" value="{{ record.id }}" />
+          </form>
+        @end
+      @else
+        @!component('ui::components/kv_list', { items: charges.facts })
+      @end
+    </div>
+  @end
+@end

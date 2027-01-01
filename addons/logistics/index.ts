@@ -70,6 +70,10 @@ import { planningCommandHandlers, planningQueryHandlers } from './application/pl
 import { carrierVehicleRules, documentRules, offerRules, orderRules } from './application/record-rules.ts'
 import { tripRules } from './application/trip-rules.ts'
 import { legCommandHandlers, legQueryHandlers } from './application/legs.ts'
+import { chargeCommandHandlers } from './application/charges.ts'
+import { orderInvoicingCommandHandlers, orderInvoicingQueryHandlers } from './application/order-invoicing.ts'
+import { tripAdvanceCommandHandlers, tripAdvanceQueryHandlers } from './application/trip-advances.ts'
+import { advanceService } from './infrastructure/adapters/advances.ts'
 import { depotQueryHandlers } from './application/depot.ts'
 import { depotService } from './infrastructure/adapters/depot.ts'
 import { logisticsServices, type Buses } from './infrastructure/adapters/services.ts'
@@ -87,7 +91,7 @@ export default defineModule({
     }
     const bus = () => ready().queries
     const t = logisticsTables(ctx.data)
-    const deps = { t, s: logisticsServices(ready), depot: depotService(ready, () => stockReady()), tripRefs: tripRefs(t, bus) }
+    const deps = { t, s: logisticsServices(ready), depot: depotService(ready, () => stockReady()), advances: advanceService(ready), tripRefs: tripRefs(t, bus) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       ...carrierCommandHandlers(t.carriers, carrierRefs(bus)),
@@ -104,6 +108,9 @@ export default defineModule({
       ...driverLinkCommandHandlers(deps, () => ready().commands, bus),
       ...tripBillCommandHandlers(deps, bus),
       ...legCommandHandlers(deps),
+      ...chargeCommandHandlers(deps),
+      ...orderInvoicingCommandHandlers(deps),
+      ...tripAdvanceCommandHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -143,6 +150,8 @@ export default defineModule({
       ...depotQueryHandlers(deps),
       ...tripBillQueryHandlers(deps),
       ...legQueryHandlers(deps),
+      ...orderInvoicingQueryHandlers(deps),
+      ...tripAdvanceQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

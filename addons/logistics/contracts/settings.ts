@@ -14,6 +14,10 @@ export interface LogisticsSettingsDto {
   readonly withholdPurchase: boolean
   /** Google Maps Embed API anahtarı; sefer ekranındaki haritada sayfaya yazılır, gizli değildir */
   readonly mapKey: string
+  /** Depomuzda bekleyen paletin günlük ücreti (KDV hariç TL); 0 ise hesaplanmaz */
+  readonly storagePrice: string
+  /** Ücretsiz gün */
+  readonly storageFreeDays: number
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

@@ -21,6 +21,7 @@
   @include('logistics::partials/_messages')
   @include('logistics::orders/_legs')
   @include('logistics::orders/_deliveries')
+  @include('logistics::orders/_charges')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)

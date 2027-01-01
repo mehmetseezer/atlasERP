@@ -1,4 +1,5 @@
 /** Taşıma işleri sözleşmeleri (üreten: atlas make:entity). */
+import type { OrderCharge } from './order-charge.ts'
 import { translated } from '@atlas/kernel'
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
 
@@ -91,6 +92,9 @@ export interface OrderDto {
   readonly customerId: string
   readonly customerRef: string
   readonly saleAmount: string | null
+  /** Müşteriye yansıtılan ek ücretler; yalnızca ana işte ya da tek parça işte */
+  readonly charges: readonly OrderCharge[]
+  readonly chargesTotal: string
   readonly ownerId: string
   readonly loadPlace: string
   readonly loadAddress: string

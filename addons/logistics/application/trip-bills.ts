@@ -6,6 +6,7 @@ import { AuthorizationError, ConflictError, Money, NotFoundError, ValidationErro
 import { compareDecimals, defineCommand, ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryBus, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetInvoiceWork, GetTrip, LinkTripBill, ListTripBillChoices, UnlinkTripBill, type InvoiceWorkDto, type TripBillChoiceDto, type TripDetailDto } from '../contracts/index.ts'
 import { CURRENCY } from '../domain/profit.ts'
+import { invoicedAmount } from './charges.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { recalculate, TRIP } from './flow.ts'
 import type { TripBillRow } from './trip-bill-row.ts'
@@ -54,14 +55,17 @@ async function settle(deps: LogisticsDeps, ctx: HandlerContext, tripId: string):
   return billed
 }
 
+/** Nakliyeciye ödenecek: anlaşılan tutar ve faturasına ekleyeceği giderler */
+const agreedOf = (trip: Pick<TripRow, 'purchase_amount' | 'carrier_extra'>) => tl(trip.purchase_amount ?? '0').add(tl(trip.carrier_extra)).toDecimalString()
+
 /** Gerçek tutar anlaşılandan farklıysa seferin sorumlusuna bildirilir. */
 async function tellDifference({ t }: LogisticsDeps, ctx: HandlerContext, tripId: string, billed: string | null, number: string): Promise<void> {
   const trip = (await t.trips.findOne({ id: tripId }))!
-  if (billed === null || trip.purchase_amount === null || compareDecimals(billed, trip.purchase_amount) === 0) return
+  if (billed === null || trip.purchase_amount === null || compareDecimals(billed, agreedOf(trip)) === 0) return
   await ctx.notifications.notify([trip.manager_id], {
     kind: 'logistics.bill-difference',
     title: sourceText('Nakliyeci faturası anlaşılandan farklı'),
-    body: sourceText('{trip} · {bill} · Anlaşılan {agreed} TL, faturalanan {billed} TL', { trip: trip.number, bill: number, agreed: tl(trip.purchase_amount).toDecimalString(), billed }),
+    body: sourceText('{trip} · {bill} · Anlaşılan {agreed} TL, faturalanan {billed} TL', { trip: trip.number, bill: number, agreed: agreedOf(trip), billed }),
     link: `/logistics/trips/${trip.id}`,
     resource: { type: TRIP, id: trip.id },
   })
@@ -184,8 +188,9 @@ export function tripBillCommandHandlers(deps: LogisticsDeps, queries: () => Quer
       await t.tripBills.delete({ invoice_id: invoiceId })
       for (const id of trips) await settle(deps, ctx, id)
       // Müşteri faturası silinen ya da iptal edilen iş yeniden faturalanacaklar listesine döner.
-      for (const o of await t.orders.find({ invoice_id: invoiceId, status: 'invoiced' })) {
-        await t.orders.updateVersioned({ id: o.id }, o.version, { status: 'delivered', invoice_id: null, updated_at })
+      for (const o of await t.orders.find({ invoice_id: invoiceId })) {
+        // İptal edilen işin yalnızca ek ücreti faturalanır; fatura kalkınca iş iptal kalır.
+        await t.orders.updateVersioned({ id: o.id }, o.version, { ...(o.status === 'invoiced' ? { status: 'delivered' } : {}), invoice_id: null, updated_at })
         await ctx.notifications.notify([o.owner_id], {
           kind: 'logistics.invoice-reversed',
           title: sourceText('Taşıma işinin faturası kaldırıldı'),
@@ -233,12 +238,12 @@ export function tripBillQueryHandlers(deps: LogisticsDeps) {
         (await t.tripBills.find({ invoice_id: invoiceId }, { orderBy: [['created_at', 'asc']] })).map(async (b): Promise<InvoiceWorkDto> => {
           const trip = (await t.trips.findOne({ id: b.trip_id }))!
           const carrier = trip.carrier_id ? await t.carriers.findOne({ id: trip.carrier_id }) : undefined
-          return { kind: 'trip', id: trip.id, number: trip.number, detail: [trip.plate, carrier?.name].filter(Boolean).join(' · '), agreed: trip.purchase_amount, amount: b.amount }
+          return { kind: 'trip', id: trip.id, number: trip.number, detail: [trip.plate, carrier?.name].filter(Boolean).join(' · '), agreed: trip.purchase_amount === null ? null : agreedOf(trip), amount: b.amount }
         })
       )
       const orders = (await ctx.can('logistics.order.read')) ? await t.orders.find({ invoice_id: invoiceId }) : []
       const partner = orders[0] ? await s.partnerName(orders[0].customer_id) : ''
-      return [...trips, ...orders.map((o): InvoiceWorkDto => ({ kind: 'order', id: o.id, number: o.number, detail: [partner, `${o.load_place} - ${o.unload_place}`].filter(Boolean).join(' · '), agreed: o.sale_amount, amount: o.sale_amount }))]
+      return [...trips, ...orders.map((o): InvoiceWorkDto => ({ kind: 'order', id: o.id, number: o.number, detail: [partner, `${o.load_place} - ${o.unload_place}`].filter(Boolean).join(' · '), agreed: o.sale_amount, amount: invoicedAmount(o) }))]
     },
   }
   return [choices, work]

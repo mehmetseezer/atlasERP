@@ -3,7 +3,7 @@
  * Hesaplanan ölçüler (kâr, yaş gibi) RULES içindeki `totals` işlevlerine elle eklenir.
  */
 import { __ } from '@atlas/kernel'
-import { InputReader, reportCuts, summarize, type QueryHandlerRegistration, type ReportValue, type ScopedTable, type TableWhere } from '@atlas/sdk'
+import { InputReader, sumDecimals, reportCuts, summarize, type QueryHandlerRegistration, type ReportValue, type ScopedTable, type TableWhere } from '@atlas/sdk'
 import {
   ExportOrders,
   ExportOrderReport,
@@ -42,7 +42,7 @@ const RULES: Readonly<Record<OrderReportId, Rule>> = {
       unloadPlace: (d) => d.unloadPlace,
     },
     totals: {
-      saleAmount: (d) => d.saleAmount,
+      saleAmount: (d) => (d.status === 'cancelled' ? d.chargesTotal : sumDecimals([d.saleAmount, d.chargesTotal])),
       cost: (d) => d.cost,
       profit: (d) => d.profit,
     },
@@ -86,7 +86,7 @@ export function orderReportQueryHandlers(table: ScopedTable<OrderRow>) {
     // Ayakların tutarı ana işte toplanır.
     const where: TableWhere<OrderRow> = { parent_id: null }
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (await table.find(where, { orderBy: [['created_at', 'desc']] })).map(toOrder).filter((d) => !rule.states || rule.states.includes(d.status))
+    const found = (await table.find(where, { orderBy: [['created_at', 'desc']] })).map(toOrder).filter((d) => !rule.states || rule.states.includes(d.status) || (d.status === 'cancelled' && Number(d.chargesTotal) > 0))
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

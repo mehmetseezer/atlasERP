@@ -24,6 +24,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('logistics.trip.depart', { label: 'Sefer: Yola çıkar' })
   permissions.define('logistics.trip.complete', { label: 'Sefer: Seferi tamamla' })
   permissions.define('logistics.trip.cancel', { label: 'Sefer: İptal et' })
+  permissions.define('logistics.trip.advance', { label: 'Sefer: avans ver ve geri çek' })
   permissions.define('logistics.trip.export', { label: 'Seferler kayıtlarını dışa aktar (CSV)' })
   permissions.define('logistics.trip.report', { label: 'Seferler raporlarını görüntüle' })
   permissions.define('logistics.order.read', { label: 'Taşıma işleri kayıtlarını görüntüle' })

@@ -16,4 +16,6 @@ export * from './settings.ts'
 export * from './operations.ts'
 export * from './trip-bill.ts'
 export * from './legs.ts'
+export * from './money.ts'
+export * from './order-charge.ts'
 // atlas:exports

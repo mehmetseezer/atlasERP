@@ -34,7 +34,14 @@ async function draft({ queries, commands }: Buses, kind: 'sale' | 'purchase', in
     source,
     idempotencyKey: input.idempotencyKey,
     notes: input.notes,
-    lines: [{ description: input.description, qty: '1', unitPrice: input.net, accountRole: kind === 'sale' ? ('service' as const) : ('service_cost' as const), ...(tax ? { taxIds: [tax.id], ...(input.withholdingCode ? { withholdingCode: input.withholdingCode } : {}) } : {}), source: { ...source, lineId: input.source.id } }],
+    lines: input.lines.map((l) => ({
+      description: l.description,
+      qty: '1',
+      unitPrice: l.net,
+      accountRole: kind === 'sale' ? ('service' as const) : ('service_cost' as const),
+      ...(tax ? { taxIds: [tax.id], ...(l.withholdingCode ? { withholdingCode: l.withholdingCode } : {}) } : {}),
+      source: { ...source, lineId: l.workId },
+    })),
   }
   try {
     return await withInputLabels({ partnerId: __('Cari'), 'lines[].unitPrice': __('Tutar'), 'lines[].withholdingCode': __('Nakliye tevkifat kodu') }, async () =>

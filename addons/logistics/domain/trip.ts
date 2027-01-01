@@ -9,6 +9,7 @@ export interface TripLineValues {
   readonly kind: 'fuel' | 'toll' | 'allowance' | 'handling' | 'waiting' | 'other'
   readonly description?: string | null | undefined
   readonly amount: string
+  readonly paidBy?: string | undefined
 }
 
 const sum = (values: ReadonlyArray<string | number | null | undefined>, scale: number) =>
@@ -20,6 +21,7 @@ const sum = (values: ReadonlyArray<string | number | null | undefined>, scale: n
 export function tripTotals(lines: readonly TripLineValues[]) {
   return {
     amountTotal: sum(lines.map((l) => l.amount), 4),
+    carrierExtra: sum(lines.filter((l) => l.paidBy === 'carrier').map((l) => l.amount), 4),
   }
 }
 

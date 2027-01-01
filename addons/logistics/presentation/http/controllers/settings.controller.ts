@@ -15,6 +15,8 @@ interface Values {
   withholdSale: string
   withholdPurchase: string
   mapKey: string
+  storagePrice: string
+  storageFreeDays: string
 }
 
 const valuesOf = (s: LogisticsSettingsDto): Values => ({
@@ -24,6 +26,8 @@ const valuesOf = (s: LogisticsSettingsDto): Values => ({
   withholdSale: s.withholdSale ? 'true' : '',
   withholdPurchase: s.withholdPurchase ? 'true' : '',
   mapKey: s.mapKey,
+  storagePrice: Number(s.storagePrice) ? s.storagePrice : '',
+  storageFreeDays: String(s.storageFreeDays),
 })
 
 async function page(
@@ -56,6 +60,8 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     withholdSale: flag(ctx.body.withholdSale) ? 'true' : '',
     withholdPurchase: flag(ctx.body.withholdPurchase) ? 'true' : '',
     mapKey: str(ctx.body.mapKey).trim(),
+    storagePrice: str(ctx.body.storagePrice).trim(),
+    storageFreeDays: str(ctx.body.storageFreeDays).trim(),
   }
   const version = Number(ctx.body.version)
   try {
@@ -66,6 +72,8 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       withholdSale: v.withholdSale === 'true',
       withholdPurchase: v.withholdPurchase === 'true',
       mapKey: v.mapKey,
+      storagePrice: v.storagePrice,
+      ...(v.storageFreeDays ? { storageFreeDays: Number(v.storageFreeDays) } : {}),
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

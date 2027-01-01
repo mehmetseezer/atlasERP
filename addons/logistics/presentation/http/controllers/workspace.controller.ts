@@ -17,6 +17,7 @@ const MAX_ROWS = 20
 const LINKS = translated([
   ['order', 'orders.index', 'Taşıma işleri'],
   ['order', 'orders.board', 'Taşıma işleri panosu'],
+  ['order', 'orders.invoicing', 'Faturalanacak işler'],
   ['trip', 'trips.index', 'Seferler'],
   ['offer', 'offers.index', 'Nakliyeci teklifleri'],
   ['carrier', 'carriers.index', 'Nakliyeciler'],
@@ -29,7 +30,7 @@ const LINKS = translated([
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [data, allowed, canCreate, canReport] = await Promise.all([
     ctx.queries.ask(GetLogisticsOverview, {}),
-    Promise.all(LINKS.map(([entity]) => ctx.can(`logistics.${entity}.read`))),
+    Promise.all(LINKS.map(([entity, route]) => ctx.can(route === 'orders.invoicing' ? 'logistics.order.invoice' : `logistics.${entity}.read`))),
     ctx.can('logistics.order.create'),
     ctx.can('logistics.trip.report'),
   ])
