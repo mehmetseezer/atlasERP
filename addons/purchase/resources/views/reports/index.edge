@@ -53,6 +53,25 @@
       <p class="ax-muted" style="margin: 0">Dönemde onaylı sipariş yok.</p>
     @end
   @end
+  @if(withoutOrder)
+    @component('ui::components/accordion', { title: 'Siparişsiz alımlar · tedarikçi', open: true })
+      <p class="ax-field__hint" style="margin-top: 0">Satın alma siparişi olmadan kesinleşen alış faturaları: nakliyeci, hizmet ve gider faturaları. İadeler düşülür.</p>
+      @if(withoutOrder.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Tedarikçi</th>
+            <th scope="col" class="ax-num">Fatura</th>
+            <th scope="col" class="ax-num">Tutar (TL, KDV dahil)</th>
+          @end
+          @each(r in withoutOrder)
+            <tr><td>{{ r.supplierName }}</td><td class="ax-num">{{ r.billCount }}</td><td class="ax-num">{{ r.total }}</td></tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Dönemde siparişsiz alım yok.</p>
+      @end
+    @end
+  @end
   @component('ui::components/accordion', { title: 'Açık siparişler ve geciken teslimatlar', open: true })
     @if(openOrders.length)
       @!component('ui::components/chart', { title: 'Açık sipariş tutarı, beklenen teslime göre', type: 'column', table: { label: 'Beklenen teslim', values: ['Tutar (TL)'] } })

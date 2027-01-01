@@ -14,4 +14,5 @@ export * from './document.ts'
 export * from './document-reports.ts'
 export * from './settings.ts'
 export * from './operations.ts'
+export * from './trip-bill.ts'
 // atlas:exports

@@ -76,7 +76,7 @@ export type InvoiceLineRow = {
   exemption_code: string
   cost_center_id: string | null
   analytic_tags: string
-  account_role: 'goods' | 'service' | 'expense' | 'asset' | 'landed'
+  account_role: 'goods' | 'service' | 'expense' | 'asset' | 'landed' | 'service_cost'
   source_module: string
   source_type: string
   source_id: string

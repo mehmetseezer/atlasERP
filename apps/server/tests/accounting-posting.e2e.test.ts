@@ -305,6 +305,12 @@ describe('Genel muhasebe · finans olaylarından fiş', () => {
     const bill = await post('post-vendor-bill', await fin('create-vendor-bill', { partnerId: supplier, invoiceDate: '2026-06-12', dueDate: '2026-06-12', supplierInvoiceNo: 'NV-1', lines }))
     expect(flat((await entriesOf(bill.id))[0]!)).toEqual([['157', '500.00', '0.00'], ['320', '0.00', '500.00']])
     await expect(fin('create-invoice', { partnerId: customer, invoiceDate: '2026-06-12', dueDate: '2026-06-12', lines })).rejects.toThrow()
+
+    // Müşteriye satılan taşımanın nakliyeci faturası hizmet üretim maliyetidir (ADR-0075).
+    const freight = [{ ...lines[0]!, accountRole: 'service_cost' }]
+    const carried = await post('post-vendor-bill', await fin('create-vendor-bill', { partnerId: supplier, invoiceDate: '2026-06-12', dueDate: '2026-06-12', supplierInvoiceNo: 'NV-2', lines: freight }))
+    expect(flat((await entriesOf(carried.id))[0]!)).toEqual([['740', '500.00', '0.00'], ['320', '0.00', '500.00']])
+    await expect(fin('create-invoice', { partnerId: customer, invoiceDate: '2026-06-12', dueDate: '2026-06-12', lines: freight })).rejects.toThrow()
   })
 
   it('kuralı olmayan ürün kategorisinin faturası eşlenemez; kural eklenip yeniden işlenince fişi oluşur (kabul 3)', async () => {

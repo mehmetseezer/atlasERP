@@ -1,0 +1,17 @@
+{{-- Nakliye · Fatura ekranındaki panel: faturanın sefer ve işleri --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Kayıt</th>
+    <th scope="col">Ayrıntı</th>
+    <th scope="col" class="ax-num">Anlaşılan (TL)</th>
+    <th scope="col" class="ax-num">Bu faturada (TL)</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="{{ r.href }}">{{ r.number }}</a></td>
+      <td>{{ r.detail }}</td>
+      <td class="ax-num">{{ r.agreed }}</td>
+      <td class="ax-num">{{ r.amount }}</td>
+    </tr>
+  @end
+@end

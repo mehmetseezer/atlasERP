@@ -25,7 +25,7 @@ import type { InvoiceLineRow, InvoiceRow, InvoiceTaxRow } from './rows.ts'
 export const QTY = /^\d{1,12}(?:[.,]\d{1,3})?$/
 export const PRICE = /^\d{1,15}(?:[.,]\d{1,4})?$/
 export const MAX_LINES = 500
-const ROLES = new Set<AccountRoleDto>(['goods', 'service', 'expense', 'asset', 'landed'])
+const ROLES = new Set<AccountRoleDto>(['goods', 'service', 'expense', 'asset', 'landed', 'service_cost'])
 const dot = (s: string) => s.replace(',', '.')
 /** "12.5" → "12.5000" (ölçek 4, kesme yok: girdi en çok 4 ondalık). */
 const priceText = (t: string) => {
@@ -225,6 +225,7 @@ export async function buildLines(
     const discount = parsePercent(input.discount ?? '')
     if (!discount) at('discount', __('0 ile 100 arasında, en çok 2 ondalıklı yüzde'))
     if (input.accountRole === 'landed' && info.taxScope !== 'purchase') at('accountRole', __('mal maliyetine dağıtılacak masraf yalnızca alış belgesinde olur'))
+    if (input.accountRole === 'service_cost' && info.taxScope !== 'purchase') at('accountRole', __('hizmet üretim maliyeti yalnızca alış belgesinde olur'))
     if (Number(input.qty) <= 0) at('qty', __('sıfırdan büyük olmalı'))
     const w = withholdingCode ? wByCode.get(withholdingCode) : undefined
     if (withholdingCode && !w) at('withholdingCode', __('tevkifat kodu tanımlı değil'))

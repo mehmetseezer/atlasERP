@@ -56,7 +56,7 @@ export interface InvoiceSource {
 
 const LINE_ROLES: Record<'sale' | 'purchase', Record<string, AccountRole>> = {
   sale: { goods: 'sales_goods', service: 'sales_service', expense: 'sales_expense', asset: 'sales_asset' },
-  purchase: { goods: 'purchase_goods', service: 'purchase_service', expense: 'purchase_expense', asset: 'purchase_asset', landed: 'stock_landed_cost' },
+  purchase: { goods: 'purchase_goods', service: 'purchase_service', expense: 'purchase_expense', asset: 'purchase_asset', landed: 'stock_landed_cost', service_cost: 'purchase_service_cost' },
 }
 
 /**

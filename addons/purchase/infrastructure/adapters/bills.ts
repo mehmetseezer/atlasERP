@@ -11,6 +11,7 @@ import {
   GetPartnerBalanceSummary,
   GetVendorBill,
   GetVendorSourceReturn,
+  ListVendorBills,
   ListVendorBillsBySource,
 } from '@atlas/addon-finance/contracts'
 import type { Bills, ReturnInvoiceRequest } from '../../application/ports/catalog.ts'
@@ -53,6 +54,12 @@ async function allowed<T>(read: () => Promise<T>): Promise<T | null> {
 
 export function financeBills(bus: () => QueryBus, commands: () => CommandBus): Bills {
   return {
+    async unordered(from, to) {
+      const rows = await allowed(() => bus().ask(ListVendorBills, { status: 'posted' }))
+      return rows && rows
+        .filter((r) => r.source?.module !== SOURCE.module && r.invoiceDate >= from && r.invoiceDate <= to)
+        .map((r) => ({ partnerId: r.partnerId, partnerName: r.partnerName, isReturn: r.type !== 'purchase', totalLocal: r.totals.totalLocal }))
+    },
     async billsOf(orderId) {
       try {
         const rows = await bus().ask(ListVendorBillsBySource, { ...SOURCE, id: orderId })

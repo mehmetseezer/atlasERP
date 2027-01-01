@@ -13,9 +13,13 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated(
   'logistics.update-trip.v1': ['Düzenlendi', 'ti ti-pencil'],
   'logistics.depart-trip.v1': ['Yola çıkar', 'ti ti-arrow-right'],
   'logistics.complete-trip.v1': ['Seferi tamamla', 'ti ti-arrow-right'],
+  'logistics.link-trip-bill.v1': ['Nakliyeci faturası bağlandı', 'ti ti-file-invoice'],
+  'logistics.unlink-trip-bill.v1': ['Nakliyeci faturası ayrıldı', 'ti ti-file-invoice'],
+  'logistics.record-trip-invoice.v1': ['Nakliyeci faturası kesinleşti', 'ti ti-file-invoice'],
+  'logistics.reverse-invoice.v1': ['Nakliyeci faturası kaldırıldı', 'ti ti-file-invoice'],
   'logistics.cancel-trip.v1': ['İptal et', 'ti ti-arrow-right'],
 })
-const LABELS: Readonly<Record<string, string>> = translated({ source: 'Araç', vehicleId: 'Aracımız', driverId: 'Sürücümüz', carrierId: 'Nakliyeci', purchaseAmount: 'Nakliyeciyle anlaşılan (KDV hariç, TL)', carrierVehicleId: 'Dış araç', carrierDriverId: 'Dış şoför', departsOn: 'Çıkış günü', returnsOn: 'Tahmini bitiş', managerId: 'Sorumlu', plate: 'Plaka', revenue: 'Satış (TL)', cost: 'Maliyet (TL)', profit: 'Kâr (TL)', departedOn: 'Yola çıktı', completedOn: 'Tamamlandı', billId: 'Nakliyeci faturası', token: 'Şoför bağlantısı', cancelReason: 'İptal nedeni', notes: 'Notlar', amountTotal: 'Giderler' })
+const LABELS: Readonly<Record<string, string>> = translated({ source: 'Araç', vehicleId: 'Aracımız', driverId: 'Sürücümüz', carrierId: 'Nakliyeci', purchaseAmount: 'Nakliyeciyle anlaşılan (KDV hariç, TL)', carrierVehicleId: 'Dış araç', carrierDriverId: 'Dış şoför', departsOn: 'Çıkış günü', returnsOn: 'Tahmini bitiş', managerId: 'Sorumlu', plate: 'Plaka', revenue: 'Satış (TL)', cost: 'Maliyet (TL)', profit: 'Kâr (TL)', departedOn: 'Yola çıktı', completedOn: 'Tamamlandı', billId: 'Nakliyeci faturası', billedAmount: 'Faturalanan (TL)', token: 'Şoför bağlantısı', cancelReason: 'İptal nedeni', notes: 'Notlar', amountTotal: 'Giderler' })
 
 export function tripExtraQueryHandlers(table: ScopedTable<TripRow>) {
   async function assertReadable(id: string, _ctx: unknown) {

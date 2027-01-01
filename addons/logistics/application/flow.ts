@@ -11,11 +11,11 @@ import type { TripRow } from './trip.ts'
 
 export const TRIP = 'logistics.trip'
 
-/** Satış, maliyet ve kârı seferde ve işlerinde yeniden yazar; seferin yeni değerlerini döner. */
+/** Kesinleşen nakliyeci faturası varsa maliyet anlaşılandan değil faturadan gelir. Satış, maliyet ve kârı seferde ve işlerinde yeniden yazar; seferin yeni değerlerini döner. */
 export async function recalculate({ t }: LogisticsDeps, tripId: string): Promise<Pick<TripRow, 'revenue' | 'cost' | 'profit'>> {
   const trip = (await t.trips.findOne({ id: tripId }))!
   const orders = await t.orders.find({ trip_id: tripId }, { orderBy: [['number', 'asc']] })
-  const { revenue, cost, profit, shares } = tripResult(orders.map((o) => o.sale_amount), trip.purchase_amount, trip.amount_total)
+  const { revenue, cost, profit, shares } = tripResult(orders.map((o) => o.sale_amount), trip.billed_amount ?? trip.purchase_amount, trip.amount_total)
   for (const [i, order] of orders.entries()) await t.orders.update({ id: order.id }, shares[i]!)
   const result = { revenue, cost, profit }
   await t.trips.update({ id: tripId }, result)

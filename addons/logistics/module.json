@@ -23,7 +23,8 @@
     "navigation",
     "migrations",
     "extensions",
-    "jobs"
+    "jobs",
+    "events"
   ],
   "data": {
     "tablePrefix": "logistics_",
@@ -63,12 +64,20 @@
       {
         "name": "logistics_settings",
         "scope": "company"
+      },
+      {
+        "name": "logistics_trip_bills",
+        "scope": "company"
       }
     ]
   },
   "events": {
     "publishes": [],
-    "subscribes": []
+    "subscribes": [
+      "finance.invoice-posted.v1",
+      "finance.invoice-cancelled.v1",
+      "finance.invoice-draft-deleted.v1"
+    ]
   },
   "permissions": [
     "logistics.workspace.read",

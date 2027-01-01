@@ -61,6 +61,9 @@ import { billingCommandHandlers } from './application/billing.ts'
 import { checkQueryHandlers } from './application/checks.ts'
 import { describeDocument } from './application/document-owner.ts'
 import { driverLinkCommandHandlers, driverLinkQueryHandlers } from './application/driver-link.ts'
+import { tripBillCommandHandlers, tripBillQueryHandlers } from './application/trip-bills.ts'
+import { registerInvoiceWorkPanel } from './infrastructure/adapters/invoice-events.ts'
+import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { routeQueryHandlers } from './application/route.ts'
 import { overviewQueryHandlers } from './application/overview.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
@@ -95,6 +98,7 @@ export default defineModule({
       ...planningCommandHandlers(deps),
       ...billingCommandHandlers(deps),
       ...driverLinkCommandHandlers(deps, () => ready().commands, bus),
+      ...tripBillCommandHandlers(deps, bus),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -131,6 +135,7 @@ export default defineModule({
       ...driverLinkQueryHandlers(deps),
       ...routeQueryHandlers(deps),
       ...overviewQueryHandlers(deps),
+      ...tripBillQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -153,6 +158,8 @@ export default defineModule({
     registerDocumentPanels(ctx.extensions)
     ctx.jobs.register(documentReminders.job as never)
     ctx.jobs.schedule(documentReminders.schedule(process.env.ATLAS_LOGISTICS_DOCUMENT_REMINDERS_CRON || '0 8 * * *'))
+    registerInvoiceWorkPanel(ctx.extensions)
+    registerSubscribers(ctx.events.subscribe)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

@@ -97,6 +97,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/trips/:id/depart', 'trips.depart', p('logistics.trip.depart'), trip.act('depart')],
     ['POST', '/trips/:id/complete', 'trips.complete', p('logistics.trip.complete'), trip.act('complete')],
     ['POST', '/trips/:id/bill', 'trips.bill', p('logistics.trip.bill'), trip.bill],
+    ['POST', '/trips/:id/link-bill', 'trips.link-bill', p('logistics.trip.bill'), trip.linkBill],
+    ['POST', '/trips/:id/unlink-bill', 'trips.unlink-bill', p('logistics.trip.bill'), trip.unlinkBill],
     ['POST', '/trips/:id/renew-link', 'trips.renew-link', p('logistics.trip.update'), trip.renewLink],
     ['POST', '/trips/:id/cancel', 'trips.cancel', p('logistics.trip.cancel'), trip.act('cancel')],
     ['GET', '/orders', 'orders.index', p('logistics.order.read'), order.index],

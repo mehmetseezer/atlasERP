@@ -119,7 +119,7 @@ Mal kabul emri oluşturma anı, kabul toleransı, fiyat toleransı (% ve tutar),
 
 ## Raporlar
 
-Satın alma özeti (tedarikçi, ürün, kategori, alıcı), açık siparişler ve geciken teslimatlar, fiyat değişim analizi, tedarikçi performansı, eşleştirme farkları, talep–sipariş süreleri, sözleşme kullanım oranı.
+Satın alma özeti (tedarikçi, ürün, kategori, alıcı), siparişsiz alımlar (siparişten gelmeyen kesinleşmiş alış faturaları, tedarikçiye göre; finans faturasını görme izni ister, ADR-0075), açık siparişler ve geciken teslimatlar, fiyat değişim analizi, tedarikçi performansı, eşleştirme farkları, talep–sipariş süreleri, sözleşme kullanım oranı.
 
 ## Bildirimler
 
