@@ -146,6 +146,25 @@ describe('Nakliye · kendi depomuz', () => {
     expect(await inStock('own')).toBe(3)
   })
 
+  it('bugün depoya çekilen mal ertesi gün piyasa aracıyla üç noktaya çıkar (iki iş)', async () => {
+    const was = await inStock(customer)
+    const coming = await plan(await order({ saleAmount: undefined, unloadPlace: 'İzmit, Kocaeli', unloadOn: day(), cargo: 'Paletli ambalaj', weightKg: '13000', goods: [{ variantId, qty: '26' }] }), '41 DP 050')
+    await cmd('stock.validate-transfer.v1', { id: coming.depotTransferId })
+    await step('depart-trip', await getTrip(coming.tripId!))
+    await step('deliver-order', await getOrder(coming.id), { deliveredOn: day(), deliveredTo: 'Depo' })
+    expect(await inStock(customer)).toBe(was + 26)
+
+    const stops = [{ kind: 'unload', place: 'Bursa' }, { kind: 'unload', place: 'Aydın' }]
+    const waiting = await order({ depot: 'out', saleAmount: '35000', loadPlace: 'İzmit, Kocaeli', loadOn: day(1), unloadPlace: 'İzmir', unloadOn: day(2), stops, weightKg: '13000', goods: [{ variantId, qty: '26' }] })
+    const leaving = await run<Order & { profit: string }>('plan-order', { id: waiting.id, version: waiting.version, mode: 'carrier', carrierId, plate: '41 DP 051', purchaseAmount: '30000' })
+    expect(leaving.profit).toBe('5000.00')
+    expect(await transfer(leaving.depotTransferId!)).toMatchObject({ type: 'delivery', status: 'ready', ownerId: customer, scheduledDate: day(1), vehiclePlate: '41DP051' })
+    await cmd('stock.validate-transfer.v1', { id: leaving.depotTransferId })
+    await step('depart-trip', await getTrip(leaving.tripId!))
+    expect((await getOrder(leaving.id)).status).toBe('in_transit')
+    expect(await inStock(customer)).toBe(was)
+  })
+
   it('depo ve mal olmadan yön seçilmez; formdan girilir ve depo kaydı işte görünür', async () => {
     await expect(order({ warehouseId: undefined })).rejects.toThrow()
     await expect(order({ goods: [] })).rejects.toThrow()
