@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "schedule",
+  "plural": "schedules",
+  "label": "Düzenli iş",
+  "pluralLabel": "Düzenli işler",
+  "icon": "ti ti-calendar-repeat",
+  "menu": "Taşıma",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "orderId",
+      "type": "relation",
+      "required": true,
+      "label": "Örnek iş",
+      "target": "order",
+      "help": "Yeni işler bu işin yük, adres, durak ve müşteri bilgileriyle açılır"
+    },
+    {
+      "name": "mon",
+      "type": "bool",
+      "label": "Pazartesi"
+    },
+    {
+      "name": "tue",
+      "type": "bool",
+      "label": "Salı"
+    },
+    {
+      "name": "wed",
+      "type": "bool",
+      "label": "Çarşamba"
+    },
+    {
+      "name": "thu",
+      "type": "bool",
+      "label": "Perşembe"
+    },
+    {
+      "name": "fri",
+      "type": "bool",
+      "label": "Cuma"
+    },
+    {
+      "name": "sat",
+      "type": "bool",
+      "label": "Cumartesi"
+    },
+    {
+      "name": "sun",
+      "type": "bool",
+      "label": "Pazar"
+    },
+    {
+      "name": "leadDays",
+      "type": "int",
+      "required": true,
+      "label": "Kaç gün önceden açılsın",
+      "default": "1",
+      "min": "0",
+      "max": "14"
+    },
+    {
+      "name": "startsOn",
+      "type": "date",
+      "required": true,
+      "label": "İlk yükleme günü",
+      "default": "today"
+    },
+    {
+      "name": "endsOn",
+      "type": "date",
+      "label": "Son yükleme günü",
+      "help": "Boşsa durdurulana kadar sürer"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

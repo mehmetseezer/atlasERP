@@ -1,5 +1,5 @@
 /** Müşteriye satış ve nakliyeciden alış faturası taslakları; faturayı finance açar, kayıt kimliğini saklar. */
-import { ValidationError, __, sourceText } from '@atlas/kernel'
+import { ConflictError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { compareDecimals, sumDecimals, ID, InputReader, localDate, type CommandHandlerRegistration } from '@atlas/sdk'
 import { CreateTripBill, type TripLineKind } from '../contracts/index.ts'
 import { exceedsLimit } from '../domain/profit.ts'
@@ -17,6 +17,9 @@ async function withholding({ t, s }: LogisticsDeps, wanted: boolean, net: string
   const applies = wanted && withholdingCode !== '' && vatRate > 0 && exceedsLimit(net, vatRate, await s.withholdingLimit(date))
   return { vatRate, withholdingCode: applies ? withholdingCode : '' }
 }
+
+/** Teslim edilmiş ama imzalı irsaliyesi dönmemiş ana iş ya da tek parça iş */
+export const podMissing = (o: OrderRow) => !o.parent_id && o.status === 'delivered' && !o.pod_on
 
 const routeOf = (o: OrderRow) => sourceText('Taşıma: {from} - {to}, {cargo}', { from: o.load_place, to: o.unload_place, cargo: o.cargo })
 const CHARGES = {
@@ -50,7 +53,9 @@ async function tripsOf({ t }: LogisticsDeps, order: OrderRow): Promise<TripRow[]
 export async function invoiceOrders(deps: LogisticsDeps, orders: readonly OrderRow[], today: string): Promise<string> {
   const [first] = orders
   for (const o of orders) if (o.status !== 'cancelled' && (!o.sale_amount || compareDecimals(o.sale_amount, '0') <= 0)) throw new ValidationError(__('{number}: fatura için önce müşteriye satış tutarını girin.', { number: o.number }), [])
-  const { withholdSale } = await loadSettings(deps.t.settings)
+  const { withholdSale, requirePod } = await loadSettings(deps.t.settings)
+  const waiting = requirePod && orders.find(podMissing)
+  if (waiting) throw new ConflictError(__('{number}: imzalı irsaliye henüz dönmedi. İrsaliyeyi işin ekranında kaydedin.', { number: waiting.number }))
   const total = sumDecimals(orders.map(invoicedAmount))
   const plates = new Set<string>()
   const lines: InvoiceDraftLine[] = []

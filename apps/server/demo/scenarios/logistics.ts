@@ -138,7 +138,15 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   const open = await order('delta', 'Tuzla, İstanbul', 'Seyhan, Adana', '24 palet içecek', '46000', 1, { weightKg: '22000', pallets: 24, body: 'semi', customerRef: 'DG-4498' })
   await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Körfez Taşımacılık'), amount: '38500', availableOn: w.day(1), notes: 'Dönüş yükü ararsa 2.000 TL düşecek' }, BY)
   await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Kadir Uçar'), amount: '41000', availableOn: w.day(2) }, BY)
-  await order('marmara', 'Dilovası, Kocaeli', 'Çorlu, Tekirdağ', '4 kasa makine parçası', '11800', 2, { weightKg: '2600', body: 'pickup' })
+  const daily = await order('marmara', 'Dilovası, Kocaeli', 'Çorlu, Tekirdağ', '4 kasa makine parçası', '11800', 2, { weightKg: '2600', body: 'pickup' })
+
+  // Anlaşılan hat fiyatları ve her gün tekrarlanan iş: yeni işler hat fiyatıyla açılır (ADR-0078)
+  const rate = (customer: CustomerKey, loadPlace: string, unloadPlace: string, basis: logistics.RateBasis, price: string, more: Partial<logistics.RateInput> = {}) => w.run(logistics.CreateRate, { customerId: partners[customer], loadPlace, unloadPlace, basis, price, validFrom: w.day(-30), ...more }, BY)
+  await rate('marmara', 'Kocaeli', 'Tekirdağ', 'trip', '12400')
+  await rate('delta', 'İstanbul', 'Adana', 'pallet', '1950', { body: 'semi' })
+  await rate('delta', 'İstanbul', 'İzmir', 'ton', '2600')
+  const schedule = await w.run(logistics.CreateSchedule, { name: 'Marmara, Çorlu günlük sevkiyatı', orderId: daily.id, mon: true, tue: true, wed: true, thu: true, fri: true, sat: true, sun: true, leadDays: 4, startsOn: w.day(3) }, BY)
+  await w.run(logistics.OpenScheduledOrders, { id: schedule.id }, BY)
 
   // Yarın depomuzdan çıkacak yük: sevk emri depoda hazır bekliyor
   await plan(await order('delta', 'Tuzla, İstanbul', 'İzmit, Kocaeli', '120 koli kuru gıda, depomuzdan', '6900', 1, { weightKg: '2400', body: 'truck', ...depot('out', '120') }), { ...carry, purchaseAmount: '4700' })

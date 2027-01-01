@@ -25,6 +25,8 @@ export interface InvoiceableOrderDto {
   readonly dueOn: string
   readonly amount: string
   readonly cancelled: boolean
+  /** Ayar açıkken imzalı irsaliyesi dönmemiş iş; faturalanamaz */
+  readonly podMissing: boolean
 }
 /** İzin: logistics.order.invoice */
 export const ListInvoiceableOrders = defineQuery<Record<string, never>, readonly InvoiceableOrderDto[]>('logistics.list-invoiceable-orders.v1')

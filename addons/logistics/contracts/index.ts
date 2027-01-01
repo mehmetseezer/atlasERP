@@ -18,4 +18,7 @@ export * from './trip-bill.ts'
 export * from './legs.ts'
 export * from './money.ts'
 export * from './order-charge.ts'
+export * from './rate.ts'
+export * from './recurring.ts'
+export * from './schedule.ts'
 // atlas:exports

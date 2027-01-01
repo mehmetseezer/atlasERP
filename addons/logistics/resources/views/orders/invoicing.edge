@@ -22,9 +22,14 @@
           @end
           @each(r in c.rows)
             <tr>
-              <td><input type="checkbox" name="ids" value="{{ r.id }}" aria-label="{{ r.number }}" {{ r.checked ? 'checked' : '' }} /></td>
+              <td><input type="checkbox" name="ids" value="{{ r.id }}" aria-label="{{ r.number }}" {{ r.checked ? 'checked' : '' }} {{ r.podMissing ? 'disabled' : '' }} /></td>
               <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
-              <td>{{ r.route }}</td>
+              <td>
+                {{ r.route }}
+                @if(r.podMissing)
+                  @!component('ui::components/badge', { text: 'İmzalı irsaliye bekleniyor', variant: 'warning' })
+                @end
+              </td>
               <td>{{ r.ref }}</td>
               <td style="white-space: nowrap">{{ r.date }}</td>
               <td style="white-space: nowrap">

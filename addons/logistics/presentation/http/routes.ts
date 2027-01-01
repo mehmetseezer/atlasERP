@@ -28,6 +28,10 @@ import * as driverPage from './controllers/driver-page.controller.ts'
 import * as orderInvoicing from './controllers/order-invoicing.controller.ts'
 import * as orderSplit from './controllers/order-split.controller.ts'
 import * as orderPlan from './controllers/order-plan.controller.ts'
+import { GetRate } from '../../contracts/rate.ts'
+import * as rate from './controllers/rate.controller.ts'
+import { GetSchedule } from '../../contracts/schedule.ts'
+import * as schedule from './controllers/schedule.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -39,6 +43,8 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'orders.index': { mine: true, open: true },
   'offers.index': { mine: true, open: true },
   'documents.index': { mine: true, open: true },
+  'rates.index': { mine: true },
+  'schedules.index': { mine: true },
   // atlas:lists
 }
 
@@ -51,6 +57,8 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'orders.show': { type: 'logistics.order', read: GetOrder, edit: 'logistics.order.update', timeline: GetOrderTimeline },
   'offers.show': { type: 'logistics.offer', read: GetOffer, edit: 'logistics.offer.update' },
   'documents.show': { type: 'logistics.document', read: GetDocument, edit: 'logistics.document.update', timeline: GetDocumentTimeline },
+  'rates.show': { type: 'logistics.rate', read: GetRate, edit: 'logistics.rate.update' },
+  'schedules.show': { type: 'logistics.schedule', read: GetSchedule, edit: 'logistics.schedule.update' },
   // atlas:records
 }
 
@@ -127,6 +135,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/orders/:id/storage', 'orders.storage', p('logistics.order.update'), order.chargeStorage],
     ['POST', '/orders/:id/merge', 'orders.merge', p('logistics.order.plan'), order.merge],
     ['POST', '/orders/:id/deliver-stop', 'orders.deliver-stop', p('logistics.order.deliver'), order.deliverStop],
+    ['POST', '/orders/:id/pod', 'orders.pod', p('logistics.order.deliver'), order.receivePod],
     ['POST', '/orders/:id/release', 'orders.release', p('logistics.order.release'), order.act('release')],
     ['POST', '/orders/:id/load', 'orders.load', p('logistics.order.load'), order.act('load')],
     ['POST', '/orders/:id/deliver', 'orders.deliver', p('logistics.order.deliver'), order.act('deliver')],
@@ -157,6 +166,20 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/settings', 'settings.update', p('logistics.settings.manage'), settings.update],
     ['GET', '/driver/:token', 'driver.show', { publicLink: 'logistics.trip' }, driverPage.show],
     ['POST', '/driver/:token', 'driver.report', { publicLink: 'logistics.trip' }, driverPage.report],
+    ['GET', '/rates', 'rates.index', p('logistics.rate.read'), rate.index],
+    ['GET', '/rates/new', 'rates.new', p('logistics.rate.create'), rate.create],
+    ['POST', '/rates', 'rates.store', p('logistics.rate.create'), rate.store],
+    ['GET', '/rates/:id', 'rates.show', p('logistics.rate.read'), rate.show],
+    ['POST', '/rates/:id', 'rates.update', p('logistics.rate.update'), rate.update],
+    ['GET', '/rates/:id/delete', 'rates.delete', p('logistics.rate.delete'), rate.confirmDelete],
+    ['POST', '/rates/:id/delete', 'rates.destroy', p('logistics.rate.delete'), rate.destroy],
+    ['GET', '/schedules', 'schedules.index', p('logistics.schedule.read'), schedule.index],
+    ['GET', '/schedules/new', 'schedules.new', p('logistics.schedule.create'), schedule.create],
+    ['POST', '/schedules', 'schedules.store', p('logistics.schedule.create'), schedule.store],
+    ['GET', '/schedules/:id', 'schedules.show', p('logistics.schedule.read'), schedule.show],
+    ['POST', '/schedules/:id', 'schedules.update', p('logistics.schedule.update'), schedule.update],
+    ['GET', '/schedules/:id/delete', 'schedules.delete', p('logistics.schedule.delete'), schedule.confirmDelete],
+    ['POST', '/schedules/:id/delete', 'schedules.destroy', p('logistics.schedule.delete'), schedule.destroy],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

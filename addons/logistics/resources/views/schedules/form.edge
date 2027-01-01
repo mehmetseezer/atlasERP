@@ -1,0 +1,46 @@
+{{-- Nakliye · Düzenli iş kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Düzenli iş' : 'Yeni düzenli iş', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Nakliye' }, { label: 'Düzenli işler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('logistics::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Düzenli iş' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'orderId', label: 'Örnek iş', value: values.orderId, error: err('orderId'), required: true, hint: 'Yeni işler bunun müşterisi, adresleri, durakları ve yüküyle açılır. Fiyat hat fiyatından, yoksa bu işten gelir', options: options.orderId, searchable: true, disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+          @if(openedUntil)
+            @!component('ui::components/input', { name: 'openedUntil', label: 'Son açılan yükleme günü', value: openedUntil, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Yükleme günleri' })
+          @!component('ui::components/switch', { name: 'mon', value: 'true', checked: values.mon === 'true', label: 'Pazartesi', disabled: !editable })
+          @!component('ui::components/switch', { name: 'tue', value: 'true', checked: values.tue === 'true', label: 'Salı', disabled: !editable })
+          @!component('ui::components/switch', { name: 'wed', value: 'true', checked: values.wed === 'true', label: 'Çarşamba', disabled: !editable })
+          @!component('ui::components/switch', { name: 'thu', value: 'true', checked: values.thu === 'true', label: 'Perşembe', disabled: !editable })
+          @!component('ui::components/switch', { name: 'fri', value: 'true', checked: values.fri === 'true', label: 'Cuma', disabled: !editable })
+          @!component('ui::components/switch', { name: 'sat', value: 'true', checked: values.sat === 'true', label: 'Cumartesi', disabled: !editable })
+          @!component('ui::components/switch', { name: 'sun', value: 'true', checked: values.sun === 'true', label: 'Pazar', disabled: !editable })
+          @if(err('mon'))
+            <p class="ax-field__error">{{ err('mon') }}</p>
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Açılış' })
+          @!component('ui::components/input', { name: 'leadDays', label: 'Kaç gün önceden açılsın', value: values.leadDays, error: err('leadDays'), required: true, hint: 'En az 0, en çok 14', type: 'number', step: '1', min: '0', max: '14', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'startsOn', label: 'İlk yükleme günü', value: values.startsOn, error: err('startsOn'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'endsOn', label: 'Son yükleme günü', value: values.endsOn, error: err('endsOn'), hint: 'Boşsa durdurulana kadar sürer', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

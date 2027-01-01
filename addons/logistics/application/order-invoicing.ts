@@ -3,10 +3,11 @@ import { ConflictError, NotFoundError, ValidationError, __ } from '@atlas/kernel
 import { compareDecimals, ID, localDate, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { InvoiceOrders, ListInvoiceableOrders, type InvoiceableOrderDto } from '../contracts/index.ts'
 import { addDays, INVOICE_DAYS } from '../domain/charges.ts'
-import { invoiceOrders } from './billing.ts'
+import { invoiceOrders, podMissing } from './billing.ts'
 import { invoicedAmount } from './charges.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { assertWholeJob } from './leg-rules.ts'
+import { loadSettings } from './settings.ts'
 import { orderChanges, type OrderRow } from './order.ts'
 
 const INVOICE = { permission: 'logistics.order.invoice' } as const
@@ -55,6 +56,7 @@ export function orderInvoicingQueryHandlers({ t, s }: LogisticsDeps) {
     query: ListInvoiceableOrders,
     access: INVOICE,
     async handle() {
+      const { requirePod } = await loadSettings(t.settings)
       const rows = (await t.orders.select({ where: { status: { in: ['delivered', 'cancelled'] }, parent_id: null }, orderBy: [['delivered_on', 'asc']] })).filter(invoiceable)
       const names = new Map<string, string>()
       for (const o of rows) if (!names.has(o.customer_id)) names.set(o.customer_id, await s.partnerName(o.customer_id))
@@ -71,6 +73,7 @@ export function orderInvoicingQueryHandlers({ t, s }: LogisticsDeps) {
           dueOn: addDays(date, INVOICE_DAYS),
           amount: invoicedAmount(o),
           cancelled: o.status === 'cancelled',
+          podMissing: requirePod && podMissing(o),
         }
       })
     },

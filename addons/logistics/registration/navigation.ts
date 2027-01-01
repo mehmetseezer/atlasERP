@@ -135,6 +135,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'settings.show',
             permission: 'logistics.settings.manage',
           },
+          {
+            id: 'logistics.rates',
+            label: 'Hat fiyatları',
+            icon: 'ti ti-coins',
+            route: 'rates.index',
+            permission: 'logistics.rate.read',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.schedules',
+            label: 'Düzenli işler',
+            icon: 'ti ti-calendar-repeat',
+            route: 'schedules.index',
+            permission: 'logistics.schedule.read',
+            menu: 'Taşıma',
+          },
           // atlas:navigation
         ],
       },

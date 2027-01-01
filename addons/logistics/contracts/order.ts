@@ -135,6 +135,8 @@ export interface OrderDto {
   /** Teslim edilmediyse null */
   readonly deliveryResult: DeliveryResult | null
   readonly deliveryNote: string
+  /** İmzalı irsaliyenin döndüğü gün */
+  readonly podOn: string | null
   readonly invoiceId: string | null
   readonly cancelReason: string
   readonly notes: string

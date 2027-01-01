@@ -21,6 +21,7 @@
   @include('logistics::partials/_messages')
   @include('logistics::orders/_legs')
   @include('logistics::orders/_deliveries')
+  @include('logistics::orders/_pod')
   @include('logistics::orders/_charges')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
@@ -33,7 +34,7 @@
           @!component('ui::components/input', { name: 'number', label: 'İş no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
           @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), required: true, options: options.customerId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'customerRef', label: 'Müşterinin referansı', value: values.customerRef, error: err('customerRef'), readonly: !editable })
-          @!component('ui::components/input', { name: 'saleAmount', label: 'Müşteriye satış (KDV hariç, TL)', value: values.saleAmount, error: err('saleAmount'), hint: record && record.parentId ? 'Ana işin satışından bu ayağa düşen pay' : 'En az 0', inputmode: 'decimal', readonly: !editable || !!(record && record.parentId) })
+          @!component('ui::components/input', { name: 'saleAmount', label: 'Müşteriye satış (KDV hariç, TL)', value: values.saleAmount, error: err('saleAmount'), hint: record && record.parentId ? 'Ana işin satışından bu ayağa düşen pay' : rateHint, inputmode: 'decimal', readonly: !editable || !!(record && record.parentId) })
           @!component('ui::components/select', { name: 'ownerId', label: 'Sorumlu', value: values.ownerId, error: err('ownerId'), required: true, options: options.ownerId, searchable: true, disabled: !editable })
           @if(system.tripId)
             @!component('ui::components/input', { name: '', id: 'tripId', label: 'Sefer', value: system.tripId, readonly: true })

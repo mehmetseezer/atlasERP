@@ -33,6 +33,9 @@ import {
   ListOrderDepotRecords,
   ListTrips,
   ListOrderLinkChoices,
+  GetOrderRate,
+  ReceiveOrderPod,
+  RateBasisOptions,
   OrderPanel,
   type OrderDto,
   type OrderInput,
@@ -326,11 +329,20 @@ async function related(ctx: HttpRequestContext, d: OrderDto) {
   ]
 }
 
+/** Satış alanının altında müşterinin hat fiyatı */
+async function rateHint(ctx: HttpRequestContext, d?: OrderDto): Promise<string> {
+  if (!d) return __('Boş bırakırsanız müşterinin hat fiyatı yazılır')
+  const rate = d.parentId ? null : await ctx.queries.ask(GetOrderRate, { id: d.id })
+  if (!rate) return ''
+  const basis = optionLabel(RateBasisOptions, rate.basis)
+  return rate.amount === null ? __('Hat fiyatı: {basis} {price} TL; tutar için ağırlığı ya da paleti yazın', { basis, price: money(rate.price) }) : rate.basis === 'trip' ? __('Hat fiyatı: {amount} TL', { amount: money(rate.amount) }) : __('Hat fiyatı: {amount} TL ({basis} {price} TL)', { amount: money(rate.amount), basis, price: money(rate.price) })
+}
+
 async function form(
   ctx: HttpRequestContext,
   record: OrderDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string; stopValues?: Record<string, string>; chargeValues?: ChargeValues[]; asking?: { id: TransitionId; values: Record<string, string> } },
+  extra: { failure?: FormFailure; saved?: string; stopValues?: Record<string, string>; chargeValues?: ChargeValues[]; podValue?: string; asking?: { id: TransitionId; values: Record<string, string> } },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
@@ -374,6 +386,13 @@ async function form(
       canDeliver: !!record && (await ctx.can('logistics.order.deliver')),
       stopValues: {},
       charges: await chargeScreen(ctx, record, extra.chargeValues),
+      rateHint: await rateHint(ctx, record),
+      pod: {
+        show: !!record && !record.parentId && (record.status === 'delivered' || record.status === 'invoiced'),
+        editable: await ctx.can('logistics.order.deliver'),
+        date: dmy(record?.podOn ?? null),
+        value: extra.podValue ?? record?.podOn ?? localDate(new Date()),
+      },
       related: record ? await related(ctx, record) : [],
       figs: record
         ? [
@@ -597,6 +616,18 @@ export async function chargeStorage(ctx: HttpRequestContext): Promise<HttpRespon
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
   } catch (error) {
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}
+
+/** İmzalı irsaliyenin döndüğü günü yazar; gün boşsa kaydı geri alır. */
+export async function receivePod(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
+  const podValue = str(ctx.body.receivedOn)
+  try {
+    await ctx.commands.dispatch(ReceiveOrderPod, { id: record.id, version: Number(ctx.body.version) || record.version, ...(podValue ? { receivedOn: podValue } : {}) })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error), podValue }, 422)
   }
 }
 

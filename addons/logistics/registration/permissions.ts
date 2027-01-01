@@ -54,5 +54,13 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('logistics.document.export', { label: 'Belgeler kayıtlarını dışa aktar (CSV)' })
   permissions.define('logistics.settings.manage', { label: 'Nakliye ayarları: görüntüle ve değiştir' })
   permissions.define('logistics.trip.bill', { label: 'Nakliyeci faturası taslağı aç' })
+  permissions.define('logistics.rate.read', { label: 'Hat fiyatları kayıtlarını görüntüle' })
+  permissions.define('logistics.rate.create', { label: 'Yeni hat fiyatı kaydı aç' })
+  permissions.define('logistics.rate.update', { label: 'Hat fiyatı kaydını düzenle' })
+  permissions.define('logistics.rate.delete', { label: 'Hat fiyatı kaydını sil' })
+  permissions.define('logistics.schedule.read', { label: 'Düzenli işler kayıtlarını görüntüle' })
+  permissions.define('logistics.schedule.create', { label: 'Yeni düzenli iş kaydı aç' })
+  permissions.define('logistics.schedule.update', { label: 'Düzenli iş kaydını düzenle' })
+  permissions.define('logistics.schedule.delete', { label: 'Düzenli iş kaydını sil' })
   // atlas:permissions
 }

@@ -23,6 +23,7 @@ export type SettingsRow = {
   map_key: string
   storage_price: string
   storage_free_days: number
+  require_pod: number
   version: number
   updated_at: string
 }
@@ -40,6 +41,7 @@ export const SETTINGS_DEFAULTS: LogisticsSettingsDto = {
   mapKey: '',
   storagePrice: '0',
   storageFreeDays: 0,
+  requirePod: false,
   version: 0,
 }
 
@@ -56,6 +58,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Log
     mapKey: row.map_key,
     storagePrice: row.storage_price,
     storageFreeDays: row.storage_free_days,
+    requirePod: row.require_pod === 1,
     version: row.version,
   }
 }
@@ -74,6 +77,7 @@ export function readSettingsInput(r: InputReader) {
   return {
     storagePrice,
     storageFreeDays,
+    requirePod: r.bool('requirePod') ?? false,
     blockExpired,
     vatRate: vatRate as number,
     withholdingCode,
@@ -116,6 +120,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         map_key: input.mapKey,
         storage_price: input.storagePrice,
         storage_free_days: input.storageFreeDays,
+        require_pod: input.requirePod ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

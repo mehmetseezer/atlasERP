@@ -7,6 +7,7 @@ import { invoiceOrders } from './billing.ts'
 import type { CarrierVehicleRow } from './carrier-vehicle.ts'
 import { carrierProblem } from './checks.ts'
 import { releaseDepot, syncDepot, syncTripDepot } from './depot.ts'
+import { findRate } from './recurring.ts'
 import type { LogisticsDeps } from './deps.ts'
 import type { DocumentRow } from './document.ts'
 import { carrierVehicle, completeWhenDelivered, recalculate, requireValidDocuments, rollUp } from './flow.ts'
@@ -25,9 +26,13 @@ export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRo
   }
   return {
     async write(input, _ctx, before) {
-      if (!before) return {}
+      // Satışı hiç yazılmamış işe müşterinin hat fiyatı yazılır; bilerek boşaltılan tutar boş kalır.
+      const priced = !input.saleAmount && !before?.parent_id && !before?.sale_amount
+      const rate = priced ? await findRate(t, input.customerId, { ...input, body: input.body ?? null, weightKg: input.weightKg ?? null, pallets: input.pallets ?? null }) : null
+      const sale = rate?.amount ? { sale_amount: rate.amount } : {}
+      if (!before) return sale
       assertLegFields(before, input)
-      return { stops: keepDoneStops(before, input) }
+      return { ...sale, stops: keepDoneStops(before, input) }
     },
     async saved(row, _ctx, before) {
       if (row.has_legs) {
