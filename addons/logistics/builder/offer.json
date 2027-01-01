@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "name": "offer",
+  "plural": "offers",
+  "label": "Nakliyeci teklifi",
+  "pluralLabel": "Nakliyeci teklifleri",
+  "icon": "ti ti-tag",
+  "menu": "Nakliyeciler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Teklif no",
+      "pattern": "NT-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "orderId",
+      "type": "relation",
+      "required": true,
+      "label": "Taşıma işi",
+      "target": "order"
+    },
+    {
+      "name": "carrierId",
+      "type": "relation",
+      "required": true,
+      "label": "Nakliyeci",
+      "target": "carrier"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Fiyat (KDV hariç, TL)",
+      "min": "0"
+    },
+    {
+      "name": "plate",
+      "type": "text",
+      "label": "Plaka",
+      "help": "Biliniyorsa yazın; kabul edilince nakliyecinin aracı olarak kaydedilir"
+    },
+    {
+      "name": "availableOn",
+      "type": "date",
+      "label": "Aracın hazır olduğu gün"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "Bekliyor",
+      "tone": "info"
+    },
+    {
+      "id": "accepted",
+      "label": "Kabul edildi",
+      "tone": "success"
+    },
+    {
+      "id": "rejected",
+      "label": "Uygun değil",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "accept",
+      "label": "Kabul et ve araç ata",
+      "from": [
+        "open"
+      ],
+      "to": "accepted"
+    },
+    {
+      "id": "reject",
+      "label": "Uygun değil",
+      "from": [
+        "open"
+      ],
+      "to": "rejected"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "logistics.order-panel",
+      "input": "orderId",
+      "field": "orderId",
+      "title": "Nakliyeci teklifleri"
+    },
+    {
+      "slot": "logistics.carrier-panel",
+      "input": "carrierId",
+      "field": "carrierId",
+      "title": "Verdiği teklifler"
+    }
+  ]
+}

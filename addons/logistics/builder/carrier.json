@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "name": "carrier",
+  "plural": "carriers",
+  "label": "Nakliyeci",
+  "pluralLabel": "Nakliyeciler",
+  "icon": "ti ti-address-book",
+  "menu": "Nakliyeciler",
+  "fields": [
+    {
+      "name": "partnerId",
+      "type": "relation",
+      "required": true,
+      "label": "Cari",
+      "target": "contacts.partner",
+      "help": "Anlaşılan navlunun faturası bu cariye girilir"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad",
+      "help": "Listelerde ve bildirimlerde görünen ad"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "company",
+      "options": [
+        {
+          "value": "company",
+          "label": "Nakliye firması"
+        },
+        {
+          "value": "owner",
+          "label": "Kendi aracıyla çalışan şoför"
+        }
+      ]
+    },
+    {
+      "name": "licence",
+      "type": "select",
+      "label": "Yetki belgesi",
+      "options": [
+        {
+          "value": "K1",
+          "label": "K1 (yurt içi eşya)"
+        },
+        {
+          "value": "K3",
+          "label": "K3 (ev ve büro eşyası)"
+        },
+        {
+          "value": "L1",
+          "label": "L1 (lojistik)"
+        },
+        {
+          "value": "L2",
+          "label": "L2 (lojistik)"
+        },
+        {
+          "value": "TIO",
+          "label": "TİO (taşıma işleri organizatörü)"
+        },
+        {
+          "value": "C2",
+          "label": "C2"
+        },
+        {
+          "value": "C1",
+          "label": "C1 (yalnızca kendi yükü)"
+        },
+        {
+          "value": "K2",
+          "label": "K2 (yalnızca kendi yükü)"
+        },
+        {
+          "value": "none",
+          "label": "Yok"
+        }
+      ],
+      "help": "C1 ve K2 belgesi başkasının yükünü taşımaya yetmez; bu nakliyeciye iş verilemez"
+    },
+    {
+      "name": "licenceNo",
+      "type": "text",
+      "label": "Yetki belgesi no",
+      "showWhen": {
+        "field": "licence",
+        "values": [
+          "K1",
+          "K3",
+          "L1",
+          "L2",
+          "TIO",
+          "C2",
+          "C1",
+          "K2"
+        ]
+      }
+    },
+    {
+      "name": "contactName",
+      "type": "text",
+      "label": "Aranacak kişi"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "label": "Telefon",
+      "format": "phone"
+    },
+    {
+      "name": "regions",
+      "type": "text",
+      "label": "Çalıştığı bölgeler"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "contacts.partner-panel",
+      "input": "partnerId",
+      "field": "partnerId",
+      "title": "Nakliyeci kaydı"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "title": "name",
+  "unique": [
+    {
+      "fields": [
+        "partnerId"
+      ]
+    }
+  ],
+  "list": {
+    "columns": [
+      "name",
+      "kind",
+      "licence",
+      "contactName",
+      "phone",
+      "regions",
+      "active"
+    ],
+    "sort": {
+      "field": "name"
+    }
+  }
+}

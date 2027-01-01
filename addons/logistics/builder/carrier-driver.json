@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "carrier-driver",
+  "plural": "carrier-drivers",
+  "label": "Dış şoför",
+  "pluralLabel": "Dış şoförler",
+  "icon": "ti ti-steering-wheel",
+  "menu": "Nakliyeciler",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad soyad"
+    },
+    {
+      "name": "carrierId",
+      "type": "relation",
+      "required": true,
+      "label": "Nakliyeci",
+      "target": "carrier"
+    },
+    {
+      "name": "nationalId",
+      "type": "secret",
+      "label": "TCKN",
+      "format": "tckn",
+      "help": "Sevk irsaliyesinde şoförün TCKN'si istenir"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "label": "Telefon",
+      "format": "phone"
+    },
+    {
+      "name": "licenceClass",
+      "type": "select",
+      "label": "Ehliyet sınıfı",
+      "options": [
+        {
+          "value": "B",
+          "label": "B"
+        },
+        {
+          "value": "BE",
+          "label": "BE"
+        },
+        {
+          "value": "C1",
+          "label": "C1"
+        },
+        {
+          "value": "C1E",
+          "label": "C1E"
+        },
+        {
+          "value": "C",
+          "label": "C"
+        },
+        {
+          "value": "CE",
+          "label": "CE"
+        }
+      ]
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "logistics.carrier-panel",
+      "input": "carrierId",
+      "field": "carrierId",
+      "title": "Şoförler"
+    }
+  ],
+  "title": "name"
+}

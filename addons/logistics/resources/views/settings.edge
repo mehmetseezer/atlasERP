@@ -1,0 +1,25 @@
+{{-- Nakliye · Nakliye ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Nakliye ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Nakliye ayarları', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Nakliye ayarları' }] })
+  @include('logistics::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Nakliye ayarları' })
+          @!component('ui::components/switch', { name: 'blockExpired', value: 'true', checked: values.blockExpired === 'true', label: 'Süresi dolmuş belgeyle sefer yola çıkamasın', disabled: !editable })
+          @!component('ui::components/input', { name: 'vatRate', label: 'Taşıma KDV oranı (%)', value: values.vatRate, error: err('vatRate'), required: true, hint: 'En az 0, en çok 100', type: 'number', step: '1', min: '0', max: '100', readonly: !editable })
+          @!component('ui::components/input', { name: 'withholdingCode', label: 'Nakliye tevkifat kodu', value: values.withholdingCode, error: err('withholdingCode'), readonly: !editable })
+          @!component('ui::components/switch', { name: 'withholdSale', value: 'true', checked: values.withholdSale === 'true', label: 'Kendi aracımızla taşımada satış faturasına tevkifat yazılsın', disabled: !editable })
+          @!component('ui::components/switch', { name: 'withholdPurchase', value: 'true', checked: values.withholdPurchase === 'true', label: 'Nakliyeci faturasına tevkifat yazılsın', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

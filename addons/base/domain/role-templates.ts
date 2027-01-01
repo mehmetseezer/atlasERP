@@ -210,6 +210,12 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     allow: [...COMMON, USERS, 'contacts.partner.read', 'product.product.read', 'hr.employee.read', 'hr.department.read', 'assets.asset.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'fleet.*.*'],
   },
   {
+    name: 'Nakliye sorumlusu',
+    description: 'Taşıma işleri, araç atama, nakliyeciler, belgeler ve fatura taslakları.',
+    modules: ['logistics'],
+    allow: [...COMMON, USERS, ...PARTNER_ALL, 'contacts.partner.create', 'product.product.read', 'fleet.vehicle.read', 'fleet.vehicle.read-all', 'fleet.driver.read', 'fleet.compliance.read', 'finance.invoice.read', 'finance.invoice.create', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'logistics.*.*'],
+  },
+  {
     name: 'Sürücü',
     description: 'Yalnızca kullandığı aracı görür; yakıt ve km girer.',
     modules: ['fleet'],
@@ -402,7 +408,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
   {
     name: 'Denetçi (salt okuma)',
     description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
-    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality', 'payroll', 'fleet', 'pos'],
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality', 'payroll', 'fleet', 'logistics', 'pos'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
 ])

@@ -1,0 +1,119 @@
+{{-- Nakliye · Taşıma işi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Taşıma işi' : 'Yeni taşıma işi', active: true }],
+    groups: [...(editable || deletable || links.copy ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(links.copy ? [{ text: 'Kopyala', icon: 'ti ti-copy', href: links.copy }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.href ? { href: a.href, variant: 'primary' } : a.ask || a.id === 'plan' ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : []), ...(related.length ? [{ caption: 'Bağlı kayıtlar', items: related }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask && x.id !== 'plan'))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Nakliye' }, { label: 'Taşıma işleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: figs })
+  @end
+  @include('logistics::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Taşıma işi' })
+          @!component('ui::components/input', { name: 'number', label: 'İş no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), required: true, options: options.customerId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'customerRef', label: 'Müşterinin referansı', value: values.customerRef, error: err('customerRef'), readonly: !editable })
+          @!component('ui::components/input', { name: 'saleAmount', label: 'Müşteriye satış (KDV hariç, TL)', value: values.saleAmount, error: err('saleAmount'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'ownerId', label: 'Sorumlu', value: values.ownerId, error: err('ownerId'), required: true, options: options.ownerId, searchable: true, disabled: !editable })
+          @if(system.tripId)
+            @!component('ui::components/input', { name: '', id: 'tripId', label: 'Sefer', value: system.tripId, readonly: true })
+          @end
+          @if(system.deliveredOn)
+            @!component('ui::components/input', { name: '', id: 'deliveredOn', label: 'Teslim edildi', value: system.deliveredOn, readonly: true })
+          @end
+          @if(system.deliveredTo)
+            @!component('ui::components/input', { name: '', id: 'deliveredTo', label: 'Teslim alan', value: system.deliveredTo, readonly: true })
+          @end
+          @if(system.invoiceId)
+            @!component('ui::components/input', { name: '', id: 'invoiceId', label: 'Müşteri faturası', value: system.invoiceId, readonly: true })
+          @end
+          @if(system.cancelReason)
+            @!component('ui::components/input', { name: '', id: 'cancelReason', label: 'İptal nedeni', value: system.cancelReason, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Yükleme' })
+          @!component('ui::components/input', { name: 'loadPlace', label: 'Yükleme yeri', value: values.loadPlace, error: err('loadPlace'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'loadAddress', label: 'Adres', value: values.loadAddress, error: err('loadAddress'), readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'loadOn', label: 'Yükleme günü', value: values.loadOn, error: err('loadOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'loadTime', label: 'Saat', value: values.loadTime, error: err('loadTime'), type: 'time', readonly: !editable })
+          @!component('ui::components/input', { name: 'loadContact', label: 'Yetkili ve telefon', value: values.loadContact, error: err('loadContact'), readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Teslim' })
+          @!component('ui::components/input', { name: 'unloadPlace', label: 'Teslim yeri', value: values.unloadPlace, error: err('unloadPlace'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'unloadAddress', label: 'Adres', value: values.unloadAddress, error: err('unloadAddress'), readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'unloadOn', label: 'Teslim günü', value: values.unloadOn, error: err('unloadOn'), disabled: !editable })
+          @!component('ui::components/input', { name: 'unloadTime', label: 'Saat', value: values.unloadTime, error: err('unloadTime'), type: 'time', readonly: !editable })
+          @!component('ui::components/input', { name: 'receiver', label: 'Alıcı', value: values.receiver, error: err('receiver'), readonly: !editable })
+          @!component('ui::components/input', { name: 'receiverPhone', label: 'Alıcı telefonu', value: values.receiverPhone, error: err('receiverPhone'), type: 'tel', readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Yük' })
+          @!component('ui::components/select', { name: 'loadType', label: 'Yükleme şekli', value: values.loadType, error: err('loadType'), required: true, options: options.loadType, disabled: !editable })
+          @!component('ui::components/input', { name: 'cargo', label: 'Yük', value: values.cargo, error: err('cargo'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'weightKg', label: 'Ağırlık (kg)', value: values.weightKg, error: err('weightKg'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'pallets', label: 'Palet ya da kap', value: values.pallets, error: err('pallets'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/select', { name: 'body', label: 'İstenen araç', value: values.body, error: err('body'), options: options.body, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+  @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+  @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+  @if(record)
+    @if(actions.some((a) => a.id === 'deliver' && !a.disabled))
+      <div x-data="{ ask_deliver: {{ asking && asking.id === 'deliver' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_deliver', title: 'Teslim edildi', mode: 'dialog' })
+          <form id="act-deliver" class="ax-form-group" method="POST" action="{{ links.act('deliver') }}">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/datepicker', { id: 'ask-deliver-deliveredOn', name: 'deliveredOn', label: 'Teslim edildi', value: asked('deliver', 'deliveredOn'), error: askError('deliver', 'deliveredOn'), required: true })
+            @!component('ui::components/input', { id: 'ask-deliver-deliveredTo', name: 'deliveredTo', label: 'Teslim alan', value: asked('deliver', 'deliveredTo'), error: askError('deliver', 'deliveredTo') })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_deliver = false' } })
+            @!component('ui::components/button', { text: 'Teslim edildi', variant: 'primary', type: 'submit', attributes: { form: 'act-deliver' } })
+          @end
+        @end
+      </div>
+    @end
+    @if(actions.some((a) => a.id === 'cancel' && !a.disabled))
+      <div x-data="{ ask_cancel: {{ asking && asking.id === 'cancel' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_cancel', title: 'İptal et', mode: 'dialog' })
+          <form id="act-cancel" class="ax-form-group" method="POST" action="{{ links.act('cancel') }}">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/input', { id: 'ask-cancel-cancelReason', name: 'cancelReason', label: 'İptal nedeni', value: asked('cancel', 'cancelReason'), error: askError('cancel', 'cancelReason'), required: true })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_cancel = false' } })
+            @!component('ui::components/button', { text: 'İptal et', variant: 'primary', type: 'submit', attributes: { form: 'act-cancel' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

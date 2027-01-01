@@ -1,5 +1,4 @@
 {
-  "\"{label}\" bilgi ister; kaydı açıp düğmeyi kullanın.": "\"{label}\" needs information; open the record and use the button.",
   "\"{name}\" planından açıldı. {reason}": "Created from plan \"{name}\". {reason}",
   "\"{question}\": ölçüm sayı olmalı": "\"{question}\": the measurement must be a number",
   "Adet": "Pieces",
@@ -294,7 +293,6 @@
   "Tetikleyici": "Trigger",
   "Toplam çalışma": "Total usage",
   "Uygun / uygun değil": "Pass / fail",
-  "Uygun değil": "Fail",
   "Uygun olmayan kontrol maddesi yok.": "No failed checklist items.",
   "Varsayılan teknisyen saat maliyeti": "Default hourly cost of a technician",
   "Yalnızca lot ya da seri takipli üründe": "Only for products with lot or serial tracking",

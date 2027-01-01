@@ -7,6 +7,7 @@ import { fleetLife, fleetSetup } from './fleet.ts'
 import { balanceLetters, bankStatement, closings, instruments, monthlyExpenses, paymentRuns } from './finance.ts'
 import { helpdeskSetup, tickets } from './helpdesk.ts'
 import { hrRequests, hrSetup, staffRecords } from './hr.ts'
+import { logisticsJobs, logisticsSetup } from './logistics.ts'
 import { breakdown, maintenanceSetup, preventiveMaintenance } from './maintenance.ts'
 import { manufacturingSetup, produceDesks, producePedestals, produceSubcontract, productionToday } from './manufacturing.ts'
 import { opening } from './opening.ts'
@@ -25,7 +26,7 @@ export interface Scenario {
 }
 
 const all = {
-  hrSetup, staffRecords, hrRequests, payrollSetup, payrollMonths, payrollYearEnd, assetLife, depreciation, fleetSetup, fleetLife,
+  hrSetup, staffRecords, hrRequests, payrollSetup, payrollMonths, payrollYearEnd, assetLife, depreciation, fleetSetup, fleetLife, logisticsSetup, logisticsJobs,
   crmSetup, leads, opportunities, projectSetup, officeProject, progressProject, hourlyProject, otherProjects, helpdeskSetup, tickets,
   accountingSetup, monthClose, officialPayments, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings,
   storeSupply, stockCounts, replenishment, posSetup, posDays,

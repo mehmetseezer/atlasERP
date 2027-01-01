@@ -35,6 +35,7 @@ Aşağıdaki 20 modül yerleşik olarak geliştirilir. **Katman**, yazım öncel
 | 29 | `fleet` | Filo | Sonraya | Araç, sürücü, yakıt, bakım, sigorta ve muayene takibi |
 | 30 | `pos` | Perakende satış | Sonraya | Kasa ekranı, vardiya, ÖKC entegrasyonu |
 | 31 | `portal` | Müşteri portalı | Sonraya | Müşterinin teklif, sipariş, fatura ve talebini görmesi |
+| 32 | `logistics` | Nakliye | Sonraya | Taşıma işi, sefer, nakliyeci, dış araç ve şoför, belge süresi, sefer kârı |
 
 Bölüm 20, modüller arası belge akışlarını uçtan uca anlatır (satıştan tahsilata, satın almadan ödemeye, üretimden stoğa).
 
@@ -101,6 +102,7 @@ Aşağıdaki yetenekler modül değildir; Core veya `base` tarafından sağlanı
 | `maintenance` | base | stock, assets, manufacturing | stock, manufacturing | manufacturing.workcenter-down |
 | `quality` | base, product | stock, purchase, manufacturing | stock | stock.receipt-done, manufacturing.operation-done, stock.delivery-requested |
 | `fleet` | base | hr, assets, finance | finance | yok |
+| `logistics` | base, contacts, finance, fleet | yok | finance | yok |
 | `pos` | base, contacts, product, stock, finance | edocument | stock, finance, edocument | yok |
 | `portal` | base, contacts | sales, finance, helpdesk | sales, helpdesk | yok |
 
@@ -108,7 +110,7 @@ Aşağıdaki yetenekler modül değildir; Core veya `base` tarafından sağlanı
 
 ## Başlatma sırası
 
-Resolver yukarıdaki grafı topolojik sıralar; eşit seviyedekiler alfabetik dizilir (Mimari Kitapçık 5.2). Tam kurulumda başlatma seviyeleri şöyledir: (1) base · (2) contacts, hr, product · (3) finance, stock · (4) assets, edocument, payroll, purchase, sales · (5) accounting, crm, fleet, manufacturing, pos, project · (6) helpdesk, maintenance, quality · (7) portal. Bir modülün seviyesi, zorunlu ve opsiyonel bağımlılıklarının en yükseğinden bir fazladır; örneğin accounting, opsiyonel olarak dinlediği assets ve payroll dördüncü seviyede olduğu için beşinci seviyededir.
+Resolver yukarıdaki grafı topolojik sıralar; eşit seviyedekiler alfabetik dizilir (Mimari Kitapçık 5.2). Tam kurulumda başlatma seviyeleri şöyledir: (1) base · (2) contacts, hr, product · (3) finance, stock · (4) assets, edocument, payroll, purchase, sales · (5) accounting, crm, fleet, manufacturing, pos, project · (6) helpdesk, logistics, maintenance, quality · (7) portal. Bir modülün seviyesi, zorunlu ve opsiyonel bağımlılıklarının en yükseğinden bir fazladır; örneğin accounting, opsiyonel olarak dinlediği assets ve payroll dördüncü seviyede olduğu için beşinci seviyededir.
 
 ## Yazım sırası
 
@@ -121,4 +123,4 @@ Yazım sırası bağımlılık sırasından farklıdır; ilk üç modül **refer
 5. `stock`, `purchase`, `finance`, `accounting`
 6. `edocument`, `crm`, `assets`
 7. `hr`, `project`, `helpdesk`, `manufacturing`, `maintenance`, `quality`, `payroll`
-8. `fleet`, `pos`, `portal`
+8. `fleet`, `logistics`, `pos`, `portal`

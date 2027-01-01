@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "label": "Nakliye ayarları",
+  "fields": [
+    {
+      "name": "blockExpired",
+      "type": "bool",
+      "label": "Süresi dolmuş belgeyle sefer yola çıkamasın",
+      "default": "true"
+    },
+    {
+      "name": "vatRate",
+      "type": "int",
+      "required": true,
+      "label": "Taşıma KDV oranı (%)",
+      "default": "20",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "withholdingCode",
+      "type": "text",
+      "label": "Nakliye tevkifat kodu",
+      "default": "624"
+    },
+    {
+      "name": "withholdSale",
+      "type": "bool",
+      "label": "Kendi aracımızla taşımada satış faturasına tevkifat yazılsın",
+      "default": "false"
+    },
+    {
+      "name": "withholdPurchase",
+      "type": "bool",
+      "label": "Nakliyeci faturasına tevkifat yazılsın",
+      "default": "true"
+    }
+  ]
+}

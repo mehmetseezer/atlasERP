@@ -1,0 +1,42 @@
+{{-- Nakliye · Dış şoför kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Dış şoför' : 'Yeni dış şoför', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(revealable ? [{ caption: 'Gizlilik', items: [{ text: 'Gizli alanları göster', icon: 'ti ti-lock-open', type: 'submit', form: 'reveal-form' }] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Nakliye' }, { label: 'Dış şoförler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('logistics::partials/_messages')
+  @if(revealable)
+    <form id="reveal-form" method="POST" action="{{ links.reveal }}" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dış şoför' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad soyad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'carrierId', label: 'Nakliyeci', value: values.carrierId, error: err('carrierId'), required: true, options: options.carrierId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'nationalId', label: 'TCKN', value: values.nationalId, error: err('nationalId'), hint: 'Sevk irsaliyesinde şoförün TCKN\'si istenir. Maskeli görünür; değiştirmek için tamamını yazın', autocomplete: 'off', readonly: !editable })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone'), type: 'tel', readonly: !editable })
+          @!component('ui::components/select', { name: 'licenceClass', label: 'Ehliyet sınıfı', value: values.licenceClass, error: err('licenceClass'), options: options.licenceClass, disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

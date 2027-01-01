@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "name": "document",
+  "plural": "documents",
+  "label": "Belge",
+  "pluralLabel": "Belgeler",
+  "icon": "ti ti-file-certificate",
+  "menu": "Belgeler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Kayıt no",
+      "pattern": "BL-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "owner",
+      "type": "select",
+      "required": true,
+      "label": "Kime ait",
+      "default": "company",
+      "options": [
+        {
+          "value": "company",
+          "label": "Şirketimiz"
+        },
+        {
+          "value": "vehicle",
+          "label": "Kendi aracımız"
+        },
+        {
+          "value": "driver",
+          "label": "Kendi sürücümüz"
+        },
+        {
+          "value": "carrier",
+          "label": "Nakliyeci"
+        },
+        {
+          "value": "carrier_vehicle",
+          "label": "Dış araç"
+        },
+        {
+          "value": "carrier_driver",
+          "label": "Dış şoför"
+        }
+      ]
+    },
+    {
+      "name": "carrierId",
+      "type": "relation",
+      "label": "Nakliyeci",
+      "target": "carrier",
+      "showWhen": {
+        "field": "owner",
+        "values": [
+          "carrier"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "carrierVehicleId",
+      "type": "relation",
+      "label": "Dış araç",
+      "target": "carrier-vehicle",
+      "showWhen": {
+        "field": "owner",
+        "values": [
+          "carrier_vehicle"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "carrierDriverId",
+      "type": "relation",
+      "label": "Dış şoför",
+      "target": "carrier-driver",
+      "showWhen": {
+        "field": "owner",
+        "values": [
+          "carrier_driver"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "label": "Kendi aracımız",
+      "target": "fleet.vehicle",
+      "showWhen": {
+        "field": "owner",
+        "values": [
+          "vehicle"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "driverId",
+      "type": "relation",
+      "label": "Kendi sürücümüz",
+      "target": "fleet.driver",
+      "showWhen": {
+        "field": "owner",
+        "values": [
+          "driver"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "type",
+      "type": "select",
+      "required": true,
+      "label": "Belge",
+      "default": "other",
+      "options": [
+        {
+          "value": "licence",
+          "label": "Yetki belgesi"
+        },
+        {
+          "value": "vehicle_card",
+          "label": "Taşıt kartı"
+        },
+        {
+          "value": "registration",
+          "label": "Ruhsat"
+        },
+        {
+          "value": "inspection",
+          "label": "Muayene"
+        },
+        {
+          "value": "traffic_insurance",
+          "label": "Trafik sigortası"
+        },
+        {
+          "value": "casco",
+          "label": "Kasko"
+        },
+        {
+          "value": "cargo_insurance",
+          "label": "Yük (taşıyıcı sorumluluk) sigortası"
+        },
+        {
+          "value": "driving_licence",
+          "label": "Ehliyet"
+        },
+        {
+          "value": "src",
+          "label": "SRC belgesi"
+        },
+        {
+          "value": "psychotechnic",
+          "label": "Psikoteknik"
+        },
+        {
+          "value": "lease",
+          "label": "Araç kira sözleşmesi"
+        },
+        {
+          "value": "tax_plate",
+          "label": "Vergi levhası"
+        },
+        {
+          "value": "contract",
+          "label": "Sözleşme"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "label": "Açıklama",
+      "showWhen": {
+        "field": "type",
+        "values": [
+          "other",
+          "contract"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "documentNo",
+      "type": "text",
+      "label": "Belge no"
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "label": "Başlangıç"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Geçerlilik bitişi",
+      "help": "Boş bırakılırsa belge süresizdir, hatırlatma gitmez"
+    },
+    {
+      "name": "responsibleId",
+      "type": "relation",
+      "required": true,
+      "label": "Takip eden",
+      "default": "me",
+      "target": "base.user",
+      "help": "Süre uyarıları bu kişiye gider"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "current",
+      "label": "Geçerli belge",
+      "tone": "success"
+    },
+    {
+      "id": "replaced",
+      "label": "Yenilendi",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "replace",
+      "label": "Yenilendi işaretle",
+      "from": [
+        "current"
+      ],
+      "to": "replaced"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "logistics.carrier-panel",
+      "input": "carrierId",
+      "field": "carrierId",
+      "title": "Belgeler"
+    },
+    {
+      "slot": "logistics.carrier-vehicle-panel",
+      "input": "carrierVehicleId",
+      "field": "carrierVehicleId",
+      "title": "Belgeler"
+    },
+    {
+      "slot": "logistics.carrier-driver-panel",
+      "input": "carrierDriverId",
+      "field": "carrierDriverId",
+      "title": "Belgeler"
+    },
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Nakliye belgeleri"
+    },
+    {
+      "slot": "fleet.driver-panel",
+      "input": "driverId",
+      "field": "driverId",
+      "title": "Nakliye belgeleri"
+    }
+  ],
+  "export": true,
+  "reminders": [
+    {
+      "id": "d30",
+      "date": "validTo",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Belgenin bitmesine 30 gün kaldı",
+      "days": 30,
+      "states": [
+        "current"
+      ]
+    },
+    {
+      "id": "d15",
+      "date": "validTo",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Belgenin bitmesine 15 gün kaldı",
+      "days": 15,
+      "states": [
+        "current"
+      ]
+    },
+    {
+      "id": "d3",
+      "date": "validTo",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Belgenin bitmesine 3 gün kaldı",
+      "days": 3,
+      "states": [
+        "current"
+      ]
+    },
+    {
+      "id": "d-1",
+      "date": "validTo",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Belgenin süresi doldu",
+      "days": -1,
+      "states": [
+        "current"
+      ]
+    },
+    {
+      "id": "d-7",
+      "date": "validTo",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Belge bir haftadır geçersiz",
+      "days": -7,
+      "states": [
+        "current"
+      ]
+    }
+  ],
+  "timeline": true,
+  "calendar": {
+    "date": "validTo",
+    "label": "Belge takvimi"
+  },
+  "list": {
+    "columns": [
+      "owner",
+      "type",
+      "carrierId",
+      "carrierVehicleId",
+      "carrierDriverId",
+      "vehicleId",
+      "driverId",
+      "documentNo",
+      "validTo",
+      "responsibleId"
+    ],
+    "sort": {
+      "field": "validTo"
+    }
+  },
+  "checks": [
+    {
+      "field": "validTo",
+      "op": "gte",
+      "other": "validFrom"
+    }
+  ]
+}

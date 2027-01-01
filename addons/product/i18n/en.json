@@ -296,7 +296,6 @@
   "birimlerden biri stok birimine çevrilebilmeli": "one of the units must be convertible to the stock unit",
   "bu adla bir özellik var": "there is an attribute with this name",
   "bu ay {newThisMonth} yeni": "{newThisMonth} new this month",
-  "bu değerle kayıt var": "a record with this value exists",
   "bu iki birim zaten birbirine çevrilebiliyor": "these two units can already be converted to each other",
   "bu kod başka bir kategoride kullanılıyor": "this code is used by another category",
   "bu kod başka bir listede kullanılıyor": "this code is used by another list",

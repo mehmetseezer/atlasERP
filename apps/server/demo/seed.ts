@@ -14,7 +14,7 @@ import { World } from './world.ts'
 /** Kurulum sırası: bağımlılıklar önce. "example" geliştirici örneğidir, demoya girmez. */
 export const DEMO_MODULES = [
   'base', 'contacts', 'product', 'stock', 'finance', 'sales', 'purchase', 'crm', 'hr', 'assets', 'payroll', 'accounting',
-  'edocument', 'manufacturing', 'maintenance', 'quality', 'project', 'helpdesk', 'fleet', 'pos',
+  'edocument', 'manufacturing', 'maintenance', 'quality', 'project', 'helpdesk', 'fleet', 'logistics', 'pos',
 ] as const
 
 export interface SeedOptions {

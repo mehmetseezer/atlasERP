@@ -1,0 +1,56 @@
+{
+  "module": "Müşterinin yük taleplerini, kendi aracınızla ve piyasadan araçla yapılan seferleri, nakliyecileri, belge sürelerini ve kârı izler.",
+  "pages": {
+    "workspace.index": {
+      "text": "Araç bekleyen ve geciken işler, yoldaki seferler ve süresi yaklaşan belgeler. Güne buradan başlayın."
+    },
+    "orders.index": {
+      "text": "Müşterinin taşıma talepleri. İşi açıp \"Araç ata\" ile kendi aracınızı ya da piyasadan bir aracı verirsiniz."
+    },
+    "orders.board": {
+      "text": "Taşıma işlerini durumuna göre sütunlarda gösterir."
+    },
+    "orders.calendar": {
+      "text": "Yükleme günlerini takvimde gösterir."
+    },
+    "orders.assign": {
+      "text": "Müsait aracınız varsa onu gönderin; yoksa nakliyeciyi, anlaşılan fiyatı ve biliniyorsa plakayı yazın. Aynı yöne giden iş, hazırlanan bir sefere de eklenebilir."
+    },
+    "orders.report-customers": {
+      "text": "Müşteri başına satış, maliyet ve kâr."
+    },
+    "trips.index": {
+      "text": "Yola çıkan her araç bir seferdir; kimin aracı olduğu, maliyeti ve kârı burada görünür."
+    },
+    "trips.show": {
+      "text": "Aracın, şoförün ve belgelerin eksikleri burada listelenir. Şoför bağlantısını gönderirseniz yola çıkış ve teslimat kendiliğinden işlenir."
+    },
+    "trips.calendar": {
+      "text": "Seferleri çıkış gününe göre takvimde gösterir."
+    },
+    "trips.report-profit": {
+      "text": "Sefer başına satış, maliyet ve kâr."
+    },
+    "offers.index": {
+      "text": "Nakliyecilerin bir iş için verdiği fiyatlar. Kabul edilen teklif araca dönüşür, öbürleri kapanır."
+    },
+    "carriers.index": {
+      "text": "İş verdiğiniz nakliye firmaları ve kendi aracıyla çalışan şoförler."
+    },
+    "carrier-vehicles.index": {
+      "text": "Nakliyecilerin araçları: plaka, kimin malı olduğu ve belgeleri."
+    },
+    "carrier-drivers.index": {
+      "text": "Nakliyecilerin şoförleri. TCKN maskeli görünür."
+    },
+    "documents.index": {
+      "text": "Şirketin, araçların ve şoförlerin süreli belgeleri. Bitişine 30, 15 ve 3 gün kala ve süresi dolunca sorumlusuna bildirim gider."
+    },
+    "documents.calendar": {
+      "text": "Belgelerin bitiş günlerini takvimde gösterir."
+    },
+    "settings.show": {
+      "text": "Süresi dolan belgenin seferi durdurup durdurmayacağı, taşıma KDV oranı ve tevkifat."
+    }
+  }
+}

@@ -29,6 +29,7 @@ export const STAFF: ReadonlyArray<readonly [key: string, name: string, ...roles:
   ['magaza', 'Tolga Uçar', 'Mağaza müdürü'],
   ['kasiyer', 'Buse Kara', 'Kasiyer'],
   ['surucu', 'Veli Doğan', 'Sürücü'],
+  ['nakliye', 'Serap Tan', 'Nakliye sorumlusu'],
 ]
 
 export interface Company {

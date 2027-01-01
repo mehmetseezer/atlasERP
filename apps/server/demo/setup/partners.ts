@@ -6,7 +6,7 @@ import type { Company } from './company.ts'
 import { demoIban, demoTckn, demoVkn } from './identifiers.ts'
 
 export type CustomerKey = 'delta' | 'marmara' | 'ege' | 'akdeniz' | 'anka' | 'bilim' | 'nordwind' | 'ayse' | 'perakende'
-export type SupplierKey = 'panel' | 'metal' | 'hirdavat' | 'koltuk' | 'aydinlatma' | 'boya' | 'shenzhen' | 'yakit' | 'servis' | 'enerji' | 'plaza' | 'makine' | 'sigorta' | 'fuar' | 'gumruk'
+export type SupplierKey = 'panel' | 'metal' | 'hirdavat' | 'koltuk' | 'aydinlatma' | 'boya' | 'shenzhen' | 'yakit' | 'servis' | 'enerji' | 'plaza' | 'makine' | 'sigorta' | 'fuar' | 'gumruk' | 'nakliye' | 'soforOrtak'
 export type Partners = Readonly<Record<CustomerKey | SupplierKey, string>>
 
 interface Entry {
@@ -46,6 +46,8 @@ const ENTRIES: Readonly<Record<CustomerKey | SupplierKey, Entry>> = {
   sigorta: { name: 'Kalkan Sigorta Aracılık Ltd. Şti.', shortName: 'Kalkan Sigorta', city: 'TR-34', role: 'supplier', group: 'HIZMET', term: 'cash' },
   fuar: { name: 'Mobilya Fuarı Organizasyon A.Ş.', shortName: 'Mobilya Fuarı', city: 'TR-34', role: 'supplier', group: 'HIZMET', term: 'cash' },
   gumruk: { name: 'Liman Gümrük ve Nakliye Ltd. Şti.', shortName: 'Liman Gümrük', city: 'TR-41', role: 'supplier', group: 'HIZMET', term: 'net30' },
+  nakliye: { name: 'Körfez Taşımacılık Ltd. Şti.', shortName: 'Körfez Taşımacılık', city: 'TR-41', role: 'supplier', group: 'HIZMET', term: 'net30', person: ['Serkan Bulut', 'Operasyon'] },
+  soforOrtak: { name: 'Kadir Uçar', shortName: 'Kadir Uçar Nakliyat', city: 'TR-16', role: 'supplier', group: 'HIZMET', term: 'cash', more: { kind: 'person', nationalId: demoTckn(62) } },
 }
 
 export async function setupPartners(w: World, company: Company): Promise<Partners> {

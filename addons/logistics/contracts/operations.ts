@@ -1,0 +1,100 @@
+/** Nakliyenin elle yazılan sorgu ve komutları: araç atama, sefer denetimi, faturalar, şoför bağlantısı ve çalışma alanı. */
+import { defineCommand, defineQuery } from '@atlas/sdk'
+import type { TripDetailDto, TripStatus } from './trip.ts'
+import type { OrderStatus } from './order.ts'
+
+export interface Choice {
+  readonly value: string
+  readonly label: string
+}
+
+export interface PlanChoicesDto {
+  /** Kullanımdaki araçlarımız; muayenesi, sigortası ya da başka seferi etikette yazar */
+  readonly vehicles: readonly Choice[]
+  readonly drivers: readonly Choice[]
+  readonly carriers: readonly Choice[]
+  readonly carrierDrivers: readonly Choice[]
+  /** Hazırlanan seferler */
+  readonly trips: readonly Choice[]
+}
+/** İzin: logistics.order.plan */
+export const GetPlanChoices = defineQuery<{ readonly orderId: string }, PlanChoicesDto>('logistics.get-plan-choices.v1')
+
+export interface TripCheckDto {
+  readonly label: string
+  readonly state: 'ok' | 'soon' | 'missing' | 'expired' | 'unknown'
+  readonly detail: string
+  /** Belge takibinden gelen satırda belgenin sahibi ve türü */
+  readonly document?: { readonly owner: string; readonly ownerId: string; readonly type: string }
+}
+/** İzin: logistics.trip.read. Aracın, şoförün ve nakliyecinin eksik ya da süresi dolmuş bilgileri. */
+export const GetTripChecks = defineQuery<{ readonly id: string }, readonly TripCheckDto[]>('logistics.get-trip-checks.v1')
+
+/** İzin: logistics.trip.bill ve finance.vendor-bill.create. Nakliyeciyle anlaşılan tutardan satıcı faturası taslağı. */
+export const CreateTripBill = defineCommand<{ readonly id: string; readonly version: number }, { readonly billId: string }>('logistics.create-trip-bill.v1')
+/** İzin: logistics.trip.update. Şoför bağlantısını yeniler; önceki adres çalışmaz. */
+export const RenewTripLink = defineCommand<{ readonly id: string }, TripDetailDto>('logistics.renew-trip-link.v1')
+
+/** Şoförün bağlantıdan gördüğü sefer. Satış ve alış tutarı, müşteri adı yoktur. */
+export interface DriverPageDto {
+  readonly id: string
+  readonly number: string
+  readonly status: TripStatus
+  readonly external: boolean
+  readonly plate: string
+  readonly driverName: string
+  readonly departsOn: string
+  readonly orders: ReadonlyArray<{
+    readonly id: string
+    readonly number: string
+    readonly status: OrderStatus
+    readonly load: string
+    readonly loadAt: string
+    readonly loadContact: string
+    readonly unload: string
+    readonly unloadAt: string
+    readonly receiver: string
+    readonly receiverPhone: string
+    readonly cargo: string
+  }>
+}
+/** İzin: logistics.trip.read */
+export const GetDriverPage = defineQuery<{ readonly id: string }, DriverPageDto>('logistics.get-driver-page.v1')
+
+export interface DriverReport {
+  readonly tripId: string
+  readonly action: 'details' | 'depart' | 'deliver' | 'problem'
+  /** deliver */
+  readonly orderId?: string
+  readonly deliveredTo?: string
+  /** details */
+  readonly plate?: string
+  readonly trailerPlate?: string
+  readonly driverName?: string
+  readonly driverPhone?: string
+  readonly nationalId?: string
+  /** problem */
+  readonly note?: string
+}
+/** İzin: logistics.trip.update. Yalnızca şoför bağlantısı çalıştırır; sorumlulara bildirim gider. */
+export const ReportFromDriver = defineCommand<DriverReport, void>('logistics.report-from-driver.v1')
+
+export interface OverviewRowDto {
+  readonly id: string
+  readonly title: string
+  readonly detail: string
+  readonly date: string | null
+}
+export interface LogisticsOverviewDto {
+  /** Kaydı görme izni yoksa null */
+  readonly waiting: readonly OverviewRowDto[] | null
+  readonly late: readonly OverviewRowDto[] | null
+  readonly toInvoice: readonly OverviewRowDto[] | null
+  readonly onRoad: readonly OverviewRowDto[] | null
+  readonly toBill: readonly OverviewRowDto[] | null
+  readonly documents: readonly OverviewRowDto[] | null
+  /** Çıkışı bu ay olan seferlerin kârı, TL */
+  readonly profitThisMonth: string | null
+}
+/** İzin: logistics.workspace.read */
+export const GetLogisticsOverview = defineQuery<Record<string, never>, LogisticsOverviewDto>('logistics.get-overview.v1')

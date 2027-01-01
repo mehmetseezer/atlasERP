@@ -1,0 +1,413 @@
+/** Nakliye · Seferler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { AuthorizationError, __, dateText, numberLocale, translated } from '@atlas/kernel'
+import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  CreateTrip,
+  DeleteTrip,
+  GetTrip,
+  PageTrips,
+  UpdateTrip,
+  DepartTrip,
+  CompleteTrip,
+  CancelTrip,
+  CreateTripBill,
+  GetTripChecks,
+  RenewTripLink,
+  TripMachine,
+  TripSourceOptions,
+  ListCarriers,
+  ListCarrierVehicles,
+  ListCarrierDrivers,
+  ListTripLinkChoices,
+  TripPanel,
+  type TripDetailDto,
+  type TripDocumentInput,
+} from '../../../contracts/index.ts'
+import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './trip-line.ts'
+import { formFailure, str, type FormFailure } from '../form-errors.ts'
+
+const PREFIX = 'trips'
+const can = (ctx: HttpRequestContext) =>
+  Promise.all([ctx.can('logistics.trip.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.delete')])
+const dmy = (iso: string | null) => (iso ? dateText(iso) : '')
+const money = (v: string | null) =>
+  v === null ? '' : Number(v).toLocaleString(numberLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+interface Option {
+  readonly value: string
+  readonly label: string
+}
+const optionLabel = (options: readonly Option[], value: string | null) =>
+  options.find((o) => o.value === value)?.label ?? ''
+/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
+async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
+  try {
+    return await load()
+  } catch (error) {
+    if (error instanceof AuthorizationError) return []
+    throw error
+  }
+}
+
+/** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
+const withCurrent = (options: Option[], value: string | undefined): Option[] =>
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: __('Listede olmayan kayıt') }]
+
+/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
+const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: __('Ben') }, ...options]
+
+const fleetVehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListTripLinkChoices, { source: 'fleetVehicle' }))
+const fleetDriverOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListTripLinkChoices, { source: 'fleetDriver' }))
+const carrierOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListCarriers, {})).map((d) => ({ value: d.id, label: d.name || d.id }))
+  )
+const carrierVehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListCarrierVehicles, {})).map((d) => ({ value: d.id, label: d.plate || d.id }))
+  )
+const carrierDriverOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListCarrierDrivers, {})).map((d) => ({ value: d.id, label: d.name || d.id }))
+  )
+const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListTripLinkChoices, { source: 'baseUser' }))
+const financeVendorBillOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListTripLinkChoices, { source: 'financeVendorBill' }))
+const statusLabel = (id: string) => TripMachine.states.find((st) => st.id === id)?.label ?? id
+const TRANSITIONS: Readonly<Record<(typeof TripMachine.transitions)[number]['id'], CommandDefinition<{ readonly id: string; readonly version: number }, TripDetailDto>>> = {
+  'depart': DepartTrip,
+  'complete': CompleteTrip,
+  'cancel': CancelTrip,
+}
+type TransitionId = keyof typeof TRANSITIONS
+/** Düğmenin iletişim kutusunda sorduğu alanlar */
+const ASKS: Readonly<Partial<Record<TransitionId, readonly string[]>>> = {
+  'cancel': ['cancelReason'],
+}
+/** Kutunun açılıştaki değerleri kaydın bugünkü değerleridir. */
+const askValues = (d: TripDetailDto): Record<string, string> => ({
+  cancelReason: d.cancelReason,
+})
+
+/** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
+async function process(ctx: HttpRequestContext, record: TripDetailDto) {
+  const allowed = await Promise.all(TripMachine.transitions.map((t) => ctx.can(`logistics.trip.${t.id}`)))
+  return {
+    steps: processSteps(TripMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(TripMachine, record.status) },
+    actions: TripMachine.transitions
+      .filter((_t, i) => allowed[i])
+      .map((t) => {
+        const ready = (t.from as readonly string[]).includes(record.status)
+        return {
+          id: t.id,
+          text: t.label,
+          group: t.group,
+          ask: t.id in ASKS,
+          disabled: !ready,
+          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
+        }
+      }),
+  }
+}
+
+/** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
+async function outputs(ctx: HttpRequestContext) {
+  const [canReport, canExport] = await Promise.all([ctx.can('logistics.trip.report'), ctx.can('logistics.trip.export')])
+  return [
+    ...(canReport ? [{ text: __('Sefer kârlılığı'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-profit`) }] : []),
+    ...(canExport
+      ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      : []),
+  ]
+}
+
+/** Listenin öbür görünümleri */
+export function tripViews(ctx: HttpRequestContext, current: 'index' | 'board' | 'calendar') {
+  const mine = false
+  const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
+  const views = [
+    { name: 'index', text: __('Liste'), icon: 'ti ti-list' },
+    { name: 'calendar', text: __('Sefer takvimi'), icon: 'ti ti-calendar' },
+  ]
+  return [
+    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
+  ]
+}
+
+
+export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [[canCreate], reports, fleetDriverChoices, carrierChoices] = await Promise.all([
+    can(ctx),
+    outputs(ctx),
+    fleetDriverOptions(ctx),
+    carrierOptions(ctx),
+  ])
+  const fields = [
+    { value: 'number', label: __('Sefer no') },
+    { value: 'plate', label: __('Plaka') },
+    { value: 'carrierId', label: __('Nakliyeci'), options: carrierChoices },
+    { value: 'driverId', label: __('Sürücümüz'), options: fleetDriverChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageTrips, { grid })
+  return respond.view('logistics::trips/index', {
+    canCreate,
+    views: tripViews(ctx, 'index'),
+    reports,
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, dmy(d.departsOn), optionLabel(TripSourceOptions, d.source), d.plate, optionLabel(carrierChoices, d.carrierId), optionLabel(fleetDriverChoices, d.driverId), money(d.revenue), money(d.cost), money(d.profit), money(d.amountTotal), statusLabel(d.status)],
+      tone: stateTone(TripMachine, d.status),
+    })),
+    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+  })
+}
+
+interface Values {
+  source: string
+  vehicleId: string
+  driverId: string
+  carrierId: string
+  purchaseAmount: string
+  carrierVehicleId: string
+  carrierDriverId: string
+  departsOn: string
+  returnsOn: string
+  managerId: string
+  notes: string
+  lines: LineValues[]
+}
+
+const CHECKS = translated({ ok: ['Tamam', 'success'], soon: ['Yaklaşıyor', 'warning'], missing: ['Eksik', 'warning'], expired: ['Süresi doldu', 'danger'], unknown: ['Görülemiyor', 'neutral'] } as const)
+
+/** Belge denetimi, şoför bağlantısı ve nakliyeci faturası */
+async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
+  if (!d) return { problems: [], passed: [], figs: [], driverLink: null, canBill: false, related: [] }
+  const [checks, canDocument, canUpdate, canBill, canOpenBill] = await Promise.all([ctx.queries.ask(GetTripChecks, { id: d.id }), ctx.can('logistics.document.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.bill'), ctx.can('finance.vendor-bill.read')])
+  const url = d.token && canUpdate && (d.status === 'planned' || d.status === 'on_road') ? ctx.fullUrl('driver.show', { token: d.token }) : ''
+  const fine = checks.filter((c) => c.state === 'ok')
+  return {
+    figs: [
+      { label: __('Satış (TL)'), value: money(d.revenue ?? '0') },
+      { label: __('Maliyet (TL)'), value: money(d.cost ?? '0') },
+      { label: __('Kâr (TL)'), value: money(d.profit ?? '0') },
+    ],
+    passed: fine.map((c) => ({ label: c.label, value: c.detail })),
+    problems: checks.filter((c) => c.state !== 'ok').map((c) => ({
+      label: c.label,
+      detail: c.detail,
+      badge: { text: CHECKS[c.state][0], variant: CHECKS[c.state][1] },
+      add: c.document && canDocument && c.state !== 'ok' ? `${ctx.url('documents.new')}?${new URLSearchParams({ ...c.document })}` : '',
+    })),
+    driverLink: url ? { url, share: `https://wa.me/?text=${encodeURIComponent(__('{number} seferinin bilgileri ve bildirim sayfası: {url}', { number: d.number, url }))}` } : null,
+    canBill: canBill && d.source === 'carrier' && !d.billId && d.status !== 'cancelled',
+    related: d.billId && canOpenBill ? [{ text: __('Nakliyeci faturasını aç'), icon: 'ti ti-file-invoice', href: `/finance/bills/${d.billId}` }] : [],
+  }
+}
+
+async function form(
+  ctx: HttpRequestContext,
+  record: TripDetailDto | undefined,
+  values: Partial<Values>,
+  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> } },
+  status?: number
+): Promise<HttpResponse> {
+  const [canCreate, canUpdate, canDelete] = await can(ctx)
+  const [fleetVehicleChoices, fleetDriverChoices, carrierChoices, carrierVehicleChoices, carrierDriverChoices, baseUserChoices, financeVendorBillChoices] = await Promise.all([fleetVehicleOptions(ctx), fleetDriverOptions(ctx), carrierOptions(ctx), carrierVehicleOptions(ctx), carrierDriverOptions(ctx), baseUserOptions(ctx), financeVendorBillOptions(ctx)])
+  const open = !record || (TripMachine.editable as readonly string[]).includes(record.status)
+  const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
+  const editable = record ? canUpdate && open : canCreate
+  const panels = record ? await ctx.panels(TripPanel, { tripId: record.id, status: record.status }) : []
+  return respond.view(
+    'logistics::trips/form',
+    {
+      record: record ?? null,
+      title: record ? record.plate : __('Yeni sefer'),
+      number: record ? record.number : '',
+      values,
+      options: {
+        source: TripSourceOptions,
+        vehicleId: withCurrent(fleetVehicleChoices, values.vehicleId),
+        driverId: withCurrent(fleetDriverChoices, values.driverId),
+        carrierId: withCurrent(carrierChoices, values.carrierId),
+        carrierVehicleId: withCurrent(carrierVehicleChoices, values.carrierVehicleId),
+        carrierDriverId: withCurrent(carrierDriverChoices, values.carrierDriverId),
+        managerId: withCurrent(withMe(ctx, baseUserChoices), values.managerId),
+      },
+      editable,
+      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable),
+      totals: record ? { rows: [], grand: { label: __('Giderler'), value: money(record.amountTotal) } } : null,
+      system: record ? { plate: record.plate, revenue: money(record.revenue), cost: money(record.cost), profit: money(record.profit), departedOn: dmy(record.departedOn), completedOn: dmy(record.completedOn), billId: optionLabel(financeVendorBillChoices, record.billId), cancelReason: record.cancelReason } : {},
+      asking: null,
+      askValues: record ? askValues(record) : {},
+      deletable: !!record && canDelete && record.status === TripMachine.initial,
+      ...flow,
+      ...(await extras(ctx, record)),
+      panels,
+      ...extra,
+      links: {
+        index: ctx.url(`${PREFIX}.index`),
+        action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
+        remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        bill: record ? ctx.url(`${PREFIX}.bill`, { id: record.id }) : '',
+        renewLink: record ? ctx.url(`${PREFIX}.renew-link`, { id: record.id }) : '',
+        act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
+      },
+    },
+    status
+  )
+}
+
+const valuesOf = (d: TripDetailDto): Values => ({
+  source: d.source ?? '',
+  vehicleId: d.vehicleId ?? '',
+  driverId: d.driverId ?? '',
+  carrierId: d.carrierId ?? '',
+  purchaseAmount: d.purchaseAmount ?? '',
+  carrierVehicleId: d.carrierVehicleId ?? '',
+  carrierDriverId: d.carrierDriverId ?? '',
+  departsOn: d.departsOn ?? '',
+  returnsOn: d.returnsOn ?? '',
+  managerId: d.managerId ?? '',
+  notes: d.notes,
+  lines: lineValues(d.lines),
+})
+
+const read = (ctx: HttpRequestContext): Values => ({
+  source: str(ctx.body.source),
+  vehicleId: str(ctx.body.vehicleId),
+  driverId: str(ctx.body.driverId),
+  carrierId: str(ctx.body.carrierId),
+  purchaseAmount: str(ctx.body.purchaseAmount),
+  carrierVehicleId: str(ctx.body.carrierVehicleId),
+  carrierDriverId: str(ctx.body.carrierDriverId),
+  departsOn: str(ctx.body.departsOn),
+  returnsOn: str(ctx.body.returnsOn),
+  managerId: str(ctx.body.managerId),
+  notes: str(ctx.body.notes),
+  lines: readLines(ctx),
+})
+
+/**
+ * Form değerlerini komut girdisine çevirir; boş sayı ve tarih alanları gönderilmez. Tür dönüşümü
+ * yalnızca biçimdir: asıl doğrulama komutun validate adımındadır (eksik zorunlu alan 422 döner).
+ */
+const inputOf = (v: Values) =>
+  ({
+    ...(v.source ? { source: v.source } : {}),
+    ...(v.vehicleId ? { vehicleId: v.vehicleId } : {}),
+    ...(v.driverId ? { driverId: v.driverId } : {}),
+    ...(v.carrierId ? { carrierId: v.carrierId } : {}),
+    ...(v.purchaseAmount ? { purchaseAmount: v.purchaseAmount } : {}),
+    ...(v.carrierVehicleId ? { carrierVehicleId: v.carrierVehicleId } : {}),
+    ...(v.carrierDriverId ? { carrierDriverId: v.carrierDriverId } : {}),
+    ...(v.departsOn ? { departsOn: v.departsOn } : {}),
+    ...(v.returnsOn ? { returnsOn: v.returnsOn } : {}),
+    ...(v.managerId ? { managerId: v.managerId } : {}),
+    notes: v.notes,
+    lines: lineInputs(v.lines),
+  }) as TripDocumentInput
+
+/** Yeni kayıt formunda dolu gelen değerler */
+const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
+  source: 'own',
+  departsOn: localDate(new Date()),
+  managerId: ctx.userId ?? '',
+})
+
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(ctx), {})
+
+export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const v = read(ctx)
+  try {
+    const record = await ctx.commands.dispatch(CreateTrip, inputOf(v))
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
+}
+
+export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  const v = read(ctx)
+  try {
+    await ctx.commands.dispatch(UpdateTrip, {
+      ...inputOf(v),
+      id: record.id,
+      version: Number(ctx.body.version) || record.version,
+    })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, v, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  return respond.view('logistics::trips/delete', {
+    record,
+    title: record.plate,
+    links: {
+      show: ctx.url(`${PREFIX}.show`, { id: record.id }),
+      destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
+    },
+  })
+}
+
+/** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
+export function act(transition: TransitionId) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+    const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+    const asked = ASKS[transition] && Object.fromEntries(ASKS[transition].map((name) => [name, str(ctx.body[name])]))
+    try {
+      await ctx.commands.dispatch(TRANSITIONS[transition], {
+        id: record.id,
+        version: Number(ctx.body.version) || record.version,
+        ...asked,
+      })
+      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    } catch (error) {
+      return form(ctx, record, valuesOf(record), { failure: formFailure(error), ...(asked ? { asking: { id: transition, values: asked } } : {}) }, 422)
+    }
+  }
+}
+
+/** Nakliyeciyle anlaşılan tutardan satıcı faturası taslağı açar. */
+export async function bill(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  try {
+    const { billId } = await ctx.commands.dispatch(CreateTripBill, { id: record.id, version: Number(ctx.body.version) || record.version })
+    return respond.redirect((await ctx.can('finance.vendor-bill.read')) ? `/finance/bills/${billId}` : `${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function renewLink(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  try {
+    const renewed = await ctx.commands.dispatch(RenewTripLink, { id: record.id })
+    return form(ctx, renewed, valuesOf(renewed), { saved: __('Bağlantı yenilendi. Önceki adres artık açılmaz.') })
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  try {
+    await ctx.commands.dispatch(DeleteTrip, { id: ctx.params.id! })
+    return respond.redirect(ctx.url(`${PREFIX}.index`))
+  } catch (error) {
+    const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}

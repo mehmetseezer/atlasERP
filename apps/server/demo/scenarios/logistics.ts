@@ -1,0 +1,98 @@
+/** Nakliye: kendi araçla ve piyasadan araçla taşıma, nakliyeci teklifleri, belge süreleri, kâr ve faturalar. */
+import * as fleet from '@atlas/addon-fleet/contracts'
+import * as logistics from '@atlas/addon-logistics/contracts'
+import type { Demo } from '../demo.ts'
+import type { CustomerKey } from '../setup/partners.ts'
+import { demoTckn } from '../setup/identifiers.ts'
+import { postBill, postInvoice, settle } from '../trade.ts'
+
+const BY = 'nakliye'
+
+export async function logisticsSetup({ w, partners }: Demo): Promise<void> {
+  await w.at(-60, '09:30')
+  const carrier = async (partnerId: string, input: Omit<logistics.CarrierInput, 'partnerId'>) => (await w.run(logistics.CreateCarrier, { partnerId, active: true, ...input }, BY)).id
+  const vehicle = async (carrierId: string, plate: string, input: Partial<logistics.CarrierVehicleInput>) => (await w.run(logistics.CreateCarrierVehicle, { carrierId, plate, ownership: 'company', active: true, ...input }, BY)).id
+  const driver = async (carrierId: string, name: string, phone: string, serial: number) => (await w.run(logistics.CreateCarrierDriver, { carrierId, name, phone, nationalId: demoTckn(serial), licenceClass: 'CE', active: true }, BY)).id
+  const paper = (owner: Pick<logistics.DocumentInput, 'owner'> & Partial<logistics.DocumentInput>, type: logistics.DocumentType, to: number, documentNo = '') =>
+    w.run(logistics.CreateDocument, { ...owner, type, documentNo, validFrom: w.day(to - 365), validTo: w.day(to), responsibleId: w.user(BY) }, BY)
+
+  const korfez = await carrier(partners.nakliye, { name: 'Körfez Taşımacılık', kind: 'company', licence: 'K1', licenceNo: 'DEMO-K1-41', contactName: 'Serkan Bulut', phone: '+90 262 555 41 41', regions: 'Marmara, Ege' })
+  const kadir = await carrier(partners.soforOrtak, { name: 'Kadir Uçar', kind: 'owner', licence: 'K1', licenceNo: 'DEMO-K1-16', phone: '+90 532 555 16 16', regions: 'Bursa, İzmir' })
+  await paper({ owner: 'carrier', carrierId: korfez }, 'licence', 400, 'DEMO-K1-41')
+  await paper({ owner: 'carrier', carrierId: kadir }, 'licence', 21, 'DEMO-K1-16')
+
+  const tir = { owner: 'carrier_vehicle', carrierVehicleId: await vehicle(korfez, '41 DMO 410', { trailerPlate: '41 DMO 411', body: 'semi', capacityKg: 26000 }) } as const
+  await paper(tir, 'inspection', 140)
+  await paper(tir, 'traffic_insurance', 90)
+  const own = { owner: 'carrier_vehicle', carrierVehicleId: await vehicle(kadir, '16 DMO 160', { ownership: 'own', ownerName: 'Kadir Uçar', body: 'truck', capacityKg: 9000 }) } as const
+  await paper(own, 'inspection', -3)
+  await paper(own, 'traffic_insurance', 45)
+  const selim = { owner: 'carrier_driver', carrierDriverId: await driver(korfez, 'Selim Arı', '+90 533 555 41 42', 61) } as const
+  await paper(selim, 'src', 500)
+  await paper(selim, 'psychotechnic', 250)
+  await driver(kadir, 'Kadir Uçar', '+90 532 555 16 16', 62)
+
+  // Şirketin kendi belgeleri
+  await paper({ owner: 'company' }, 'licence', 28, 'DEMO-L1-34')
+  await paper({ owner: 'company' }, 'cargo_insurance', 120, 'DEMO-YUK-77')
+}
+
+export async function logisticsJobs(d: Demo): Promise<void> {
+  const { w, partners } = d
+  await w.at(-50, '09:00')
+  const [carriers, carrierDrivers] = [await w.ask(logistics.ListCarriers, {}), await w.ask(logistics.ListCarrierDrivers, {})]
+  const carrierOf = (name: string) => carriers.find((c) => c.name === name)!.id
+  const selim = carrierDrivers.find((x) => x.name === 'Selim Arı')!.id
+  const vehicles = await w.ask(fleet.ListVehicles, {})
+  const van = vehicles.find((v) => v.plate.replace(/\s/g, '') === '34DMO101')!.id
+  const veli = (await w.ask(fleet.ListDrivers, {})).find((x) => x.name === 'Veli Doğan')!.id
+  const order = (customer: CustomerKey, from: string, to: string, cargo: string, saleAmount: string, load: number, more: Partial<logistics.OrderInput> = {}) =>
+    w.run(logistics.CreateOrder, { customerId: partners[customer], ownerId: w.user(BY), loadPlace: from, loadOn: w.day(load), loadTime: '08:00', unloadPlace: to, unloadOn: w.day(load + 1), loadType: 'full', cargo, saleAmount, ...more }, BY)
+  const plan = (o: logistics.OrderDto, input: Omit<logistics.PlanOrderInput, 'id' | 'version'>) => w.act(logistics.PlanOrder, o, input, BY)
+  const expenses = async (tripId: string, lines: readonly logistics.TripLineInput[]) => {
+    const t = await w.ask(logistics.GetTrip, { id: tripId })
+    await w.run(logistics.UpdateTrip, { id: t.id, version: t.version, source: t.source, ...(t.vehicleId ? { vehicleId: t.vehicleId } : {}), ...(t.driverId ? { driverId: t.driverId } : {}), departsOn: t.departsOn, managerId: t.managerId, notes: t.notes, lines }, BY)
+  }
+  const depart = (tripId: string) => w.step(logistics.DepartTrip, logistics.GetTrip, tripId, {}, BY)
+  const deliver = (id: string, deliveredTo: string) => w.step(logistics.DeliverOrder, logistics.GetOrder, id, { deliveredOn: w.day(w.time.nowOffset), deliveredTo }, BY)
+
+  // Kendi aracımızla: teslim edildi, faturalandı ve tahsil edildi
+  const own = await plan(await order('marmara', 'Gebze, Kocaeli', 'Nilüfer, Bursa', '6 palet yedek parça', '14500', -50, { weightKg: '1800', pallets: 6, body: 'van' }), { mode: 'own', vehicleId: van, driverId: veli })
+  await expenses(own.tripId!, [{ kind: 'fuel', amount: '3200' }, { kind: 'toll', amount: '780' }, { kind: 'allowance', amount: '900' }])
+  await depart(own.tripId!)
+  await w.at(-49, '11:20')
+  await deliver(own.id, 'Sibel Aras')
+  const { invoiceId } = await w.step(logistics.InvoiceOrder, logistics.GetOrder, own.id, {}, BY)
+  await settle(d, 'in', await postInvoice(d, invoiceId!))
+
+  // Piyasadan araç: iki parsiyel yük tek seferde; nakliyecinin faturası geldi
+  await w.at(-21, '10:00')
+  const first = await plan(await order('delta', 'Tuzla, İstanbul', 'Kemalpaşa, İzmir', '18 palet kuru gıda', '32000', -20, { weightKg: '11500', pallets: 18, loadType: 'partial', body: 'semi', customerRef: 'DG-4471' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '36000', plate: '41 DMO 410', carrierDriverId: selim })
+  const second = await plan(await order('ege', 'Dudullu, İstanbul', 'Bornova, İzmir', '9 palet ofis ekipmanı', '17500', -20, { weightKg: '4200', pallets: 9, loadType: 'partial', body: 'semi' }), { mode: 'trip', tripId: first.tripId! })
+  await w.at(-20, '08:40')
+  await depart(first.tripId!)
+  await w.at(-19, '10:15')
+  await deliver(first.id, 'Depo görevlisi Nuri Ak')
+  await w.at(-19, '14:05')
+  await deliver(second.id, 'Barış Tekin')
+  await w.at(-18, '09:30')
+  const { billId } = await w.step(logistics.CreateTripBill, logistics.GetTrip, first.tripId!, {}, BY)
+  await postBill(d, billId)
+  await postInvoice(d, (await w.step(logistics.InvoiceOrder, logistics.GetOrder, first.id, {}, BY)).invoiceId!)
+  // İkinci iş teslim edildi ama faturası unutuldu: çalışma alanında görünür
+
+  // Yolda: nakliyecinin faturası bekleniyor
+  await w.at(-1, '09:00')
+  const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
+  await depart(moving.tripId!)
+
+  // Muayenesi dolan dış araç: sefer yola çıkamaz, belge yenilenmeli
+  await w.at(0, '08:10')
+  await plan(await order('anka', 'Nilüfer, Bursa', 'Buca, İzmir', 'Dekorasyon malzemesi', '19000', 0, { weightKg: '5200', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Kadir Uçar'), purchaseAmount: '15500', plate: '16 DMO 160' })
+
+  // Araç bekleyen işler; birine iki nakliyeci fiyat verdi
+  const open = await order('delta', 'Tuzla, İstanbul', 'Seyhan, Adana', '24 palet içecek', '46000', 1, { weightKg: '22000', pallets: 24, body: 'semi', customerRef: 'DG-4498' })
+  await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Körfez Taşımacılık'), amount: '38500', availableOn: w.day(1), notes: 'Dönüş yükü ararsa 2.000 TL düşecek' }, BY)
+  await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Kadir Uçar'), amount: '41000', availableOn: w.day(2) }, BY)
+  await order('marmara', 'Dilovası, Kocaeli', 'Çorlu, Tekirdağ', '4 kasa makine parçası', '11800', 2, { weightKg: '2600', body: 'pickup' })
+}

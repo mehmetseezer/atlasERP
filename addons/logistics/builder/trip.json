@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "name": "trip",
+  "plural": "trips",
+  "label": "Sefer",
+  "pluralLabel": "Seferler",
+  "icon": "ti ti-truck-delivery",
+  "menu": "Taşıma",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Sefer no",
+      "pattern": "SF-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "source",
+      "type": "select",
+      "required": true,
+      "label": "Araç",
+      "default": "own",
+      "options": [
+        {
+          "value": "own",
+          "label": "Kendi aracımız"
+        },
+        {
+          "value": "carrier",
+          "label": "Piyasadan araç"
+        }
+      ]
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "label": "Aracımız",
+      "target": "fleet.vehicle",
+      "showWhen": {
+        "field": "source",
+        "values": [
+          "own"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "driverId",
+      "type": "relation",
+      "label": "Sürücümüz",
+      "target": "fleet.driver",
+      "showWhen": {
+        "field": "source",
+        "values": [
+          "own"
+        ]
+      }
+    },
+    {
+      "name": "carrierId",
+      "type": "relation",
+      "label": "Nakliyeci",
+      "target": "carrier",
+      "showWhen": {
+        "field": "source",
+        "values": [
+          "carrier"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "purchaseAmount",
+      "type": "money",
+      "label": "Nakliyeciyle anlaşılan (KDV hariç, TL)",
+      "min": "0",
+      "showWhen": {
+        "field": "source",
+        "values": [
+          "carrier"
+        ]
+      }
+    },
+    {
+      "name": "carrierVehicleId",
+      "type": "relation",
+      "label": "Dış araç",
+      "target": "carrier-vehicle",
+      "help": "Plaka henüz belli değilse boş bırakılabilir",
+      "showWhen": {
+        "field": "source",
+        "values": [
+          "carrier"
+        ]
+      }
+    },
+    {
+      "name": "carrierDriverId",
+      "type": "relation",
+      "label": "Dış şoför",
+      "target": "carrier-driver",
+      "showWhen": {
+        "field": "source",
+        "values": [
+          "carrier"
+        ]
+      }
+    },
+    {
+      "name": "departsOn",
+      "type": "date",
+      "required": true,
+      "label": "Çıkış günü",
+      "default": "today"
+    },
+    {
+      "name": "returnsOn",
+      "type": "date",
+      "label": "Tahmini bitiş"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "required": true,
+      "label": "Sorumlu",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "plate",
+      "type": "text",
+      "label": "Plaka",
+      "readOnly": true
+    },
+    {
+      "name": "revenue",
+      "type": "money",
+      "label": "Satış (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "cost",
+      "type": "money",
+      "label": "Maliyet (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "profit",
+      "type": "money",
+      "label": "Kâr (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "departedOn",
+      "type": "date",
+      "label": "Yola çıktı",
+      "readOnly": true
+    },
+    {
+      "name": "completedOn",
+      "type": "date",
+      "label": "Tamamlandı",
+      "readOnly": true
+    },
+    {
+      "name": "billId",
+      "type": "relation",
+      "label": "Nakliyeci faturası",
+      "target": "finance.vendor-bill",
+      "readOnly": true
+    },
+    {
+      "name": "token",
+      "type": "text",
+      "label": "Şoför bağlantısı",
+      "readOnly": true
+    },
+    {
+      "name": "cancelReason",
+      "type": "text",
+      "label": "İptal nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "planned",
+      "label": "Hazırlanıyor",
+      "tone": "info"
+    },
+    {
+      "id": "on_road",
+      "label": "Yolda",
+      "editable": true,
+      "tone": "warning"
+    },
+    {
+      "id": "completed",
+      "label": "Tamamlandı",
+      "editable": true,
+      "tone": "success"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "depart",
+      "label": "Yola çıkar",
+      "from": [
+        "planned"
+      ],
+      "to": "on_road",
+      "set": {
+        "departedOn": "$today"
+      }
+    },
+    {
+      "id": "complete",
+      "label": "Seferi tamamla",
+      "from": [
+        "on_road"
+      ],
+      "to": "completed",
+      "set": {
+        "completedOn": "$today"
+      }
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "planned"
+      ],
+      "to": "cancelled",
+      "ask": [
+        {
+          "field": "cancelReason",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "lines": {
+    "label": "Giderler",
+    "fields": [
+      {
+        "name": "kind",
+        "type": "select",
+        "required": true,
+        "label": "Gider",
+        "default": "fuel",
+        "options": [
+          {
+            "value": "fuel",
+            "label": "Yakıt"
+          },
+          {
+            "value": "toll",
+            "label": "Otoyol ve köprü"
+          },
+          {
+            "value": "allowance",
+            "label": "Şoför yevmiyesi"
+          },
+          {
+            "value": "handling",
+            "label": "Hamaliye"
+          },
+          {
+            "value": "waiting",
+            "label": "Bekleme"
+          },
+          {
+            "value": "other",
+            "label": "Diğer"
+          }
+        ]
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "label": "Açıklama"
+      },
+      {
+        "name": "amount",
+        "type": "money",
+        "required": true,
+        "label": "Tutar",
+        "min": "0"
+      }
+    ],
+    "totals": [
+      {
+        "field": "amount",
+        "label": "Giderler"
+      }
+    ]
+  },
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "logistics.carrier-panel",
+      "input": "carrierId",
+      "field": "carrierId",
+      "title": "Seferler"
+    },
+    {
+      "slot": "logistics.carrier-vehicle-panel",
+      "input": "carrierVehicleId",
+      "field": "carrierVehicleId",
+      "title": "Seferler"
+    },
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Seferler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "profit",
+      "label": "Sefer kârlılığı",
+      "date": "departsOn",
+      "filters": [
+        "source",
+        "carrierId",
+        "vehicleId"
+      ],
+      "groups": [
+        "source",
+        "carrierId",
+        "vehicleId",
+        "month"
+      ],
+      "totals": [
+        "revenue",
+        "cost",
+        "profit"
+      ],
+      "states": [
+        "planned",
+        "on_road",
+        "completed"
+      ]
+    }
+  ],
+  "timeline": true,
+  "calendar": {
+    "date": "departsOn",
+    "label": "Sefer takvimi"
+  },
+  "list": {
+    "columns": [
+      "number",
+      "departsOn",
+      "source",
+      "plate",
+      "carrierId",
+      "driverId",
+      "revenue",
+      "cost",
+      "profit"
+    ],
+    "sort": {
+      "field": "departsOn",
+      "desc": true
+    }
+  },
+  "checks": [
+    {
+      "field": "returnsOn",
+      "op": "gte",
+      "other": "departsOn"
+    }
+  ]
+}
