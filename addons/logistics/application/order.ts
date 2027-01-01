@@ -40,6 +40,9 @@ import {
   type OrderBody,
   type OrderDto,
   type OrderStopDto,
+  type OrderDepot,
+  type OrderGoodsLine,
+  type OrderGoodsOwner,
   type OrderInput,
 } from '../contracts/index.ts'
 
@@ -71,6 +74,13 @@ export type OrderRow = {
   weight_kg: string | null
   pallets: number | null
   body: string | null
+  depot: string | null
+  warehouse_id: string | null
+  goods_owner: string
+  /** OrderGoodsLine listesi, JSON */
+  goods: string
+  depot_transfer_id: string | null
+  depot_transfer_no: string
   trip_id: string | null
   cost: string | null
   profit: string | null
@@ -125,6 +135,12 @@ export function toOrder(r: OrderRow): OrderDto {
     weightKg: r.weight_kg,
     pallets: r.pallets,
     body: r.body as OrderBody | null,
+    depot: r.depot as OrderDepot | null,
+    warehouseId: r.warehouse_id,
+    goodsOwner: r.goods_owner as OrderGoodsOwner,
+    goods: JSON.parse(r.goods) as OrderGoodsLine[],
+    depotTransferId: r.depot_transfer_id,
+    depotTransferNo: r.depot_transfer_no,
     tripId: r.trip_id,
     cost: r.cost,
     profit: r.profit,
@@ -161,6 +177,25 @@ function readStops(r: InputReader, raw: unknown): OrderStopDto[] {
   })
 }
 
+const MAX_GOODS = 100
+const QTY = /^\d{1,12}([.,]\d{1,3})?$/
+/** Depoya giren ya da depodan çıkan mallar; hata yolu "goods.<sıra>.<alan>" biçimindedir. */
+function readGoods(r: InputReader, raw: unknown): OrderGoodsLine[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw) || raw.length > MAX_GOODS) {
+    r.issues.push({ path: 'goods', message: __('en çok {max} mal satırı olabilir', { max: MAX_GOODS }) })
+    return []
+  }
+  return raw.map((item: unknown, i) => {
+    const s = new InputReader(item)
+    const variantId = s.text('variantId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) ?? ''
+    const qty = s.text('qty', { required: true, max: 20, pattern: QTY, patternMessage: __('sıfırdan büyük, en çok 3 ondalıklı sayı') })?.replace(',', '.') ?? ''
+    if (/^[0.]+$/.test(qty)) s.issues.push({ path: 'qty', message: __('sıfırdan büyük, en çok 3 ondalıklı sayı') })
+    r.absorb(`goods.${i}`, s)
+    return { variantId, qty }
+  })
+}
+
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
   const stops = readStops(r, (raw as { stops?: unknown } | null | undefined)?.stops)
@@ -186,6 +221,11 @@ export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
   r.range('weightKg', weightKg, { min: '0' })
   const pallets = r.int('pallets', { min: 0 })
   const body = r.text('body', { pattern: /^(van|pickup|truck|long_truck|semi|lowbed|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const depot = (r.text('depot', { pattern: /^(in|out)$/, patternMessage: __('listeden bir değer seçin') }) || undefined) as OrderDepot | undefined
+  const warehouseId = r.text('warehouseId', { required: !!depot, pattern: ID, patternMessage: __('listeden bir kayıt seçin') })
+  const goodsOwner = (r.text('goodsOwner', { pattern: /^(customer|own)$/, patternMessage: __('listeden bir değer seçin') }) || 'customer') as OrderGoodsOwner
+  const goods = depot ? readGoods(r, (raw as { goods?: unknown } | null | undefined)?.goods) : []
+  if (depot && !goods.length && !r.issues.some((x) => x.path.startsWith('goods'))) r.issues.push({ path: 'goods', message: __('en az bir mal yazın') })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     customerId: customerId as string,
@@ -209,6 +249,7 @@ export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
     ...(weightKg !== undefined ? { weightKg } : {}),
     ...(pallets !== undefined ? { pallets } : {}),
     ...(body !== undefined ? { body: body as OrderBody } : {}),
+    ...(depot && warehouseId ? { depot, warehouseId, goodsOwner, goods } : {}),
     notes,
   }
 }
@@ -235,6 +276,10 @@ const columnsOf = (input: OrderInput) => ({
     weight_kg: input.weightKg ?? null,
     pallets: input.pallets ?? null,
     body: input.body ?? null,
+    depot: input.depot ?? null,
+    warehouse_id: input.warehouseId ?? null,
+    goods_owner: input.goodsOwner ?? 'customer',
+    goods: JSON.stringify(input.goods ?? []),
     notes: input.notes ?? '',
 })
 
@@ -264,7 +309,7 @@ async function assertRefs(refs: OrderRefs, input: OrderInput, before?: OrderRow,
 
 /** Geçmişte görünen alan farkı */
 export const orderChanges = (before: OrderRow, after: OrderRow) =>
-  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
+  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
 
 /** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
 const CHECKS: ReadonlyArray<RecordRule<keyof OrderRow>> = translated([
@@ -406,6 +451,8 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
         company_id: ctx.companyId!,
         number: await ctx.sequences.next(OrderSequence.code),
         ...columnsOf(input),
+        depot_transfer_id: null,
+        depot_transfer_no: '',
         trip_id: null,
         cost: null,
         profit: null,

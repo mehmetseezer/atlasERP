@@ -1,0 +1,12 @@
+{{-- Mal satırı: g satırın değerleri, i sırası --}}
+<tr>
+  <td>
+    @!component('ui::components/select', { name: 'g' + i + '_variantId', value: g.variantId, size: 'sm', error: err('goods.' + i + '.variantId'), options: options.product, searchable: true, attributes: { 'aria-label': 'Ürün' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'g' + i + '_qty', value: g.qty, size: 'sm', inputmode: 'decimal', error: err('goods.' + i + '.qty'), attributes: { 'aria-label': 'Miktar' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Malı sil', 'title': 'Malı sil' } })
+  </td>
+</tr>

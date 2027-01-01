@@ -5,6 +5,7 @@
 import { AuthorizationError, ConflictError, NotFoundError, __, dateText, numberLocale, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, maskSecret, type CommandBus, type CommandHandlerRegistration, type HandlerContext, type QueryBus, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CreateCarrierDriver, DeliverOrder, DepartTrip, GetDriverPage, GetTrip, RenewTripLink, ReportFromDriver, UpdateCarrierDriver, type DriverPageDto, type DriverReport, type OrderStatus, type TripDetailDto, type TripStatus } from '../contracts/index.ts'
+import { syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { routeOf } from './route.ts'
 import { carrierVehicle, TRIP } from './flow.ts'
@@ -82,6 +83,7 @@ export function driverLinkCommandHandlers(deps: LogisticsDeps, commands: () => C
         const driverId = await carrierDriver(deps, commands(), trip.carrier_id!, input)
         const plate = (await t.carrierVehicles.findOne({ id: vehicleId }))!.plate
         await t.trips.updateVersioned({ id: trip.id }, trip.version, { carrier_vehicle_id: vehicleId, carrier_driver_id: driverId, plate, updated_at: ctx.now().toISOString() })
+        await syncTripDepot(deps, trip.id)
         await tell(deps, ctx, trip, sourceText('Nakliyeci aracını bildirdi'), `${trip.number} · ${plate} · ${input.driverName!}`)
       }
       if (input.action === 'depart') {

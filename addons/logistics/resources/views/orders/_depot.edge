@@ -1,0 +1,87 @@
+{{-- Nakliye · Yük kendi depomuza giriyor ya da depomuzdan çıkıyorsa; kaydı stok modülü tutar (ADR-0074) --}}
+@if(options.depotForm || depotRows.length)
+  @component('ui::components/accordion', { title: 'Depomuz', open: !!values.depot || !!err('goods'), summary: [{ label: 'Depo', value: options.depot.find((o) => o.value === values.depot)?.label || 'Uğramıyor' }] })
+    @if(err('goods'))
+      @!component('ui::components/alert', { variant: 'danger', message: err('goods'), layout: 'singleline' })
+    @end
+    @if(options.depotForm)
+      <input type="hidden" name="depotForm" value="1" />
+      <p class="ax-field__hint">Yük kendi depomuza giriyorsa ya da oradan çıkıyorsa seçin. Araç atanınca depoda giriş ya da çıkış kaydı açılır, gelen ya da yüklenen miktarı depo onaylar. Siparişi olan kendi malınızın depo kaydı siparişten açılır, burada yeniden açmayın.</p>
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Depo kaydı' })
+          @!component('ui::components/select', { name: 'depot', label: 'Yük', value: values.depot, error: err('depot'), options: options.depot, placeholder: 'Depomuza uğramıyor', disabled: !editable })
+          @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: values.warehouseId, error: err('warehouseId'), options: options.warehouseId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'goodsOwner', label: 'Malın sahibi', value: values.goodsOwner, error: err('goodsOwner'), options: options.goodsOwner, disabled: !editable, hint: 'Müşterinin malı stok değerine ve satılabilir miktara girmez.' })
+        @end
+      </div>
+      @if(editable)
+        <div x-data="axLineRows()" data-testid="order-goods">
+          <input type="hidden" name="goodsCount" value="{{ values.goods.length }}" x-ref="count" />
+          @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+            @slot('header')
+              <th scope="col" style="min-width: 260px">Ürün <span class="ax-field__req" aria-hidden="true">*</span></th>
+              <th scope="col" style="min-width: 120px">Miktar <span class="ax-field__req" aria-hidden="true">*</span></th>
+              <th scope="col"><span class="sr-only">İşlemler</span></th>
+            @end
+            @each((g, i) in values.goods)
+              @include('logistics::orders/_good')
+            @end
+          @end
+          <template x-ref="blank">
+            @each(g in [{ variantId: '', qty: '' }])
+              @let(i = '__i__')
+              @include('logistics::orders/_good')
+            @end
+          </template>
+          <div style="margin-top: 8px">
+            @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Mal ekle', attributes: { '@click': 'addLine()', 'data-testid': 'add-good' } })
+          </div>
+        </div>
+      @elseif(values.goods.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Ürün</th>
+            <th scope="col" class="ax-num">Miktar</th>
+          @end
+          @each(g in values.goods)
+            <tr>
+              <td>{{ options.product.find((o) => o.value === g.variantId)?.label }}</td>
+              <td class="ax-num">{{ amountText(g.qty, { min: 0, max: 3 }) }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+    @if(depotRows.length)
+      <div style="height: 12px"></div>
+      <div data-testid="depot-records">
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Depo kaydı</th>
+            <th scope="col">Yön</th>
+            <th scope="col">Gün</th>
+            <th scope="col">Mallar</th>
+            <th scope="col">Durum</th>
+          @end
+          @each(r in depotRows)
+            <tr>
+              <td>
+                @if(r.href)
+                  <a href="{{ r.href }}">{{ r.number }}</a>
+                @else
+                  {{ r.number }}
+                @end
+              </td>
+              <td>{{ r.type }}</td>
+              <td>{{ r.day }}</td>
+              <td>{{ r.goods.join(', ') }}</td>
+              <td>
+                @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+              </td>
+            </tr>
+          @end
+        @end
+      </div>
+    @end
+  @end
+@end

@@ -141,7 +141,7 @@ describe('Stok · rezervasyon ve üst modül emirleri', () => {
     expect(second).toMatchObject({ existing: true, transfer: { id: first.transfer!.id } })
     expect(await bySource('test.order', 'T-2')).toHaveLength(1)
     expect((await avail(v)).reserved).toBe('3.000')
-    expect(await run('stock.cancel-transfer-by-source.v1', { source: { type: 'test.order', id: 'T-2' } })).toEqual({ cancelled: 1 })
+    expect(await run('stock.cancel-transfer-by-source.v1', { source: { type: 'test.order', id: 'T-2' } })).toEqual({ cancelled: 1, completed: 0 })
     expect((await avail(v)).reserved).toBe('0.000')
   })
 

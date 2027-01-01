@@ -1,5 +1,5 @@
 /** Nakliye kurallarının gördüğü tablolar, başka modüllerden okunanlar ve açılan faturalar. */
-import type { Choice } from '../contracts/index.ts'
+import type { Choice, DepotChoicesDto, DepotRecordDto, OrderGoodsLine } from '../contracts/index.ts'
 import type { TripRefs } from './trip.ts'
 import type { LogisticsTables } from './tables.ts'
 
@@ -28,6 +28,33 @@ export interface InvoiceDraft {
   readonly notes: string
 }
 
+/** Depoda açılacak kayıt; işin kimliğiyle açılır, aynı iş için tek açık kayıt olur. */
+export interface DepotOrder {
+  readonly orderId: string
+  readonly orderNo: string
+  readonly direction: 'in' | 'out'
+  readonly warehouseId: string
+  readonly partnerId: string
+  /** Malın sahibi cari; kendi malımızsa boş */
+  readonly ownerId?: string
+  readonly date: string
+  readonly plate: string
+  readonly driverName: string
+  readonly deliveryAddress: string
+  readonly goods: readonly OrderGoodsLine[]
+}
+/** Stok modülü (isteğe bağlı). Kurulu değilse `ready()` false döner, iş yalnızca nakliye olarak yürür. */
+export interface DepotService {
+  ready(): boolean
+  open(order: DepotOrder): Promise<{ readonly id: string; readonly number: string }>
+  /** Açık kaydın günü, aracı ve adresi */
+  update(order: DepotOrder): Promise<void>
+  /** Açık kaydı iptal eder; depoda tamamlanmış kayıt varsa `completed` true döner */
+  close(orderId: string): Promise<{ readonly completed: boolean }>
+  choices(): Promise<DepotChoicesDto | null>
+  records(orderId: string): Promise<DepotRecordDto[]>
+}
+
 /** Kaydı görme izni yoksa `undefined` döner; sefer yine açılır, ekranda "görme izniniz yok" yazar. */
 export interface LogisticsServices {
   vehicle(id: string): Promise<OwnVehicle | undefined>
@@ -47,5 +74,6 @@ export interface LogisticsServices {
 export interface LogisticsDeps {
   readonly t: LogisticsTables
   readonly s: LogisticsServices
+  readonly depot: DepotService
   readonly tripRefs: TripRefs
 }

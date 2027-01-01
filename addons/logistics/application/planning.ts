@@ -4,6 +4,7 @@ import { ID, InputReader, localDate, type CommandHandlerRegistration, type Query
 import { GetPlanChoices, PlanOrder, type Choice, type OrderDto, type PlanChoicesDto, type PlanOrderInput } from '../contracts/index.ts'
 import { latest } from '../domain/readiness.ts'
 import { carrierProblem } from './checks.ts'
+import { syncDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { carrierVehicle, recalculate } from './flow.ts'
 import { orderChanges, toOrder, type OrderRow } from './order.ts'
@@ -63,10 +64,11 @@ export function planningCommandHandlers(deps: LogisticsDeps) {
       const updated_at = ctx.now().toISOString()
       const patch = { trip_id: await tripOf(deps, ctx, before, input), status: 'planned', updated_at }
       const version = await t.orders.updateVersioned({ id: before.id }, input.version, patch)
+      const depot = await syncDepot(deps, before.id)
       await recalculate(deps, patch.trip_id)
       await t.offers.update({ order_id: before.id, status: 'open' }, { status: 'rejected', updated_at })
       const { cost, profit } = (await t.orders.findOne({ id: before.id }))!
-      const after: OrderRow = { ...before, ...patch, cost, profit, version }
+      const after: OrderRow = { ...before, ...patch, ...depot, cost, profit, version }
       ctx.audit.resource('logistics.order', after.id, orderChanges(before, after))
       return toOrder(after)
     },

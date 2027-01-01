@@ -13,6 +13,7 @@
     "@atlas/addon-contacts": "*",
     "@atlas/addon-finance": "*",
     "@atlas/addon-fleet": "*",
+    "@atlas/addon-stock": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"
   }

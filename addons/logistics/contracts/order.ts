@@ -41,6 +41,24 @@ export interface OrderStopInput {
   readonly contact?: string
 }
 
+/** Yük kendi depomuza giriyor ya da oradan çıkıyorsa yönü */
+export const OrderDepotOptions = translated([
+  { value: 'in', label: 'Depomuza giriyor' },
+  { value: 'out', label: 'Depomuzdan çıkıyor' },
+] as const)
+export type OrderDepot = (typeof OrderDepotOptions)[number]['value']
+/** Depodaki malın sahibi */
+export const OrderGoodsOwnerOptions = translated([
+  { value: 'customer', label: 'Müşterinin malı' },
+  { value: 'own', label: 'Kendi malımız' },
+] as const)
+export type OrderGoodsOwner = (typeof OrderGoodsOwnerOptions)[number]['value']
+export interface OrderGoodsLine {
+  readonly variantId: string
+  /** Stok biriminde, en çok 3 ondalık */
+  readonly qty: string
+}
+
 export interface OrderDto {
   readonly id: string
   readonly number: string
@@ -65,6 +83,13 @@ export interface OrderDto {
   readonly weightKg: string | null
   readonly pallets: number | null
   readonly body: OrderBody | null
+  readonly depot: OrderDepot | null
+  readonly warehouseId: string | null
+  readonly goodsOwner: OrderGoodsOwner
+  readonly goods: readonly OrderGoodsLine[]
+  /** Araç atanınca stok modülünde açılan mal kabul ya da sevk emri */
+  readonly depotTransferId: string | null
+  readonly depotTransferNo: string
   readonly tripId: string | null
   readonly cost: string | null
   readonly profit: string | null
@@ -101,6 +126,13 @@ export interface OrderInput {
   readonly weightKg?: string
   readonly pallets?: number
   readonly body?: OrderBody
+  readonly depot?: OrderDepot
+  /** `depot` varsa zorunlu */
+  readonly warehouseId?: string
+  /** Varsayılan `customer` */
+  readonly goodsOwner?: OrderGoodsOwner
+  /** `depot` varsa en az bir satır */
+  readonly goods?: readonly OrderGoodsLine[]
   readonly notes?: string
 }
 
@@ -222,3 +254,23 @@ export interface OrderTimelineItem {
 }
 /** İzin: logistics.order.read. Kaydın geçmişi, en yeni önce. */
 export const GetOrderTimeline = defineQuery<{ readonly id: string }, OrderTimelineItem[]>('logistics.get-order-timeline.v1')
+
+export interface DepotRecordDto {
+  readonly id: string
+  readonly number: string
+  readonly type: 'in' | 'out'
+  readonly status: string
+  readonly date: string
+  /** Depoda onaylandığı gün */
+  readonly doneDate: string | null
+  readonly lines: ReadonlyArray<{ readonly name: string; readonly qty: string; readonly qtyDone: string; readonly uomCode: string }>
+}
+export interface DepotChoicesDto {
+  readonly warehouses: ReadonlyArray<{ readonly value: string; readonly label: string }>
+  /** Stoklu ürünler; etikette stok birimi de yazar */
+  readonly products: ReadonlyArray<{ readonly value: string; readonly label: string }>
+}
+/** İzin: logistics.order.read. Formdaki depo ve ürün listeleri; stok modülü yoksa ya da kullanıcı stoğu göremiyorsa null. */
+export const GetDepotChoices = defineQuery<Record<string, never>, DepotChoicesDto | null>('logistics.get-depot-choices.v1')
+/** İzin: logistics.order.read. İşin stok modülündeki kayıtları; kullanıcı stok transferlerini göremiyorsa boş. */
+export const ListOrderDepotRecords = defineQuery<{ readonly orderId: string }, DepotRecordDto[]>('logistics.list-order-depot-records.v1')

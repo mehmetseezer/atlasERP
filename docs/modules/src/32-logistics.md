@@ -13,23 +13,24 @@ Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yük
 - Rota: seferdeki bütün işlerin yükleme, durak ve teslim noktaları sırayla; Google Haritalar'da açılır.
 - Şoför bağlantısı: oturum açmadan araç bilgisini, yola çıkışı, teslimi ve sorunu bildirme.
 - Müşteri faturası ve nakliyeci faturası taslakları.
+- Kendi depomuz: depoya giren ya da depodan çıkan yük için stokta mal kabul ya da sevk emri (ADR-0074).
 
 ## Kapsam dışı
 
 - Yurt dışı taşıma (TIR karnesi, CMR, gümrük).
-- Müşterinin depodaki malı (mal sahibi bazında stok) ve depolama ücreti: sonraki dilim.
+- Depolama ücreti: sonraki dilim.
 - Hat ve müşteri bazında fiyat tarifesi, U-ETDS bildirimi, müşteriye açık takip bağlantısı: sonraki dilim.
 - Aracın canlı konumu (GPS), mesafe hesabı ve en kısa yola göre durak sıralama.
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`CreateInvoiceDraft`, `CreateVendorBillDraft`). Dinlediği olay yoktur; faturanın iptali kayıt açılırken sorguyla anlaşılır.
+Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komut verdiği: `finance` (`CreateInvoiceDraft`, `CreateVendorBillDraft`), `stock` (`CreateReceiptOrder`, `CreateDeliveryOrder`, `RescheduleTransferBySource`, `CancelTransferBySource`). Dinlediği olay yoktur; faturanın iptali kayıt açılırken sorguyla anlaşılır.
 
 ## Varlıklar
 
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
-| `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura |
+| `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura, depo yönü (`depot`), depo, malın sahibi, mallar (`goods`), depo kaydı |
 | `logistics_trips`, `logistics_trip_lines` | Sefer (SF-) ve giderleri | araç kaynağı (`own`, `carrier`), araç, şoför, nakliyeci, anlaşılan tutar, satış, maliyet, kâr, nakliyeci faturası |
 | `logistics_carriers` | Nakliyeci | cari, türü (firma ya da kendi aracıyla çalışan şoför), yetki belgesi türü |
 | `logistics_carrier_vehicles` | Dış araç | plaka, kimin malı olduğu, kasa, dorse |
@@ -56,6 +57,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`Cre
 9. Nakliyeci faturası açıkken seferin nakliyecisi ve tutarı değişmez.
 10. Nakliyeci faturasına ve ayarla satış faturasına, KDV dahil tutar yılın sınırını aşıyorsa tevkifat kodu yazılır. Nakliyeciye devredilen taşımanın satış faturasına yazılmaz. Taslağı finans kontrol eder.
 11. Bir işin durakları yazıldığı sırada kalır. Seferde birden çok iş varsa günü önce olan nokta, aynı gün yükleme, sonra saati önce olan gelir. Harita bağlantısı en çok 5 noktayı taşır; uzun rota bölümlere ayrılır. Ayarlara Google Haritalar anahtarı girilirse rota sefer ekranında haritada çizilir (en çok 22 nokta) ve adresler sefer açıldığında Google'a gider; anahtar yoksa yalnızca bağlantıya basılınca gider. Şoför sayfasında gömülü harita yoktur.
+12. Yükü depomuza giren ya da depomuzdan çıkan işe araç atanınca stokta emir açılır; plaka, şoför, gün ve mallar değiştikçe emir de değişir. İş araçtan çıkarılınca ya da sefer iptal edilince emir iptal olur. Miktarı depo kendi ekranında onaylar; onayladıktan sonra iş araçtan çıkarılamaz ve malları değişmez, önce depodan iade alınır. Depo onayı seferin yola çıkmasını ya da teslimini bekletmez. Bir işin tek depo yönü vardır.
 
 ## Şoför bağlantısı
 
@@ -80,4 +82,4 @@ Süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu 
 
 ## Kabul kriterleri
 
-`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturası ve hatırlatmalar.
+`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturası ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler.
