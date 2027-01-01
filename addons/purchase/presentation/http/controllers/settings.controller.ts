@@ -50,11 +50,13 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     rfqMinSuppliers: str(b.rfqMinSuppliers),
     rfqThreshold: str(b.rfqThreshold),
     requireAwardReason: flag(b.requireAwardReason),
+    ackDays: str(b.ackDays),
   }
   try {
     await ctx.commands.dispatch(UpdatePurchaseSettings, {
       ...values,
       rfqMinSuppliers: Number(values.rfqMinSuppliers) || 1,
+      ...('ackDays' in b ? { ackDays: values.ackDays.trim() === '' ? 0 : Number(values.ackDays) } : { ackDays: undefined }),
       version: Number(b.version) || 0,
     } as never)
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

@@ -113,14 +113,15 @@ export class CookieClient {
   async request(
     method: string,
     path: string,
-    options: { form?: Record<string, string>; headers?: Record<string, string>; body?: string | FormData } = {}
+    options: { form?: Record<string, string | string[]>; headers?: Record<string, string>; body?: string | FormData } = {}
   ): Promise<{ status: number; headers: Headers; text: string }> {
     const headers: Record<string, string> = { ...options.headers }
     if (this.cookies.size) headers.cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ')
     let body: string | FormData | undefined = options.body
     if (options.form) {
       headers['content-type'] = 'application/x-www-form-urlencoded'
-      body = new URLSearchParams(options.form).toString()
+      // Dizi değer aynı adla birden çok kez gönderilir (onay kutuları).
+      body = new URLSearchParams(Object.entries(options.form).flatMap(([key, value]) => [value].flat().map((v): [string, string] => [key, v]))).toString()
     }
     const response = await fetch(`${this.#baseUrl}${path}`, {
       method,
@@ -160,7 +161,7 @@ export class CookieClient {
   }
 
   /** CSRF token'ı ekleyerek form gönderir (önce bir GET ile token alınmış olmalı). */
-  post(path: string, form: Record<string, string> = {}, headers: Record<string, string> = {}) {
+  post(path: string, form: Record<string, string | string[]> = {}, headers: Record<string, string> = {}) {
     return this.request('POST', path, { form: { _csrf: this.csrfToken, ...form }, headers })
   }
 

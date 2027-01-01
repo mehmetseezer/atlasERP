@@ -35,7 +35,6 @@ import {
   PagePurchaseRequisitions,
   type ConvertRequisitionInput,
   type ConvertRequisitionResult,
-  type PurchaseOrderLineInput,
   type PurchaseRequisitionDetailDto,
   type PurchaseRequisitionDto,
   type PurchaseRequisitionFilter,
@@ -44,11 +43,13 @@ import {
   type PurchaseRequisitionLineInput,
 } from '../contracts/index.ts'
 import { computePurchaseLine, normalizeQty, parsePercent, qty } from '../domain/purchase.ts'
-import { DATE, LOCAL_CURRENCY, O_CREATE, O_RECORD, today, type PurchaseDeps } from './deps.ts'
+import { DATE, LOCAL_CURRENCY, O_CREATE, O_RECORD, type PurchaseDeps } from './deps.ts'
 import { PRICE, QTY } from './lines.ts'
-import { createOrder, type OrderHooks } from './orders.ts'
-import type { RequisitionLineRow, RequisitionRow } from './rows.ts'
-import { resolvePrice, supplierNames, variantNames } from './supplier-prices.ts'
+import { dueDate, requestProgress } from '../domain/progress.ts'
+import type { OrderHooks } from './orders.ts'
+import { CONVERTIBLE, createPoolOrders, type PoolChoice } from './pool.ts'
+import type { OrderLineRow, OrderRow, RequisitionLineRow, RequisitionRow } from './rows.ts'
+import { supplierNames, variantNames } from './supplier-prices.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
@@ -74,7 +75,6 @@ const RQ_READ_ALL = 'purchase.requisition.read-all'
 const SOURCES = ['manual', 'reorder', 'api'] as const
 const STATUSES = ['draft', 'submitted', 'approved', 'rejected', 'in_progress', 'done', 'cancelled'] as const
 const EDITABLE = ['draft', 'rejected']
-const CONVERTIBLE: ReadonlyArray<RequisitionRow['status']> = ['approved', 'in_progress']
 const dot = (v: string) => v.replace(',', '.')
 
 /** İç komut: base onay olayı sonucunu talebe işler (yalnızca olay tüketicisi çağırır). */
@@ -149,8 +149,10 @@ function toLine(
   l: RequisitionLineRow,
   variants: Names,
   suppliers: Names,
-  orders: ReadonlyMap<string, string>
+  orders: ReadonlyMap<string, { readonly order: OrderRow; readonly lines: ReadonlyMap<string, OrderLineRow> }>
 ): PurchaseRequisitionLineDto {
+  const found = l.order_id ? orders.get(l.order_id) : undefined
+  const ol = l.order_line_id ? found?.lines.get(l.order_line_id) : undefined
   return {
     id: l.id,
     sequence: l.sequence,
@@ -164,8 +166,13 @@ function toLine(
     suggestedSupplierName: l.suggested_supplier_id ? (suppliers.get(l.suggested_supplier_id)?.name ?? '') : '',
     neededBy: l.needed_by,
     orderId: l.order_id,
-    orderNo: l.order_id ? (orders.get(l.order_id) ?? '') : '',
+    orderNo: found?.order.number ?? '',
     orderLineId: l.order_line_id,
+    progress: requestProgress({
+      inRfq: !!l.rfq_line_id,
+      order: found && { status: found.order.status, qtyOrdered: ol?.qty_ordered ?? l.qty, qtyReceived: ol?.qty_received ?? '0' },
+    }),
+    dueDate: found && (found.order.status === 'confirmed' || found.order.status === 'done') ? dueDate(found.order) : '',
   }
 }
 
@@ -180,10 +187,10 @@ async function detail(deps: PurchaseDeps, ctx: ScopeCtx | null, id: string): Pro
     supplierNames(deps),
   ])
   const orderIds = [...new Set(lines.map((l) => l.order_id).filter((x): x is string => !!x))]
-  const orders = new Map<string, string>()
+  const orders = new Map<string, { order: OrderRow; lines: Map<string, OrderLineRow> }>()
   for (const oid of orderIds) {
-    const o = await deps.t.orders.findOne({ id: oid })
-    if (o) orders.set(o.id, o.number)
+    const order = await deps.t.orders.findOne({ id: oid })
+    if (order) orders.set(order.id, { order, lines: new Map((await deps.t.orderLines.find({ order_id: oid })).map((l) => [l.id, l])) })
   }
   return { ...toRequisition(r, users, lines), lines: lines.map((l) => toLine(l, variants, suppliers, orders)) }
 }
@@ -326,7 +333,7 @@ const header = (input: PurchaseRequisitionInput) => ({
 
 // --- Durum geçişleri ---------------------------------------------------------------------------
 
-async function notifyRequester(ctx: Ctx, r: RequisitionRow, title: string, body?: string) {
+export async function notifyRequester(ctx: Ctx, r: RequisitionRow, title: string, body?: string) {
   if (!r.requested_by || r.requested_by === ctx.principal?.userId) return
   await ctx.notifications.notify([r.requested_by], {
     kind: 'purchase.requisition-status',
@@ -397,7 +404,7 @@ export function requisitionHooks(): OrderHooks {
   const release: NonNullable<OrderHooks['cancelled']> = async (deps, ctx, o) => {
     const lines = await deps.t.requisitionLines.find({ order_id: o.id })
     if (!lines.length) return
-    for (const l of lines) await deps.t.requisitionLines.update({ id: l.id }, { order_id: null, order_line_id: null })
+    for (const l of lines) await deps.t.requisitionLines.update({ id: l.id }, { order_id: null, order_line_id: null, rfq_line_id: null })
     for (const rid of new Set(lines.map((l) => l.requisition_id))) {
       await refreshProgress(deps, ctx, rid)
       await ctx.activity.note(
@@ -407,7 +414,37 @@ export function requisitionHooks(): OrderHooks {
       )
     }
   }
-  return { cancelled: release, deleted: release }
+  return {
+    cancelled: release,
+    deleted: release,
+    async released(deps, ctx, o, requisitionIds) {
+      for (const rid of requisitionIds) {
+        await refreshProgress(deps, ctx, rid)
+        await ctx.activity.note(REQUISITION_RESOURCE, rid, sourceText('Talep satırı {number} siparişinden çıkarıldı; yeniden aktarılabilir.', { number: o.number }))
+      }
+    },
+  }
+}
+
+/** "Satın alınacaklar" listesinden açılan siparişlerin taleplere işlenmesi */
+export async function afterPoolOrders(deps: PurchaseDeps, ctx: Ctx, requisitionIds: readonly string[], orders: ReadonlyArray<{ number: string }>) {
+  for (const id of requisitionIds) {
+    await refreshProgress(deps, ctx, id)
+    await ctx.activity.note(REQUISITION_RESOURCE, id, sourceText('Siparişe aktarıldı: {number}.', { number: orders.map((o) => o.number).join(', ') }))
+  }
+}
+
+/** Malı gelen talep satırlarını talep edene bildirir; `arrived`: kabul edilen miktarı artan sipariş satırları. */
+export async function notifyArrivals(deps: PurchaseDeps, ctx: Ctx, arrived: readonly OrderLineRow[]) {
+  if (!arrived.length) return
+  const lines = new Map(arrived.map((l) => [l.id, l]))
+  const waiting = await deps.t.requisitionLines.select({ where: { order_line_id: { in: [...lines.keys()] } } })
+  for (const [id, rows] of Map.groupBy(waiting, (l) => l.requisition_id)) {
+    const r = await deps.t.requisitions.findOne({ id })
+    if (!r) continue
+    const whole = rows.every((l) => qty(lines.get(l.order_line_id!)!.qty_received).compare(qty(lines.get(l.order_line_id!)!.qty_ordered)) >= 0)
+    await notifyRequester(ctx, r, whole ? sourceText('istediğiniz mal geldi') : sourceText('istediğiniz malın bir kısmı geldi'), rows.map((l) => l.description).join(', '))
+  }
 }
 
 // --- Sorgular ----------------------------------------------------------------------------------
@@ -726,7 +763,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
             .filter((l) => l.suggested_supplier_id && l.variant_id)
             .map((line) => ({ choice: { lineId: line.id }, line }))
       const issues: InputIssue[] = []
-      const groups = new Map<string, Array<{ line: RequisitionLineRow; variantId: string }>>()
+      const choices: PoolChoice[] = []
       for (const [i, { choice, line }] of chosen.entries()) {
         if (!line) {
           issues.push({ path: `lines.${i}.lineId`, message: __('açık talep satırı bulunamadı (aktarılmış olabilir)') })
@@ -742,54 +779,11 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
             message: __('satır {sequence}: katalog dışı satır için ürün seçin', { sequence: line.sequence }),
           })
         if (!supplierId || !variantId) continue
-        groups.set(supplierId, [...(groups.get(supplierId) ?? []), { line, variantId }])
+        choices.push({ requisition: r, line, supplierId, variantId })
       }
-      if (!groups.size && !issues.length) issues.push({ path: 'lines', message: __('aktarılacak satır yok') })
+      if (!choices.length && !issues.length) issues.push({ path: 'lines', message: __('aktarılacak satır yok') })
       if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
-      const date = today(ctx)
-      const created: Array<{ id: string; number: string; supplierId: string }> = []
-      for (const [supplierId, items] of groups) {
-        const supplier = await deps.partners.get(supplierId)
-        const currency = supplier?.currencyCode ?? LOCAL_CURRENCY
-        const orderLines: PurchaseOrderLineInput[] = []
-        for (const { line, variantId } of items) {
-          // Fiyat sırası (iş kuralı 1) bulunamazsa ve sipariş TL ise talepteki tahmini fiyat kullanılır.
-          const resolved = await resolvePrice(deps, { supplierId, variantId, qty: line.qty, date, currency })
-          const fallback =
-            !resolved.found && currency === LOCAL_CURRENCY && line.estimated_price ? line.estimated_price : ''
-          orderLines.push({
-            variantId,
-            qty: line.qty,
-            ...(line.variant_id ? {} : { description: line.description }),
-            ...(fallback ? { unitPrice: fallback } : {}),
-            ...(line.needed_by || r.needed_by ? { expectedDate: line.needed_by || r.needed_by } : {}),
-            requisitionLineId: line.id,
-          })
-        }
-        const orderId = await createOrder(deps, ctx, {
-          supplierId,
-          orderDate: date,
-          ...(r.warehouse_id ? { warehouseId: r.warehouse_id } : {}),
-          ...(ctx.principal?.userId ? { buyerUserId: ctx.principal.userId } : {}),
-          notesInternal: sourceText('Talep {number}', { number: r.number }),
-          lines: orderLines,
-        }).catch((error: unknown) => {
-          if (error instanceof ValidationError)
-            throw new ValidationError(
-              __('{name} için sipariş açılamadı: {message}', { name: supplier?.name ?? __('Tedarikçi'), message: error.issues.map((x) => x.message).join('; ') || error.message }),
-              error.issues
-            )
-          throw error
-        })
-        const order = (await deps.t.orders.findOne({ id: orderId }))!
-        for (const ol of await deps.t.orderLines.find({ order_id: orderId }))
-          if (ol.requisition_line_id)
-            await deps.t.requisitionLines.update(
-              { id: ol.requisition_line_id },
-              { order_id: orderId, order_line_id: ol.id }
-            )
-        created.push({ id: orderId, number: order.number, supplierId })
-      }
+      const created = await createPoolOrders(deps, ctx, choices)
       await refreshProgress(deps, ctx, r.id)
       await ctx.activity.note(
         REQUISITION_RESOURCE,

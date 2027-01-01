@@ -19,12 +19,12 @@ import { assertStatus, loadOrder, orderLines, type OrderHooks } from './orders.t
 import type { SourceInvoiceRef } from './ports/catalog.ts'
 import type { OrderLineRow, OrderRow } from './rows.ts'
 
-const BILLABLE = ['confirmed', 'done']
+export const BILLABLE: ReadonlyArray<OrderRow['status']> = ['confirmed', 'done']
 
-const isOpen = (i: SourceInvoiceRef) => i.status === 'draft' || i.status === 'pending_approval'
+export const isOpen = (i: SourceInvoiceRef) => i.status === 'draft' || i.status === 'pending_approval'
 
 /** Faturalanabilir miktarı olan satırlar. */
-const billableLines = (o: OrderRow, lines: readonly OrderLineRow[]) =>
+export const billableLines = (o: OrderRow, lines: readonly OrderLineRow[]) =>
   lines
     .map((line) => ({
       line,
@@ -51,7 +51,7 @@ export function billingHooks(): Pick<OrderHooks, 'cancelled'> {
   }
 }
 
-const canSeeBills = async (deps: PurchaseDeps, ctx: Pick<HandlerContext, 'can'>) =>
+export const canSeeBills = async (deps: PurchaseDeps, ctx: Pick<HandlerContext, 'can'>) =>
   deps.modules.has('finance') && (await ctx.can('finance.vendor-bill.read'))
 
 export function billingQueryHandlers(deps: PurchaseDeps) {

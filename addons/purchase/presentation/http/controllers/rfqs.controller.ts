@@ -5,10 +5,14 @@ import {
   AwardRfq,
   CancelRfq,
   CreateRfq,
+  EmailRfq,
   GetPurchaseLookups,
   GetPurchaseRequisition,
   GetRfq,
   GetRfqComparison,
+  GetRfqEmailDraft,
+  GetRfqPdf,
+  ListRequisitionPool,
   SaveBid,
   SendRfq,
   UpdateRfq,
@@ -17,7 +21,10 @@ import {
   type RfqInput,
   type RfqStatusDto,
 } from '../../../contracts/index.ts'
-import { dmy, formFailure, list, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
+import { dmy, flag, formFailure, ids, list, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
+import { sumQty } from '../../../application/progress.ts'
+import { rfqTodos } from '../signals.ts'
+import { ORDER_STATUS } from './orders.controller.ts'
 
 export const RFQ_STATUS: Record<string, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
@@ -85,6 +92,20 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
     values.supplierIds = [...new Set(open.map((l) => l.suggestedSupplierId).filter((x): x is string => !!x))]
     values.termsText = __('Talep {number}', { number: req.number })
   }
+  const wanted = new Set(ids(ctx.query.lines))
+  if (wanted.size && (await ctx.can('purchase.order.create'))) {
+    // Satın alınacaklardan gelen satırlar: aynı ürün ve birim tek satırda sorulur.
+    const open = (await ctx.queries.ask(ListRequisitionPool, {})).filter((l) => wanted.has(l.lineId) && l.variantId && !l.rfq)
+    values.lines = [...Map.groupBy(open, (l) => `${l.variantId}|${l.uomCode}`).values()].map((group) => ({
+      variantId: group[0]!.variantId!,
+      qty: sumQty(group.map((l) => l.qty)),
+      uomCode: group[0]!.uomCode,
+      estimatedPrice: group.find((l) => l.estimatedPrice)?.estimatedPrice ?? '',
+      requisitionLineIds: group.map((l) => l.lineId).join(','),
+    }))
+    values.supplierIds = [...new Set(open.flatMap((l) => [...(l.supplierId ? [l.supplierId] : []), ...l.offers.slice(0, 3).map((o) => o.supplierId)]))]
+    values.termsText = __('Talep {number}', { number: [...new Set(open.map((l) => l.requisitionNo))].join(', ') })
+  }
   return form(ctx, undefined, values, {})
 }
 
@@ -151,7 +172,8 @@ const SAVED: Record<string, string> = translated({
   header: 'Teklif isteği kaydedildi.',
   send: 'Teklif isteği gönderildi. Gelen teklifleri tedarikçi bölümlerinden girin.',
   bid: 'Teklif kaydedildi.',
-  award: 'Kazanan seçildi ve taslak sipariş açıldı.',
+  award: 'Kazanan seçildi. Açılan taslak siparişleri kontrol edip onaylayın.',
+  email: 'Teklif isteği e-posta kuyruğuna alındı. Durumunu Yazışma sekmesinde görebilirsiniz.',
   cancel: 'Teklif isteği iptal edildi.',
 })
 
@@ -187,7 +209,12 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
     else if (action === 'cancel') await ctx.commands.dispatch(CancelRfq, ref)
     else if (action === 'award') {
       const reason = str(ctx.body.reason).trim()
-      await ctx.commands.dispatch(AwardRfq, { ...ref, bidId: str(ctx.body.bidId), ...(reason ? { reason } : {}) })
+      const bidId = str(ctx.body.bidId)
+      const lines = doc.lines.map((l) => ({ rfqLineId: l.id, bidId: str(ctx.body[`w_${l.id}`]) })).filter((l) => l.bidId)
+      await ctx.commands.dispatch(AwardRfq, { ...ref, ...(bidId ? { bidId } : { lines }), ...(reason ? { reason } : {}), ...(flag(ctx.body.savePrices) ? { savePrices: true } : {}) })
+    } else if (action === 'email') {
+      const recipients = list(ctx.body.mailTo).map((supplierId) => ({ supplierId, email: str(ctx.body[`to_${supplierId}`]).trim() }))
+      await ctx.commands.dispatch(EmailRfq, { ...ref, subject: str(ctx.body.subject), body: str(ctx.body.body), recipients })
     } else if (action === 'bid') {
       const supplierId = str(ctx.body.supplierId)
       const lead = str(ctx.body.leadDays)
@@ -221,6 +248,12 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+/** Tek tedarikçiye yazılmış, fiyatsız PDF çıktısı */
+export async function pdf(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { filename, data } = await ctx.queries.ask(GetRfqPdf, { id: ctx.params.id!, supplierId: ctx.params.supplierId! })
+  return { kind: 'download', filename, contentType: 'application/pdf', body: data }
+}
+
 async function form(
   ctx: HttpRequestContext,
   doc: RfqDetailDto | undefined,
@@ -228,34 +261,63 @@ async function form(
   extra: { saved?: string; failure?: FormFailure },
   status?: number
 ): Promise<HttpResponse> {
-  const [lookups, canCreate, canAward] = await Promise.all([
+  const [lookups, canCreate, canAward, canWrite, canPrices] = await Promise.all([
     ctx.queries.ask(GetPurchaseLookups, {}),
     ctx.can('purchase.rfq.create'),
     ctx.can('purchase.rfq.award'),
+    ctx.can('purchase.rfq.write-message'),
+    ctx.can('purchase.supplier-price.manage'),
   ])
   const s = doc?.status ?? 'draft'
   const editable = canCreate && s === 'draft'
   const biddable = !!doc && canCreate && (s === 'sent' || s === 'bids_received')
   const comparison = doc && doc.bids.length ? await ctx.queries.ask(GetRfqComparison, { id: doc.id }) : null
+  const draft = doc && canWrite && (s === 'draft' ? canCreate : s === 'sent' || s === 'bids_received') ? await ctx.queries.ask(GetRfqEmailDraft, { id: doc.id }) : null
+  const posted = ctx.params.action === 'email' && !!extra.failure
+  const mailTo = new Set(list(ctx.body.mailTo))
   const actions: Array<{ text: string; icon: string; form: string }> = []
-  if (doc && canCreate && s === 'draft') actions.push({ text: __('Gönder'), icon: 'ti ti-send', form: 'act-send' })
+  if (doc && canCreate && s === 'draft') actions.push({ text: __('Gönderildi işaretle'), icon: 'ti ti-send', form: 'act-send' })
   if (doc && canCreate && s !== 'awarded' && s !== 'cancelled')
     actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   const suppliers = lookups.suppliers.map((x) => ({ value: x.id, label: x.name, sublabel: x.code }))
   const supplierName = new Map(lookups.suppliers.map((x) => [x.id, x.name]))
   const rows = editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : values.lines
+  const unitName = new Map(lookups.units.map((u) => [u.code, u.name]))
+  const qtyText = (qty: string, uomCode: string) => `${trQty(qty)} ${unitName.get(uomCode) ?? uomCode}`
+  const first = doc?.lines[0]?.description ?? ''
   const issues = extra.failure ? Object.entries(extra.failure.fields).map((e) => e[1]) : []
   return respond.view(
     'purchase::rfqs/form',
     {
       doc: doc ?? null,
+      title: doc && doc.lines.length > 1 ? __('{first} ve {count} kalem', { first, count: doc.lines.length - 1 }) : first || __('Teklif isteği'),
       values,
       rows,
+      editRows: editable ? rows : [],
+      readRows: editable ? [] : (doc?.lines ?? []).map((l) => ({ name: l.description, qty: trQty(l.qty), unit: unitName.get(l.uomCode) ?? l.uomCode, price: l.estimatedPrice ? trPrice(l.estimatedPrice) : '' })),
       editable,
       biddable,
       awardable: !!doc && canAward && s === 'bids_received',
       actions,
       issues,
+      todos: doc ? rfqTodos(doc, { canCreate: !!canCreate, canAward: !!canAward, canEmail: !!draft?.canSend, orderHref: (id) => ctx.url('orders.show', { id }) }) : [],
+      canPrices,
+      email: draft
+        ? {
+            canSend: draft.canSend,
+            open: posted || s === 'draft',
+            subject: posted ? str(ctx.body.subject) : draft.subject,
+            body: posted ? str(ctx.body.body) : draft.body,
+            suppliers: draft.suppliers.map((x) => ({
+              ...x,
+              email: posted ? str(ctx.body[`to_${x.supplierId}`]) : x.email,
+              // Yeniden gönderimde yalnızca teklif vermeyenler seçili gelir.
+              checked: posted ? mailTo.has(x.supplierId) : !x.hasBid && !!x.email,
+              pdf: ctx.url('rfqs.pdf', { id: doc!.id, supplierId: x.supplierId }),
+            })),
+          }
+        : null,
+      orders: (doc?.orders ?? []).map((o) => ({ ...o, href: ctx.url('orders.show', { id: o.id }), badge: ORDER_STATUS[o.status] ?? { text: o.status, variant: 'neutral' } })),
       badge: doc ? (RFQ_STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
       meta: doc
         ? [
@@ -283,7 +345,7 @@ async function form(
                   id: l.id,
                   name: l.description,
                   qty: l.qty,
-                  uomCode: l.uomCode,
+                  qtyText: qtyText(l.qty, l.uomCode),
                   unitPrice: bl?.unitPrice ?? '',
                   discount: bl && bl.discount !== '0' ? bl.discount : '',
                   qtyOffered: bl && bl.qtyOffered !== l.qty ? bl.qtyOffered : '',
@@ -297,20 +359,26 @@ async function form(
             bids: comparison.bids.map((b) => ({
               ...b,
               totalText: `${trMoney(b.total)} ${b.currencyCode}`,
+              foreign: !b.totalLocal || b.currencyCode !== 'TRY',
               totalLocalText: b.totalLocal ? __('{totalLocal} TL', { totalLocal: trMoney(b.totalLocal) }) : __('Kur yok'),
               lead: b.leadDays === null ? '–' : __('{leadDays} gün', { leadDays: b.leadDays }),
             })),
             lines: comparison.lines.map((l) => ({
               ...l,
-              qtyText: `${trQty(l.qty)} ${l.uomCode}`,
+              qtyText: qtyText(l.qty, l.uomCode),
               cells: comparison.bids.map((b) => {
                 const o = l.offers.find((x) => x.bidId === b.bidId)
                 return o
                   ? {
+                      bidId: b.bidId,
+                      supplierName: b.supplierName,
+                      checked: ctx.params.action === 'award' ? str(ctx.body[`w_${l.rfqLineId}`]) === b.bidId : l.lowestBidId === b.bidId,
+                      awarded: !!doc?.bids.find((x) => x.id === b.bidId)?.lines.find((x) => x.rfqLineId === l.rfqLineId)?.isAwarded,
                       text: `${trPrice(o.unitPrice)} ${b.currencyCode}`,
+                      foreign: b.currencyCode !== 'TRY',
                       local: o.unitPriceLocal ? `${trPrice(o.unitPriceLocal)} TL` : '',
                       lowest: l.lowestBidId === b.bidId,
-                      partial: o.qtyOffered !== l.qty ? `${trQty(o.qtyOffered)} ${l.uomCode}` : '',
+                      partial: o.qtyOffered !== l.qty ? qtyText(o.qtyOffered, l.uomCode) : '',
                     }
                   : null
               }),

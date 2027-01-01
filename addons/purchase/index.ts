@@ -23,11 +23,17 @@ import { RETURN_RESOURCE, RETURN_SEQUENCE, returnCommandHandlers, returnQueryHan
 import {
   REQUISITION_RESOURCE,
   REQUISITION_SEQUENCE,
+  afterPoolOrders,
   requisitionCommandHandlers,
   requisitionHooks,
   requisitionQueryHandlers,
 } from './application/requisitions.ts'
 import { matchCommandHandlers, matchQueryHandlers } from './application/match.ts'
+import { followUpCommandHandlers } from './application/follow-up.ts'
+import { insightQueryHandlers } from './application/insights.ts'
+import { poolCommandHandlers, poolQueryHandlers } from './application/pool.ts'
+import { sendingCommandHandlers, sendingQueryHandlers } from './application/sending.ts'
+import { purchaseReminders, reminderCommandHandlers } from './application/reminders.ts'
 import { reportQueryHandlers } from './application/reports.ts'
 import { RFQ_SEQUENCE, rfqCommandHandlers, rfqQueryHandlers } from './application/rfqs.ts'
 import {
@@ -91,7 +97,11 @@ export default defineModule({
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
       ...orderCommandHandlers(deps, combineHooks(billingHooks(), receiptHooks(), requisitionHooks(), agreementHooks(), subcontractHooks())),
+      ...followUpCommandHandlers(deps),
+      ...sendingCommandHandlers(deps),
+      ...reminderCommandHandlers(deps),
       ...requisitionCommandHandlers(deps),
+      ...poolCommandHandlers(deps, (ctx, ids, orders) => afterPoolOrders(deps, ctx, ids, orders)),
       ...matchCommandHandlers(deps),
       ...rfqCommandHandlers(deps),
       ...agreementCommandHandlers(deps),
@@ -109,10 +119,13 @@ export default defineModule({
     const queryHandlers: unknown[] = [
       ...supplierPriceQueryHandlers(deps),
       ...orderQueryHandlers(deps),
+      ...insightQueryHandlers(deps),
+      ...sendingQueryHandlers(deps),
       ...billingQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...returnBillingQueryHandlers(deps),
       ...requisitionQueryHandlers(deps),
+      ...poolQueryHandlers(deps),
       ...matchQueryHandlers(deps),
       ...rfqQueryHandlers(deps),
       ...agreementQueryHandlers(deps),
@@ -125,6 +138,8 @@ export default defineModule({
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)
     for (const handler of queryHandlers) ctx.queries.register(handler as never)
+    ctx.jobs.register(purchaseReminders.job as never)
+    ctx.jobs.schedule(purchaseReminders.schedule(process.env.ATLAS_PURCHASE_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

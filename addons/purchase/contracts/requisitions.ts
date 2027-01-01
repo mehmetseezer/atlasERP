@@ -23,6 +23,10 @@ export interface PurchaseRequisitionLineDto {
   readonly orderId: string | null
   readonly orderNo: string
   readonly orderLineId: string | null
+  /** open: sırada · rfq: teklif toplanıyor · draft: sipariş hazırlanıyor · ordered · partial · received */
+  readonly progress: 'open' | 'rfq' | 'draft' | 'ordered' | 'partial' | 'received'
+  /** Sipariş onaylandıysa geçerli teslim günü */
+  readonly dueDate: string
 }
 
 export interface PurchaseRequisitionDto {

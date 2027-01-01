@@ -13,6 +13,8 @@ export interface PurchaseSettingsDto {
   readonly rfqMinSuppliers: number
   readonly rfqThreshold: string
   readonly requireAwardReason: boolean
+  /** Sipariş iletildikten kaç gün sonra tedarikçi teyidi aranır */
+  readonly ackDays: number
   readonly version: number
 }
 

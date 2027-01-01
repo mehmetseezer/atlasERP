@@ -21,6 +21,8 @@ export interface BidLineDto {
   readonly discount: string
   readonly qtyOffered: string
   readonly leadDays: number | null
+  /** Satır bu teklife verildi */
+  readonly isAwarded: boolean
 }
 
 export interface BidDto {
@@ -51,6 +53,8 @@ export interface RfqDto {
   readonly winnerBidId: string | null
   readonly awardReason: string
   readonly orderId: string | null
+  /** Gönderildiği an; taslakta boş */
+  readonly sentAt: string
   readonly orderNo: string
   readonly bidCount: number
   readonly version: number
@@ -58,6 +62,10 @@ export interface RfqDto {
 }
 
 export interface RfqDetailDto extends RfqDto {
+  /** Teklif isteğinden açılan siparişler; kalemler bölündüyse birden çok olur */
+  readonly orders: ReadonlyArray<{ readonly id: string; readonly number: string; readonly status: string; readonly supplierName: string }>
+  /** İsteğin e-postayla gittiği tedarikçiler */
+  readonly mailedSupplierIds: readonly string[]
   readonly lines: readonly RfqLineDto[]
   readonly bids: readonly BidDto[]
 }
@@ -157,12 +165,19 @@ export const UpdateRfq = defineCommand<RfqInput & Ref, RfqDetailDto>('purchase.u
 export const SendRfq = defineCommand<Ref, RfqDetailDto>('purchase.send-rfq.v1')
 /** İzin: purchase.rfq.create. Tedarikçi teklifi girilir veya güncellenir (tedarikçi başına bir teklif). */
 export const SaveBid = defineCommand<BidInput, RfqDetailDto>('purchase.save-bid.v1')
+export interface AwardRfqInput extends Ref {
+  /** Bütün satırlar bu teklife verilir */
+  readonly bidId?: string
+  /** Satır satır seçim; `bidId` verilmezse zorunludur. Seçilmeyen satır siparişe dönmez. */
+  readonly lines?: ReadonlyArray<{ readonly rfqLineId: string; readonly bidId: string }>
+  readonly reason?: string
+  /** Kazanan fiyatları tedarikçi fiyat listesine yazar (izin: purchase.supplier-price.manage) */
+  readonly savePrices?: boolean
+}
 /**
- * İzin: purchase.rfq.award. Kazanan teklif seçilir ve tedarikçiye taslak sipariş açılır; en düşük
+ * İzin: purchase.rfq.award. Kazanan seçilir ve kazanan her tedarikçiye taslak sipariş açılır; en düşük
  * teklif seçilmediyse gerekçe zorunludur (parametre).
  */
-export const AwardRfq = defineCommand<Ref & { readonly bidId: string; readonly reason?: string }, RfqDetailDto>(
-  'purchase.award-rfq.v1'
-)
+export const AwardRfq = defineCommand<AwardRfqInput, RfqDetailDto>('purchase.award-rfq.v1')
 /** İzin: purchase.rfq.create */
 export const CancelRfq = defineCommand<Ref, RfqDetailDto>('purchase.cancel-rfq.v1')

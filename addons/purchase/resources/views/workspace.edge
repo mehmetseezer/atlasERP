@@ -1,25 +1,53 @@
-{{-- Satın alma · Çalışma alanı (üreten: atlas module:new) --}}
+{{-- Satın alma · Çalışma alanı: günün işi, sonra gidişat (ADR-0072) --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { tabs: [{ label: 'Satın alma', active: true }], groups: [] })
+  @!component('ui::components/realtime', { module: 'purchase', events: ['purchase.order-confirmed.v1', 'purchase.order-cancelled.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satın alma', active: true }],
+    groups: [{ caption: 'Kayıt', items: [...(canOrder ? [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.newOrder }] : []), ...(canRequest ? [{ text: 'Yeni talep', icon: 'ti ti-file-description', href: links.newRequest }] : [])] }]
+  })
   @!component('ui::components/page_header', { title: 'Satın alma', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Çalışma alanı' }] })
-  <div class="ax-ws">
-    <div class="ax-ws__main">
-      <section>
-        <h2 class="ax-ws__title">Özet</h2>
-        @if(tiles.length)
-          <div class="ax-tiles">
-            @each(t in tiles)
-              @!component('ui::components/stat_card', t)
-            @end
-          </div>
-        @else
-          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Henüz kayıt türü yok', description: 'atlas make:entity ile bu modüle ilk kayıt türünü ekleyin.' })
-        @end
-      </section>
-      @!component('ui::components/report_charts', { charts: charts })
+  <div class="ax-ws__main">
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
     </div>
-    <aside class="ax-ws__side">
-      @!component('ui::components/link_list', { groups: sideLinks })
-    </aside>
+    @component('ui::components/card', { title: 'İlgilenmeniz gerekenler', flush: true })
+      @if(todos.length)
+        @include('purchase::partials/_todos')
+        @if(moreTodos)
+          <p style="margin: 0; padding: 12px 16px; border-top: 1px solid var(--ax-border)"><a href="{{ links.orders }}">{{ moreTodos }} konu daha var, siparişlere bak</a></p>
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0; padding: 12px 16px">Geciken teslim, gönderilmemiş sipariş ya da bekleyen talep yok.</p>
+      @end
+    @end
+    @if(upcoming.length)
+      @component('ui::components/card', { title: 'Yedi gün içinde gelecek mallar', flush: true })
+        @slot('headerActions')
+          @!component('ui::components/button', { text: 'Mal bekleyenlerin tümü', href: links.toReceive, variant: 'subtle', size: 'sm' })
+        @end
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Teslim günü</th>
+            <th scope="col">Tedarikçi</th>
+            <th scope="col">Sipariş</th>
+            <th scope="col">Durum</th>
+          @end
+          @each(o in upcoming)
+            <tr>
+              <td style="white-space: nowrap">{{ o.date }}</td>
+              <td>{{ o.supplierName }}</td>
+              <td style="white-space: nowrap"><a href="{{ o.href }}">{{ o.number }}</a></td>
+              <td>{{ o.state }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+    @!component('ui::components/report_charts', { charts: charts })
+    @if(others.length)
+      @!component('ui::components/link_list', { groups: others })
+    @end
   </div>
 @end
