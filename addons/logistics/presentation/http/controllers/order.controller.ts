@@ -16,6 +16,7 @@ import {
   OrderMachine,
   OrderLoadTypeOptions,
   OrderBodyOptions,
+  OrderStopKindOptions,
   ListTrips,
   ListOrderLinkChoices,
   OrderPanel,
@@ -166,6 +167,21 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
 }
 
+interface StopValues {
+  kind: string
+  place: string
+  address: string
+  contact: string
+}
+/** Formdaki en büyük durak sırası; silinen satırın yeri boş kalır. */
+const MAX_STOP_INDEX = 500
+/** Alan adları l<sıra>_<alan> biçimindedir. El değmemiş satır kaydedilmez. */
+const readStops = (ctx: HttpRequestContext): StopValues[] =>
+  Array.from({ length: Math.min(Number(str(ctx.body.lineCount)) || 0, MAX_STOP_INDEX) }, (_v, i) => {
+    const at = (name: string) => str(ctx.body[`l${i}_${name}`])
+    return { kind: at('kind'), place: at('place'), address: at('address'), contact: at('contact') }
+  }).filter((s) => s.place || s.address || s.contact)
+
 interface Values {
   customerId: string
   customerRef: string
@@ -176,6 +192,7 @@ interface Values {
   loadOn: string
   loadTime: string
   loadContact: string
+  stops: StopValues[]
   unloadPlace: string
   unloadAddress: string
   unloadOn: string
@@ -217,12 +234,13 @@ async function form(
       record: record ?? null,
       title: record ? record.cargo : __('Yeni taşıma işi'),
       number: record ? record.number : '',
-      values,
+      values: { stops: [], ...values },
       options: {
         customerId: withCurrent(contactsPartnerChoices, values.customerId),
         ownerId: withCurrent(withMe(ctx, baseUserChoices), values.ownerId),
         loadType: OrderLoadTypeOptions,
         body: OrderBodyOptions,
+        stopKind: OrderStopKindOptions,
       },
       editable: record ? canUpdate && open : canCreate,
       system: record ? { tripId: optionLabel(tripChoices, record.tripId), cost: money(record.cost), profit: money(record.profit), deliveredOn: dmy(record.deliveredOn), deliveredTo: record.deliveredTo, invoiceId: optionLabel(financeInvoiceChoices, record.invoiceId), cancelReason: record.cancelReason } : {},
@@ -261,6 +279,7 @@ const valuesOf = (d: OrderDto): Values => ({
   loadOn: d.loadOn ?? '',
   loadTime: d.loadTime,
   loadContact: d.loadContact,
+  stops: d.stops.map((s) => ({ ...s })),
   unloadPlace: d.unloadPlace,
   unloadAddress: d.unloadAddress,
   unloadOn: d.unloadOn ?? '',
@@ -285,6 +304,7 @@ const read = (ctx: HttpRequestContext): Values => ({
   loadOn: str(ctx.body.loadOn),
   loadTime: str(ctx.body.loadTime),
   loadContact: str(ctx.body.loadContact),
+  stops: readStops(ctx),
   unloadPlace: str(ctx.body.unloadPlace),
   unloadAddress: str(ctx.body.unloadAddress),
   unloadOn: str(ctx.body.unloadOn),
@@ -314,6 +334,7 @@ const inputOf = (v: Values) =>
     ...(v.loadOn ? { loadOn: v.loadOn } : {}),
     loadTime: v.loadTime,
     loadContact: v.loadContact,
+    stops: v.stops,
     unloadPlace: v.unloadPlace,
     unloadAddress: v.unloadAddress,
     ...(v.unloadOn ? { unloadOn: v.unloadOn } : {}),

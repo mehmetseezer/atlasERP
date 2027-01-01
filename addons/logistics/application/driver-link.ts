@@ -6,6 +6,7 @@ import { AuthorizationError, ConflictError, NotFoundError, __, dateText, numberL
 import { ID, InputReader, localDate, maskSecret, type CommandBus, type CommandHandlerRegistration, type HandlerContext, type QueryBus, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CreateCarrierDriver, DeliverOrder, DepartTrip, GetDriverPage, GetTrip, RenewTripLink, ReportFromDriver, UpdateCarrierDriver, type DriverPageDto, type DriverReport, type OrderStatus, type TripDetailDto, type TripStatus } from '../contracts/index.ts'
 import type { LogisticsDeps } from './deps.ts'
+import { routeOf } from './route.ts'
 import { carrierVehicle, TRIP } from './flow.ts'
 import type { TripRow } from './trip.ts'
 
@@ -142,6 +143,7 @@ export function driverLinkQueryHandlers({ t, s }: LogisticsDeps) {
         plate: trip.plate,
         driverName: driver?.name ?? '',
         departsOn: dateText(trip.departs_on),
+        route: routeOf(orders),
         orders: orders.map((o) => ({
           id: o.id,
           number: o.number,

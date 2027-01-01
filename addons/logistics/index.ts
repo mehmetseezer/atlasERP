@@ -61,6 +61,7 @@ import { billingCommandHandlers } from './application/billing.ts'
 import { checkQueryHandlers } from './application/checks.ts'
 import { describeDocument } from './application/document-owner.ts'
 import { driverLinkCommandHandlers, driverLinkQueryHandlers } from './application/driver-link.ts'
+import { routeQueryHandlers } from './application/route.ts'
 import { overviewQueryHandlers } from './application/overview.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
 import { carrierVehicleRules, documentRules, offerRules, orderRules } from './application/record-rules.ts'
@@ -128,6 +129,7 @@ export default defineModule({
       ...planningQueryHandlers(deps),
       ...checkQueryHandlers(deps),
       ...driverLinkQueryHandlers(deps),
+      ...routeQueryHandlers(deps),
       ...overviewQueryHandlers(deps),
       // atlas:queries
     ]

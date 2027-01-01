@@ -1,0 +1,18 @@
+{{-- Ara durak satırı: s durağın değerleri, i sırası --}}
+<tr>
+  <td>
+    @!component('ui::components/select', { name: 'l' + i + '_kind', value: s.kind, size: 'sm', error: err('stops.' + i + '.kind'), options: options.stopKind, attributes: { 'aria-label': 'Yapılacak iş' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_place', value: s.place, size: 'sm', error: err('stops.' + i + '.place'), attributes: { 'aria-label': 'Durak yeri' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_address', value: s.address, size: 'sm', error: err('stops.' + i + '.address'), attributes: { 'aria-label': 'Adres' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_contact', value: s.contact, size: 'sm', error: err('stops.' + i + '.contact'), attributes: { 'aria-label': 'Yetkili ve telefon' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Durağı sil', 'title': 'Durağı sil' } })
+  </td>
+</tr>

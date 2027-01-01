@@ -39,6 +39,7 @@ import {
   type OrderLoadType,
   type OrderBody,
   type OrderDto,
+  type OrderStopDto,
   type OrderInput,
 } from '../contracts/index.ts'
 
@@ -57,6 +58,8 @@ export type OrderRow = {
   load_on: string
   load_time: string
   load_contact: string
+  /** OrderStopDto listesi, JSON */
+  stops: string
   unload_place: string
   unload_address: string
   unload_on: string | null
@@ -110,6 +113,7 @@ export function toOrder(r: OrderRow): OrderDto {
     loadOn: r.load_on,
     loadTime: r.load_time,
     loadContact: r.load_contact,
+    stops: JSON.parse(r.stops) as OrderStopDto[],
     unloadPlace: r.unload_place,
     unloadAddress: r.unload_address,
     unloadOn: r.unload_on,
@@ -136,8 +140,30 @@ export function toOrder(r: OrderRow): OrderDto {
   }
 }
 
+const MAX_STOPS = 20
+/** Ara durakları doğrular; hata yolu "stops.<sıra>.<alan>" biçimindedir. */
+function readStops(r: InputReader, raw: unknown): OrderStopDto[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw) || raw.length > MAX_STOPS) {
+    r.issues.push({ path: 'stops', message: __('en çok {max} ara durak olabilir', { max: MAX_STOPS }) })
+    return []
+  }
+  return raw.map((item: unknown, i) => {
+    const s = new InputReader(item)
+    const stop = {
+      kind: (s.text('kind', { required: true, pattern: /^(load|unload)$/, patternMessage: __('listeden bir değer seçin') }) ?? '') as OrderStopDto['kind'],
+      place: s.text('place', { required: true, max: 200 }) ?? '',
+      address: s.text('address', { max: 200 }) ?? '',
+      contact: s.text('contact', { max: 200 }) ?? '',
+    }
+    r.absorb(`stops.${i}`, s)
+    return stop
+  })
+}
+
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
-export function readOrderInput(r: InputReader): OrderInput {
+export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
+  const stops = readStops(r, (raw as { stops?: unknown } | null | undefined)?.stops)
   const customerId = r.text('customerId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const customerRef = r.text('customerRef', { max: 200 }) ?? ''
   const saleAmount = r.text('saleAmount', { max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
@@ -171,6 +197,7 @@ export function readOrderInput(r: InputReader): OrderInput {
     loadOn: loadOn as string,
     loadTime,
     loadContact,
+    stops,
     unloadPlace,
     unloadAddress,
     ...(unloadOn !== undefined ? { unloadOn } : {}),
@@ -196,6 +223,7 @@ const columnsOf = (input: OrderInput) => ({
     load_on: input.loadOn,
     load_time: input.loadTime ?? '',
     load_contact: input.loadContact ?? '',
+    stops: JSON.stringify(input.stops ?? []),
     unload_place: input.unloadPlace,
     unload_address: input.unloadAddress ?? '',
     unload_on: input.unloadOn ?? null,
@@ -236,7 +264,7 @@ async function assertRefs(refs: OrderRefs, input: OrderInput, before?: OrderRow,
 
 /** Geçmişte görünen alan farkı */
 export const orderChanges = (before: OrderRow, after: OrderRow) =>
-  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
+  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
 
 /** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
 const CHECKS: ReadonlyArray<RecordRule<keyof OrderRow>> = translated([
@@ -365,7 +393,7 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
     access: CREATE,
     validate(input) {
       const r = new InputReader(input)
-      const value = readOrderInput(r)
+      const value = readOrderInput(r, input)
       r.done()
       return value
     },
@@ -406,7 +434,7 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const value = readOrderInput(r)
+      const value = readOrderInput(r, input)
       r.done()
       return { ...value, id, version }
     },

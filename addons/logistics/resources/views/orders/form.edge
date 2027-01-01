@@ -75,6 +75,7 @@
         @end
       </div>
     @end
+    @include('logistics::orders/_stops')
   </form>
   @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
   @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))

@@ -21,6 +21,26 @@ export const OrderBodyOptions = translated([
 ] as const)
 export type OrderBody = (typeof OrderBodyOptions)[number]['value']
 
+/** Ara durakta yapılan iş */
+export const OrderStopKindOptions = translated([
+  { value: 'unload', label: 'İndir' },
+  { value: 'load', label: 'Yükle' },
+] as const)
+export type OrderStopKind = (typeof OrderStopKindOptions)[number]['value']
+/** Yükleme ile teslim arasında uğranan yer; listedeki sıra gidiş sırasıdır */
+export interface OrderStopDto {
+  readonly kind: OrderStopKind
+  readonly place: string
+  readonly address: string
+  readonly contact: string
+}
+export interface OrderStopInput {
+  readonly kind: OrderStopKind
+  readonly place: string
+  readonly address?: string
+  readonly contact?: string
+}
+
 export interface OrderDto {
   readonly id: string
   readonly number: string
@@ -33,6 +53,7 @@ export interface OrderDto {
   readonly loadOn: string
   readonly loadTime: string
   readonly loadContact: string
+  readonly stops: readonly OrderStopDto[]
   readonly unloadPlace: string
   readonly unloadAddress: string
   readonly unloadOn: string | null
@@ -68,6 +89,7 @@ export interface OrderInput {
   readonly loadOn: string
   readonly loadTime?: string
   readonly loadContact?: string
+  readonly stops?: readonly OrderStopInput[]
   readonly unloadPlace: string
   readonly unloadAddress?: string
   readonly unloadOn?: string

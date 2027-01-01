@@ -12,6 +12,7 @@ import {
   CancelTrip,
   CreateTripBill,
   GetTripChecks,
+  GetTripRoute,
   RenewTripLink,
   TripMachine,
   TripSourceOptions,
@@ -25,6 +26,7 @@ import {
 } from '../../../contracts/index.ts'
 import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './trip-line.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { routeScreen } from '../route-screen.ts'
 
 const PREFIX = 'trips'
 const can = (ctx: HttpRequestContext) =>
@@ -186,8 +188,8 @@ const CHECKS = translated({ ok: ['Tamam', 'success'], soon: ['Yaklaşıyor', 'wa
 
 /** Belge denetimi, şoför bağlantısı ve nakliyeci faturası */
 async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
-  if (!d) return { problems: [], passed: [], figs: [], driverLink: null, canBill: false, related: [] }
-  const [checks, canDocument, canUpdate, canBill, canOpenBill] = await Promise.all([ctx.queries.ask(GetTripChecks, { id: d.id }), ctx.can('logistics.document.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.bill'), ctx.can('finance.vendor-bill.read')])
+  if (!d) return { problems: [], passed: [], figs: [], route: null, driverLink: null, canBill: false, related: [] }
+  const [checks, route, canDocument, canUpdate, canBill, canOpenBill] = await Promise.all([ctx.queries.ask(GetTripChecks, { id: d.id }), ctx.queries.ask(GetTripRoute, { id: d.id }), ctx.can('logistics.document.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.bill'), ctx.can('finance.vendor-bill.read')])
   const url = d.token && canUpdate && (d.status === 'planned' || d.status === 'on_road') ? ctx.fullUrl('driver.show', { token: d.token }) : ''
   const fine = checks.filter((c) => c.state === 'ok')
   return {
@@ -196,6 +198,7 @@ async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
       { label: __('Maliyet (TL)'), value: money(d.cost ?? '0') },
       { label: __('Kâr (TL)'), value: money(d.profit ?? '0') },
     ],
+    route: route.points.length ? routeScreen(route) : null,
     passed: fine.map((c) => ({ label: c.label, value: c.detail })),
     problems: checks.filter((c) => c.state !== 'ok').map((c) => ({
       label: c.label,

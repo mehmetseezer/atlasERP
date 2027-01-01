@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { normalizePlate } from '../../domain/plate.ts'
 import { exceedsLimit, tripResult } from '../../domain/profit.ts'
 import { documentCheck, latest } from '../../domain/readiness.ts'
+import { mapLinks, tripRoute, type RouteOrder } from '../../domain/route.ts'
 
 describe('sefer kârı', () => {
   it('maliyet satış tutarı oranında bölünür ve kuruşu kuruşuna tutar', () => {
@@ -37,4 +38,28 @@ describe('belge denetimi', () => {
 it('plaka boşluksuz ve büyük harfle saklanır', () => {
   expect(normalizePlate(' 34 abc 123 ')).toBe('34ABC123')
   expect(normalizePlate(' - ')).toBe('')
+})
+
+describe('rota', () => {
+  const order = (number: string, from: string, to: string, loadOn: string, unloadOn: string | null, stops: RouteOrder['stops'] = []): RouteOrder => ({
+    number,
+    load: { place: from, address: '', contact: '', on: loadOn, time: '' },
+    stops,
+    unload: { place: to, address: '', contact: '', on: unloadOn, time: '' },
+  })
+  const stop = (kind: 'load' | 'unload', place: string) => ({ kind, place, address: '', contact: '' })
+  const places = (orders: RouteOrder[]) => tripRoute(orders).map((p) => p.place)
+  it('işin durakları yazıldığı sırada kalır', () => {
+    expect(places([order('1', 'A', 'D', '2027-01-01', null, [stop('unload', 'B'), stop('load', 'C')])])).toEqual(['A', 'B', 'C', 'D'])
+  })
+  it('birden çok işte önce yüklenir, sonra gününe göre indirilir', () => {
+    expect(places([order('1', 'A', 'Z', '2027-01-01', '2027-01-03', [stop('unload', 'Y')]), order('2', 'B', 'X', '2027-01-01', '2027-01-02')])).toEqual(['A', 'B', 'X', 'Y', 'Z'])
+  })
+  it('harita adresi uzun rotayı böler, aynı yeri art arda yazmaz', () => {
+    const at = (...names: string[]) => names.map((place) => ({ place, address: '' }))
+    expect(mapLinks(at('A'))).toEqual([])
+    const query = (url: string) => Object.fromEntries(new URL(url).searchParams)
+    expect(mapLinks(at('A', 'A', 'B & C', 'D')).map(query)).toMatchObject([{ origin: 'A', waypoints: 'B & C', destination: 'D' }])
+    expect(mapLinks(at('1', '2', '3', '4', '5', '6')).map(query)).toMatchObject([{ origin: '1', waypoints: '2|3|4', destination: '5' }, { origin: '5', destination: '6' }])
+  })
 })

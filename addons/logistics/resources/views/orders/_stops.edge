@@ -1,0 +1,52 @@
+{{-- Nakliye · İşin ara durakları. Satır ekleme ve silme: axLineRows (packages/ui/js) --}}
+@component('ui::components/accordion', { title: 'Ara duraklar', open: true, summary: [{ label: 'Durak', value: String(values.stops.length) }] })
+  @if(err('stops'))
+    @!component('ui::components/alert', { variant: 'danger', message: err('stops'), layout: 'singleline' })
+  @end
+  @if(editable)
+    <div x-data="axLineRows()" data-testid="order-stops">
+      <input type="hidden" name="lineCount" value="{{ values.stops.length }}" x-ref="count" />
+      <p class="ax-field__hint">Yükleme ile teslim arasında uğranacak yerleri gidiş sırasıyla yazın. Ara durak yoksa boş bırakın.</p>
+      @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+        @slot('header')
+          <th scope="col" style="min-width: 130px">Yapılacak iş</th>
+          <th scope="col" style="min-width: 160px">Durak yeri <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" style="min-width: 200px">Adres</th>
+          <th scope="col" style="min-width: 160px">Yetkili ve telefon</th>
+          <th scope="col"><span class="sr-only">İşlemler</span></th>
+        @end
+        @each((s, i) in values.stops)
+          @include('logistics::orders/_stop')
+        @end
+      @end
+      <template x-ref="blank">
+        @each(s in [{ kind: 'unload', place: '', address: '', contact: '' }])
+          @let(i = '__i__')
+          @include('logistics::orders/_stop')
+        @end
+      </template>
+      <div style="margin-top: 8px">
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Durak ekle', attributes: { '@click': 'addLine()', 'data-testid': 'add-stop' } })
+      </div>
+    </div>
+  @elseif(values.stops.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Yapılacak iş</th>
+        <th scope="col">Durak yeri</th>
+        <th scope="col">Adres</th>
+        <th scope="col">Yetkili ve telefon</th>
+      @end
+      @each(s in values.stops)
+        <tr>
+          <td>{{ options.stopKind.find((o) => o.value === s.kind)?.label }}</td>
+          <td>{{ s.place }}</td>
+          <td>{{ s.address }}</td>
+          <td>{{ s.contact }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    <p class="ax-muted" style="margin: 0">Ara durak yok.</p>
+  @end
+@end

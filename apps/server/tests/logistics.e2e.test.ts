@@ -145,6 +145,25 @@ describe('Nakliye', () => {
     expect(await getOrder(again.id)).toMatchObject({ status: 'requested', tripId: null, cost: null })
   })
 
+  it('ara duraklar formdan girilir; seferde ve şoför sayfasında rota sırayla görünür', async () => {
+    const o = await order({ loadAddress: 'Liman Yolu 5' })
+    const form = { customerId: customer, ownerId: planner, loadPlace: 'Gebze, Kocaeli', loadAddress: 'Liman Yolu 5', loadOn: day(), unloadPlace: 'Kemalpaşa, İzmir', loadType: 'full', cargo: 'Koli', saleAmount: '20000' }
+    const bad = await web.post(`/logistics/orders/${o.id}`, { ...form, version: String(o.version), lineCount: '1', l0_kind: 'unload', l0_address: 'Yeri yazılmadı' })
+    expect(bad.status).toBe(422)
+    expect(bad.text).toContain('Yeri yazılmadı')
+    const saved = await web.post(`/logistics/orders/${o.id}`, { ...form, version: String(o.version), lineCount: '4', l0_kind: 'load', l0_place: 'Gemlik, Bursa', l2_kind: 'unload', l2_place: 'Akhisar, Manisa', l2_contact: 'Derya Ak', l3_kind: 'unload' })
+    expect(saved.status).toBe(303)
+    const withStops = await ask<Order & { stops: Array<{ kind: string; place: string }> }>('get-order', { id: o.id })
+    expect(withStops.stops.map((s) => [s.kind, s.place])).toEqual([['load', 'Gemlik, Bursa'], ['unload', 'Akhisar, Manisa']])
+    expect((await web.get(`/logistics/orders/${o.id}`)).text).toContain('value="Akhisar, Manisa"')
+    const trip = await getTrip((await plan(withStops, { mode: 'carrier', carrierId, plate: '41 RT 001' })).tripId!)
+    for (const text of [(await web.get(`/logistics/trips/${trip.id}`)).text, (await harness.client().get(`/logistics/driver/${trip.token}`)).text]) {
+      const at = ['Gebze, Kocaeli', 'Gemlik, Bursa', 'Akhisar, Manisa', 'Kemalpaşa, İzmir'].map((p) => text.indexOf(p, text.indexOf('data-route')))
+      expect(at.every((x, i) => x > (at[i - 1] ?? 0))).toBe(true)
+      expect(text).toContain('https://www.google.com/maps/dir/?api=1')
+    }
+  })
+
   it('yalnız kendi yükünü taşıyabilen nakliyeciye iş verilmez', async () => {
     const own = await partner('Kendi Yükü Ltd', ['supplier'], 'DE100000003')
     const k2 = await run('create-carrier', { partnerId: own, name: 'Kendi Yükü', kind: 'company', licence: 'K2', active: true })

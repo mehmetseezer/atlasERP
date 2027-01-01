@@ -3,6 +3,7 @@ import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetDriverPage, ReportFromDriver, type DriverReport } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { routeScreen } from '../route-screen.ts'
 
 const FIELDS = ['orderId', 'deliveredTo', 'plate', 'trailerPlate', 'driverName', 'driverPhone', 'nationalId', 'note'] as const
 const DONE = translated({
@@ -20,6 +21,7 @@ async function page(ctx: HttpRequestContext, extra: { values?: Record<string, st
     'logistics::driver',
     {
       trip,
+      route: routeScreen(trip.route),
       title: __('Sefer {number}', { number: trip.number }),
       // Aracını henüz bildirmemiş nakliyeci önce araç bilgisini yazar.
       askDetails: trip.external && trip.status === 'planned',

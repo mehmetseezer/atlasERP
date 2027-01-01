@@ -67,7 +67,7 @@ export async function logisticsJobs(d: Demo): Promise<void> {
 
   // Piyasadan araç: iki parsiyel yük tek seferde; nakliyecinin faturası geldi
   await w.at(-21, '10:00')
-  const first = await plan(await order('delta', 'Tuzla, İstanbul', 'Kemalpaşa, İzmir', '18 palet kuru gıda', '32000', -20, { weightKg: '11500', pallets: 18, loadType: 'partial', body: 'semi', customerRef: 'DG-4471' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '36000', plate: '41 DMO 410', carrierDriverId: selim })
+  const first = await plan(await order('delta', 'Tuzla, İstanbul', 'Kemalpaşa, İzmir', '18 palet kuru gıda', '32000', -20, { weightKg: '11500', pallets: 18, loadType: 'partial', body: 'semi', customerRef: 'DG-4471', stops: [{ kind: 'unload', place: 'Susurluk, Balıkesir', address: 'Organize Sanayi Bölgesi 2. Cadde 8', contact: 'Hale Koç, +90 266 555 10 10' }] }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '36000', plate: '41 DMO 410', carrierDriverId: selim })
   const second = await plan(await order('ege', 'Dudullu, İstanbul', 'Bornova, İzmir', '9 palet ofis ekipmanı', '17500', -20, { weightKg: '4200', pallets: 9, loadType: 'partial', body: 'semi' }), { mode: 'trip', tripId: first.tripId! })
   await w.at(-20, '08:40')
   await depart(first.tripId!)
@@ -83,7 +83,7 @@ export async function logisticsJobs(d: Demo): Promise<void> {
 
   // Yolda: nakliyecinin faturası bekleniyor
   await w.at(-1, '09:00')
-  const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
+  const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { stops: [{ kind: 'load', place: 'İnegöl, Bursa', contact: 'Mobilya atölyesi' }, { kind: 'unload', place: 'Sivrihisar, Eskişehir' }], weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
   await depart(moving.tripId!)
 
   // Muayenesi dolan dış araç: sefer yola çıkamaz, belge yenilenmeli

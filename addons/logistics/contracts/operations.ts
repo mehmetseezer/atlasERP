@@ -1,7 +1,7 @@
 /** Nakliyenin elle yazılan sorgu ve komutları: araç atama, sefer denetimi, faturalar, şoför bağlantısı ve çalışma alanı. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { TripDetailDto, TripStatus } from './trip.ts'
-import type { OrderStatus } from './order.ts'
+import type { OrderStatus, OrderStopKind } from './order.ts'
 
 export interface Choice {
   readonly value: string
@@ -30,6 +30,23 @@ export interface TripCheckDto {
 /** İzin: logistics.trip.read. Aracın, şoförün ve nakliyecinin eksik ya da süresi dolmuş bilgileri. */
 export const GetTripChecks = defineQuery<{ readonly id: string }, readonly TripCheckDto[]>('logistics.get-trip-checks.v1')
 
+export interface TripRouteDto {
+  /** Yükleme, ara durak ve teslim noktaları gidiş sırasıyla */
+  readonly points: ReadonlyArray<{
+    readonly kind: OrderStopKind
+    readonly place: string
+    readonly address: string
+    readonly contact: string
+    readonly on: string | null
+    readonly time: string
+    readonly orderNumber: string
+  }>
+  /** Google Haritalar yol tarifi; uzun rotada birden çok bölüm */
+  readonly mapUrls: readonly string[]
+}
+/** İzin: logistics.trip.read */
+export const GetTripRoute = defineQuery<{ readonly id: string }, TripRouteDto>('logistics.get-trip-route.v1')
+
 /** İzin: logistics.trip.bill ve finance.vendor-bill.create. Nakliyeciyle anlaşılan tutardan satıcı faturası taslağı. */
 export const CreateTripBill = defineCommand<{ readonly id: string; readonly version: number }, { readonly billId: string }>('logistics.create-trip-bill.v1')
 /** İzin: logistics.trip.update. Şoför bağlantısını yeniler; önceki adres çalışmaz. */
@@ -44,6 +61,7 @@ export interface DriverPageDto {
   readonly plate: string
   readonly driverName: string
   readonly departsOn: string
+  readonly route: TripRouteDto
   readonly orders: ReadonlyArray<{
     readonly id: string
     readonly number: string

@@ -20,7 +20,7 @@ async function page(ctx: HttpRequestContext, order: OrderDto, values: Values, fa
       failure,
       choices,
       facts: [
-        { label: __('Güzergâh'), value: `${order.loadPlace} - ${order.unloadPlace}` },
+        { label: __('Güzergâh'), value: [order.loadPlace, ...order.stops.map((s) => s.place), order.unloadPlace].join(' - ') },
         { label: __('Yükleme günü'), value: [dateText(order.loadOn), order.loadTime].filter(Boolean).join(' ') },
         { label: __('Yük'), value: [order.cargo, weight, order.pallets ? __('{pallets} palet ya da kap', { pallets: order.pallets }) : ''].filter(Boolean).join(', ') },
         { label: __('Yükleme şekli'), value: labelOf(OrderLoadTypeOptions, order.loadType) },

@@ -4,12 +4,13 @@
 
 Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yükü kendi araçla ya da piyasadan bulunan araçla taşınır, hangi aracın ne kazandırdığı ve hangi belgenin süresinin dolduğu görünür. Kapsam:
 
-- Taşıma işi: müşteri, yükleme ve teslim yeri, yük, istenen kasa, müşteriye satış fiyatı.
+- Taşıma işi: müşteri, yükleme ve teslim yeri, ara duraklar, yük, istenen kasa, müşteriye satış fiyatı.
 - Araç atama: filodaki araç, piyasadan araç ya da hazırlanan bir sefere ekleme (parsiyel).
 - Nakliyeciler, dış araçlar (öz mal, şirket aracı, kiralık) ve dış şoförler.
 - Nakliyeci teklifleri: bir iş için birden çok fiyat, kabul edilen teklif araca dönüşür.
 - Belgeler: şirketin, kendi araç ve sürücülerin, nakliyecinin, dış aracın ve şoförün süreli belgeleri; dosyası Ekler panelindedir.
 - Sefer kârı: satış, nakliyeciyle anlaşılan, giderler ve kâr; parsiyelde maliyet işlere bölünür.
+- Rota: seferdeki bütün işlerin yükleme, durak ve teslim noktaları sırayla; Google Haritalar'da açılır.
 - Şoför bağlantısı: oturum açmadan araç bilgisini, yola çıkışı, teslimi ve sorunu bildirme.
 - Müşteri faturası ve nakliyeci faturası taslakları.
 
@@ -18,7 +19,7 @@ Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yük
 - Yurt dışı taşıma (TIR karnesi, CMR, gümrük).
 - Müşterinin depodaki malı (mal sahibi bazında stok) ve depolama ücreti: sonraki dilim.
 - Hat ve müşteri bazında fiyat tarifesi, U-ETDS bildirimi, müşteriye açık takip bağlantısı: sonraki dilim.
-- Araç takip (GPS) ve rota planlama.
+- Aracın canlı konumu (GPS), mesafe hesabı ve en kısa yola göre durak sıralama.
 
 ## Bağımlılıklar
 
@@ -28,7 +29,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`Cre
 
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
-| `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, yük, satış tutarı, sefer, maliyet payı, kâr, fatura |
+| `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura |
 | `logistics_trips`, `logistics_trip_lines` | Sefer (SF-) ve giderleri | araç kaynağı (`own`, `carrier`), araç, şoför, nakliyeci, anlaşılan tutar, satış, maliyet, kâr, nakliyeci faturası |
 | `logistics_carriers` | Nakliyeci | cari, türü (firma ya da kendi aracıyla çalışan şoför), yetki belgesi türü |
 | `logistics_carrier_vehicles` | Dış araç | plaka, kimin malı olduğu, kasa, dorse |
@@ -54,6 +55,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`Cre
 8. Yenisi girilen belge "yenilendi" olur, eskisi için uyarı gitmez. Sözleşme ve "diğer" türünde birden çok belge geçerli kalabilir.
 9. Nakliyeci faturası açıkken seferin nakliyecisi ve tutarı değişmez.
 10. Nakliyeci faturasına ve ayarla satış faturasına, KDV dahil tutar yılın sınırını aşıyorsa tevkifat kodu yazılır. Nakliyeciye devredilen taşımanın satış faturasına yazılmaz. Taslağı finans kontrol eder.
+11. Bir işin durakları yazıldığı sırada kalır. Seferde birden çok iş varsa günü önce olan nokta, aynı gün yükleme, sonra saati önce olan gelir. Harita bağlantısı en çok 5 noktayı taşır; uzun rota bölümlere ayrılır. Adres, yalnızca bağlantıya basılınca Google'a gider.
 
 ## Şoför bağlantısı
 

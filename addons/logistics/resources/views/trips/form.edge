@@ -25,6 +25,13 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: figs })
   @end
   @include('logistics::partials/_messages')
+  @if(route)
+    @component('ui::components/accordion', { title: 'Rota', open: true })
+      <div data-route>
+        @include('logistics::partials/_route')
+      </div>
+    @end
+  @end
   @if(record)
     @include('logistics::trips/_checks')
   @end

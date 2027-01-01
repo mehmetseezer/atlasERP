@@ -15,6 +15,12 @@
   @if(!open)
     @!component('ui::components/alert', { variant: 'info', message: 'Bu sefer kapandı.', layout: 'singleline' })
   @end
+  @if(route.items.length)
+    <section aria-label="Rota" data-route>
+      <h2 class="ax-guest__title">Rota</h2>
+      @include('logistics::partials/_route')
+    </section>
+  @end
   @if(canDepart)
     <form method="POST" action="{{ action }}" class="ax-guest__form">
       <input type="hidden" name="action" value="depart" />

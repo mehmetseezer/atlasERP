@@ -1,0 +1,9 @@
+{{-- Nakliye · Rota: sıralı noktalar ve harita bağlantısı --}}
+<div class="ax-guest__form">
+  @!component('ui::components/timeline', { items: route.items })
+  @each(m in route.maps)
+    <div>
+      @!component('ui::components/button', { text: m.text, variant: 'secondary', icon: 'ti ti-map-pin', href: m.href, attributes: { target: '_blank', rel: 'noopener noreferrer' } })
+    </div>
+  @end
+</div>
