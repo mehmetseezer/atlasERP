@@ -20,6 +20,8 @@ const shieldConfig = defineConfig({
       imgSrc: [`'self'`, 'data:', 'blob:'],
       fontSrc: [`'self'`, 'data:', '@viteUrl'],
       connectSrc: [`'self'`, ...(app.inProduction ? [] : ['ws:', 'wss:'])],
+      // Nakliye sefer haritası (Maps Embed API, ADR-0073)
+      frameSrc: [`'self'`, 'https://www.google.com/maps/embed/'],
       objectSrc: [`'none'`],
       baseUri: [`'self'`],
       formAction: [`'self'`],

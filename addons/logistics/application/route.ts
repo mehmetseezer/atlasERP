@@ -2,11 +2,13 @@
 import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetTripRoute, type TripRouteDto } from '../contracts/index.ts'
-import { mapLinks, tripRoute } from '../domain/route.ts'
+import { mapEmbed, mapLinks, tripRoute } from '../domain/route.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { toOrder, type OrderRow } from './order.ts'
+import { loadSettings } from './settings.ts'
 
-export function routeOf(rows: readonly OrderRow[]): TripRouteDto {
+/** Anahtar verilmezse gömülü harita adresi boş kalır (şoför sayfası). */
+export function routeOf(rows: readonly OrderRow[], mapKey = ''): TripRouteDto {
   const points = tripRoute(
     rows.map(toOrder).map((o) => ({
       number: o.number,
@@ -15,7 +17,7 @@ export function routeOf(rows: readonly OrderRow[]): TripRouteDto {
       unload: { place: o.unloadPlace, address: o.unloadAddress, contact: [o.receiver, o.receiverPhone].filter(Boolean).join(', '), on: o.unloadOn, time: o.unloadTime },
     }))
   )
-  return { points, mapUrls: mapLinks(points) }
+  return { points, mapUrls: mapLinks(points), embedUrl: mapEmbed(points, mapKey) }
 }
 
 export function routeQueryHandlers({ t }: LogisticsDeps) {
@@ -30,7 +32,8 @@ export function routeQueryHandlers({ t }: LogisticsDeps) {
     },
     async handle({ id }) {
       if (!(await t.trips.findOne({ id }))) throw new NotFoundError(__('Sefer bulunamadı.'))
-      return routeOf(await t.orders.find({ trip_id: id }, { orderBy: [['load_on', 'asc'], ['number', 'asc']] }))
+      const [orders, settings] = await Promise.all([t.orders.find({ trip_id: id }, { orderBy: [['load_on', 'asc'], ['number', 'asc']] }), loadSettings(t.settings)])
+      return routeOf(orders, settings.mapKey)
     },
   }
   return [get]
