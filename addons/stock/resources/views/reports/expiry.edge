@@ -15,6 +15,7 @@
         <th scope="col">Ürün</th>
         <th scope="col">Lot</th>
         <th scope="col">Lokasyon</th>
+        <th scope="col">Mal sahibi</th>
         <th scope="col" class="ax-num">Miktar</th>
       @end
       @each(r in rows)
@@ -24,6 +25,7 @@
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
           <td>{{ r.lotCode }}</td>
           <td>{{ r.locationPath }}</td>
+          <td>{{ r.ownerName }}</td>
           <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }}</td>
         </tr>
       @end

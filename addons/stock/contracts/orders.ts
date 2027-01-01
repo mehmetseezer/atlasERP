@@ -43,6 +43,10 @@ export interface DeliveryOrderInput extends ImmediateOrder {
   /** Boşsa ilk etkin ana depo */
   readonly warehouseId?: string
   readonly partnerId?: string
+  /** Malın sahibi cari; boşsa mal şirketindir */
+  readonly ownerId?: string
+  readonly vehiclePlate?: string
+  readonly driverName?: string
   readonly deliveryAddress?: string
   /**
    * Kalan miktar için yeni emir: kaynağın tamamlanmış ya da iptal edilmiş emirleri sayılmaz, yalnızca
@@ -61,6 +65,10 @@ export interface ReceiptOrderInput extends ImmediateOrder {
   readonly lines: readonly OrderLineInput[]
   readonly warehouseId?: string
   readonly partnerId?: string
+  /** Malın sahibi cari; boşsa mal şirketindir */
+  readonly ownerId?: string
+  readonly vehiclePlate?: string
+  readonly driverName?: string
   readonly date: string
   /** Müşteri iadesi girişi için `return_in`; varsayılan `receipt` */
   readonly kind?: 'receipt' | 'return_in'

@@ -23,6 +23,7 @@ import {
   CountPanel,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { ownerNames } from '../owners.ts'
 
 export const COUNT_BADGE: Record<CountStatus, { text: string; variant: string }> = translated({
   draft: { text: 'Taslak', variant: 'neutral' },
@@ -91,6 +92,7 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
   }
   if (doc && s === 'review' && canValidate) actions.push({ text: __('Doğrula'), icon: 'ti ti-circle-check', form: 'act-validate' })
   if (doc && canCreate && (s === 'draft' || s === 'in_progress' || s === 'review')) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
+  const nameOf = await ownerNames(ctx, doc?.lines ?? [])
   const current = FLOW.indexOf(s ?? 'draft')
   const scoped = doc ? locations.filter((l) => l.id === doc.locationId || l.path.startsWith(`${doc.locationPath}/`)) : []
   const panels = doc ? await ctx.panels(CountPanel, { countId: doc.id, status: doc.status }) : []
@@ -108,7 +110,7 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
       steps: doc
         ? FLOW.map((st, i) => ({ label: COUNT_BADGE[st].text, state: s === 'cancelled' ? 'todo' : i < current ? 'done' : i === current ? 'current' : 'todo' }))
         : [],
-      lines: doc?.lines ?? [],
+      lines: (doc?.lines ?? []).map((l) => ({ ...l, ownerName: nameOf(l.ownerId) })),
       options: {
         types: (Object.keys(TYPE_LABEL) as CountType[]).map((t) => ({ value: t, label: TYPE_LABEL[t] })),
         warehouses: warehouses.map((w) => ({ value: w.id, label: w.name, sublabel: w.code })),

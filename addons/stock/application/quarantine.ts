@@ -18,6 +18,7 @@ import { postMove, type PostedMove } from './moves.ts'
 import { readLines, readLots, readQty, readSource } from './production.ts'
 import type { LocationRow, WarehouseRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
+import { OWN } from './stock-queries.ts'
 import { createTransfer, quarantineOf, validateTransfer } from './transfers.ts'
 
 type Ctx = HandlerContext
@@ -79,7 +80,7 @@ async function pick(deps: StockDeps, from: LocationRow, line: QuarantineLine) {
   }
   let left = parse(line.qty, QTY)
   const parts: Array<{ lot: (typeof lots)[number] | null; qty: bigint }> = []
-  for (const q of await deps.t.quants.find({ variant_id: line.variantId, location_id: from.id })) {
+  for (const q of await deps.t.quants.find({ variant_id: line.variantId, location_id: from.id, ...OWN })) {
     const take = min(left, parse(q.qty, QTY) - parse(q.reserved_qty, QTY))
     if (take <= 0n) continue
     parts.push({ lot: lots.find((x) => x.id === q.lot_id) ?? null, qty: take })
@@ -130,6 +131,7 @@ export function quarantineCommandHandlers(deps: StockDeps) {
               from,
               to,
               lot: part.lot,
+              ownerId: null,
               date: input.date,
               transferId: null,
               transferLineId: null,

@@ -48,6 +48,8 @@ export interface TransferDto {
   readonly toLocationId: string
   readonly toLocationPath: string
   readonly partnerId: string | null
+  /** Malın sahibi cari; null ise mal şirketindir */
+  readonly ownerId: string | null
   readonly deliveryAddress: string
   readonly scheduledDate: string
   readonly doneDate: string | null
@@ -83,6 +85,7 @@ export interface TransferSummaryDto {
   readonly scheduledDate: string
   readonly doneDate: string | null
   readonly sourceNo: string
+  readonly ownerId: string | null
   readonly lineCount: number
 }
 
@@ -106,6 +109,8 @@ export interface TransferInput {
   readonly fromLocationId?: string
   readonly toLocationId?: string
   readonly partnerId?: string
+  /** Malın sahibi cari (emanet mal); boşsa mal şirketindir. Başkasının malı değerlenmez, satılabilir miktara girmez. */
+  readonly ownerId?: string
   readonly deliveryAddress?: string
   readonly scheduledDate: string
   readonly source?: SourceRef

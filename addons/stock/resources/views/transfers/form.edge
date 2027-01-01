@@ -50,6 +50,9 @@
             <input type="hidden" name="type" value="{{ h.type }}" />
           @end
           @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: h.warehouseId, options: options.warehouses, required: true, disabled: !!doc || !editable, error: err('warehouseId') })
+          @if(options.owners.length)
+            @!component('ui::components/select', { name: 'ownerId', label: 'Mal sahibi', value: h.ownerId, options: options.owners, searchable: true, placeholder: 'Kendi malımız', disabled: !editable, error: err('ownerId'), hint: editable ? 'Müşterinin malı stok değerine ve satılabilir miktara girmez.' : '' })
+          @end
           @!component('ui::components/datepicker', { name: 'scheduledDate', label: 'Planlanan tarih', value: h.scheduledDate, required: true, disabled: !editable, error: err('scheduledDate') })
         @end
         @component('ui::components/field_group', { title: 'Lokasyonlar' })

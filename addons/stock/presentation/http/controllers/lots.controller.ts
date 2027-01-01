@@ -3,6 +3,7 @@ import { __ } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetLot, ListLotsOverview, SaveLotCustomFields } from '../../../contracts/index.ts'
 import { formFailure, list, type FormFailure } from '../form-errors.ts'
+import { ownerNames } from '../owners.ts'
 
 const trDate = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '')
 
@@ -32,6 +33,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; saved?: string; values?: Record<string, unknown> } = {}) {
   const [lot, canEdit] = await Promise.all([ctx.queries.ask(GetLot, { id: ctx.params.id! }), ctx.can('stock.warehouse.manage')])
+  const nameOf = await ownerNames(ctx, lot.quants)
   const errors: Record<string, string> = {}
   for (const [path, message] of Object.entries(extra.failure?.fields ?? {})) if (path.startsWith('custom.')) errors[path.slice(7)] = message
   return respond.view(
@@ -48,6 +50,7 @@ async function page(ctx: HttpRequestContext, extra: { failure?: FormFailure; sav
         { label: __('Tedarikçi lotu'), value: lot.supplierLot || '–' },
         { label: __('Eldeki'), value: `${lot.qty} ${lot.uomCode}` },
       ],
+      quants: lot.quants.map((r) => ({ ...r, ownerName: nameOf(r.ownerId) })),
       moves: lot.moves.map((m) => ({ ...m, day: trDate(m.date), href: m.transferId ? ctx.url('transfers.show', { id: m.transferId }) : null })),
       custom: { definitions: lot.custom.definitions, values: extra.values ?? lot.custom.values, errors },
       links: { action: ctx.url('lots.update', { id: lot.id }), list: ctx.url('lots.index') },

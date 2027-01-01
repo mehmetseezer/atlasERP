@@ -18,7 +18,7 @@ export interface LotSummaryDto {
 }
 
 export interface LotDetailDto extends LotSummaryDto {
-  readonly quants: ReadonlyArray<{ readonly warehouseId: string; readonly locationPath: string; readonly qty: string; readonly reservedQty: string }>
+  readonly quants: ReadonlyArray<{ readonly warehouseId: string; readonly locationPath: string; readonly ownerId: string | null; readonly qty: string; readonly reservedQty: string }>
   readonly moves: ReadonlyArray<{ readonly id: string; readonly date: string; readonly qty: string; readonly from: string; readonly to: string; readonly reason: string; readonly transferId: string | null }>
   readonly custom: { readonly definitions: CustomFieldDefinition[]; readonly values: CustomFieldValues }
 }

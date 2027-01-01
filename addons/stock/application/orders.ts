@@ -82,7 +82,10 @@ function readOrder(input: unknown, receipt: boolean) {
   const lines = readOrderLines(r, input)
   const warehouseId = r.text('warehouseId', { pattern: ID })
   const partnerId = r.text('partnerId', { pattern: ID })
+  const ownerId = r.text('ownerId', { pattern: ID })
   const deliveryAddress = r.text('deliveryAddress', { max: 2000 })
+  const vehiclePlate = r.text('vehiclePlate', { max: 120 })
+  const driverName = r.text('driverName', { max: 120 })
   const date = r.text('date', { required: true, pattern: DATE }) ?? ''
   const remainder = r.bool('remainder')
   const fromQuarantine = receipt ? undefined : r.bool('fromQuarantine')
@@ -99,7 +102,10 @@ function readOrder(input: unknown, receipt: boolean) {
     date,
     ...(warehouseId ? { warehouseId } : {}),
     ...(partnerId ? { partnerId } : {}),
+    ...(ownerId ? { ownerId } : {}),
     ...(deliveryAddress ? { deliveryAddress } : {}),
+    ...(vehiclePlate ? { vehiclePlate } : {}),
+    ...(driverName ? { driverName } : {}),
     ...(remainder ? { remainder } : {}),
     ...(complete ? { complete } : {}),
     ...(allowNegative ? { allowNegative } : {}),
@@ -159,6 +165,9 @@ async function openOrder(
     type,
     warehouseId: w.id,
     ...(input.partnerId ? { partnerId: input.partnerId } : {}),
+    ...(input.ownerId ? { ownerId: input.ownerId } : {}),
+    ...(input.vehiclePlate ? { vehiclePlate: input.vehiclePlate } : {}),
+    ...(input.driverName ? { driverName: input.driverName } : {}),
     ...('deliveryAddress' in input && input.deliveryAddress ? { deliveryAddress: input.deliveryAddress } : {}),
     ...('fromQuarantine' in input && input.fromQuarantine ? { fromLocationId: (await quarantineOf(deps, ctx, w)).id } : {}),
     scheduledDate: input.date,
@@ -275,6 +284,7 @@ export function orderCommandHandlers(deps: StockDeps) {
         const got = await reserve(deps, ctx, s, all, {
           variantId: l.variantId,
           from: all.get(w.stock_location_id)!,
+          ownerId: null,
           qty: parse(qty, QTY),
           sourceType: input.source.type,
           sourceId: input.source.id,
@@ -300,7 +310,7 @@ export async function releaseUnbound(deps: StockDeps, ctx: Ctx, source: SourceRe
   const rows = (await deps.t.reservations.find({ source_type: source.type, source_id: source.id, status: 'active' })).filter((r) => !r.transfer_line_id && (!lineIds || lineIds.has(r.source_line_id)))
   const now = ctx.now().toISOString()
   for (const r of rows) {
-    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id })
+    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id, owner_id: r.owner_id })
     if (q) {
       const left = parse(q.reserved_qty, QTY) - parse(r.qty, QTY)
       await deps.t.quants.update({ id: q.id }, { reserved_qty: format(left < 0n ? 0n : left, QTY), updated_at: now })

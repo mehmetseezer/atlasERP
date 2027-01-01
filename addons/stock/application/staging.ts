@@ -55,6 +55,7 @@ export const quantKey = (q: Pick<QuantRow, 'location_id' | 'lot_id'>) => `${q.lo
 export interface ChooseRequest {
   readonly product: StockProduct
   readonly from: LocationRow
+  readonly ownerId: string | null
   /** Stok biriminde */
   readonly qty: bigint
   /** Elle girilen lot/seri kırılımı; boşsa otomatik seçilir */
@@ -76,7 +77,7 @@ export async function chooseQuants(deps: StockDeps, ctx: Pick<HandlerContext, 'n
   const today = localDate(ctx.now())
   const lots = new Map((await deps.t.lots.find({ variant_id: product.variantId })).map((l) => [l.id, l]))
   const candidates = sortForPicking(
-    (await pickable(deps, all, product.variantId, from)).filter((q) => (product.tracking === 'none' ? q.lot_id === null : q.lot_id !== null)),
+    (await pickable(deps, all, product.variantId, from, req.ownerId)).filter((q) => (product.tracking === 'none' ? q.lot_id === null : q.lot_id !== null)),
     lots,
     all
   )
@@ -149,6 +150,7 @@ export async function putBackPicked(deps: StockDeps, ctx: HandlerContext, s: Sto
         from: all.get(stage.locationId)!,
         to: all.get(origin.locationId)!,
         lot: stage.lotId ? (lots.get(stage.lotId) ?? null) : null,
+        ownerId: t.owner_id,
         date: localDate(ctx.now()),
         transferId: t.id,
         transferLineId: null,

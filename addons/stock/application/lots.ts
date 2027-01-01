@@ -71,7 +71,7 @@ async function detail(deps: StockDeps, ctx: Pick<HandlerContext, 'customFields'>
   const all = await locationMap(deps)
   const quants = (await deps.t.quants.find({ lot_id: lot.id }))
     .filter((q) => parse(q.qty, QTY) !== 0n && isStock(all.get(q.location_id)!))
-    .map((q) => ({ warehouseId: all.get(q.location_id)!.warehouse_id!, locationPath: all.get(q.location_id)!.path, qty: q.qty, reservedQty: q.reserved_qty }))
+    .map((q) => ({ warehouseId: all.get(q.location_id)!.warehouse_id!, locationPath: all.get(q.location_id)!.path, ownerId: q.owner_id, qty: q.qty, reservedQty: q.reserved_qty }))
     .sort((a, b) => a.locationPath.localeCompare(b.locationPath))
   const moves = (await deps.t.moves.find({ lot_id: lot.id }, { orderBy: [['date', 'desc'], ['created_at', 'desc']] })).map((m) => ({
     id: m.id,

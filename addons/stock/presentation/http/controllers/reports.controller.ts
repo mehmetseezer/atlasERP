@@ -14,6 +14,7 @@ import {
   GetTurnoverReport,
   ListWarehouses,
 } from '../../../contracts/index.ts'
+import { ownerNames } from '../owners.ts'
 
 const ID = /^[0-9A-Za-z_-]{10,40}$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -48,9 +49,10 @@ export async function expiry(ctx: HttpRequestContext): Promise<HttpResponse> {
   const warehouseId = q(ctx, 'warehouseId', ID)
   const days = Number(q(ctx, 'withinDays', /^\d{1,4}$/) || 30)
   const rows = await ctx.queries.ask(GetExpiryReport, { withinDays: days, ...(warehouseId ? { warehouseId } : {}) })
+  const nameOf = await ownerNames(ctx, rows)
   return respond.view('stock::reports/expiry', {
     days,
-    rows: rows.map((r) => ({ ...r, day: trDate(r.expiryDate), badge: r.daysLeft < 0 ? { text: __('Tarihi geçti'), variant: 'danger' } : r.daysLeft <= 7 ? { text: __('{daysLeft} gün', { daysLeft: r.daysLeft }), variant: 'warning' } : { text: __('{daysLeft} gün', { daysLeft: r.daysLeft }), variant: 'neutral' } })),
+    rows: rows.map((r) => ({ ...r, ownerName: nameOf(r.ownerId), day: trDate(r.expiryDate), badge: r.daysLeft < 0 ? { text: __('Tarihi geçti'), variant: 'danger' } : r.daysLeft <= 7 ? { text: __('{daysLeft} gün', { daysLeft: r.daysLeft }), variant: 'warning' } : { text: __('{daysLeft} gün', { daysLeft: r.daysLeft }), variant: 'neutral' } })),
     filters: await warehouseFilter(ctx, 'reports.expiry', warehouseId, { withinDays: String(days) }),
   })
 }
@@ -62,11 +64,12 @@ export async function countDifferences(ctx: HttpRequestContext): Promise<HttpRes
     ctx.queries.ask(GetCountDifferences, { ...(from ? { from } : {}), ...(to ? { to } : {}) }),
     ctx.can('stock.valuation.read'),
   ])
+  const nameOf = await ownerNames(ctx, rows)
   return respond.view('stock::reports/count-differences', {
     from,
     to,
     canValue,
-    rows: rows.map((r) => ({ ...r, day: trDate(r.countDate), sign: Number(r.difference) > 0 ? '+' + amountText(r.difference, { min: 0, max: 3 }) : amountText(r.difference, { min: 0, max: 3 }) })),
+    rows: rows.map((r) => ({ ...r, ownerName: nameOf(r.ownerId), day: trDate(r.countDate), sign: Number(r.difference) > 0 ? '+' + amountText(r.difference, { min: 0, max: 3 }) : amountText(r.difference, { min: 0, max: 3 }) })),
     links: { self: ctx.url('reports.count-differences'), count: (id: string) => ctx.url('counts.show', { id }) },
   })
 }

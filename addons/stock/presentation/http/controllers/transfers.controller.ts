@@ -12,6 +12,7 @@ import {
   CreateTransfer,
   GetStockSettings,
   GetTransfer,
+  ListGoodsOwners,
   TransferPanel,
   ListLocations,
   ListPackages,
@@ -31,6 +32,7 @@ import {
   type ValidateLineInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { ownerNames } from '../owners.ts'
 
 export const KINDS = translated({
   receipts: { title: 'Mal kabuller', one: 'Mal kabul', fresh: 'Yeni mal kabul', types: ['receipt'], icon: 'ti ti-inbox' },
@@ -80,6 +82,7 @@ export function index(kind: Kind) {
       ctx.queries.ask(PageTransfers, { types: k.types, ...(status ? { status } : {}), grid }),
       ctx.can('stock.transfer.create'),
     ])
+    const nameOf = await ownerNames(ctx, page.rows)
     return respond.view('stock::transfers/index', {
       k,
       status: status ?? '',
@@ -87,6 +90,7 @@ export function index(kind: Kind) {
       ...pageGrid(grid, page, FIELDS, (t) => ({
         ...t,
         typeLabel: TYPE_LABEL[t.type],
+        ownerName: nameOf(t.ownerId),
         badge: STATUS_BADGE[t.status],
         scheduled: trDate(t.scheduledDate),
         done: trDate(t.doneDate),
@@ -104,6 +108,7 @@ export function index(kind: Kind) {
 interface Header {
   type: string
   warehouseId: string
+  ownerId: string
   fromLocationId: string
   toLocationId: string
   scheduledDate: string
@@ -122,7 +127,7 @@ interface LineValues {
   unitCost: string
 }
 
-const HEADER_KEYS = ['type', 'warehouseId', 'fromLocationId', 'toLocationId', 'scheduledDate', 'deliveryAddress', 'carrier', 'carrierTaxId', 'vehiclePlate', 'trailerPlate', 'driverName', 'driverNationalId', 'notes'] as const
+const HEADER_KEYS = ['type', 'warehouseId', 'ownerId', 'fromLocationId', 'toLocationId', 'scheduledDate', 'deliveryAddress', 'carrier', 'carrierTaxId', 'vehiclePlate', 'trailerPlate', 'driverName', 'driverNationalId', 'notes'] as const
 const readHeader = (ctx: HttpRequestContext): Header =>
   Object.fromEntries(HEADER_KEYS.map((k) => [k, str(ctx.body[k]).trim()])) as unknown as Header
 const readLine = (ctx: HttpRequestContext): LineValues => ({
@@ -136,6 +141,7 @@ const lineInput = (v: LineValues): TransferLineInput => ({
   ...(v.unitCost ? { unitCost: v.unitCost } : {}),
 })
 const headerInput = (h: Header) => ({
+  ...(h.ownerId ? { ownerId: h.ownerId } : {}),
   ...(h.fromLocationId ? { fromLocationId: h.fromLocationId } : {}),
   ...(h.toLocationId ? { toLocationId: h.toLocationId } : {}),
   scheduledDate: h.scheduledDate,
@@ -222,6 +228,9 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
     if ((s === 'draft' || s === 'waiting' || s === 'ready') && canCancel) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
     if (s === 'done' && canCreate && kind !== 'production') actions.push({ text: __('İade belgesi aç'), icon: 'ti ti-arrow-back-up', form: 'act-return' })
   }
+  const [nameOf, owners] = await Promise.all([ownerNames(ctx, doc ? [doc] : []), editable && kind !== 'production' && (await ctx.can('stock.move.read')) ? ctx.queries.ask(ListGoodsOwners, {}) : []])
+  // Pasif ya da görülemeyen cari, seçili kaldığı kayıtta listeden düşmez.
+  const ownerOptions = [...owners.map((o) => ({ value: o.id, label: o.name })), ...(header.ownerId && !owners.some((o) => o.id === header.ownerId) ? [{ value: header.ownerId, label: nameOf(header.ownerId) }] : [])]
   const byId = new Map(locations.map((l) => [l.id, l]))
   const stockOptions = locations.filter((l) => l.warehouseId).map((l) => ({ value: l.id, label: l.path, sublabel: l.name }))
   const type = (doc?.type ?? header.type) as TransferType
@@ -263,6 +272,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
         types: k.types.map((t) => ({ value: t, label: TYPE_LABEL[t] })),
         warehouses: warehouses.map((w) => ({ value: w.id, label: w.name, sublabel: w.code })),
         stock: stockOptions,
+        owners: ownerOptions,
         shelves: doc && work === 'putaway' ? stockOptions.filter((o) => o.value === doc.toLocationId || o.label.startsWith(`${doc.toLocationPath}/`)) : [],
         products: products.map((p) => ({ value: p.variantId, label: `${p.code} · ${p.name}`, sublabel: `${p.uomCode}${p.tracking === 'none' ? '' : p.tracking === 'lot' ? ' · lot takipli' : ' · seri takipli'}` })),
       },
@@ -293,6 +303,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
 export const headerOf = (d: TransferDto): Header => ({
   type: d.type,
   warehouseId: d.warehouseId,
+  ownerId: d.ownerId ?? '',
   fromLocationId: d.fromLocationId,
   toLocationId: d.toLocationId,
   scheduledDate: d.scheduledDate,
@@ -483,6 +494,7 @@ export function act(command: 'confirm' | 'check' | 'cancel' | 'return') {
 export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
   const company = await ctx.commands.dispatch(RecordTransferPrint, { id: doc.id })
+  const nameOf = await ownerNames(ctx, [doc])
   const shipping = doc.type === 'delivery' || doc.type === 'return_out'
   const fact = (label: string, value: string) => (value ? [{ label, value }] : [])
   return respond.view('stock::transfers/print', {
@@ -500,6 +512,7 @@ export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
       { label: __('Planlanan tarih'), value: trDate(doc.scheduledDate) },
       ...fact(__('Sevk tarihi'), trDate(doc.doneDate)),
       ...fact(__('Kaynak belge'), doc.source?.no ?? ''),
+      ...fact(__('Mal sahibi'), nameOf(doc.ownerId)),
       { label: __('Çıkış'), value: doc.fromLocationPath },
       { label: __('Varış'), value: doc.toLocationPath },
     ],

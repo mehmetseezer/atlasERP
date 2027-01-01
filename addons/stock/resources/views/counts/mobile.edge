@@ -35,7 +35,8 @@
             {{ csrfField() }}
             <input type="hidden" name="locationId" value="{{ location.id }}" />
             <input type="hidden" name="variantId" value="{{ product.variantId }}" />
-            <div>{{ product.variantCode }} · {{ product.variantName }}</div>
+            <input type="hidden" name="lineId" value="{{ product.lineId }}" />
+            <div>{{ product.variantCode }} · {{ product.variantName }}{{ product.ownerName ? ' · ' + product.ownerName : '' }}</div>
             @if(product.tracking !== 'none')
               @!component('ui::components/input', { name: 'lotCode', label: product.tracking === 'serial' ? 'Seri numarası' : 'Lot', value: product.lotCode, required: true, size: 'lg', error: fields.lotCode })
             @end
@@ -49,7 +50,7 @@
         <ul style="list-style: none; margin: 0; padding: 0">
           @each(l in lines)
             <li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ax-border)">
-              <a href="{{ l.href }}">{{ l.variantCode }} · {{ l.variantName }}{{ l.lotCode ? ' · ' + l.lotCode : '' }}</a>
+              <a href="{{ l.href }}">{{ l.variantCode }} · {{ l.variantName }}{{ l.lotCode ? ' · ' + l.lotCode : '' }}{{ l.ownerName ? ' · ' + l.ownerName : '' }}</a>
               <span style="white-space: nowrap">{{ l.qtyCounted === null ? 'sayılmadı' : amountText(l.qtyCounted, { min: 0, max: 3 }) }}</span>
             </li>
           @end

@@ -57,6 +57,7 @@ async function pick(deps: StockDeps, ctx: Ctx, t: TransferRow, given: readonly V
     const { choices, left } = await chooseQuants(deps, ctx, s, all, {
       product,
       from: all.get(line.from_location_id)!,
+      ownerId: t.owner_id,
       qty: await toStock(deps, line, done, product.uomCode),
       plan: lotPlan(product, line, v, done, false),
       preferred: own.get(line.id)!,
@@ -70,12 +71,13 @@ async function pick(deps: StockDeps, ctx: Ctx, t: TransferRow, given: readonly V
         from: c.from,
         to: out,
         lot: c.lot,
+        ownerId: t.owner_id,
         date: localDate(ctx.now()),
         transferId: t.id,
         transferLineId: null,
         reason: `${t.number} toplama`,
       })
-      const q = (await deps.t.quants.findOne({ variant_id: line.variant_id, location_id: out.id, lot_id: c.lot?.id ?? null }))!
+      const q = (await deps.t.quants.findOne({ variant_id: line.variant_id, location_id: out.id, lot_id: c.lot?.id ?? null, owner_id: t.owner_id }))!
       await reserveQuant(deps, ctx, q, c.qty, t.warehouse_id, {
         variantId: line.variant_id,
         sourceType: t.source_type || 'stock.transfer',

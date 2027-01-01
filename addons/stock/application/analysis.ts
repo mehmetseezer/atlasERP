@@ -24,7 +24,7 @@ import { VALUATION_READ, type StockDeps } from './deps.ts'
 import { isStock } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
 import type { LocationRow } from './rows.ts'
-import { locationMap } from './stock-queries.ts'
+import { OWN, locationMap } from './stock-queries.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DAY = 86_400_000
@@ -45,7 +45,7 @@ export interface Flow {
 export async function flows(deps: StockDeps, all?: Map<string, LocationRow>): Promise<Flow[]> {
   const locs = all ?? (await locationMap(deps))
   const out: Flow[] = []
-  for (const m of await deps.t.moves.find({}, { orderBy: [['date', 'asc']] })) {
+  for (const m of await deps.t.moves.find(OWN, { orderBy: [['date', 'asc']] })) {
     const from = locs.get(m.from_location_id)
     const to = locs.get(m.to_location_id)
     const fromStock = !!from && isStock(from)

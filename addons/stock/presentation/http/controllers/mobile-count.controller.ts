@@ -6,6 +6,7 @@ import { ConflictError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetCount, ListLocations, ListStockProducts, ResolveScan, SaveCountEntries, type CountDto, type LocationDto } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { ownerNames } from '../owners.ts'
 
 interface Product {
   readonly variantId: string
@@ -14,6 +15,9 @@ interface Product {
   readonly tracking: 'none' | 'lot' | 'serial'
   readonly uomCode: string
   readonly lotCode: string
+  readonly lineId: string
+  /** Başkasının malıysa sahibi */
+  readonly ownerName: string
   readonly qty: string
   /** Bu rafta daha önce sayılan miktar */
   readonly counted: string
@@ -26,8 +30,17 @@ interface State {
   readonly saved?: string
 }
 
-const lineOf = (doc: CountDto, locationId: string, variantId: string, lotCode: string) =>
-  doc.lines.find((l) => l.locationId === locationId && l.variantId === variantId && (l.lotCode ?? '') === lotCode)
+const linesOf = (doc: CountDto, locationId: string, variantId: string, lotCode: string) =>
+  doc.lines.filter((l) => l.locationId === locationId && l.variantId === variantId && (l.lotCode ?? '') === lotCode)
+
+/** Aynı rafta aynı ürün birden çok sahibin olabilir; listeden açılan satır (`lineId`) hangisinin sayıldığını söyler. */
+function lineOf(doc: CountDto, locationId: string, variantId: string, lotCode: string, lineId = '') {
+  const found = linesOf(doc, locationId, variantId, lotCode)
+  if (found.length < 2) return found[0]
+  const line = found.find((l) => l.id === lineId)
+  if (!line) throw new ConflictError(__('Bu rafta aynı ürünün birden çok sahibi var; hangisini saydığınızı aşağıdaki listeden seçin.'))
+  return line
+}
 
 /** Satıştan kalkmış ürün seçim listesinde yoktur ama rafta sayılabilir; bilgisi sayım satırından gelir. */
 async function productOf(ctx: HttpRequestContext, doc: CountDto, variantId: string) {
@@ -52,6 +65,7 @@ function at(ctx: HttpRequestContext, doc: CountDto, params: Record<string, strin
 async function page(ctx: HttpRequestContext, doc: CountDto, locations: LocationDto[], state: State): Promise<HttpResponse> {
   if (doc.status !== 'in_progress') return respond.redirect(ctx.url('counts.show', { id: doc.id }))
   const { location, each = false } = state
+  const nameOf = await ownerNames(ctx, doc.lines)
   return respond.view(
     'stock::counts/mobile',
     {
@@ -66,7 +80,7 @@ async function page(ctx: HttpRequestContext, doc: CountDto, locations: LocationD
       lines: location
         ? doc.lines
             .filter((l) => l.locationId === location.id)
-            .map((l) => ({ ...l, href: at(ctx, doc, { locationId: location.id, variantId: l.variantId, lotCode: l.lotCode ?? '', each: each ? '1' : '' }) }))
+            .map((l) => ({ ...l, ownerName: nameOf(l.ownerId), href: at(ctx, doc, { locationId: location.id, variantId: l.variantId, lotCode: l.lotCode ?? '', lineId: l.id, each: each ? '1' : '' }) }))
         : [],
       links: {
         index: ctx.url('counts.index'),
@@ -88,7 +102,14 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const variantId = str(ctx.query.variantId)
   const lotCode = str(ctx.query.lotCode)
   const p = location ? await productOf(ctx, doc, variantId) : undefined
-  const counted = p && location ? (lineOf(doc, location.id, variantId, lotCode)?.qtyCounted ?? '') : ''
+  const lineId = str(ctx.query.lineId)
+  let line: ReturnType<typeof lineOf>
+  try {
+    line = p && location ? lineOf(doc, location.id, variantId, lotCode, lineId) : undefined
+  } catch (error) {
+    return page(ctx, doc, locations, { location, each, failure: formFailure(error) })
+  }
+  const counted = line?.qtyCounted ?? ''
   return page(ctx, doc, locations, {
     location,
     each,
@@ -101,6 +122,8 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
             tracking: p.tracking,
             uomCode: p.uomCode,
             lotCode,
+            lineId,
+            ownerName: (await ownerNames(ctx, line ? [line] : []))(line?.ownerId ?? null),
             qty: p.tracking === 'serial' ? '1' : str(ctx.query.qty),
             counted,
           },
@@ -138,8 +161,8 @@ export async function scan(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
-function entry(doc: CountDto, locationId: string, variantId: string, lotCode: string, qtyCounted: string) {
-  const line = lineOf(doc, locationId, variantId, lotCode)
+function entry(doc: CountDto, locationId: string, variantId: string, lotCode: string, qtyCounted: string, lineId = '') {
+  const line = lineOf(doc, locationId, variantId, lotCode, lineId)
   return line ? { lineId: line.id, qtyCounted } : { variantId, locationId, qtyCounted, ...(lotCode ? { lotCode } : {}) }
 }
 
@@ -149,14 +172,15 @@ export async function save(ctx: HttpRequestContext): Promise<HttpResponse> {
   const location = locations.find((l) => l.id === ctx.body.locationId)
   const variantId = str(ctx.body.variantId)
   const lotCode = str(ctx.body.lotCode).trim()
+  const lineId = str(ctx.body.lineId)
   const qty = str(ctx.body.qty).trim().replace(',', '.')
   const p = await productOf(ctx, doc, variantId)
   if (!location || !p) return respond.redirect(at(ctx, doc, {}))
   try {
-    await ctx.commands.dispatch(SaveCountEntries, { id: doc.id, entries: [entry(doc, location.id, variantId, lotCode, qty)] })
+    await ctx.commands.dispatch(SaveCountEntries, { id: doc.id, entries: [entry(doc, location.id, variantId, lotCode, qty, lineId)] })
     return respond.redirect(at(ctx, doc, { locationId: location.id, saved: `${p.code}${lotCode ? ` · ${lotCode}` : ''}: ${qty} ${p.uomCode}`.trim() }))
   } catch (error) {
-    const product: Product = { variantId, variantCode: p.code, variantName: p.name, tracking: p.tracking, uomCode: p.uomCode, lotCode, qty, counted: '' }
+    const product: Product = { variantId, variantCode: p.code, variantName: p.name, tracking: p.tracking, uomCode: p.uomCode, lotCode, lineId, ownerName: '', qty, counted: '' }
     return page(ctx, doc, locations, { location, product, failure: formFailure(error) })
   }
 }

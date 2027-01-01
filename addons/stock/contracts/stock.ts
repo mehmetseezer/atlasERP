@@ -23,6 +23,8 @@ export interface QuantDto {
   readonly locationPath: string
   readonly lotCode: string | null
   readonly expiryDate: string | null
+  /** Malın sahibi cari; null ise şirketin malı */
+  readonly ownerId: string | null
   readonly qty: string
   readonly reservedQty: string
 }
@@ -37,6 +39,7 @@ export interface MoveDto {
   readonly fromLocationPath: string
   readonly toLocationPath: string
   readonly lotCode: string | null
+  readonly ownerId: string | null
   readonly unitCost: string
   readonly value: string
   readonly reason: string
@@ -52,14 +55,17 @@ export interface LotDto {
   readonly qty: string
 }
 
-/** İzin: stock.move.read */
+/** İzin: stock.move.read. Yalnızca şirketin malı; carilerin emanet malı sayılmaz (ADR-0074). */
 export const GetAvailability = defineQuery<
   { readonly variantId: string; readonly warehouseId?: string },
   AvailabilityDto
 >('stock.get-availability.v1')
-/** İzin: stock.move.read. Lokasyon bazında anlık miktar (sıfır olmayanlar). */
+/**
+ * İzin: stock.move.read. Lokasyon bazında anlık miktar (sıfır olmayanlar), carilerin malı dahil. `owner`: `own` şirketin
+ * malı, `partners` carilerin malı ya da bir carinin kimliği.
+ */
 export const ListQuants = defineQuery<
-  { readonly variantId?: string; readonly warehouseId?: string; readonly locationId?: string },
+  { readonly owner?: string; readonly variantId?: string; readonly warehouseId?: string; readonly locationId?: string },
   QuantDto[]
 >('stock.list-quants.v1')
 /** İzin: stock.move.read */
@@ -67,7 +73,7 @@ export const ListMoves = defineQuery<
   { readonly variantId?: string; readonly transferId?: string; readonly limit?: number },
   MoveDto[]
 >('stock.list-moves.v1')
-/** İzin: stock.move.read. Eldeki lot/seriler ve SKT. */
+/** İzin: stock.move.read. Şirketin eldeki lot/serileri ve SKT. */
 export const GetLots = defineQuery<{ readonly variantId: string; readonly warehouseId?: string }, LotDto[]>(
   'stock.get-lots.v1'
 )
@@ -86,3 +92,13 @@ export interface StockProductDto {
 }
 /** İzin: stock.transfer.read. Transfer satırında seçilebilecek stoklu ürünler (kod, ad, barkodla arama). */
 export const ListStockProducts = defineQuery<{ readonly search?: string }, StockProductDto[]>('stock.list-stock-products.v1')
+
+export interface GoodsOwnerDto {
+  readonly id: string
+  readonly name: string
+}
+/**
+ * İzin: stock.move.read. Malı depoda durabilecek cariler; `ids` verilirse yalnızca onların adı. Cariler modülü yoksa ya da
+ * kullanıcının carileri görme izni yoksa boş döner.
+ */
+export const ListGoodsOwners = defineQuery<{ readonly ids?: readonly string[] }, GoodsOwnerDto[]>('stock.list-goods-owners.v1')

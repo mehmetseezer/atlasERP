@@ -2,6 +2,7 @@
 import { defineModule, type QueryBus } from '@atlas/sdk'
 import { stockTables } from './infrastructure/tables.ts'
 import { catalog } from './infrastructure/adapters/catalog.ts'
+import { partners } from './infrastructure/adapters/partners.ts'
 import { registerProductChecks } from './infrastructure/adapters/product-checks.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
@@ -43,6 +44,7 @@ import { scanQueryHandlers } from './application/scan.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
+let contactsReady = () => false
 
 export default defineModule({
   register(ctx) {
@@ -51,7 +53,7 @@ export default defineModule({
       if (!queries) throw new Error('stock modülü henüz hazır değil')
       return queries
     }
-    const deps: StockDeps = { t: stockTables(ctx.data), catalog: catalog(bus) }
+    const deps: StockDeps = { t: stockTables(ctx.data), catalog: catalog(bus), partners: partners(bus, () => contactsReady()) }
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
     registerProductChecks(ctx.extensions, deps.t)
@@ -124,6 +126,7 @@ export default defineModule({
   },
   boot(ctx) {
     queries = ctx.queries
+    contactsReady = () => ctx.isModuleAvailable('contacts')
     ctx.logger.info('stock modülü hazır')
   },
 })

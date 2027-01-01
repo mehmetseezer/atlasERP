@@ -33,6 +33,8 @@ export interface ExpiryRowDto {
   /** Negatifse tarihi geçmiş */
   readonly daysLeft: number
   readonly locationPath: string
+  /** Malın sahibi cari; null ise şirketin malı */
+  readonly ownerId: string | null
   readonly qty: string
 }
 
@@ -45,6 +47,8 @@ export interface CountDifferenceRowDto {
   readonly variantName: string
   readonly locationPath: string
   readonly lotCode: string | null
+  /** Malın sahibi cari; null ise şirketin malı */
+  readonly ownerId: string | null
   readonly qtyExpected: string
   readonly qtyCounted: string
   readonly difference: string

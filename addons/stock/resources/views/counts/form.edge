@@ -67,6 +67,7 @@
               <th scope="col">Lokasyon</th>
               <th scope="col">Ürün</th>
               <th scope="col">Lot / seri</th>
+              <th scope="col">Mal sahibi</th>
               <th scope="col" class="ax-num">Beklenen</th>
               <th scope="col" class="ax-num">Sayılan</th>
               <th scope="col" class="ax-num">Fark</th>
@@ -76,6 +77,7 @@
                 <td>{{ l.locationPath }}</td>
                 <td>{{ l.variantCode }} · {{ l.variantName }}</td>
                 <td>{{ l.lotCode || '' }}</td>
+                <td>{{ l.ownerName }}</td>
                 <td class="ax-num">{{ amountText(l.qtyExpected, { min: 0, max: 3 }) }}</td>
                 <td class="ax-num">
                   @if(entering)

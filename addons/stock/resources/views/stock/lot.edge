@@ -10,16 +10,18 @@
     @!component('ui::components/kv_list', { items: facts })
   @end
   @component('ui::components/accordion', { title: 'Eldeki miktar', open: true })
-    @if(lot.quants.length)
+    @if(quants.length)
       @component('ui::components/data_table', {})
         @slot('header')
           <th scope="col">Lokasyon</th>
+          <th scope="col">Mal sahibi</th>
           <th scope="col" class="ax-num">Eldeki</th>
           <th scope="col" class="ax-num">Rezerve</th>
         @end
-        @each(q in lot.quants)
+        @each(q in quants)
           <tr>
             <td>{{ q.locationPath }}</td>
+            <td>{{ q.ownerName }}</td>
             <td class="ax-num">{{ amountText(q.qty, { min: 0, max: 3 }) }}</td>
             <td class="ax-num">{{ amountText(q.reservedQty, { min: 0, max: 3 }) }}</td>
           </tr>

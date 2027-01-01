@@ -14,6 +14,7 @@
         <th scope="col">Kaynak</th>
         <th scope="col">Hedef</th>
         <th scope="col">Lot / seri</th>
+        <th scope="col">Mal sahibi</th>
         <th scope="col" class="ax-num">Miktar</th>
         @if(canValue)
           <th scope="col" class="ax-num">Birim maliyet</th>
@@ -34,6 +35,7 @@
           <td>{{ m.fromLocationPath }}</td>
           <td>{{ m.toLocationPath }}</td>
           <td>{{ m.lotCode || '' }}</td>
+          <td>{{ m.ownerName }}</td>
           <td class="ax-num">{{ amountText(m.qty, { min: 0, max: 3 }) }}</td>
           @if(canValue)
             <td class="ax-num">{{ amountText(m.unitCost, { max: 4 }) }}</td>
