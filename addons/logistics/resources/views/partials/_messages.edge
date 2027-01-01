@@ -1,0 +1,9 @@
+{{-- Kayıt sonucu ve form hatası mesajı --}}
+@if(typeof saved !== 'undefined' && saved)
+  @!component('ui::components/alert', { variant: 'success', message: saved, layout: 'singleline' })
+  <div style="height: 12px"></div>
+@end
+@if(typeof failure !== 'undefined' && failure)
+  @!component('ui::components/alert', { variant: 'danger', message: failure.message, layout: 'singleline' })
+  <div style="height: 12px"></div>
+@end

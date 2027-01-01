@@ -1,0 +1,19 @@
+{{-- Nakliye · Nakliyeci teklifleri: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Teklif no</th>
+    <th scope="col" class="ax-num">Fiyat (KDV hariç, TL)</th>
+    <th scope="col">Plaka</th>
+    <th scope="col">Aracın hazır olduğu gün</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/logistics/offers/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td class="ax-num">{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td>{{ r.cells[4] }}</td>
+    </tr>
+  @end
+@end

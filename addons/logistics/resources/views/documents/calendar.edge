@@ -1,0 +1,9 @@
+{{-- Nakliye · Belgeler takvimi (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Belge takvimi', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni belge', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'Belge takvimi', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Belgeler' }, { label: 'Belge takvimi' }], meta: [{ text: count + ' kayıt' }] })
+  @!component('ui::components/calendar', { month: month, days: days, today: today, items: items, previous: links.previous, next: links.next, todayHref: links.today })
+@end

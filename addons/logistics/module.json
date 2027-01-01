@@ -1,0 +1,127 @@
+{
+  "id": "logistics",
+  "name": "Nakliye",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "finance": "^0.1.0",
+      "fleet": "^0.1.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "extensions",
+    "jobs"
+  ],
+  "data": {
+    "tablePrefix": "logistics_",
+    "tables": [
+      {
+        "name": "logistics_carriers",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_carrier_vehicles",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_carrier_drivers",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_trips",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_trip_lines",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_orders",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_offers",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_documents",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_settings",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [],
+    "subscribes": []
+  },
+  "permissions": [
+    "logistics.workspace.read",
+    "logistics.carrier.read",
+    "logistics.carrier.create",
+    "logistics.carrier.update",
+    "logistics.carrier.delete",
+    "logistics.carrier.export",
+    "logistics.carrier-vehicle.read",
+    "logistics.carrier-vehicle.create",
+    "logistics.carrier-vehicle.update",
+    "logistics.carrier-vehicle.delete",
+    "logistics.carrier-vehicle.export",
+    "logistics.carrier-driver.read",
+    "logistics.carrier-driver.create",
+    "logistics.carrier-driver.update",
+    "logistics.carrier-driver.delete",
+    "logistics.carrier-driver.reveal",
+    "logistics.trip.read",
+    "logistics.trip.create",
+    "logistics.trip.update",
+    "logistics.trip.delete",
+    "logistics.trip.depart",
+    "logistics.trip.complete",
+    "logistics.trip.cancel",
+    "logistics.trip.export",
+    "logistics.trip.report",
+    "logistics.order.read",
+    "logistics.order.create",
+    "logistics.order.update",
+    "logistics.order.delete",
+    "logistics.order.plan",
+    "logistics.order.release",
+    "logistics.order.load",
+    "logistics.order.deliver",
+    "logistics.order.invoice",
+    "logistics.order.uninvoice",
+    "logistics.order.cancel",
+    "logistics.order.export",
+    "logistics.order.report",
+    "logistics.offer.read",
+    "logistics.offer.create",
+    "logistics.offer.update",
+    "logistics.offer.delete",
+    "logistics.offer.accept",
+    "logistics.offer.reject",
+    "logistics.document.read",
+    "logistics.document.create",
+    "logistics.document.update",
+    "logistics.document.delete",
+    "logistics.document.replace",
+    "logistics.document.export",
+    "logistics.settings.manage",
+    "logistics.trip.bill"
+  ]
+}

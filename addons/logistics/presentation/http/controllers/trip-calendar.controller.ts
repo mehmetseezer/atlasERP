@@ -1,0 +1,34 @@
+/** Nakliye · Seferler: takvim ekranı (üreten: atlas make:entity). */
+import { localDate, monthGrid, respond, shiftMonth, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { ListTrips, TripMachine, TripSourceOptions } from '../../../contracts/index.ts'
+import { tripViews } from './trip.controller.ts'
+
+const PREFIX = 'trips'
+/** Bu ay: YYYY-AA; geçersiz değer yok sayılır. */
+const monthOf = (value: unknown, today: string) => (typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : today.slice(0, 7))
+
+export async function calendar(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [all, canCreate] = await Promise.all([ctx.queries.ask(ListTrips, {}), ctx.can('logistics.trip.create')])
+  const today = localDate(new Date())
+  const month = monthOf(ctx.query.month, today)
+  const days = monthGrid(month)
+  const rows = all.filter((d) => !!d.departsOn && d.departsOn >= days[0]! && d.departsOn <= days.at(-1)!)
+  const href = (m: string) => `${ctx.url(`${PREFIX}.calendar`)}?month=${m}`
+  return respond.view('logistics::trips/calendar', {
+    month,
+    days,
+    today,
+    items: rows.map((d) => ({
+      date: d.departsOn,
+      title: d.plate,
+      href: ctx.url(`${PREFIX}.show`, { id: d.id }),
+      tag: TripSourceOptions.find((o) => o.value === d.source)?.label ?? '',
+      // İlk durumdan çıkan kayıt soluk görünür.
+      done: d.status !== TripMachine.initial,
+    })),
+    count: rows.filter((d) => d.departsOn!.startsWith(month)).length,
+    canCreate,
+    views: tripViews(ctx, 'calendar'),
+    links: { create: ctx.url(`${PREFIX}.new`), previous: href(shiftMonth(month, -1)), next: href(shiftMonth(month, 1)), today: href(today.slice(0, 7)) },
+  })
+}

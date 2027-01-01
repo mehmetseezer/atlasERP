@@ -248,7 +248,6 @@
   "bu IBAN bu caride zaten kayıtlı": "this IBAN is already registered for this partner",
   "bu ay {newThisMonth} yeni": "{newThisMonth} new this month",
   "bu cari başka bir satış temsilcisine ait": "this partner belongs to another sales representative",
-  "bu değerle kayıt var": "a record with this value exists",
   "bu kod başka bir caride kullanılıyor": "this code is used by another partner",
   "büyük harf, rakam, . - _ (en çok 30)": "capital letters, digits, . - _ (at most 30)",
   "cari ayarlarında zorunlu": "required by the partner settings",

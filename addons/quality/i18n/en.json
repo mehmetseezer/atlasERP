@@ -1,5 +1,4 @@
 {
-  "\"{label}\" bilgi ister; kaydı açıp düğmeyi kullanın.": "\"{label}\" needs information; open the record and use the button.",
   "1. neden": "1st why",
   "2. neden": "2nd why",
   "3. neden": "3rd why",
@@ -237,7 +236,6 @@
   "Tedarikçilerden gelen malın kabul ve ret oranları.": "Acceptance and rejection rates of goods from suppliers.",
   "Tümünü gör ({count})": "See all ({count})",
   "Uygun / uygun değil": "Pass / fail",
-  "Uygun değil": "Fail",
   "Uygun olmayan numune": "Nonconforming samples",
   "Uygun olmayan numune {defects}, kabul sayısı {acceptNumber}. Partiyi reddedin ya da sapma onayıyla şartlı kabul edin.": "{defects} nonconforming samples, acceptance number {acceptNumber}. Reject the lot or accept it conditionally under deviation approval.",
   "Uygunsuz bulunan ürün ve süreçler ile verilen kararlar.": "Products and processes found nonconforming and the decisions made.",

@@ -1,0 +1,17 @@
+{{-- Nakliye · Dış araçlar: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Plaka</th>
+    <th scope="col">Aracın sahibi</th>
+    <th scope="col">Ruhsat sahibi</th>
+    <th scope="col">Araç tipi</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/logistics/carrier-vehicles/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+    </tr>
+  @end
+@end

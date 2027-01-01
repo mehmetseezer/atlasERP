@@ -22,6 +22,7 @@
     "@atlas/addon-fleet": "*",
     "@atlas/addon-helpdesk": "*",
     "@atlas/addon-hr": "*",
+    "@atlas/addon-logistics": "*",
     "@atlas/addon-maintenance": "*",
     "@atlas/addon-manufacturing": "*",
     "@atlas/addon-payroll": "*",

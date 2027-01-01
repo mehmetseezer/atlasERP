@@ -1,0 +1,44 @@
+{{-- Nakliye · Belgeler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Belgeler', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni belge', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Belgeler', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Belgeler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Kime ait</th>
+        <th scope="col">Belge</th>
+        <th scope="col">Nakliyeci</th>
+        <th scope="col">Dış araç</th>
+        <th scope="col">Dış şoför</th>
+        <th scope="col">Kendi aracımız</th>
+        <th scope="col">Kendi sürücümüz</th>
+        <th scope="col">Belge no</th>
+        <th scope="col">Geçerlilik bitişi</th>
+        <th scope="col">Takip eden</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+          <td>{{ r.cells[6] }}</td>
+          <td>{{ r.cells[7] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[8] }}</td>
+          <td>{{ r.cells[9] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[10], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-certificate', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni belge" düğmesiyle açın.' })
+  @end
+@end

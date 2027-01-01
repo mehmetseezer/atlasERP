@@ -1,0 +1,16 @@
+{{-- Sefer satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/select', { name: 'l' + i + '_kind', value: l.kind, size: 'sm', error: err('lines.' + i + '.kind'), options: lines.options.kind, attributes: { 'aria-label': 'Gider' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_description', value: l.description, size: 'sm', error: err('lines.' + i + '.description'), attributes: { 'aria-label': 'Açıklama' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_amount', value: l.amount, size: 'sm', error: err('lines.' + i + '.amount'), inputmode: 'decimal', attributes: { 'aria-label': 'Tutar' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

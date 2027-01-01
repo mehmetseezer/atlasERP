@@ -32,7 +32,7 @@ function dependencyOrder(): string[] {
 }
 
 /** Oturumsuz ziyaretçiye açılan sayfalar (ADR-0042). Ekleme yapmak bilinçli bir karardır. */
-const PUBLIC_LINK_ROUTES: readonly string[] = ['GET /crm/forms/:token', 'POST /crm/forms/:token']
+const PUBLIC_LINK_ROUTES: readonly string[] = ['GET /crm/forms/:token', 'GET /logistics/driver/:token', 'POST /crm/forms/:token', 'POST /logistics/driver/:token']
 
 /**
  * İzin istemeden çağrılabilen komut ve sorgular (PDF 3.7: "ayrıca listelenir").

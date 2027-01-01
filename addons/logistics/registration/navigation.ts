@@ -1,0 +1,143 @@
+import type { NavigationRegistry } from '@atlas/sdk'
+
+/** Modül seçicide 'Nakliye'. */
+export function registerNavigation(navigation: NavigationRegistry): void {
+  navigation.add({
+    id: 'logistics',
+    label: 'Nakliye',
+    icon: 'svg:logistics',
+    route: 'workspace.index',
+    order: 500,
+    children: [
+      {
+        id: 'logistics.workspaces',
+        label: 'Çalışma alanları',
+        icon: 'ti ti-layout-dashboard',
+        route: 'workspace.index',
+        children: [
+          { id: 'logistics.workspace', label: 'Nakliye', icon: 'ti ti-layout-dashboard', route: 'workspace.index' },
+        ],
+      },
+      {
+        id: 'logistics.records',
+        label: 'Kayıtlar',
+        icon: 'ti ti-list',
+        route: 'workspace.index',
+        children: [
+          {
+            id: 'logistics.orders',
+            label: 'Taşıma işleri',
+            icon: 'ti ti-package-export',
+            route: 'orders.index',
+            permission: 'logistics.order.read',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.orders-report-customers',
+            label: 'Müşteri kârlılığı',
+            icon: 'ti ti-chart-bar',
+            route: 'orders.report-customers',
+            permission: 'logistics.order.report',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.orders-board',
+            label: 'Taşıma işleri panosu',
+            icon: 'ti ti-layout-kanban',
+            route: 'orders.board',
+            permission: 'logistics.order.read',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.orders-calendar',
+            label: 'Yükleme takvimi',
+            icon: 'ti ti-calendar',
+            route: 'orders.calendar',
+            permission: 'logistics.order.read',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.trips',
+            label: 'Seferler',
+            icon: 'ti ti-truck-delivery',
+            route: 'trips.index',
+            permission: 'logistics.trip.read',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.trips-report-profit',
+            label: 'Sefer kârlılığı',
+            icon: 'ti ti-chart-bar',
+            route: 'trips.report-profit',
+            permission: 'logistics.trip.report',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.trips-calendar',
+            label: 'Sefer takvimi',
+            icon: 'ti ti-calendar',
+            route: 'trips.calendar',
+            permission: 'logistics.trip.read',
+            menu: 'Taşıma',
+          },
+          {
+            id: 'logistics.carriers',
+            label: 'Nakliyeciler',
+            icon: 'ti ti-address-book',
+            route: 'carriers.index',
+            permission: 'logistics.carrier.read',
+            menu: 'Nakliyeciler',
+          },
+          {
+            id: 'logistics.carrier-vehicles',
+            label: 'Dış araçlar',
+            icon: 'ti ti-truck',
+            route: 'carrier-vehicles.index',
+            permission: 'logistics.carrier-vehicle.read',
+            menu: 'Nakliyeciler',
+          },
+          {
+            id: 'logistics.carrier-drivers',
+            label: 'Dış şoförler',
+            icon: 'ti ti-steering-wheel',
+            route: 'carrier-drivers.index',
+            permission: 'logistics.carrier-driver.read',
+            menu: 'Nakliyeciler',
+          },
+          {
+            id: 'logistics.offers',
+            label: 'Nakliyeci teklifleri',
+            icon: 'ti ti-tag',
+            route: 'offers.index',
+            permission: 'logistics.offer.read',
+            menu: 'Nakliyeciler',
+          },
+          {
+            id: 'logistics.documents',
+            label: 'Belgeler',
+            icon: 'ti ti-file-certificate',
+            route: 'documents.index',
+            permission: 'logistics.document.read',
+            menu: 'Belgeler',
+          },
+          {
+            id: 'logistics.documents-calendar',
+            label: 'Belge takvimi',
+            icon: 'ti ti-calendar',
+            route: 'documents.calendar',
+            permission: 'logistics.document.read',
+            menu: 'Belgeler',
+          },
+          {
+            id: 'logistics.settings',
+            label: 'Nakliye ayarları',
+            icon: 'ti ti-adjustments',
+            route: 'settings.show',
+            permission: 'logistics.settings.manage',
+          },
+          // atlas:navigation
+        ],
+      },
+    ],
+  })
+}

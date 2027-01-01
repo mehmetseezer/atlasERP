@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "name": "carrier-vehicle",
+  "plural": "carrier-vehicles",
+  "label": "Dış araç",
+  "pluralLabel": "Dış araçlar",
+  "icon": "ti ti-truck",
+  "menu": "Nakliyeciler",
+  "fields": [
+    {
+      "name": "plate",
+      "type": "code",
+      "required": true,
+      "label": "Plaka"
+    },
+    {
+      "name": "carrierId",
+      "type": "relation",
+      "required": true,
+      "label": "Nakliyeci",
+      "target": "carrier"
+    },
+    {
+      "name": "ownership",
+      "type": "select",
+      "required": true,
+      "label": "Aracın sahibi",
+      "default": "unknown",
+      "options": [
+        {
+          "value": "own",
+          "label": "Şoförün öz malı"
+        },
+        {
+          "value": "company",
+          "label": "Nakliyeci şirketin aracı"
+        },
+        {
+          "value": "rented",
+          "label": "Kiralık"
+        },
+        {
+          "value": "unknown",
+          "label": "Bilinmiyor"
+        }
+      ]
+    },
+    {
+      "name": "ownerName",
+      "type": "text",
+      "label": "Ruhsat sahibi"
+    },
+    {
+      "name": "body",
+      "type": "select",
+      "label": "Araç tipi",
+      "options": [
+        {
+          "value": "van",
+          "label": "Panelvan"
+        },
+        {
+          "value": "pickup",
+          "label": "Kamyonet"
+        },
+        {
+          "value": "truck",
+          "label": "Kamyon (6, 10 teker)"
+        },
+        {
+          "value": "long_truck",
+          "label": "Kırkayak"
+        },
+        {
+          "value": "semi",
+          "label": "Tır (çekici ve dorse)"
+        },
+        {
+          "value": "lowbed",
+          "label": "Lowbed"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "trailerPlate",
+      "type": "text",
+      "label": "Dorse plakası"
+    },
+    {
+      "name": "capacityKg",
+      "type": "int",
+      "label": "Taşıma kapasitesi (kg)",
+      "min": "0"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "logistics.carrier-panel",
+      "input": "carrierId",
+      "field": "carrierId",
+      "title": "Araçlar"
+    }
+  ],
+  "export": true
+}

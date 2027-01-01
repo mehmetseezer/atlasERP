@@ -74,5 +74,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0070](0070-satis-isin-takibi.md) | Satış belgesi sıradaki işi söyler; onaya gönderme, teslim sözü ve teklif takibi | Öneri |
 | [0071](0071-defter-alt-kayitlarla-tutar.md) | Defter alt kayıtlarla tutar: ödemenin karşılığı, avans, mal maliyeti fatura tutarı | Öneri |
 | [0072](0072-satin-alma-isin-takibi.md) | Satın alma siparişi sıradaki işi söyler; satın alınacaklar listesi, tedarikçi teyidi, kalem bazında kazanan | Öneri |
+| [0073](0073-nakliye-modulu.md) | Nakliye ayrı modüldür; iş ile sefer ayrı kayıt, dış araç ve belge denetimi, şoför bağlantısı | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

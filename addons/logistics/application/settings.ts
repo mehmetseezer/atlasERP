@@ -1,0 +1,109 @@
+/** Nakliye ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
+import { ConflictError, __ } from '@atlas/kernel'
+import {
+  InputReader,
+  type CommandHandlerRegistration,
+  type QueryHandlerRegistration,
+  type ScopedTable,
+} from '@atlas/sdk'
+import {
+  GetLogisticsSettings,
+  UpdateLogisticsSettings,
+  type LogisticsSettingsDto,
+} from '../contracts/index.ts'
+
+export type SettingsRow = {
+  id: string
+  company_id: string
+  block_expired: number
+  vat_rate: number
+  withholding_code: string
+  withhold_sale: number
+  withhold_purchase: number
+  version: number
+  updated_at: string
+}
+
+const MANAGE = { permission: 'logistics.settings.manage' } as const
+const RESOURCE = 'logistics.settings'
+
+/** Kaydedilmemiş şirkette geçerli olan değerler */
+export const SETTINGS_DEFAULTS: LogisticsSettingsDto = {
+  blockExpired: true,
+  vatRate: 20,
+  withholdingCode: '624',
+  withholdSale: false,
+  withholdPurchase: true,
+  version: 0,
+}
+
+/** Modülün iş kuralları ayarı buradan okur. */
+export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<LogisticsSettingsDto> {
+  const row = await table.findOne({})
+  if (!row) return SETTINGS_DEFAULTS
+  return {
+    blockExpired: row.block_expired === 1,
+    vatRate: row.vat_rate,
+    withholdingCode: row.withholding_code,
+    withholdSale: row.withhold_sale === 1,
+    withholdPurchase: row.withhold_purchase === 1,
+    version: row.version,
+  }
+}
+
+type Input = Partial<{ [K in keyof LogisticsSettingsDto]: NonNullable<LogisticsSettingsDto[K]> }> & { version: number }
+
+export function readSettingsInput(r: InputReader) {
+  const blockExpired = r.bool('blockExpired') ?? true
+  const vatRate = r.int('vatRate', { required: true, min: 0, max: 100 })
+  const withholdingCode = r.text('withholdingCode', { max: 200 }) ?? ''
+  const withholdSale = r.bool('withholdSale') ?? false
+  const withholdPurchase = r.bool('withholdPurchase') ?? true
+  return {
+    blockExpired,
+    vatRate: vatRate as number,
+    withholdingCode,
+    withholdSale,
+    withholdPurchase,
+  }
+}
+
+export const getSettings = (
+  table: ScopedTable<SettingsRow>
+): QueryHandlerRegistration<Record<string, never>, LogisticsSettingsDto> => ({
+  query: GetLogisticsSettings,
+  access: MANAGE,
+  handle: () => loadSettings(table),
+})
+
+export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerRegistration<Input, LogisticsSettingsDto> {
+  return {
+    command: UpdateLogisticsSettings,
+    access: MANAGE,
+    validate(raw) {
+      const r = new InputReader(raw)
+      const version = r.int('version', { required: true, min: 0 }) ?? 0
+      const value = readSettingsInput(r)
+      r.done()
+      return { ...value, version }
+    },
+    async handle(raw, ctx) {
+      const input = raw as ReturnType<typeof readSettingsInput> & { version: number }
+      const row = await table.findOne({})
+      if ((row?.version ?? 0) !== input.version)
+        throw new ConflictError(__('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.'))
+      const values = {
+        block_expired: input.blockExpired ? 1 : 0,
+        vat_rate: input.vatRate,
+        withholding_code: input.withholdingCode,
+        withhold_sale: input.withholdSale ? 1 : 0,
+        withhold_purchase: input.withholdPurchase ? 1 : 0,
+        updated_at: ctx.now().toISOString(),
+      }
+      if (row) await table.updateVersioned({ id: row.id }, input.version, values)
+      else await table.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...values, version: 1 })
+      ctx.audit.resource(RESOURCE, ctx.companyId!)
+      return loadSettings(table)
+    },
+  }
+}

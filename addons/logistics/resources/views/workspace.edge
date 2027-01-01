@@ -1,0 +1,52 @@
+{{-- Nakliye · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Nakliye', active: true }], groups: createUrl ? [{ caption: 'İşlem', items: [{ text: 'Yeni taşıma işi', icon: 'ti ti-plus', href: createUrl, variant: 'primary' }] }] : [] })
+  @!component('ui::components/page_header', { title: 'Nakliye', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+        @end
+      </section>
+      @each(s in sections)
+        <section>
+          <h2 class="ax-ws__title">{{ s.title }}</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kayıt</th>
+              <th scope="col">Ayrıntı</th>
+              <th scope="col">{{ s.dateLabel }}</th>
+            @end
+            @each(r in s.rows)
+              <tr>
+                <td><a href="{{ r.href }}">{{ r.title }}</a></td>
+                <td>{{ r.detail }}</td>
+                <td style="white-space: nowrap">
+                  @if(r.late)
+                    @!component('ui::components/badge', { text: r.date, variant: 'danger' })
+                  @else
+                    {{ r.date }}
+                  @end
+                </td>
+              </tr>
+            @end
+          @end
+          @if(s.more)
+            <p class="ax-field__hint">{{ s.more }}</p>
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

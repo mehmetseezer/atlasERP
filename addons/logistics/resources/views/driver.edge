@@ -1,0 +1,81 @@
+{{-- Nakliye · Şoför sayfası (ADR-0042): oturumsuz açılır, betik taşımaz --}}
+@let(err = (action, k) => failure && values.action === action && failure.fields[k])
+@let(val = (action, k) => (values.action === action ? values[k] : ''))
+@component('ui::components/guest_layout', { title: title })
+  <h1 class="ax-guest__title">{{ title }}</h1>
+  <p class="ax-guest__text">Çıkış günü: {{ trip.departsOn }}{{ trip.plate ? ' · ' + trip.plate : '' }}{{ trip.driverName ? ' · ' + trip.driverName : '' }}</p>
+  @if(done)
+    <div role="status">
+      @!component('ui::components/alert', { variant: 'success', message: done, layout: 'singleline' })
+    </div>
+  @end
+  @if(failure)
+    @!component('ui::components/alert', { variant: 'danger', message: failure.message, layout: 'singleline' })
+  @end
+  @if(!open)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bu sefer kapandı.', layout: 'singleline' })
+  @end
+  @if(route.items.length)
+    <section aria-label="Rota" data-route>
+      <h2 class="ax-guest__title">Rota</h2>
+      @include('logistics::partials/_route')
+    </section>
+  @end
+  @if(canDepart)
+    <form method="POST" action="{{ action }}" class="ax-guest__form">
+      <input type="hidden" name="action" value="depart" />
+      <div>
+        @!component('ui::components/button', { text: 'Yükü aldım, yola çıktım', variant: 'primary', size: 'lg', type: 'submit' })
+      </div>
+    </form>
+  @end
+  @each(o in orders)
+    <section class="ax-guest__form" aria-label="{{ o.number }}">
+      <h2 class="ax-guest__title">{{ o.number }}</h2>
+      @!component('ui::components/kv_list', { items: o.facts })
+      @if(o.delivered)
+        <p>
+          @!component('ui::components/badge', { text: 'Teslim edildi', variant: 'success' })
+        </p>
+      @end
+      @if(o.canDeliver)
+        <form method="POST" action="{{ action }}" class="ax-guest__form">
+          <input type="hidden" name="action" value="deliver" />
+          <input type="hidden" name="orderId" value="{{ o.id }}" />
+          @!component('ui::components/input', { id: 'to-' + o.id, name: 'deliveredTo', label: 'Teslim alanın adı soyadı', value: values.orderId === o.id ? val('deliver', 'deliveredTo') : '', required: true, error: values.orderId === o.id ? err('deliver', 'deliveredTo') : '' })
+          <div>
+            @!component('ui::components/button', { text: 'Teslim ettim', variant: 'primary', size: 'lg', type: 'submit' })
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+  @if(askDetails)
+    <details class="ax-guest__privacy" {{ !trip.plate || !trip.driverName || values.action === 'details' ? 'open' : '' }}>
+      <summary>Araç ve şoför bilgisi</summary>
+      <form method="POST" action="{{ action }}" class="ax-guest__form">
+        <input type="hidden" name="action" value="details" />
+        @!component('ui::components/input', { name: 'plate', label: 'Çekici ya da araç plakası', value: val('details', 'plate') || trip.plate, required: true, error: err('details', 'plate') })
+        @!component('ui::components/input', { name: 'trailerPlate', label: 'Dorse plakası', value: val('details', 'trailerPlate'), error: err('details', 'trailerPlate') })
+        @!component('ui::components/input', { name: 'driverName', label: 'Şoförün adı soyadı', value: val('details', 'driverName') || trip.driverName, required: true, autocomplete: 'name', error: err('details', 'driverName') })
+        @!component('ui::components/input', { name: 'driverPhone', label: 'Şoförün telefonu', type: 'tel', value: val('details', 'driverPhone'), autocomplete: 'tel', error: err('details', 'driverPhone') })
+        @!component('ui::components/input', { name: 'nationalId', label: 'Şoförün TCKN’si', inputmode: 'numeric', value: val('details', 'nationalId'), autocomplete: 'off', hint: 'Sevk irsaliyesi için gerekir; yalnızca firmanın yetkilisi görür', error: err('details', 'nationalId') })
+        <div>
+          @!component('ui::components/button', { text: 'Bilgileri gönder', variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    </details>
+  @end
+  @if(open)
+    <details class="ax-guest__privacy" {{ values.action === 'problem' ? 'open' : '' }}>
+      <summary>Sorun bildir</summary>
+      <form method="POST" action="{{ action }}" class="ax-guest__form">
+        <input type="hidden" name="action" value="problem" />
+        @!component('ui::components/textarea', { name: 'note', label: 'Ne oldu?', value: val('problem', 'note'), rows: 3, required: true, error: err('problem', 'note') })
+        <div>
+          @!component('ui::components/button', { text: 'Gönder', variant: 'secondary', type: 'submit' })
+        </div>
+      </form>
+    </details>
+  @end
+@end

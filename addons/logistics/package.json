@@ -1,0 +1,19 @@
+{
+  "name": "@atlas/addon-logistics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Taşıma işleri, seferler, dış nakliyeciler, belgeler ve sefer kârı",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-finance": "*",
+    "@atlas/addon-fleet": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

@@ -1,0 +1,17 @@
+/** Nakliye modülünün dışa açık sözleşmeleri: diğer modüller yalnızca buradan import eder. */
+export * from './carrier.ts'
+export * from './carrier-reports.ts'
+export * from './carrier-vehicle.ts'
+export * from './carrier-vehicle-reports.ts'
+export * from './carrier-driver.ts'
+export * from './trip.ts'
+export * from './trip-line.ts'
+export * from './trip-reports.ts'
+export * from './order.ts'
+export * from './order-reports.ts'
+export * from './offer.ts'
+export * from './document.ts'
+export * from './document-reports.ts'
+export * from './settings.ts'
+export * from './operations.ts'
+// atlas:exports

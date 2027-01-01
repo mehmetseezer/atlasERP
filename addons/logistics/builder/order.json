@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "name": "order",
+  "plural": "orders",
+  "label": "Taşıma işi",
+  "pluralLabel": "Taşıma işleri",
+  "icon": "ti ti-package-export",
+  "menu": "Taşıma",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İş no",
+      "pattern": "TI-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "customerId",
+      "type": "relation",
+      "required": true,
+      "label": "Müşteri",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "customerRef",
+      "type": "text",
+      "label": "Müşterinin referansı"
+    },
+    {
+      "name": "saleAmount",
+      "type": "money",
+      "label": "Müşteriye satış (KDV hariç, TL)",
+      "min": "0"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "required": true,
+      "label": "Sorumlu",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "loadPlace",
+      "type": "text",
+      "required": true,
+      "label": "Yükleme yeri",
+      "section": "Yükleme"
+    },
+    {
+      "name": "loadAddress",
+      "type": "text",
+      "label": "Adres",
+      "section": "Yükleme"
+    },
+    {
+      "name": "loadOn",
+      "type": "date",
+      "required": true,
+      "label": "Yükleme günü",
+      "default": "today",
+      "section": "Yükleme"
+    },
+    {
+      "name": "loadTime",
+      "type": "text",
+      "label": "Saat",
+      "format": "time",
+      "section": "Yükleme"
+    },
+    {
+      "name": "loadContact",
+      "type": "text",
+      "label": "Yetkili ve telefon",
+      "section": "Yükleme"
+    },
+    {
+      "name": "unloadPlace",
+      "type": "text",
+      "required": true,
+      "label": "Teslim yeri",
+      "section": "Teslim"
+    },
+    {
+      "name": "unloadAddress",
+      "type": "text",
+      "label": "Adres",
+      "section": "Teslim"
+    },
+    {
+      "name": "unloadOn",
+      "type": "date",
+      "label": "Teslim günü",
+      "section": "Teslim"
+    },
+    {
+      "name": "unloadTime",
+      "type": "text",
+      "label": "Saat",
+      "format": "time",
+      "section": "Teslim"
+    },
+    {
+      "name": "receiver",
+      "type": "text",
+      "label": "Alıcı",
+      "section": "Teslim"
+    },
+    {
+      "name": "receiverPhone",
+      "type": "text",
+      "label": "Alıcı telefonu",
+      "format": "phone",
+      "section": "Teslim"
+    },
+    {
+      "name": "loadType",
+      "type": "select",
+      "required": true,
+      "label": "Yükleme şekli",
+      "default": "full",
+      "options": [
+        {
+          "value": "full",
+          "label": "Komple"
+        },
+        {
+          "value": "partial",
+          "label": "Parsiyel"
+        }
+      ],
+      "section": "Yük"
+    },
+    {
+      "name": "cargo",
+      "type": "text",
+      "required": true,
+      "label": "Yük",
+      "section": "Yük"
+    },
+    {
+      "name": "weightKg",
+      "type": "decimal",
+      "label": "Ağırlık (kg)",
+      "section": "Yük",
+      "min": "0"
+    },
+    {
+      "name": "pallets",
+      "type": "int",
+      "label": "Palet ya da kap",
+      "section": "Yük",
+      "min": "0"
+    },
+    {
+      "name": "body",
+      "type": "select",
+      "label": "İstenen araç",
+      "options": [
+        {
+          "value": "van",
+          "label": "Panelvan"
+        },
+        {
+          "value": "pickup",
+          "label": "Kamyonet"
+        },
+        {
+          "value": "truck",
+          "label": "Kamyon (6, 10 teker)"
+        },
+        {
+          "value": "long_truck",
+          "label": "Kırkayak"
+        },
+        {
+          "value": "semi",
+          "label": "Tır (çekici ve dorse)"
+        },
+        {
+          "value": "lowbed",
+          "label": "Lowbed"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ],
+      "section": "Yük"
+    },
+    {
+      "name": "tripId",
+      "type": "relation",
+      "label": "Sefer",
+      "target": "trip",
+      "readOnly": true
+    },
+    {
+      "name": "cost",
+      "type": "money",
+      "label": "Maliyet payı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "profit",
+      "type": "money",
+      "label": "Kâr (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "deliveredOn",
+      "type": "date",
+      "label": "Teslim edildi",
+      "readOnly": true
+    },
+    {
+      "name": "deliveredTo",
+      "type": "text",
+      "label": "Teslim alan",
+      "readOnly": true
+    },
+    {
+      "name": "invoiceId",
+      "type": "relation",
+      "label": "Müşteri faturası",
+      "target": "finance.invoice",
+      "readOnly": true
+    },
+    {
+      "name": "cancelReason",
+      "type": "text",
+      "label": "İptal nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "requested",
+      "label": "Araç bekliyor",
+      "tone": "warning"
+    },
+    {
+      "id": "planned",
+      "label": "Araç atandı",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "in_transit",
+      "label": "Yolda",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "delivered",
+      "label": "Teslim edildi",
+      "editable": true,
+      "tone": "success"
+    },
+    {
+      "id": "invoiced",
+      "label": "Faturalandı"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "plan",
+      "label": "Araç ata",
+      "from": [
+        "requested"
+      ],
+      "to": "planned"
+    },
+    {
+      "id": "release",
+      "label": "Araçtan çıkar",
+      "from": [
+        "planned"
+      ],
+      "to": "requested"
+    },
+    {
+      "id": "load",
+      "label": "Yüklendi",
+      "from": [
+        "planned"
+      ],
+      "to": "in_transit"
+    },
+    {
+      "id": "deliver",
+      "label": "Teslim edildi",
+      "from": [
+        "in_transit"
+      ],
+      "to": "delivered",
+      "ask": [
+        {
+          "field": "deliveredOn",
+          "required": true
+        },
+        {
+          "field": "deliveredTo"
+        }
+      ]
+    },
+    {
+      "id": "invoice",
+      "label": "Faturala",
+      "from": [
+        "delivered"
+      ],
+      "to": "invoiced"
+    },
+    {
+      "id": "uninvoice",
+      "label": "Faturası iptal edildi",
+      "from": [
+        "invoiced"
+      ],
+      "to": "delivered"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "requested"
+      ],
+      "to": "cancelled",
+      "ask": [
+        {
+          "field": "cancelReason",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "contacts.partner-panel",
+      "input": "partnerId",
+      "field": "customerId",
+      "title": "Taşıma işleri"
+    },
+    {
+      "slot": "logistics.trip-panel",
+      "input": "tripId",
+      "field": "tripId",
+      "title": "Taşınan işler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "customers",
+      "label": "Müşteri kârlılığı",
+      "date": "loadOn",
+      "filters": [
+        "customerId",
+        "loadType"
+      ],
+      "groups": [
+        "customerId",
+        "month",
+        "loadPlace",
+        "unloadPlace"
+      ],
+      "totals": [
+        "saleAmount",
+        "cost",
+        "profit"
+      ],
+      "states": [
+        "requested",
+        "planned",
+        "in_transit",
+        "delivered",
+        "invoiced"
+      ]
+    }
+  ],
+  "timeline": true,
+  "board": {
+    "by": "status",
+    "amount": "saleAmount"
+  },
+  "calendar": {
+    "date": "loadOn",
+    "label": "Yükleme takvimi"
+  },
+  "title": "cargo",
+  "list": {
+    "columns": [
+      "number",
+      "customerId",
+      "loadOn",
+      "loadPlace",
+      "unloadPlace",
+      "cargo",
+      "tripId",
+      "saleAmount",
+      "cost",
+      "profit"
+    ],
+    "sort": {
+      "field": "loadOn",
+      "desc": true
+    }
+  },
+  "copy": true,
+  "checks": [
+    {
+      "field": "unloadOn",
+      "op": "gte",
+      "other": "loadOn"
+    }
+  ]
+}

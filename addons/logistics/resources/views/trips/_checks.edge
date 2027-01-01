@@ -1,0 +1,47 @@
+{{-- Nakliye · Seferin araç, şoför ve belge denetimi; şoför bağlantısı --}}
+@if(problems.length || passed.length)
+  @component('ui::components/accordion', { title: 'Araç, şoför ve belgeler', open: true })
+    <div class="ax-form-group" data-checks>
+      @if(problems.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Eksik ya da dikkat isteyen</th>
+            <th scope="col">Durum</th>
+            <th scope="col">Ayrıntı</th>
+            <th scope="col">İşlem</th>
+          @end
+          @each(c in problems)
+            <tr>
+              <td>{{ c.label }}</td>
+              <td>
+                @!component('ui::components/badge', c.badge)
+              </td>
+              <td>{{ c.detail }}</td>
+              <td>
+                @if(c.add)
+                  <a href="{{ c.add }}">Belge ekle</a>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+      @if(passed.length)
+        @!component('ui::components/kv_list', { items: passed })
+      @end
+    </div>
+  @end
+@end
+@if(driverLink)
+  @component('ui::components/accordion', { title: 'Şoför bağlantısı', open: false })
+    <div class="ax-form-group">
+      <p class="ax-field__hint">Şoför bu adresi telefonunda açar; aracını bildirir, yola çıktığını ve teslim ettiğini yazar. Sayfada fiyat ve müşterinin adı görünmez. Sefer kapanınca bağlantı çalışmaz.</p>
+      @!component('ui::components/input', { name: '', id: 'driver-link', label: 'Adres', value: driverLink.url, readonly: true })
+      <form method="POST" action="{{ links.renewLink }}">
+        {{ csrfField() }}
+        @!component('ui::components/button', { text: 'WhatsApp ile gönder', variant: 'secondary', icon: 'ti ti-send', href: driverLink.share, attributes: { target: '_blank', rel: 'noopener' } })
+        @!component('ui::components/button', { text: 'Bağlantıyı yenile', variant: 'secondary', icon: 'ti ti-refresh', type: 'submit' })
+      </form>
+    </div>
+  @end
+@end

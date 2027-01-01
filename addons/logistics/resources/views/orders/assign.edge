@@ -1,0 +1,58 @@
+{{-- Nakliye · Araç ata --}}
+@let(err = (mode, k) => failure && values.mode === mode && failure.fields[k])
+@let(val = (mode, k) => (values.mode === mode ? values[k] : ''))
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.show, tabs: [{ label: 'Araç ata', active: true }], groups: links.newCarrier || links.newOffer ? [{ caption: 'Piyasa', items: [...(links.newCarrier ? [{ text: 'Yeni nakliyeci', icon: 'ti ti-plus', href: links.newCarrier }] : []), ...(links.newOffer ? [{ text: 'Nakliyeci teklifi yaz', icon: 'ti ti-tag', href: links.newOffer }] : [])] }] : [] })
+  @!component('ui::components/page_header', { title: 'Araç ata', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Taşıma işleri', url: links.index }, { label: record.number, url: links.show }, { label: 'Araç ata' }] })
+  @include('logistics::partials/_messages')
+  @component('ui::components/accordion', { title: record.number, open: true })
+    @!component('ui::components/kv_list', { items: facts })
+  @end
+  @component('ui::components/accordion', { title: 'Kendi aracımız', open: values.mode === 'own' })
+    @if(choices.vehicles.length)
+      <form method="POST" action="{{ links.plan }}" class="ax-form-group" data-plan="own">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <input type="hidden" name="mode" value="own" />
+        @!component('ui::components/select', { name: 'vehicleId', label: 'Araç', value: val('own', 'vehicleId'), error: err('own', 'vehicleId'), required: true, options: choices.vehicles, searchable: true, hint: 'Engeli olmayan araçlar üsttedir' })
+        @!component('ui::components/select', { name: 'driverId', label: 'Sürücü', value: val('own', 'driverId'), error: err('own', 'driverId'), options: choices.drivers, searchable: true, hint: 'Sonra da seçilebilir' })
+        <div>
+          @!component('ui::components/button', { text: 'Bu aracı gönder', variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-truck', title: 'Kullanımda araç yok', description: 'Filoda kullanımda olan bir araç yok. Aşağıdan piyasadan araç seçebilirsiniz.' })
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Piyasadan araç', open: values.mode === 'carrier' || !choices.vehicles.length })
+    @if(choices.carriers.length)
+      <form method="POST" action="{{ links.plan }}" class="ax-form-group" data-plan="carrier">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <input type="hidden" name="mode" value="carrier" />
+        @!component('ui::components/select', { id: 'plan-carrier', name: 'carrierId', label: 'Nakliyeci', value: val('carrier', 'carrierId'), error: err('carrier', 'carrierId'), required: true, options: choices.carriers, searchable: true })
+        @!component('ui::components/input', { name: 'purchaseAmount', label: 'Nakliyeciyle anlaşılan (KDV hariç, TL)', value: val('carrier', 'purchaseAmount'), error: err('carrier', 'purchaseAmount'), inputmode: 'decimal' })
+        @!component('ui::components/input', { name: 'plate', label: 'Plaka', value: val('carrier', 'plate'), error: err('carrier', 'plate'), hint: 'İsteğe bağlı. Kayıtlı değilse nakliyecinin aracı olarak kaydedilir; boş kalırsa şoför bağlantıdan bildirir' })
+        @!component('ui::components/select', { name: 'carrierDriverId', label: 'Şoför', value: val('carrier', 'carrierDriverId'), error: err('carrier', 'carrierDriverId'), options: choices.carrierDrivers, searchable: true, hint: 'İsteğe bağlı' })
+        <div>
+          @!component('ui::components/button', { text: 'Bu nakliyeciye ver', variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-address-book', title: 'İş verilebilecek nakliyeci yok', description: 'Yukarıdaki Yeni nakliyeci düğmesiyle kaydedin.' })
+    @end
+  @end
+  @if(choices.trips.length)
+    @component('ui::components/accordion', { title: 'Hazırlanan bir sefere ekle (parsiyel)', open: values.mode === 'trip' })
+      <form method="POST" action="{{ links.plan }}" class="ax-form-group" data-plan="trip">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <input type="hidden" name="mode" value="trip" />
+        @!component('ui::components/select', { name: 'tripId', label: 'Sefer', value: val('trip', 'tripId'), error: err('trip', 'tripId'), required: true, options: choices.trips, searchable: true, hint: 'Aynı araçla giden işler; maliyet satış tutarı oranında bölünür' })
+        <div>
+          @!component('ui::components/button', { text: 'Sefere ekle', variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  @end
+@end

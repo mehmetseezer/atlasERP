@@ -1,0 +1,9 @@
+{{-- Nakliye · Taşıma işleri takvimi (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yükleme takvimi', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni taşıma işi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'Yükleme takvimi', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Taşıma işleri' }, { label: 'Yükleme takvimi' }], meta: [{ text: count + ' kayıt' }] })
+  @!component('ui::components/calendar', { month: month, days: days, today: today, items: items, previous: links.previous, next: links.next, todayHref: links.today })
+@end
