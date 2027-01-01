@@ -13,7 +13,7 @@
     title: title,
     breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: title }],
     meta: [{ text: grid.total + (kind === 'quotation' ? ' teklif' : ' sipariş') }, ...(statusLabel ? [{ text: statusLabel }] : [])],
-    view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
+    view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...workViews.map((f) => ({ label: f.text, href: f.href, active: f.value === status })), ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
   })
   @include('sales::partials/_messages')
   @if(grid.shown)
@@ -22,20 +22,53 @@
         <th scope="col">Numara</th>
         <th scope="col">Müşteri</th>
         <th scope="col">Tarih</th>
-        <th scope="col">{{ kind === 'quotation' ? 'Geçerlilik' : 'İstenen teslim' }}</th>
+        <th scope="col">{{ kind === 'quotation' ? 'Geçerlilik' : 'Teslim' }}</th>
+        <th scope="col">Temsilci</th>
         <th scope="col" class="ax-num">Genel toplam</th>
         <th scope="col">Durum</th>
+        @if(kind === 'quotation')
+          <th scope="col">Sonraki arama</th>
+        @else
+          <th scope="col">Sevk</th>
+          <th scope="col">Fatura</th>
+        @end
       @end
       @each(r in rows)
         <tr>
           <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
           <td>{{ r.customer }} <span class="ax-muted" style="white-space: nowrap">{{ r.customerCode }}</span></td>
           <td style="white-space: nowrap">{{ r.date }}</td>
-          <td style="white-space: nowrap">{{ r.extraDate || '–' }}</td>
+          <td style="white-space: nowrap">
+            @if(r.late)
+              @!component('ui::components/badge', { text: r.extraDate + ' gecikti', variant: 'danger' })
+            @else
+              {{ r.extraDate || '–' }}
+            @end
+          </td>
+          <td>{{ r.rep || '–' }}</td>
           <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
           <td>
-            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+            @!component('ui::components/badge', { text: r.submitted ? 'Onaya gönderildi' : r.badge.text, variant: r.submitted ? 'warning' : r.badge.variant })
           </td>
+          @if(kind === 'quotation')
+            <td style="white-space: nowrap">
+              @if(r.followUpDue)
+                @!component('ui::components/badge', { text: r.followUp, variant: 'warning' })
+              @else
+                {{ r.followUp || '–' }}
+              @end
+            </td>
+          @else
+            @each(level in [r.delivery, r.invoice])
+              <td style="white-space: nowrap">
+                @if(level)
+                  @!component('ui::components/badge', level)
+                @else
+                  –
+                @end
+              </td>
+            @end
+          @end
         </tr>
       @end
     @end

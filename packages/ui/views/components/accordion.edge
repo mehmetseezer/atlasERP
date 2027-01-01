@@ -10,7 +10,8 @@
 @let(summary = $props.get('summary'))
 @let(classes = ['ax-section', $props.get('bordered') === false ? 'ax-section--plain' : '', $props.get('class') || ''].filter(Boolean).join(' '))
 
-<section class="{{ classes }}" x-data="{ open: {{ open ? 'true' : 'false' }} }">
+{{-- Bölümü saran öğenin kimliğine giden bağlantı (#kimlik) bölümü açar. --}}
+<section class="{{ classes }}" x-data="{ open: {{ open ? 'true' : 'false' }}, follow() { const id = $root.parentElement && $root.parentElement.id; if (id && location.hash === '#' + id) this.open = true } }" x-init="follow()" x-on:hashchange.window="follow()">
   <button type="button" class="ax-section__head" :aria-expanded="open.toString()" aria-expanded="{{ open ? 'true' : 'false' }}" @click="open = !open">
     <span class="ax-section__chev" aria-hidden="true"><i class="ti ti-chevron-right"></i></span>
     @if(icon)

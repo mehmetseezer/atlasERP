@@ -1,0 +1,66 @@
+{{-- Satış · Teklifi siparişe çevir: siparişte lazım olacak bilgiler tek adımda sorulur --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Siparişe çevir', active: true }],
+    groups: [{ caption: 'Süreç', items: [{ text: 'Siparişi aç', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit', form: 'convert-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+  })
+  @!component('ui::components/page_header', { title: number + ' siparişe çevriliyor', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Satış teklifleri', url: links.index }, { label: number, url: links.back }, { label: 'Siparişe çevir' }], meta: [{ text: customer }, { text: total }] })
+  @include('sales::partials/_messages')
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="convert-form" method="POST" action="{{ links.action }}">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ version }}" />
+        @component('ui::components/accordion', { title: 'Müşterinin siparişi', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Sipariş bilgisi' })
+              @!component('ui::components/input', { name: 'customerPoNo', label: 'Müşteri sipariş no', value: values.customerPoNo, error: err('customerPoNo'), hint: 'Müşteri bu numarayı faturada arar.' })
+              @!component('ui::components/datepicker', { name: 'requestedDate', label: 'İstenen teslim tarihi', value: values.requestedDate, min: today, error: err('requestedDate'), hint: 'Depo sevki bu güne göre sıralar.' })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Siparişe geçecek satırlar', open: true, flush: true })
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Ürün</th>
+              <th scope="col" class="ax-num">Miktar</th>
+              <th scope="col">Stok</th>
+              <th scope="col" class="ax-num">Tutar (KDV dahil)</th>
+              @if(hasOptional)
+                <th scope="col">Siparişe geçsin</th>
+              @end
+            @end
+            @each(l in lines)
+              <tr>
+                <td>{{ l.name }} <span class="ax-muted ax-mono">{{ l.code }}</span></td>
+                <td class="ax-num" style="white-space: nowrap">{{ l.qty }}</td>
+                <td style="{{ l.stock && l.stock.short ? 'color: var(--ax-danger); font-weight: 600' : '' }}">{{ l.stock && l.stock.stock ? l.stock.stock + (l.stock.short ? ', yetmiyor' : '') : '–' }}{{ l.stock && l.stock.incoming ? ', ' + l.stock.incoming : '' }}</td>
+                <td class="ax-num" style="white-space: nowrap">{{ l.total }}</td>
+                @if(hasOptional)
+                  <td>
+                    @if(l.optional)
+                      <label style="white-space: nowrap"><input type="checkbox" name="optionalLineIds" value="{{ l.id }}" {{ l.checked ? 'checked' : '' }} aria-label="{{ l.name }} siparişe geçsin" /> Müşteri istedi</label>
+                    @else
+                      Geçecek
+                    @end
+                  </td>
+                @end
+              </tr>
+            @end
+          @end
+        @end
+      </form>
+    </div>
+    @if(customerBox)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'customer', title: 'Müşteri' }] })
+        @slot('customer')
+          <a class="ax-factbox__link" href="{{ customerBox.href }}">{{ customer }}</a>
+          @!component('ui::components/kv_list', { items: customerBox.items })
+          <p class="ax-factbox__text ax-muted">Tutarlar TRY.</p>
+        @end
+      @end
+    @end
+  </div>
+@end

@@ -1,0 +1,60 @@
+{{-- Satış · Faturalanacak siparişler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Faturalanacaklar', active: true }],
+    groups: selectable ? [{ caption: 'Fatura', items: [{ text: 'Seçilenleri faturala', icon: 'ti ti-file-invoice', variant: 'primary', type: 'submit', form: 'billing-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Faturalanacak siparişler', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Faturalanacaklar' }], meta: rows.length ? [{ text: rows.length + ' sipariş' }, { text: total + ' TRY, KDV dahil' }] : [] })
+  @if(opened)
+    @!component('ui::components/alert', { variant: 'success', message: opened + ' fatura taslağı açıldı. Finans kesinleştirince müşteriye gider.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @each(f in failures)
+    @!component('ui::components/alert', { variant: 'danger', message: f, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    <form id="billing-form" method="POST" action="{{ links.action }}">
+      {{ csrfField() }}
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          @if(selectable)
+            <th scope="col" aria-label="Seç"></th>
+          @end
+          <th scope="col">Sipariş</th>
+          <th scope="col">Müşteri</th>
+          <th scope="col">Son sevk</th>
+          <th scope="col" class="ax-num">Faturalanacak (KDV dahil)</th>
+          <th scope="col">Fatura</th>
+        @end
+        @each(r in rows)
+          <tr>
+            @if(selectable)
+              <td>
+                @if(!r.draft)
+                  <input type="checkbox" name="orderIds" value="{{ r.id }}" aria-label="{{ r.number }} siparişini seç" />
+                @end
+              </td>
+            @end
+            <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+            <td><a href="{{ r.customerHref }}">{{ r.customer }}</a></td>
+            <td style="white-space: nowrap">{{ r.delivered || 'Sipariş miktarından' }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ r.amount }}</td>
+            <td style="white-space: nowrap">
+              @if(r.draft)
+                <a href="{{ r.draft }}">Taslağı aç</a>
+              @else
+                Açılmadı
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    </form>
+    @if(!canInvoice)
+      <p class="ax-muted" style="margin: 8px 0 0">Fatura taslağını satış faturası açma yetkisi olanlar oluşturur.</p>
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Faturalanacak sipariş yok', description: 'Sevk edilen ya da sipariş miktarı faturalanacak siparişler burada birikir.' })
+  @end
+@end

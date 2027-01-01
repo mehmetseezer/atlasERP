@@ -1,12 +1,15 @@
 /** stock komutları (Bölüm 4.4: yalnızca adapters/ içinden). Komut, çağıranın transaction'ına katılır. */
-import { AuthorizationError, __ } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
+import { ConvertProductQuantity, GetProduct } from '@atlas/addon-product/contracts'
 import {
   CancelTransferBySource,
   CreateDeliveryOrder,
   CreateReceiptOrder,
+  GetAvailability,
   ListTransfersBySource,
   ListWarehouses,
+  RescheduleTransferBySource,
 } from '@atlas/addon-stock/contracts'
 import type { StockOrders } from '../../application/ports/catalog.ts'
 
@@ -56,6 +59,44 @@ export function stockOrders(bus: () => CommandBus, queries: () => QueryBus): Sto
         return rows.some((t) => t.type === 'delivery' && t.status !== 'done' && t.status !== 'cancelled')
       } catch (error) {
         if (error instanceof AuthorizationError) return undefined
+        throw error
+      }
+    },
+    async deliveries(orderId) {
+      try {
+        const rows = await queries().ask(ListTransfersBySource, { type: 'sales.order', id: orderId })
+        return rows.map((t) => ({
+          id: t.id,
+          number: t.number,
+          status: t.status,
+          isReturn: t.type !== 'delivery',
+          scheduledDate: t.scheduledDate,
+          doneDate: t.doneDate,
+        }))
+      } catch (error) {
+        if (error instanceof AuthorizationError) return undefined
+        throw error
+      }
+    },
+    async reschedule(orderId, date) {
+      try {
+        return (await bus().dispatch(RescheduleTransferBySource, { source: { type: 'sales.order', id: orderId }, date })).updated
+      } catch (error) {
+        throw explain(error)
+      }
+    },
+    async availability({ variantId, uomCode, warehouseId }) {
+      try {
+        const product = await queries().ask(GetProduct, { variantId })
+        if (product.type !== 'stockable') return undefined
+        const a = await queries().ask(GetAvailability, { variantId, ...(warehouseId ? { warehouseId } : {}) })
+        const convert = async (quantity: string) =>
+          !uomCode || uomCode === product.uomCode || Number(quantity) === 0
+            ? quantity
+            : (await queries().ask(ConvertProductQuantity, { variantId, quantity, from: product.uomCode, to: uomCode })).quantity
+        return { available: await convert(a.available), incoming: await convert(a.incoming) }
+      } catch (error) {
+        if (error instanceof AuthorizationError || error instanceof NotFoundError || error instanceof ValidationError) return undefined
         throw error
       }
     },

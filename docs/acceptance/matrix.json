@@ -222,6 +222,21 @@
         "tests": [
           "apps/server/tests/sales.e2e.test.ts::temsilci başka temsilcinin siparişini göremez"
         ]
+      },
+      "9": {
+        "tests": [
+          "apps/server/tests/sales-flow.e2e.test.ts::temsilci onaya gönderir, yönetici geri verir"
+        ]
+      },
+      "10": {
+        "tests": [
+          "apps/server/tests/sales-flow.e2e.test.ts::söz verilen tarih açık sevk emrini de taşır"
+        ]
+      },
+      "11": {
+        "tests": [
+          "apps/server/tests/sales-flow.e2e.test.ts::siparişe müşterinin numarası ve teslim günüyle döner"
+        ]
       }
     }
   },

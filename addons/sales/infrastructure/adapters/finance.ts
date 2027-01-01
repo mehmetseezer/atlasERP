@@ -11,6 +11,8 @@ import {
   CreateInvoiceDraft,
   CreateSourceReturnInvoices,
   GetInvoice,
+  GetPartnerBalance,
+  GetPartnerBalanceSummary,
   GetPartnerExposure,
   GetSourceReturn,
   ListInvoicesBySource,
@@ -59,6 +61,44 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
             __('Kredi kontrolü için rolünüzde "Cari bakiye, ekstre ve risk kullanımını görüntüle" (finance.ledger.read) izni de olmalı.'),
             { cause: error }
           )
+        throw error
+      }
+    },
+    async balanceSummary(customerId) {
+      if (!modules.has('finance')) return null
+      const allowed = async <T>(read: () => Promise<T>): Promise<T | null> => {
+        try {
+          return await read()
+        } catch (error) {
+          if (error instanceof AuthorizationError) return null
+          throw error
+        }
+      }
+      const summary = await allowed(() => bus().ask(GetPartnerBalanceSummary, { partnerId: customerId }))
+      if (summary) return { exposure: summary.exposure, overdue: summary.overdue }
+      // Ekstre görebilen rol (finance.ledger.read) özet iznini ayrıca istemez.
+      return allowed(async () => {
+        const [exposure, balance] = await Promise.all([bus().ask(GetPartnerExposure, { partnerId: customerId }), bus().ask(GetPartnerBalance, { partnerId: customerId })])
+        return { exposure: exposure.total, overdue: balance.overdue }
+      })
+    },
+    async orderInvoices(orderId) {
+      if (!modules.has('finance')) return null
+      try {
+        const rows = await bus().ask(ListInvoicesBySource, { ...SOURCE, id: orderId })
+        return rows.map((r) => ({
+          id: r.id,
+          number: r.number,
+          status: r.status,
+          isReturn: r.type !== 'sale',
+          date: r.invoiceDate,
+          dueDate: r.dueDate,
+          currencyCode: r.currencyCode,
+          payable: r.totals.payable,
+          residual: r.status === 'posted' ? r.residual : '0',
+        }))
+      } catch (error) {
+        if (error instanceof AuthorizationError) return null
         throw error
       }
     },

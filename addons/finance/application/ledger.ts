@@ -7,16 +7,18 @@ import { Money, __ } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPartnerBalance,
+  GetPartnerBalanceSummary,
   GetPartnerExposure,
   GetPartnerStatement,
   ListPartnerBalances,
   type PartnerBalanceDto,
   type PartnerBalanceRowDto,
+  type PartnerBalanceSummaryDto,
   type PartnerExposureDto,
   type PartnerStatementDto,
 } from '../contracts/index.ts'
 import { openSlicesAt, overdueOf } from './aging.ts'
-import { DATE, LEDGER_READ, LOCAL_CURRENCY, today, type FinanceDeps } from './deps.ts'
+import { DATE, BALANCE_READ, LEDGER_READ, LOCAL_CURRENCY, today, type FinanceDeps } from './deps.ts'
 import { instrumentRisk } from './instruments.ts'
 import { partnerNames } from './invoices.ts'
 import type { LedgerRow } from './rows.ts'
@@ -105,6 +107,25 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
         cheques: cheques.toDecimalString(),
         total: money(b.balance).add(cheques).toDecimalString(),
       }
+    },
+  }
+  const summary: QueryHandlerRegistration<{ partnerId: string }, PartnerBalanceSummaryDto> = {
+    query: GetPartnerBalanceSummary,
+    access: BALANCE_READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const partnerId = r.text('partnerId', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { partnerId }
+    },
+    async handle(input, ctx) {
+      const day = today(ctx)
+      const [all, due, cheques] = await Promise.all([
+        partnerBalance(deps, input.partnerId, '9999-12-31'),
+        partnerBalance(deps, input.partnerId, day),
+        instrumentRisk(deps, input.partnerId, day),
+      ])
+      return { partnerId: input.partnerId, exposure: money(all.balance).add(cheques).toDecimalString(), overdue: due.overdue }
     },
   }
 
@@ -225,5 +246,5 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
     },
   }
 
-  return [balance, exposure, list, statement]
+  return [balance, exposure, summary, list, statement]
 }

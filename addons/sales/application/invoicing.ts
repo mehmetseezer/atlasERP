@@ -29,10 +29,10 @@ import type { MoveRow, OrderLineRow, OrderRow, SalesTables } from './rows.ts'
 const INVOICEABLE = ['confirmed', 'done'] as const
 
 const isInvoiceable = (status: OrderRow['status']) => INVOICEABLE.some((s) => s === status)
-const isOpen = (i: SourceInvoiceRef) => i.status === 'draft' || i.status === 'pending_approval'
+export const isOpen = (i: SourceInvoiceRef) => i.status === 'draft' || i.status === 'pending_approval'
 
 /** Faturalanabilir miktarı olan satırlar. */
-const invoiceableLines = (o: OrderRow, lines: readonly OrderLineRow[]) =>
+export const invoiceableLines = (o: OrderRow, lines: readonly OrderLineRow[]) =>
   lines.flatMap((line) => {
     if (line.type !== 'product' || line.is_optional || !line.variant_id) return []
     const q = invoiceableQty(

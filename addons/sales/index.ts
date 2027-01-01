@@ -27,6 +27,10 @@ import { performanceQueryHandlers } from './application/performance.ts'
 import { sendingCommandHandlers, sendingQueryHandlers } from './application/sending.ts'
 import { outputCommandHandlers } from './application/output.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
+import { followUpCommandHandlers } from './application/follow-up.ts'
+import { insightQueryHandlers } from './application/insights.ts'
+import { quotationOutcomeQueryHandlers } from './application/quotation-outcomes.ts'
+import { reminderCommandHandlers, salesReminders } from './application/reminders.ts'
 import { SalesOrderPanel } from './contracts/index.ts'
 import { teamCommandHandlers, teamQueryHandlers } from './application/team.ts'
 import { teamRefs } from './infrastructure/adapters/team-refs.ts'
@@ -91,6 +95,8 @@ export default defineModule({
       ...setupCommandHandlers(deps),
       ...marginCommandHandlers(deps),
       ...sendingCommandHandlers(deps),
+      ...followUpCommandHandlers(deps),
+      ...reminderCommandHandlers(deps),
       ...teamCommandHandlers(deps.t.teams, deps.t.teamLines, teamRefs(bus), teamLineRefs(bus)),
       ...targetCommandHandlers(deps.t.targets, deps.t.targetLines, targetRefs(deps.t, bus)),
       ...discountAgreementCommandHandlers(deps.t.discountAgreements, discountAgreementRefs(bus)),
@@ -108,6 +114,8 @@ export default defineModule({
       ...marginQueryHandlers(deps),
       ...performanceQueryHandlers(deps),
       ...sendingQueryHandlers(deps),
+      ...insightQueryHandlers(deps),
+      ...quotationOutcomeQueryHandlers(deps),
       ...teamQueryHandlers(deps.t.teams, deps.t.teamLines),
       ...teamLinkQueryHandlers(teamLinks(bus)),
       ...teamReportQueryHandlers(deps.t.teams),
@@ -125,6 +133,8 @@ export default defineModule({
     ctx.sequences.define(ORDER_SEQUENCE)
     ctx.sequences.define(RETURN_SEQUENCE)
     ctx.sequences.define(PROFORMA_SEQUENCE)
+    ctx.jobs.register(salesReminders.job as never)
+    ctx.jobs.schedule(salesReminders.schedule(process.env.ATLAS_SALES_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

@@ -35,6 +35,7 @@ const DEFAULTS: SalesSettings = {
   delivery_tolerance: '0',
   show_margin: 1,
   deliver_without_stock: 0,
+  follow_up_days: 3,
   version: 0,
 }
 
@@ -53,6 +54,7 @@ const toSettings = (s: SalesSettings): SalesSettingsDto => ({
   deliveryTolerance: s.delivery_tolerance,
   showMargin: s.show_margin === 1,
   deliverWithoutStock: s.deliver_without_stock === 1,
+  followUpDays: s.follow_up_days,
   version: s.version,
 })
 
@@ -291,7 +293,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
   }
 
   const updateSettings: CommandHandlerRegistration<
-    Omit<SalesSettingsDto, 'version'> & { version: number },
+    Omit<SalesSettingsDto, 'version' | 'followUpDays'> & { version: number; followUpDays?: number },
     SalesSettingsDto
   > = {
     command: UpdateSalesSettings,
@@ -308,6 +310,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
       if (!parsePercent(tolerance)) r.issues.push({ path: 'deliveryTolerance', message: __('0 ile 100 arasında') })
       const showMargin = r.bool('showMargin') ?? false
       const deliverWithoutStock = r.bool('deliverWithoutStock') ?? false
+      const followUpDays = r.int('followUpDays', { min: 1, max: 90 })
       r.done()
       return {
         version,
@@ -318,6 +321,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
         deliveryTolerance: percentText(parsePercent(tolerance)!),
         showMargin,
         deliverWithoutStock,
+        ...(followUpDays === undefined ? {} : { followUpDays }),
       }
     },
     async handle(input, ctx) {
@@ -330,6 +334,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
         delivery_tolerance: input.deliveryTolerance,
         show_margin: input.showMargin ? 1 : 0,
         deliver_without_stock: input.deliverWithoutStock ? 1 : 0,
+        follow_up_days: input.followUpDays ?? existing?.follow_up_days ?? DEFAULTS.follow_up_days,
         updated_at: ctx.now().toISOString(),
       }
       let version: number

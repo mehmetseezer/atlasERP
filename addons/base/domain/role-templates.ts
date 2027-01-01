@@ -90,7 +90,7 @@ const INTERNAL = ['*.settings.manage', 'edocument.provider.manage', '*.*.record'
 const BUSINESS_ROLES: readonly BusinessRole[] = translated([
   {
     name: 'Satış temsilcisi',
-    description: 'Kendi aday, fırsat, teklif ve siparişleri; cari ve ürün okuma, stok uygunluğu.',
+    description: 'Kendi aday, fırsat, teklif ve siparişleri; cari ve ürün okuma, stok uygunluğu, sevk durumu ve müşteri bakiyesi.',
     modules: ['sales', 'crm'],
     allow: [
       ...COMMON,
@@ -107,6 +107,8 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'sales.order.create',
       'sales.order.update',
       'sales.return.read',
+      'stock.transfer.read',
+      'finance.balance.read',
     ],
     deny: ['*.*.read-all', '*.*.delete', '*.*.export', '*.*.report'],
   },
@@ -128,6 +130,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       APPROVAL,
       USERS,
       'stock.order.request',
+      'stock.transfer.read',
       'finance.ledger.read',
       'finance.invoice.read',
       'finance.invoice.create',

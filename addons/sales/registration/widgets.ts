@@ -54,7 +54,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     icon: 'ti ti-truck-delivery',
     permission: order,
     suggest: 20,
-    load: async (ctx) => ({ value: String((await overview(ctx)).toDeliver), href: `${ctx.url('orders.index')}?status=confirmed` }),
+    load: async (ctx) => ({ value: String((await overview(ctx)).toDeliver), href: `${ctx.url('orders.index')}?status=to_deliver` }),
   })
   widgets.define({
     id: 'trend',
