@@ -1,4 +1,4 @@
-# ADR-0070: Defter alt kayıtlarla tutar: ödemenin karşılığı, avans, mal maliyeti fatura tutarı
+# ADR-0071: Defter alt kayıtlarla tutar: ödemenin karşılığı, avans, mal maliyeti fatura tutarı
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-31

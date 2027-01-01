@@ -27,6 +27,8 @@ export const APPROVAL_VENDOR_BILL = 'finance.vendor-bill'
 export const RECORD = { permission: 'finance.invoice.record' } as const
 export const REPORT_READ = { permission: 'finance.report.read' } as const
 export const LEDGER_READ = { permission: 'finance.ledger.read' } as const
+/** Satışçı: yalnızca bakiye ve vadesi geçen tutar; ekstre ve kalemler görünmez */
+export const BALANCE_READ = { permission: 'finance.balance.read' } as const
 
 /** Fatura türüne göre numara serisi (iş kuralı 1). */
 export const SEQUENCES: Record<InvoiceType, { code: string; pattern: string; reset: 'yearly'; label: string }> = translated({

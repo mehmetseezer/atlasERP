@@ -158,7 +158,7 @@ describe('Satın alma · üçlü eşleştirme (stock kurulu)', () => {
     expect((await get(o.id)).status).toBe('done')
   })
 
-  it('dövizli siparişte fatura kuru farklıysa malın maliyeti fatura kuruna çekilir, fatura iptal edilince geri alınır (ADR-0070)', async () => {
+  it('dövizli siparişte fatura kuru farklıysa malın maliyeti fatura kuruna çekilir, fatura iptal edilince geri alınır (ADR-0071)', async () => {
     const v = await product('MAT-D')
     for (const type of ['buying', 'selling']) await run('base.set-currency-rate.v1', { currencyCode: 'EUR', date: '2026-12-01', type, rate: '40' })
     const draft = await run<Order>('purchase.create-order.v1', { supplierId: supplier, currencyCode: 'EUR', orderDate: '2026-12-01', expectedDate: '2026-12-05', lines: [{ variantId: v, qty: '10', unitPrice: '10' }] })

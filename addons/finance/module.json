@@ -227,6 +227,7 @@
     "finance.vendor-bill.post",
     "finance.vendor-bill.cancel",
     "finance.ledger.read",
+    "finance.balance.read",
     "finance.balance-letter.manage",
     "finance.payment.read",
     "finance.payment.create",

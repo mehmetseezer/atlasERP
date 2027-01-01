@@ -212,6 +212,7 @@ export const settingsShow = (ctx: HttpRequestContext) =>
 export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = {
     quotationValidityDays: str(ctx.body.quotationValidityDays),
+    followUpDays: str(ctx.body.followUpDays),
     defaultInvoicePolicy: str(ctx.body.defaultInvoicePolicy),
     discountLevels: str(ctx.body.discountLevels),
     creditCheck: str(ctx.body.creditCheck),
@@ -223,6 +224,7 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
     await ctx.commands.dispatch(UpdateSalesSettings, {
       version: Number(ctx.body.version),
       quotationValidityDays: Number(values.quotationValidityDays),
+      ...(values.followUpDays ? { followUpDays: Number(values.followUpDays) } : {}),
       defaultInvoicePolicy: values.defaultInvoicePolicy as InvoicePolicyDto,
       discountLevels: Number(values.discountLevels) as 1 | 2 | 3,
       creditCheck: values.creditCheck as 'off' | 'warn' | 'block',

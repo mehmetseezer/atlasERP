@@ -291,7 +291,7 @@ describe('Genel muhasebe · finans olaylarından fiş', () => {
     expect(flat((await entriesOf(out.id, 'cash_entry'))[0]!)[0]).toEqual(['770', '10.00', '0.00'])
   })
 
-  it('fişte seçilen karşılık hesabı belirler; mala dağıtılacak masraf faturası 157 hesabına yazılır (ADR-0070)', async () => {
+  it('fişte seçilen karşılık hesabı belirler; mala dağıtılacak masraf faturası 157 hesabına yazılır (ADR-0071)', async () => {
     const cashEntry = async (type: string, purpose: string) => {
       const doc = await post('post-cash-entry', await fin('create-cash-entry', { date: '2026-06-14', amount: '10', type, purpose, cashboxId: cashbox }))
       return flat((await entriesOf(doc.id, 'cash_entry'))[0]!)

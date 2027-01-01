@@ -8,7 +8,7 @@
       "text": "Müşteriyi seçince fiyat listesi, para birimi ve ödeme koşulu carisinden gelir. Ürünleri satır satır eklersiniz."
     },
     "orders.show": {
-      "text": "Siparişin satırları, sevkiyatı ve faturası burada izlenir. Onaylama ve faturalama üstteki düğmelerdedir."
+      "text": "Sıradaki iş en üstte, düğmesiyle durur. Satırları tabloda değiştirebilirsiniz; müşterinin borcu ve kalan limiti sağdadır."
     },
     "quotations.index": {
       "text": "Müşterilere verilen teklifler. Kabul edilen teklif siparişe dönüşür."
@@ -51,6 +51,21 @@
     },
     "settings.show": {
       "text": "Satışın genel kuralları ve varsayılanları."
+    },
+    "workspace": {
+      "text": "Onay bekleyen, teslimi geciken ve faturalanacak işler ile aranacak müşteriler burada toplanır. Her satırdaki düğme işin yapıldığı yere götürür."
+    },
+    "quotations.show": {
+      "text": "Teklifi gönderince takip günü kendiliğinden planlanır. Müşteriyle görüştükçe notunuzu yazın, kabul edince siparişe çevirin."
+    },
+    "quotations.convert": {
+      "text": "Müşterinin sipariş numarasını ve istediği teslim gününü yazın. Opsiyonel satırlardan yalnızca işaretledikleriniz siparişe geçer."
+    },
+    "billing.index": {
+      "text": "Faturası kesilecek siparişler. Seçtiklerinizin fatura taslağı birlikte açılır, finans kesinleştirir."
+    },
+    "reports.quotations": {
+      "text": "Gönderilen tekliflerin ne kadarının kazanıldığını ve kaybedilenlerin nedenlerini gösterir."
     }
   }
 }

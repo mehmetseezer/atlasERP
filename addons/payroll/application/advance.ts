@@ -164,7 +164,7 @@ export function advanceQueryHandlers(table: ScopedTable<AdvanceRow>) {
   return [list, page, get]
 }
 
-/** Avansın ödemesi finansındır (ADR-0070): kayıt ödeme talebi açar, ödenince 196 hesabı borçlanır. finance yoksa çağrılar boştur. */
+/** Avansın ödemesi finansındır (ADR-0071): kayıt ödeme talebi açar, ödenince 196 hesabı borçlanır. finance yoksa çağrılar boştur. */
 export interface AdvancePayments {
   request(row: AdvanceRow): Promise<void>
   /** Ödenmiş avansta hata verir; açık talep geri çekildiyse `true` */

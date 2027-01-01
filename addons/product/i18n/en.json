@@ -70,6 +70,7 @@
   "Dahil": "Included",
   "Değerler": "Values",
   "Değişecek": "To change",
+  "Diğer kayıtlar": "Other records",
   "Dosya hatasız: {created} yeni ürün açılacak, {updated} ürün güncellenecek, {unchanged} ürün değişmeden kalacak. Kaydetmek için \"Yalnızca denetle\" işaretini kaldırıp yeniden yükleyin.": "The file has no errors: {created} new products will be created, {updated} products updated, {unchanged} products left unchanged. To save, clear the \"Check only\" box and upload again.",
   "Eksik bilgili": "Incomplete",
   "Eksik bilgili ürün yok": "No products with missing details",

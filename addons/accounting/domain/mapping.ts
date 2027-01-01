@@ -146,7 +146,7 @@ export const ROLES = translated({
   note_issued: instrument('Verilen senetler', '321'),
   cash_entry_in: counter('Kasa/banka giriş fişi karşı hesabı'),
   cash_entry_out: counter('Kasa/banka çıkış fişi karşı hesabı'),
-  // Fişte seçilen karşılık (finance `CashPurposeOptions`): ödeme borcu kapatır, ikinci kez gider yazılmaz (ADR-0070).
+  // Fişte seçilen karşılık (finance `CashPurposeOptions`): ödeme borcu kapatır, ikinci kez gider yazılmaz (ADR-0071).
   cash_tax: counter('Vergi ödemesi', '360'),
   cash_provisional_tax: counter('Geçici vergi ödemesi', '193'),
   cash_social_security: counter('SGK primi ödemesi', '361'),

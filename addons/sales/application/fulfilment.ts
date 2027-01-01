@@ -40,6 +40,7 @@ import {
   waivedQty,
   type FulfilmentLine,
 } from '../domain/fulfilment.ts'
+import { dueDate } from '../domain/progress.ts'
 import { parsePercent, percentText } from '../domain/sales.ts'
 import { assertStatus, assertVisible, today } from './documents.ts'
 import { LOCAL_CURRENCY, O_CONFIRM, O_FULFIL, O_READ, O_RELEASE, ORDER_RESOURCE, type SalesDeps } from './deps.ts'
@@ -92,7 +93,7 @@ const touch = (deps: SalesDeps, ctx: Ctx, o: OrderRow) =>
 const orderLines = (deps: SalesDeps, id: string) =>
   deps.t.orderLines.find({ document_id: id }, { orderBy: [['sequence', 'asc']] })
 
-async function notifyRep(deps: SalesDeps, ctx: Ctx, o: OrderRow, title: string, body?: string, extra: string[] = []) {
+export async function notifyRep(deps: SalesDeps, ctx: Ctx, o: OrderRow, title: string, body?: string, extra: string[] = []) {
   const recipients = [...new Set([o.sales_rep_user_id, ...extra].filter((u): u is string => !!u))]
   if (recipients.length === 0) return
   await ctx.notifications.notify(recipients, {
@@ -155,7 +156,7 @@ async function markPending(deps: SalesDeps, ctx: Ctx, o: OrderRow, opened: { id:
 async function backToDraft(deps: SalesDeps, ctx: Ctx, o: OrderRow, note: string) {
   await deps.t.orders.update(
     { id: o.id },
-    { status: 'draft', approval_request_id: null, updated_at: ctx.now().toISOString() }
+    { status: 'draft', approval_request_id: null, submitted_at: '', submitted_by: null, updated_at: ctx.now().toISOString() }
   )
   await ctx.activity.note(ORDER_RESOURCE, o.id, note)
   ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'draft' } })
@@ -191,7 +192,7 @@ async function requestApprovalIfNeeded(deps: SalesDeps, ctx: Ctx, o: OrderRow, l
 }
 
 /** Kredi limiti yerel para biriminde; dövizse sipariş tarihindeki kurla çevrilir. */
-async function creditLimitLocal(deps: SalesDeps, o: OrderRow, limit: string | null, currency: string | null) {
+export async function creditLimitLocal(deps: SalesDeps, o: Pick<OrderRow, 'document_date'>, limit: string | null, currency: string | null) {
   if (!limit) return null
   const cur = currency || LOCAL_CURRENCY
   if (cur === LOCAL_CURRENCY) return money(limit)
@@ -342,7 +343,7 @@ async function markConfirmed(deps: SalesDeps, ctx: Ctx, id: string, before: stri
       qty: l.qty,
       uomCode: l.uom_code ?? '',
       route: 'stock' as const,
-      requestedDate: l.requested_date || o.requested_date,
+      requestedDate: l.requested_date || dueDate(o),
     })),
   })
   ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before, after: finished ? 'done' : 'confirmed' } })
@@ -368,7 +369,7 @@ async function requestDelivery(deps: SalesDeps, ctx: Ctx, o: OrderRow, products:
     orderId: o.id,
     orderNo: o.number,
     customerId: o.customer_id,
-    date: o.requested_date || today(ctx),
+    date: dueDate(o) || today(ctx),
     warehouseId: o.warehouse_id,
     lines: products.map((l) => ({ lineId: l.id, variantId: l.variant_id!, qty: l.qty, uomCode: l.uom_code ?? '' })),
   })
@@ -762,7 +763,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
         orderId: o.id,
         orderNo: o.number,
         customerId: o.customer_id,
-        date: o.requested_date > today(ctx) ? o.requested_date : today(ctx),
+        date: dueDate(o) > today(ctx) ? dueDate(o) : today(ctx),
         warehouseId: o.warehouse_id,
         remainder: true,
         lines: rest,

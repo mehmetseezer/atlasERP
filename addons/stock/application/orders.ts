@@ -9,6 +9,7 @@ import {
   CancelTransferBySource,
   CreateDeliveryOrder,
   CreateReceiptOrder,
+  RescheduleTransferBySource,
   ReleaseReservation,
   ReserveStock,
   TransferCancelledV1,
@@ -201,6 +202,27 @@ export function orderCommandHandlers(deps: StockDeps) {
     validate: (input) => readOrder(input, true) as ReceiptOrderInput,
     handle: (input, ctx) => openOrder(deps, ctx, input.kind ?? 'receipt', input),
   }
+  const reschedule: CommandHandlerRegistration<{ source: SourceRef; date: string }, { updated: number }> = {
+    command: RescheduleTransferBySource,
+    access: ORDER_REQUEST,
+    validate(input) {
+      const r = new InputReader(input)
+      const source = readSourceRef(r, input)
+      const date = r.text('date', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
+      r.done()
+      return { source, date }
+    },
+    async handle(input, ctx) {
+      let updated = 0
+      for (const t of await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })) {
+        if (!OPEN.has(t.status) || t.return_of_id || t.scheduled_date === input.date) continue
+        await deps.t.transfers.updateVersioned({ id: t.id }, t.version, { scheduled_date: input.date, updated_at: ctx.now().toISOString() })
+        ctx.audit.resource('stock.transfer', t.id, { scheduledDate: { before: t.scheduled_date, after: input.date } })
+        updated++
+      }
+      return { updated }
+    },
+  }
   const cancel: CommandHandlerRegistration<{ source: SourceRef }, { cancelled: number }> = {
     command: CancelTransferBySource,
     access: ORDER_REQUEST,
@@ -270,7 +292,7 @@ export function orderCommandHandlers(deps: StockDeps) {
     validate: cancel.validate!,
     handle: async (input, ctx) => ({ released: await releaseUnbound(deps, ctx, input.source) }),
   }
-  return [delivery, receipt, cancel, reserveStock, releaseStock]
+  return [delivery, receipt, reschedule, cancel, reserveStock, releaseStock]
 }
 
 /** Kaynağın (verilirse yalnızca seçilen satırlarının) emre bağlanmamış rezervasyonlarını çözer; emre bağlı olanlar emirle yaşar. */

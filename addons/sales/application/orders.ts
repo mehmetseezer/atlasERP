@@ -16,6 +16,7 @@ import {
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CancelSalesOrder,
@@ -39,8 +40,10 @@ import {
   type SalesOrderDto,
   type SalesOrderExportDto,
   type SalesOrderInput,
+  type SalesOrderListDto,
 } from '../contracts/index.ts'
 import { effectiveInvoicePolicy } from '../domain/fulfilment.ts'
+import { dueDate as dueDateOf, isLateOrder } from '../domain/progress.ts'
 import { ORDER_ACTIONS } from '../domain/sales.ts'
 import { cancelBlockers, confirmOrder, openOrderExposure, toMoveDto } from './fulfilment.ts'
 import {
@@ -51,6 +54,7 @@ import {
   documentScope,
   readHeader,
   resolveHeader,
+  today,
   toOrderLineDto,
   toTotals,
   totalsPatch,
@@ -81,7 +85,7 @@ import { customerTermsRow, loadSettings } from './setup.ts'
 type Ctx = Omit<HandlerContext, 'publish'>
 type Names = ReadonlyMap<string, { code: string; name: string }>
 
-export function toOrder(o: OrderRow, names: Names): SalesOrderDto {
+export function toOrder(o: OrderRow, names: Names, day: string): SalesOrderDto {
   const c = names.get(o.customer_id)
   return {
     id: o.id,
@@ -104,6 +108,9 @@ export function toOrder(o: OrderRow, names: Names): SalesOrderDto {
     customerPoNo: o.customer_po_no,
     customerPoDate: o.customer_po_date,
     requestedDate: o.requested_date,
+    committedDate: o.committed_date,
+    isLate: isLateOrder({ status: o.status, deliveryStatus: o.delivery_status, dueDate: dueDateOf(o) }, day),
+    submittedAt: o.submitted_at,
     warehouseId: o.warehouse_id,
     invoicePolicy: o.invoice_policy,
     deliveryStatus: o.delivery_status,
@@ -140,7 +147,7 @@ export async function orderDetail(deps: SalesDeps, ctx: Ctx, id: string): Promis
     deps.t.moves.find({ order_id: id }, { orderBy: [['created_at', 'asc']] }),
   ])
   return {
-    ...toOrder(o, names),
+    ...toOrder(o, names, today(ctx)),
     lines: lines.map((l) => toOrderLineDto(l, codes, effectiveInvoicePolicy(o.status, o.invoice_policy))),
     moves: moves.map(toMoveDto),
   }
@@ -189,7 +196,7 @@ async function resolveWarehouse(deps: SalesDeps, wanted: string | undefined, cur
   return wanted ?? null
 }
 
-async function computeLines(
+export async function computeLines(
   deps: SalesDeps,
   ctx: HandlerContext,
   header: { customer_id: string; currency_code: string; document_date: string; pricelist_id: string | null },
@@ -237,6 +244,22 @@ const idVersion = (input: unknown) => {
   return { r, id, version }
 }
 
+/**
+ * Liste görünümleri. Durumların yanında iş kuyrukları da vardır: onaya gönderilmiş taslaklar, sevk bekleyenler, teslimi
+ * gecikenler ve faturalanacaklar.
+ */
+function inView(view: string, day: string): Array<TableFilter<OrderRow>> {
+  const undelivered = { status: 'confirmed', delivery_status: { in: ['none', 'partial'] } } as const
+  if (view === 'submitted') return [{ status: 'draft', submitted_at: { from: '0' } }]
+  if (view === 'to_deliver') return [undelivered]
+  if (view === 'late')
+    return [
+      { ...undelivered, committed_date: { from: '0', before: day } },
+      { ...undelivered, committed_date: '', requested_date: { from: '0', before: day } },
+    ]
+  return [{ status: view as OrderRow['status'] }]
+}
+
 const OPEN: readonly string[] = ['pending_approval', 'on_hold', 'confirmed']
 
 export function orderQueryHandlers(deps: SalesDeps) {
@@ -246,10 +269,12 @@ export function orderQueryHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const where = {
         ...(input?.customerId ? { customer_id: input.customerId } : {}),
-        ...(input?.status ? { status: input.status as OrderRow['status'] } : {}),
       }
+      const day = today(ctx)
       const [rows, names, scope] = await Promise.all([
-        deps.t.orders.find(where, {
+        deps.t.orders.select({
+          where,
+          ...(input?.status ? { anyOf: [inView(input.status, day)] } : {}),
           orderBy: [
             ['document_date', 'desc'],
             ['number', 'desc'],
@@ -258,19 +283,19 @@ export function orderQueryHandlers(deps: SalesDeps) {
         customerNames(deps),
         documentScope(ctx, deps.t),
       ])
-      return rows.filter(scope).map((o) => toOrder(o, names))
+      return rows.filter(scope).map((o) => toOrder(o, names, day))
     },
   }
-  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<SalesOrderDto>> = {
+  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<SalesOrderListDto>> = {
     query: PageSalesOrders,
     access: O_READ,
     async handle(input, ctx) {
+      const day = today(ctx)
       const found = await tablePage<OrderRow>(
         deps.t.orders,
         {
           views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(ORDER_RESOURCE) } }], open: [{ status: { in: ['draft', 'pending_approval', 'on_hold', 'confirmed'] } }] },
-          where: input.status ? { status: input.status as OrderRow['status'] } : {},
-          anyOf: [await documentRule(ctx, deps.t)],
+          anyOf: [await documentRule(ctx, deps.t), ...(input.status ? [inView(input.status, day)] : [])],
           orderBy: [
             ['document_date', 'desc'],
             ['number', 'desc'],
@@ -279,8 +304,9 @@ export function orderQueryHandlers(deps: SalesDeps) {
         readPageRequest(new InputReader(input)),
         { number: 'number', ...customerSearch(deps) }
       )
-      const names = await customerNames(deps, found.rows.map((o) => o.customer_id))
-      return { ...found, rows: found.rows.map((o) => toOrder(o, names)) }
+      const [names, users] = await Promise.all([customerNames(deps, found.rows.map((o) => o.customer_id)), deps.refs.users()])
+      const rep = new Map(users.map((u) => [u.id, u.name]))
+      return { ...found, rows: found.rows.map((o) => ({ ...toOrder(o, names, day), salesRepName: rep.get(o.sales_rep_user_id ?? '') ?? '' })) }
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, SalesOrderDetailDto> = {
@@ -300,7 +326,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
       return rows
         .filter((o) => OPEN.includes(o.status))
         .filter(scope)
-        .map((o) => toOrder(o, names))
+        .map((o) => toOrder(o, names, today(ctx)))
     },
   }
   // Risk hesabı (iş kuralı 5): kayıt kuralından bağımsız, şirketin tüm açık siparişleri sayılır.
@@ -336,6 +362,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
         { key: 'customer', label: __('Müşteri') },
         { key: 'status', label: __('Durum') },
         { key: 'requested_date', label: __('İstenen teslim') },
+        { key: 'committed_date', label: __('Söz verilen teslim') },
         { key: 'customer_po', label: __('Müşteri sipariş no') },
         { key: 'currency', label: __('Para birimi') },
         { key: 'subtotal', label: __('Matrah') },
@@ -354,6 +381,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
           customer: o.customerName,
           status: STATUS[o.status] ?? o.status,
           requested_date: o.requestedDate,
+          committed_date: o.committedDate,
           customer_po: o.customerPoNo,
           currency: o.currencyCode,
           subtotal: o.totals.subtotal,
@@ -369,51 +397,55 @@ export function orderQueryHandlers(deps: SalesDeps) {
   return [list, page, get, open, exposure, exportOrders]
 }
 
+export async function createOrder(deps: SalesDeps, ctx: HandlerContext, input: SalesOrderInput): Promise<SalesOrderDetailDto> {
+  const terms = await customerTermsRow(deps, input.customerId)
+  const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null, ctx.principal?.kind === 'user' ? ctx.principal.userId : null)
+  const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
+  if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
+  const settings = await loadSettings(deps)
+  const id = ctx.newId()
+  const now = ctx.now().toISOString()
+  const row: OrderRow = {
+    id,
+    company_id: ctx.companyId!,
+    number: draftNumber(id),
+    status: 'draft',
+    quotation_id: null,
+    ...header,
+    customer_po_no: input.customerPoNo ?? '',
+    customer_po_date: input.customerPoDate ?? '',
+    requested_date: input.requestedDate ?? '',
+    committed_date: '',
+    warehouse_id: await resolveWarehouse(deps, input.warehouseId, null),
+    invoice_policy: input.invoicePolicy ?? terms?.invoice_policy ?? settings.default_invoice_policy,
+    delivery_status: 'none',
+    invoice_status: 'none',
+    credit_check_result: '',
+    hold_reason: '',
+    ...totalsPatch(built.totals, header.currency_code, header.rate),
+    confirmed_at: '',
+    approval_request_id: null,
+    approval_reason: '',
+    credit_total: '',
+    proforma_no: '',
+    submitted_at: '',
+    submitted_by: null,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.orders.insert(row)
+  await writeLines(deps, ctx, row.id, built.lines)
+  ctx.audit.resource(ORDER_RESOURCE, row.id)
+  return orderDetail(deps, ctx, row.id)
+}
+
 export function orderCommandHandlers(deps: SalesDeps) {
   const create: CommandHandlerRegistration<SalesOrderInput, SalesOrderDetailDto> = {
     command: CreateSalesOrder,
     access: O_CREATE,
     validate: readOrder,
-    async handle(input, ctx) {
-      const terms = await customerTermsRow(deps, input.customerId)
-      const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null)
-      const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
-      if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
-      const settings = await loadSettings(deps)
-      const id = ctx.newId()
-      const now = ctx.now().toISOString()
-      const row: OrderRow = {
-        id,
-        company_id: ctx.companyId!,
-        number: draftNumber(id),
-        status: 'draft',
-        quotation_id: null,
-        ...header,
-        customer_po_no: input.customerPoNo ?? '',
-        customer_po_date: input.customerPoDate ?? '',
-        requested_date: input.requestedDate ?? '',
-        committed_date: '',
-        warehouse_id: await resolveWarehouse(deps, input.warehouseId, null),
-        invoice_policy: input.invoicePolicy ?? terms?.invoice_policy ?? settings.default_invoice_policy,
-        delivery_status: 'none',
-        invoice_status: 'none',
-        credit_check_result: '',
-        hold_reason: '',
-        ...totalsPatch(built.totals, header.currency_code, header.rate),
-        confirmed_at: '',
-        approval_request_id: null,
-        approval_reason: '',
-        credit_total: '',
-        proforma_no: '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await deps.t.orders.insert(row)
-      await writeLines(deps, ctx, row.id, built.lines)
-      ctx.audit.resource(ORDER_RESOURCE, row.id)
-      return orderDetail(deps, ctx, row.id)
-    },
+    handle: (input, ctx) => createOrder(deps, ctx, input),
   }
 
   const update: CommandHandlerRegistration<SalesOrderInput & { id: string; version: number }, SalesOrderDetailDto> = {

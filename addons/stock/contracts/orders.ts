@@ -72,6 +72,10 @@ export interface ReceiptOrderInput extends ImmediateOrder {
 export const CreateDeliveryOrder = defineCommand<DeliveryOrderInput, OrderResult>('stock.create-delivery-order.v1')
 /** İzin: stock.order.request. Mal kabul (ya da müşteri iadesi) emri açılır ve onaylanır. */
 export const CreateReceiptOrder = defineCommand<ReceiptOrderInput, OrderResult>('stock.create-receipt-order.v1')
+/** İzin: stock.order.request. Kaynağın açık sevk ya da kabul emirlerinin planlanan tarihini değiştirir. */
+export const RescheduleTransferBySource = defineCommand<{ readonly source: SourceRef; readonly date: string }, { readonly updated: number }>(
+  'stock.reschedule-transfer-by-source.v1'
+)
 /** İzin: stock.order.request. Kaynağın açık emirleri iptal edilir, rezervasyonu çözülür; iptal edilen emir sayısı döner. */
 export const CancelTransferBySource = defineCommand<{ readonly source: SourceRef }, { readonly cancelled: number }>(
   'stock.cancel-transfer-by-source.v1'

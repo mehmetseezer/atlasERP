@@ -460,7 +460,7 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
     expect(page.text).not.toContain('SIF-2026-')
     expect((await client.request('GET', '/finance/aging')).status).toBe(403)
 
-    // Siparişten fatura açan satın almacının finans çalışma alanı izni yoktur; faturayı yine açar (ADR-0070).
+    // Siparişten fatura açan satın almacının finans çalışma alanı izni yoktur; faturayı yine açar (ADR-0071).
     await harness.dispatch('base.set-user-roles.v1', { userId: user.id, roleIds: [(await harness.dispatch<{ id: string }>('base.create-role.v1', { name: 'Alış faturası', permissions: ['base.company.read', 'base.master-data.read', 'base.currency.read', 'base.tax.read', 'finance.vendor-bill.read', 'contacts.partner.read', 'product.product.read'] }, companyId)).id] }, companyId)
     await client.login('alis@acme.test', 'Uzun-Parola-2026')
     const [bill] = await harness.query<Array<{ id: string }>>('finance.list-vendor-bills.v1', {}, companyId)

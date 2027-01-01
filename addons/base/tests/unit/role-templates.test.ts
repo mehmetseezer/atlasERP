@@ -21,7 +21,9 @@ describe('hazır iş rolleri', () => {
   })
   it('belgenin başka modülde doğurduğu işin izni de roldedir', () => {
     const needs: Record<string, string[]> = {
-      'Satış yöneticisi': ['stock.order.request', 'finance.ledger.read', 'finance.invoice.create', 'base.approval.read', 'base.user.read'],
+      // Satışçı stoğu, müşterinin borcunu ve sevkini görmeden söz veremez (ADR-0070).
+      'Satış temsilcisi': ['stock.transfer.read', 'finance.balance.read'],
+      'Satış yöneticisi': ['stock.transfer.read', 'stock.order.request', 'finance.ledger.read', 'finance.invoice.create', 'base.approval.read', 'base.user.read'],
       'Filo sorumlusu': ['finance.vendor-bill.create', 'product.product.read'],
       'Satın alma uzmanı': ['base.company.read', 'stock.order.request', 'finance.vendor-bill.create', 'base.approval.read', 'contacts.partner.read-all'],
       'Depo sorumlusu': ['stock.order.request', 'maintenance.request.create'],

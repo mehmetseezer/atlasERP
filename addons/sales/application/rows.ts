@@ -51,6 +51,10 @@ export type QuotationRow = HeaderRow & {
   proforma_no: string
   /** Teklifi açan kayıt (CRM fırsatı); boşsa satıştan açılmıştır */
   source: string
+  sent_at: string
+  /** Müşterinin yeniden aranacağı gün; boşsa takip planlanmamıştır */
+  follow_up_date: string
+  follow_up_note: string
 }
 
 export type OrderRow = HeaderRow & {
@@ -59,6 +63,7 @@ export type OrderRow = HeaderRow & {
   customer_po_no: string
   customer_po_date: string
   requested_date: string
+  /** Müşteriye söz verilen teslim tarihi; boşsa istenen tarih geçerlidir */
   committed_date: string
   /** Sevk deposu; boşsa stock modülünün ana deposu */
   warehouse_id: string | null
@@ -72,6 +77,9 @@ export type OrderRow = HeaderRow & {
   approval_reason: string
   credit_total: string
   proforma_no: string
+  /** Temsilcinin onaya gönderdiği an; gönderilmediyse boş */
+  submitted_at: string
+  submitted_by: string | null
 }
 
 export type LineRow = {
@@ -151,6 +159,7 @@ export type SettingsRow = {
   delivery_tolerance: string
   show_margin: number
   deliver_without_stock: number
+  follow_up_days: number
   version: number
   updated_at: string
 }

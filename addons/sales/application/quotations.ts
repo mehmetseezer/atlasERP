@@ -39,6 +39,7 @@ import {
   type QuotationDetailDto,
   type QuotationDto,
   type QuotationInput,
+  type QuotationListDto,
   type SalesLineInput,
 } from '../contracts/index.ts'
 import { QUOTATION_ACTIONS, quotationState } from '../domain/sales.ts'
@@ -107,6 +108,9 @@ export function toQuotation(q: QuotationRow, names: Names, day: string): Quotati
     orderId: q.order_id,
     proformaNo: q.proforma_no,
     source: q.source,
+    sentAt: q.sent_at,
+    followUpDate: q.follow_up_date,
+    followUpNote: q.follow_up_note,
     version: q.version,
     createdAt: q.created_at,
   }
@@ -206,9 +210,13 @@ async function writeLines(
     })
 }
 
-/** `quotationState` kuralının süzgeci: geçerliliği dolan taslak ve gönderilmiş teklif "süresi doldu" sayılır. */
+/**
+ * `quotationState` kuralının süzgeci: geçerliliği dolan taslak ve gönderilmiş teklif "süresi doldu" sayılır. `follow_up`
+ * durum değildir: takip günü gelmiş, yanıt bekleyen teklifler.
+ */
 function inState(status: string, day: string): Array<TableFilter<QuotationRow>> {
   const open = ['draft', 'sent'] as const
+  if (status === 'follow_up') return [{ status: 'sent', valid_until: { from: day }, follow_up_date: { from: '0', before: addDays(day, 1) } }]
   if (status === 'expired') return [{ status: 'expired' }, { status: { in: open }, valid_until: { from: '0', before: day } }]
   if (status === 'draft' || status === 'sent') return [{ status, valid_until: '' }, { status, valid_until: { from: day } }]
   return [{ status: status as QuotationRow['status'] }]
@@ -236,7 +244,7 @@ export function quotationQueryHandlers(deps: SalesDeps) {
         .filter((q) => !input?.status || q.status === input.status)
     },
   }
-  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<QuotationDto>> = {
+  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<QuotationListDto>> = {
     query: PageQuotations,
     access: Q_READ,
     async handle(input, ctx) {
@@ -254,8 +262,9 @@ export function quotationQueryHandlers(deps: SalesDeps) {
         readPageRequest(new InputReader(input)),
         { number: 'number', ...customerSearch(deps) }
       )
-      const names = await customerNames(deps, found.rows.map((q) => q.customer_id))
-      return { ...found, rows: found.rows.map((q) => toQuotation(q, names, day)) }
+      const [names, users] = await Promise.all([customerNames(deps, found.rows.map((q) => q.customer_id)), deps.refs.users()])
+      const rep = new Map(users.map((u) => [u.id, u.name]))
+      return { ...found, rows: found.rows.map((q) => ({ ...toQuotation(q, names, day), salesRepName: rep.get(q.sales_rep_user_id ?? '') ?? '' })) }
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, QuotationDetailDto> = {
@@ -286,9 +295,14 @@ export async function markSent(deps: SalesDeps, ctx: HandlerContext, id: string,
   const q = await numbered(ctx, row)
   if ((await deps.t.quotationLines.count({ document_id: q.id, type: 'product' })) === 0)
     throw new ValidationError(__('Ürün satırı olmayan teklif gönderilemez.'), [])
+  const day = today(ctx)
+  const next = addDays(day, (await loadSettings(deps)).follow_up_days)
   await deps.t.quotations.updateVersioned({ id: q.id }, version, {
     number: q.number,
     status: 'sent',
+    sent_at: ctx.now().toISOString(),
+    // İleri tarihli takip planı korunur; yoksa ayardaki gün sonra, geçerliliği dolmadan aranır.
+    ...(q.follow_up_date > day ? {} : { follow_up_date: next < q.valid_until ? next : q.valid_until }),
     updated_at: ctx.now().toISOString(),
   })
   ctx.publish(QuotationSentV1, {
@@ -303,46 +317,51 @@ export async function markSent(deps: SalesDeps, ctx: HandlerContext, id: string,
   return quotationDetail(deps, ctx, q.id)
 }
 
+export async function createQuotation(deps: SalesDeps, ctx: HandlerContext, input: QuotationInput): Promise<QuotationDetailDto> {
+  const terms = await customerTermsRow(deps, input.customerId)
+  const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null, ctx.principal?.kind === 'user' ? ctx.principal.userId : null)
+  const settings = await loadSettings(deps)
+  const validUntil = input.validUntil ?? addDays(header.document_date, settings.quotation_validity_days)
+  if (validUntil < header.document_date)
+    throw new ValidationError(__('Geçersiz girdi'), [{ path: 'validUntil', message: __('teklif tarihinden önce olamaz') }])
+  const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
+  if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
+  const id = ctx.newId()
+  const now = ctx.now().toISOString()
+  const row: QuotationRow = {
+    id,
+    company_id: ctx.companyId!,
+    number: draftNumber(id),
+    revision: 1,
+    revised_from_id: null,
+    status: 'draft',
+    ...header,
+    valid_until: validUntil,
+    ...totalsPatch(built.totals, header.currency_code, header.rate),
+    lost_reason_id: null,
+    lost_note: '',
+    order_id: null,
+    proforma_no: '',
+    source: input.source ?? '',
+    sent_at: '',
+    follow_up_date: '',
+    follow_up_note: '',
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.quotations.insert(row)
+  await writeLines(deps, ctx, row.id, built.lines)
+  ctx.audit.resource(QUOTATION_RESOURCE, row.id)
+  return quotationDetail(deps, ctx, row.id)
+}
+
 export function quotationCommandHandlers(deps: SalesDeps) {
   const create: CommandHandlerRegistration<QuotationInput, QuotationDetailDto> = {
     command: CreateQuotation,
     access: Q_CREATE,
     validate: readQuotation,
-    async handle(input, ctx) {
-      const terms = await customerTermsRow(deps, input.customerId)
-      const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null)
-      const settings = await loadSettings(deps)
-      const validUntil = input.validUntil ?? addDays(header.document_date, settings.quotation_validity_days)
-      if (validUntil < header.document_date)
-        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'validUntil', message: __('teklif tarihinden önce olamaz') }])
-      const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
-      if (built.issues.length) throw new ValidationError(__('Geçersiz girdi'), built.issues)
-      const id = ctx.newId()
-      const now = ctx.now().toISOString()
-      const row: QuotationRow = {
-        id,
-        company_id: ctx.companyId!,
-        number: draftNumber(id),
-        revision: 1,
-        revised_from_id: null,
-        status: 'draft',
-        ...header,
-        valid_until: validUntil,
-        ...totalsPatch(built.totals, header.currency_code, header.rate),
-        lost_reason_id: null,
-        lost_note: '',
-        order_id: null,
-        proforma_no: '',
-        source: input.source ?? '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await deps.t.quotations.insert(row)
-      await writeLines(deps, ctx, row.id, built.lines)
-      ctx.audit.resource(QUOTATION_RESOURCE, row.id)
-      return quotationDetail(deps, ctx, row.id)
-    },
+    handle: (input, ctx) => createQuotation(deps, ctx, input),
   }
 
   const update: CommandHandlerRegistration<QuotationInput & { id: string; version: number }, QuotationDetailDto> = {
@@ -449,6 +468,9 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         status: 'draft',
         valid_until: addDays(day, settings.quotation_validity_days),
         proforma_no: '',
+        sent_at: '',
+        follow_up_date: '',
+        follow_up_note: '',
         version: 1,
         created_at: now,
         updated_at: now,
@@ -526,7 +548,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
   }
 
   const confirm: CommandHandlerRegistration<
-    { id: string; version: number; optionalLineIds?: string[] },
+    { id: string; version: number; optionalLineIds?: string[]; customerPoNo?: string; requestedDate?: string },
     { orderId: string; orderNumber: string }
   > = {
     command: ConfirmQuotation,
@@ -534,12 +556,15 @@ export function quotationCommandHandlers(deps: SalesDeps) {
     validate(input) {
       const { r, id, version } = idVersion(input)
       const optionalLineIds = r.list('optionalLineIds', { pattern: ID, max: 200 })
+      const customerPoNo = r.text('customerPoNo', { max: 60 })
+      const requestedDate = r.text('requestedDate', { pattern: DATE, patternMessage: __('YYYY-AA-GG') })
       r.done()
-      return { id, version, optionalLineIds }
+      return { id, version, optionalLineIds, ...(customerPoNo ? { customerPoNo } : {}), ...(requestedDate ? { requestedDate } : {}) }
     },
     async handle(input, ctx) {
       const row = await load(deps, ctx, input.id, true)
       assertOpen(row, today(ctx), 'confirm', __('Yalnızca açık teklif siparişe çevrilebilir.'))
+      if (row.order_id) throw new ValidationError(__('Bu tekliften sipariş zaten açıldı.'), [])
       const q = await numbered(ctx, row)
       const lines = await deps.t.quotationLines.find({ document_id: q.id }, { orderBy: [['sequence', 'asc']] })
       const chosen = new Set(input.optionalLineIds ?? [])
@@ -586,9 +611,9 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         incoterm: q.incoterm,
         sales_rep_user_id: q.sales_rep_user_id,
         team_id: q.team_id,
-        customer_po_no: '',
+        customer_po_no: input.customerPoNo ?? '',
         customer_po_date: '',
-        requested_date: '',
+        requested_date: input.requestedDate ?? '',
         committed_date: '',
         warehouse_id: null,
         invoice_policy: terms?.invoice_policy ?? settings.default_invoice_policy,
@@ -604,6 +629,8 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         approval_reason: '',
         credit_total: '',
         proforma_no: '',
+        submitted_at: '',
+        submitted_by: null,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -630,7 +657,8 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         order_id: orderId,
         updated_at: now,
       })
-      ctx.publish(QuotationWonV1, { quotationId: q.id, customerId: q.customer_id, orderId, opportunityRef: q.source || null })
+      // Kazanıldığı daha önce duyurulmuş teklif ikinci kez kazanılmaz.
+      if (q.status !== 'won') ctx.publish(QuotationWonV1, { quotationId: q.id, customerId: q.customer_id, orderId, opportunityRef: q.source || null })
       ctx.audit.resource(QUOTATION_RESOURCE, q.id, {
         status: { before: q.status, after: 'won' },
         order: { after: orderNumber },

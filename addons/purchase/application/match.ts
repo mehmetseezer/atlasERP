@@ -3,7 +3,7 @@
  * bağlanır (finance.invoice-posted.v1). Faturalanan miktar kabul politikasında kabul edilen,
  * sipariş politikasında sipariş miktarını aşarsa; fatura birim fiyatı sipariş fiyatından tolerans
  * (% veya birim tutar) dışında ayrılırsa eşleştirme farkı açılır ve finance'a bildirilir.
- * Malın maliyeti faturadaki tutardır (ADR-0070): tolerans içindeki fiyat ve kur farkı fatura gelince,
+ * Malın maliyeti faturadaki tutardır (ADR-0071): tolerans içindeki fiyat ve kur farkı fatura gelince,
  * tolerans dışındaki fark kabul edilince stok maliyetine yansır (AdjustReceiptCost); fatura iptal edilirse geri alınır.
  */
 import { DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'

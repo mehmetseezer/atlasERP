@@ -15,7 +15,7 @@ import { posDays, posSetup } from './pos.ts'
 import { hourlyProject, officeProject, otherProjects, progressProject, projectSetup } from './project.ts'
 import { purchaseAgreement, purchaseImport, purchaseRegular, purchaseRequests, purchaseRfq, purchaseSetup, supplierQuality } from './purchase.ts'
 import { customerComplaint, qualitySetup } from './quality.ts'
-import { quotations, saleComplete, saleDealer, saleExport, saleOverdue, salePartial, saleReturned, salesSetup } from './sales.ts'
+import { quotations, saleComplete, saleDealer, saleExport, saleInProgress, saleOverdue, salePartial, saleReturned, salesSetup } from './sales.ts'
 import { replenishment, stockCounts, storeSupply } from './stock.ts'
 import { STEADY_TRADE } from './trading.ts'
 
@@ -29,7 +29,7 @@ const all = {
   crmSetup, leads, opportunities, projectSetup, officeProject, progressProject, hourlyProject, otherProjects, helpdeskSetup, tickets,
   accountingSetup, monthClose, officialPayments, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings,
   storeSupply, stockCounts, replenishment, posSetup, posDays,
-  edocuments, opening, salesSetup, saleComplete, salePartial, saleReturned, saleOverdue, saleDealer, quotations, saleExport,
+  edocuments, opening, salesSetup, saleComplete, salePartial, saleReturned, saleOverdue, saleDealer, quotations, saleInProgress, saleExport,
   qualitySetup, customerComplaint, maintenanceSetup, preventiveMaintenance, breakdown,
   manufacturingSetup, produceDesks, producePedestals, produceSubcontract, productionToday,
   purchaseSetup, purchaseRfq, purchaseRegular, purchaseAgreement, purchaseRequests, purchaseImport, supplierQuality,

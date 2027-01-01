@@ -17,7 +17,7 @@ export type InvoiceDirectionDto = 'out' | 'in'
 export type InvoiceStatusDto = 'draft' | 'pending_approval' | 'posted' | 'cancelled'
 export type PaymentStateDto = 'unpaid' | 'partial' | 'paid'
 export type EDocumentPolicyDto = 'auto' | 'skip'
-/** `landed`: yalnızca alışta; navlun, gümrük gibi mal maliyetine dağıtılacak masraf (ADR-0070) */
+/** `landed`: yalnızca alışta; navlun, gümrük gibi mal maliyetine dağıtılacak masraf (ADR-0071) */
 export type AccountRoleDto = 'goods' | 'service' | 'expense' | 'asset' | 'landed'
 
 /** Kaynak belge bağı: finance kaynak modülü bilmez, yalnızca bu bağı saklar. */

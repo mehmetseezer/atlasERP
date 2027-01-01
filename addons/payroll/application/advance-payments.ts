@@ -1,4 +1,4 @@
-/** Avansın ödeme talebi (ADR-0070): net ücret gibi finansta ödenir, bordroda taksit taksit kesilir. */
+/** Avansın ödeme talebi (ADR-0071): net ücret gibi finansta ödenir, bordroda taksit taksit kesilir. */
 import { Money, sourceText } from '@atlas/kernel'
 import type { AdvancePayments } from './advance.ts'
 import type { PayrollDeps } from './deps.ts'

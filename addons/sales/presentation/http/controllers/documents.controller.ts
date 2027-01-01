@@ -3,11 +3,12 @@
  * kayıt (kimlik bandı, Genel, Satırlar, toplamlar) ve süreç düğmeleri. İki belge aynı kalıbı
  * paylaşır; farklar `KINDS` tablosundadır.
  */
-import { __, translated, decimalText } from '@atlas/kernel'
-import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { ConcurrencyError, __, translated, decimalText } from '@atlas/kernel'
+import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesOrder,
   CloseSalesOrder,
+  CopySalesDocument,
   ConfirmQuotation,
   ConfirmSalesOrder,
   CreateQuotation,
@@ -16,10 +17,13 @@ import {
   DeleteSalesOrder,
   EmailQuotation,
   EmailSalesOrder,
+  GetCustomerCard,
   GetCustomerDefaults,
   GetDocumentEmailDraft,
   GetDocumentPdf,
   GetDocumentMargin,
+  GetLineInsights,
+  GetOrderDocuments,
   GetOrderInvoicing,
   GetQuotation,
   GetSalesLookups,
@@ -31,27 +35,37 @@ import {
   IssueProforma,
   MarkQuotationLost,
   MarkQuotationWon,
+  PlanQuotationFollowUp,
   ReviseQuotation,
   SaveQuotationLines,
   SaveSalesOrderLines,
+  SendBackSalesOrder,
   SendQuotation,
+  SetOrderPromiseDate,
+  SubmitSalesOrder,
   UpdateQuotation,
   UpdateSalesOrder,
   ReleaseSalesOrderHold,
   SalesOrderPanel,
   PageQuotations,
   PageSalesOrders,
+  type CustomerCardDto,
   type CustomerDefaultsDto,
+  type LineInsightDto,
   type OrderLineDto,
   type QuotationDetailDto,
   type SalesLineDto,
   type SalesLineInput,
   type SalesOrderDetailDto,
-  type QuotationDto,
-  type SalesOrderDto,
+  type OrderDocumentsDto,
+  type QuotationListDto,
+  type SalesOrderListDto,
 } from '../../../contracts/index.ts'
 import { dmy, documentNo, marginText, trMoney, trPrice, trQty } from '../../../application/format.ts'
-import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
+import { dueDate } from '../../../application/progress.ts'
+import { formFailure, list, str, type FormFailure } from '../form-errors.ts'
+import { editedLines, inputNumber, newLine } from '../line-form.ts'
+import { orderSteps, orderTodos, quotationSteps, quotationTodos } from '../signals.ts'
 
 export type Kind = 'quotation' | 'order'
 type Detail = QuotationDetailDto | SalesOrderDetailDto
@@ -100,16 +114,102 @@ const CREDIT_RESULT: Record<string, string> = translated({
   released: 'bloke kaldırıldı',
 })
 
-/** Kimlik bandı altındaki durum açıklaması (bloke nedeni, onay bekleyen talep). */
-function orderBanner(o: SalesOrderDetailDto): { variant: string; message: string; href?: string } | null {
-  if (o.status === 'on_hold') return { variant: 'warning', message: o.holdReason || __('Sipariş kredi blokesinde.') }
-  if (o.status === 'pending_approval')
-    return {
-      variant: 'info',
-      message: __('Sipariş onay bekliyor. {approvalReason}', { approvalReason: o.approvalReason }).trim(),
-      ...(o.approvalRequestId ? { href: `/base/approvals/${o.approvalRequestId}` } : {}),
-    }
-  return null
+const TRANSFER_STATUS: Record<string, { text: string; variant: string }> = translated({
+  draft: { text: 'Taslak', variant: 'neutral' },
+  waiting: { text: 'Stok bekliyor', variant: 'warning' },
+  ready: { text: 'Sevke hazır', variant: 'info' },
+  done: { text: 'Tamamlandı', variant: 'success' },
+  cancelled: { text: 'İptal', variant: 'neutral' },
+})
+const INVOICE_STATUS: Record<string, { text: string; variant: string }> = translated({
+  draft: { text: 'Taslak', variant: 'neutral' },
+  pending_approval: { text: 'Onayda', variant: 'warning' },
+  cancelled: { text: 'İptal', variant: 'neutral' },
+})
+const DELIVERY_LEVEL: Record<string, { text: string; variant: string }> = translated({
+  none: { text: 'Sevk edilmedi', variant: 'neutral' },
+  partial: { text: 'Kısmen', variant: 'warning' },
+  full: { text: 'Sevk edildi', variant: 'success' },
+})
+const INVOICE_LEVEL: Record<string, { text: string; variant: string }> = translated({
+  none: { text: 'Faturalanmadı', variant: 'neutral' },
+  to_invoice: { text: 'Faturalanacak', variant: 'info' },
+  partial: { text: 'Kısmen', variant: 'warning' },
+  full: { text: 'Faturalandı', variant: 'success' },
+})
+const RETURN_STATUS: Record<string, { text: string; variant: string }> = translated({
+  draft: { text: 'Taslak', variant: 'neutral' },
+  confirmed: { text: 'Onaylı', variant: 'info' },
+  done: { text: 'Tamamlandı', variant: 'success' },
+  cancelled: { text: 'İptal', variant: 'neutral' },
+})
+/** Durum olmayan liste görünümleri: iş kuyrukları */
+const WORK_VIEWS: Record<Kind, Record<string, string>> = translated({
+  quotation: { follow_up: 'Aranacak' },
+  order: { submitted: 'Onaya gönderilen', to_deliver: 'Sevk bekleyen', late: 'Teslimi geciken' },
+})
+
+/** Kapanmış belgenin nedeni; açık belgenin konularını "Sırada ne var" söyler. */
+function closedBanner(doc: Detail, reasons: ReadonlyArray<{ id: string; name: string }>): string {
+  if (doc.status === 'cancelled' && 'holdReason' in doc) return __('Sipariş iptal edildi. {reason}', { reason: doc.holdReason }).trim()
+  if (doc.status === 'superseded') return __('Bu sürüm yenilendi; geçerli olan Revizyonlar bölümündeki son sürümdür.')
+  if (doc.status !== 'lost' || !('lostReasonId' in doc)) return ''
+  const reason = reasons.find((r) => r.id === doc.lostReasonId)?.name ?? ''
+  return __('Teklif kaybedildi. {reason}', { reason: [reason, doc.lostNote].filter(Boolean).join(': ') }).trim()
+}
+
+/** Siparişten doğan belgeler, tarih sırasıyla */
+function documentRows(ctx: HttpRequestContext, d: OrderDocumentsDto | null, today: string) {
+  const rows = [
+    ...(d?.deliveries ?? []).map((t) => ({
+      at: t.doneDate || t.scheduledDate,
+      kind: t.isReturn ? __('İade girişi') : __('Sevk emri'),
+      number: t.number || __('Taslak'),
+      href: `/stock/transfers/${t.id}`,
+      amount: '',
+      residual: '',
+      badge: TRANSFER_STATUS[t.status]!,
+    })),
+    ...(d?.invoices ?? []).map((i) => {
+      const open = Number(i.residual) > 0
+      const paid = open
+        ? i.dueDate < today
+          ? { text: __('Vadesi geçti'), variant: 'danger' }
+          : { text: __('Vade {date}', { date: dmy(i.dueDate) }), variant: 'info' }
+        : { text: i.isReturn ? __('Kapandı') : __('Tahsil edildi'), variant: 'success' }
+      return {
+        at: i.date,
+        kind: i.isReturn ? __('İade faturası') : __('Fatura'),
+        number: i.number || __('Taslak'),
+        href: invoiceUrl(i.id),
+        amount: `${trMoney(i.payable)} ${i.currencyCode}`,
+        residual: open ? `${trMoney(i.residual)} ${i.currencyCode}` : '',
+        badge: INVOICE_STATUS[i.status] ?? paid,
+      }
+    }),
+    ...(d?.returns ?? []).map((r) => ({ at: r.date, kind: __('İade'), number: r.number, href: ctx.url('returns.show', { id: r.id }), amount: '', residual: '', badge: RETURN_STATUS[r.status] ?? { text: r.status, variant: 'neutral' } })),
+  ]
+  return rows.sort((a, b) => a.at.localeCompare(b.at)).map((r) => ({ ...r, date: dmy(r.at) }))
+}
+
+/** Müşteri kutusu: satışçının karar verirken baktığı tutarlar (TRY) */
+function customerBox(ctx: HttpRequestContext, card: CustomerCardDto | null) {
+  if (!card) return null
+  const limit = Number(card.creditLimit ?? 0)
+  const used = limit > 0 && card.available !== null ? Math.round(((limit - Number(card.available)) / limit) * 100) : null
+  return {
+    href: `/contacts/partners/${card.customerId}`,
+    items: [
+      { label: __('Risk durumu'), value: card.riskStatus === 'blocked' ? __('Bloke') : card.riskStatus === 'watch' ? __('İzlemede') : __('Normal'), tone: card.riskStatus === 'blocked' ? 'danger' : card.riskStatus === 'watch' ? 'warning' : undefined },
+      ...(card.balance === null ? [] : [{ label: __('Açık bakiye'), value: trMoney(card.balance) }]),
+      ...(Number(card.overdue ?? 0) > 0 ? [{ label: __('Vadesi geçen'), value: trMoney(card.overdue!), tone: 'danger' }] : []),
+      { label: __('Faturalanmamış sipariş'), value: trMoney(card.openOrders) },
+      ...(card.creditLimit === null ? [] : [{ label: __('Kredi limiti'), value: trMoney(card.creditLimit) }]),
+      ...(card.available === null ? [] : [{ label: __('Kalan limit'), value: trMoney(card.available), tone: Number(card.available) <= 0 ? 'danger' : undefined }]),
+    ],
+    meter: used === null ? null : { value: used, variant: used >= 100 ? 'danger' : used >= 80 ? 'warning' : 'primary', label: __('Limit kullanımı') },
+    recent: card.recentOrders.map((o) => ({ href: ctx.url('orders.show', { id: o.id }), number: o.number, date: dmy(o.date), total: `${trMoney(o.total)} ${o.currencyCode}` })),
+  }
 }
 
 export const invoiceUrl = (id: string) => `/finance/invoices/${id}`
@@ -145,23 +245,33 @@ export function index(kind: Kind) {
       kind === 'order' ? ctx.can('sales.order.export') : Promise.resolve(false),
     ])
     const labels = statusOf(kind)
+    const today = localDate(new Date())
     return respond.view('sales::documents/index', {
       kind,
       title: k.plural,
       status,
-      statusLabel: status ? (labels[status]?.text ?? status) : '',
+      statusLabel: status ? (WORK_VIEWS[kind][status] ?? labels[status]?.text ?? status) : '',
       canCreate,
       canExport,
-      ...pageGrid(grid, page, FIELDS, (d: QuotationDto | SalesOrderDto) => ({
+      ...pageGrid(grid, page, FIELDS, (d: QuotationListDto | SalesOrderListDto) => ({
         id: d.id,
         number: documentNo(d),
         customer: d.customerName || d.customerId,
         customerCode: d.customerCode,
         date: dmy(d.documentDate),
-        extraDate: 'validUntil' in d ? dmy(d.validUntil) : dmy(d.requestedDate),
+        rep: d.salesRepName,
+        extraDate: 'validUntil' in d ? dmy(d.validUntil) : dmy(dueDate({ committed_date: d.committedDate, requested_date: d.requestedDate })),
+        late: 'isLate' in d && d.isLate,
+        followUp: 'followUpDate' in d && d.status === 'sent' ? dmy(d.followUpDate) : '',
+        followUpDue: 'followUpDate' in d && d.status === 'sent' && !!d.followUpDate && d.followUpDate <= today,
+        // Sevk ve fatura yalnızca onaylanan siparişte anlamlıdır.
+        delivery: 'deliveryStatus' in d && (d.status === 'confirmed' || d.status === 'done') ? DELIVERY_LEVEL[d.deliveryStatus] : null,
+        invoice: 'invoiceStatus' in d && (d.status === 'confirmed' || d.status === 'done') ? INVOICE_LEVEL[d.invoiceStatus] : null,
+        submitted: 'submittedAt' in d && d.status === 'draft' && !!d.submittedAt,
         total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
         badge: labels[d.status] ?? { text: d.status, variant: 'neutral' },
       })),
+      workViews: Object.entries(WORK_VIEWS[kind]).map(([value, text]) => ({ value, text, href: `${ctx.url(`${k.prefix}.index`)}?status=${value}` })),
       statusFilters: Object.entries(labels)
         .filter(([s]) => s !== 'pending_approval')
         .map(([value, l]) => ({ value, text: l.text, href: `${ctx.url(`${k.prefix}.index`)}?status=${value}` })),
@@ -251,7 +361,8 @@ const valuesOf = (d: Detail): Values => ({
 interface FormExtra {
   mail?: { values: Values; failure: FormFailure }
   failure?: FormFailure
-  line?: { values: Values; failure: FormFailure }
+  /** Satır bölümünün gönderilen değerleri ve hataları */
+  line?: { values: Values; edits: Values; failure: FormFailure; errors: Record<string, string> }
   saved?: string
 }
 
@@ -302,22 +413,38 @@ async function form(
   const open = kind === 'quotation' ? s === 'draft' || s === 'sent' : s === 'draft'
   const editable = (doc ? canUpdate : canCreate) && open
   const labels = statusOf(kind)
+  const unitName = new Map(lookups.units.map((u) => [u.code, u.name]))
   const variantName = new Map(lookups.variants.map((v) => [v.id, v.name]))
   const lines = (doc?.lines ?? []) as readonly SalesLineDto[]
-  const optional = lines.filter((l) => l.isOptional)
   const order = doc && kind === 'order' ? (doc as SalesOrderDetailDto) : undefined
+  const products = (doc?.lines ?? []).filter((l) => l.type === 'product').length
+  const seesOrders = doc ? await ctx.can('sales.order.read') : false
+  const [card, insights, documents] = await Promise.all([
+    doc && seesOrders ? ctx.queries.ask(GetCustomerCard, { customerId: doc.customerId, ...(kind === 'order' ? { excludeOrderId: doc.id } : {}) }).catch(() => null) : null,
+    doc && seesOrders && open && products ? ctx.queries.ask(GetLineInsights, { kind, id: doc.id }) : ([] as LineInsightDto[]),
+    doc && kind === 'order' && s !== 'draft' ? ctx.queries.ask(GetOrderDocuments, { id: doc.id }) : null,
+  ])
+  const convertHref = doc && kind === 'quotation' ? ctx.url('quotations.convert', { id: doc.id }) : ''
+  const invoicing = doc && kind === 'order' ? await ctx.queries.ask(GetOrderInvoicing, { id: doc.id }) : { canInvoice: false, openInvoiceId: null }
+  // Sevk emri stokta iptal edilmişse kalan miktar için yenisi açılır.
+  const canRequestDelivery = !!doc && kind === 'order' && !!can['sales.order.confirm'] && (await ctx.queries.ask(CanRequestOrderDelivery, { id: doc.id }))
   const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string; group?: string }> =
     []
   if (doc && kind === 'quotation') {
-    if (open && can['sales.quotation.send']) actions.push({ text: __('Gönder'), icon: 'ti ti-send', form: 'act-send' })
+    if (open && products && can['sales.quotation.send']) actions.push({ text: s === 'sent' ? __('Yeniden gönderildi işaretle') : __('Gönderildi işaretle'), icon: 'ti ti-send', form: 'act-send' })
     if ((s === 'sent' || s === 'expired') && canUpdate) actions.push({ text: __('Revize et'), icon: 'ti ti-versions', form: 'act-revise' })
+    if (products && !(doc as QuotationDetailDto).orderId && (open || s === 'won') && can['sales.quotation.confirm'])
+      actions.push({ text: __('Siparişe çevir'), icon: 'ti ti-shopping-cart', href: convertHref, variant: 'primary' })
     if (open && can['sales.quotation.confirm']) {
-      actions.push({ text: __('Siparişe çevir'), icon: 'ti ti-shopping-cart', form: 'act-confirm', variant: 'primary' })
       actions.push({ text: __('Kazanıldı'), icon: 'ti ti-circle-check', form: 'act-won' })
     }
     if (open && canUpdate) actions.push({ text: __('Kaybedildi'), icon: 'ti ti-circle-x', href: '#lost' })
   }
   if (doc && kind === 'order') {
+    const submitted = !!(doc as SalesOrderDetailDto).submittedAt
+    if (s === 'draft' && products && canUpdate && !submitted && !can['sales.order.confirm'])
+      actions.push({ text: __('Onaya gönder'), icon: 'ti ti-send', group: __('Onay'), form: 'act-submit', variant: 'primary' })
+    if (s === 'draft' && submitted && can['sales.order.confirm']) actions.push({ text: __('Geri ver'), icon: 'ti ti-arrow-back-up', group: __('Onay'), href: '#send-back' })
     if (s === 'draft' && can['sales.order.confirm'])
       actions.push({
         text: __('Onayla'),
@@ -338,11 +465,9 @@ async function form(
       actions.push({ text: __('Kapat'), icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
       actions.push({ text: __('İptal et'), icon: 'ti ti-ban', href: '#cancel' })
-    // Sevk emri stokta iptal edilmişse kalan miktar için yenisi açılır.
-    if (can['sales.order.confirm'] && (await ctx.queries.ask(CanRequestOrderDelivery, { id: doc.id })))
+    if (canRequestDelivery)
       actions.push({ text: __('Sevk emri aç'), icon: 'ti ti-truck-delivery', form: 'act-deliver' })
     // Faturala (iş kuralı 8): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
-    const invoicing = await ctx.queries.ask(GetOrderInvoicing, { id: doc.id })
     if (invoicing.openInvoiceId)
       actions.push({
         text: __('Taslak faturayı aç'),
@@ -360,6 +485,7 @@ async function form(
         href: `${ctx.url('returns.new')}?orderId=${doc.id}`,
       })
   }
+  if (doc && canCreate && products) actions.push({ text: __('Kopyala'), icon: 'ti ti-copy', form: 'act-copy' })
   // Proforma (iş kuralı 12): numara ilk basışta verilir, sonra aynı numara kullanılır.
   if (doc && doc.lines.some((l) => l.type === 'product') && !(kind === 'order' && s === 'cancelled'))
     actions.push({ text: __('Proforma'), icon: 'ti ti-printer', form: 'act-proforma', group: __('Çıktı') })
@@ -380,6 +506,19 @@ async function form(
     (await ctx.can(`sales.${kind}.write-message`))
   const email = doc && mailable ? await ctx.queries.ask(GetDocumentEmailDraft, { kind, id: doc.id }) : null
   if (email) actions.push({ text: __('E-posta ile gönder'), icon: 'ti ti-mail-forward', href: '#email', group: __('Çıktı') })
+  const quotation = doc && kind === 'quotation' ? (doc as QuotationDetailDto) : undefined
+  const orderContext = order ? { order, card, insights, documents, invoicing, canRequestDelivery, can: { ...can, 'sales.order.update': !!canUpdate } } : undefined
+  const steps = orderContext ? orderSteps(orderContext) : quotation ? quotationSteps(quotation) : []
+  const todos = orderContext
+    ? orderTodos(orderContext)
+    : quotation
+      ? quotationTodos({ quotation, insights, can: { ...can, 'sales.quotation.update': !!canUpdate }, canEmail: !!email?.canSend, convertHref })
+      : []
+  // Konunun düğmesi sayfadaki süreç formunu gönderir; formu yoksa düğme de yoktur.
+  const forms = new Set(actions.map((a) => a.form))
+  const insight = new Map(insights.map((i) => [i.lineId, i]))
+  const now = localDate(new Date())
+  const promisable = !!order && !!can['sales.order.confirm'] && ['draft', 'on_hold', 'pending_approval', 'confirmed'].includes(s) && order.deliveryStatus !== 'full'
   const deletable =
     doc &&
     canDelete &&
@@ -399,6 +538,13 @@ async function form(
       panels,
       email: email ? { ...email, ...extra.mail?.values, failure: extra.mail?.failure } : null,
       showMargin: !!margin,
+      steps,
+      todos: todos.map((t) => (t.action?.form && !forms.has(t.action.form) ? { ...t, action: null } : t)),
+      documents: documentRows(ctx, documents, now),
+      customerBox: customerBox(ctx, card),
+      promise: promisable ? { value: order.committedDate || order.requestedDate, given: !!order.committedDate, late: order.isLate, min: now } : null,
+      followUp: quotation && s === 'sent' && canUpdate ? { date: quotation.followUpDate > now ? quotation.followUpDate : '', note: '', due: !!quotation.followUpDate && quotation.followUpDate <= now, min: now } : null,
+      sendBack: !!order && s === 'draft' && !!order.submittedAt && !!can['sales.order.confirm'],
       margin: margin?.total
         ? { ...marginText(margin.total), missing: margin.missingCount, frozen: margin.frozen }
         : null,
@@ -422,15 +568,23 @@ async function form(
       deletable: !!deletable,
       actions,
       discountLevels: settings.discountLevels,
-      badge: doc ? (labels[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
+      badge: doc && 'submittedAt' in doc && doc.status === 'draft' && doc.submittedAt ? { text: __('Onaya gönderildi'), variant: 'warning' } : doc ? (labels[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
       customer,
       defaults: defaults ?? null,
       lines: lines.map((l) => ({
         ...l,
         name: l.variantId ? (variantName.get(l.variantId) ?? l.description) : l.description,
         qtyText: trQty(l.qty),
+        unitName: unitName.get(l.uomCode ?? '') ?? l.uomCode ?? '',
         priceText: trPrice(l.unitPrice),
         listText: l.listPrice ? trPrice(l.listPrice) : '',
+        edit: {
+          qty: extra.line?.edits[`qty_${l.id}`] ?? inputNumber(l.qty),
+          price: extra.line?.edits[`price_${l.id}`] ?? inputNumber(l.unitPrice, 2),
+          discount: extra.line?.edits[`discount_${l.id}`] ?? l.discounts.filter((d) => Number(d) > 0).map((d) => inputNumber(d)).join('+'),
+          description: extra.line?.edits[`description_${l.id}`] ?? l.description,
+        },
+        stock: insightText(insight.get(l.id)),
         discountText: Number(l.discountPercent) > 0 ? `%${trQty(l.discountPercent)}` : '',
         discountDetail: [
           l.discounts
@@ -458,7 +612,7 @@ async function form(
         line: lines.find((l) => l.id === m.lineId)?.sequence ?? '',
         at: dmy(m.at.slice(0, 10)),
       })),
-      banner: order ? orderBanner(order) : null,
+      banner: doc ? closedBanner(doc, lookups.lostReasons) : '',
       credit:
         order && order.creditTotal
           ? {
@@ -466,7 +620,6 @@ async function form(
               value: `${trMoney(order.creditTotal)} TRY · ${CREDIT_RESULT[order.creditCheckResult] ?? order.creditCheckResult}`,
             }
           : null,
-      optionalLines: optional.map((l) => ({ id: l.id, text: `${l.description} · ${trMoney(l.total)}` })),
       totals: doc
         ? {
             rows: [
@@ -489,6 +642,9 @@ async function form(
         date: dmy(doc?.documentDate ?? ''),
         validUntil: doc && 'validUntil' in doc ? dmy(doc.validUntil) : '',
         requested: doc && 'requestedDate' in doc ? dmy(doc.requestedDate) : '',
+        promised: order?.committedDate ? dmy(order.committedDate) : '',
+        poNo: order?.customerPoNo ?? '',
+        rep: lookups.users.find((u) => u.id === doc?.salesRepUserId)?.name ?? '',
       },
       options: {
         customers: opt(lookups.customers, (c) => ({ value: c.id, label: c.name, sublabel: c.code })),
@@ -564,7 +720,13 @@ const SAVED: Record<string, string> = translated({
   close: 'Sipariş kapatıldı.',
   cancel: 'Sipariş iptal edildi.',
   deliver: 'Kalan miktar için sevk emri açıldı.',
-  converted: 'Tekliften sipariş açıldı.',
+  converted: 'Tekliften sipariş açıldı. Teklifteki fiyatlar aynen geçti.',
+  submit: 'Sipariş onaya gönderildi. Sonucu size bildirilecek.',
+  'send-back': 'Sipariş temsilciye geri verildi.',
+  promise: 'Teslim tarihi kaydedildi; açık sevk emri de bu güne alındı.',
+  'follow-up': 'Görüşme kaydedildi.',
+  copied: 'Kopya bugünün fiyatlarıyla taslak olarak açıldı. Kontrol edip gönderebilirsiniz.',
+  partial: 'Kopya bugünün fiyatlarıyla açıldı. Artık satılmayan ürünler alınmadı; adları Etkinlik sekmesinde.',
   release: 'Kredi blokesi kaldırıldı; sipariş onaylandı.',
 })
 /** Onayla düğmesinin sonucu siparişin vardığı duruma göre söylenir. */
@@ -585,21 +747,6 @@ export function show(kind: Kind) {
   }
 }
 
-export function update(kind: Kind) {
-  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
-    const v = headerValues(ctx)
-    const version = Number(ctx.body.version)
-    try {
-      const input = { ...headerInput(kind, v), id: ctx.params.id!, version }
-      if (kind === 'quotation') await ctx.commands.dispatch(UpdateQuotation, input)
-      else await ctx.commands.dispatch(UpdateSalesOrder, input)
-      return respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: ctx.params.id! })}?saved=header`)
-    } catch (error) {
-      return form(kind, ctx, await load(kind, ctx), v, { failure: formFailure(error) }, 422)
-    }
-  }
-}
-
 /** Kayıtlı satırı komut girdisine çevirir (satır listesi her işlemde bütün gönderilir). */
 const asInput = (l: SalesLineDto): SalesLineInput => ({
   type: l.type,
@@ -612,68 +759,116 @@ const asInput = (l: SalesLineDto): SalesLineInput => ({
   ...(l.isOptional ? { isOptional: true } : {}),
 })
 
-async function saveLines(kind: Kind, ctx: HttpRequestContext, doc: Detail, lines: SalesLineInput[]) {
+async function dispatchLines(kind: Kind, ctx: HttpRequestContext, doc: Detail, lines: SalesLineInput[]) {
   const input = { id: doc.id, version: doc.version, lines }
   if (kind === 'quotation') await ctx.commands.dispatch(SaveQuotationLines, input)
   else await ctx.commands.dispatch(SaveSalesOrderLines, input)
 }
 
-export function addLine(kind: Kind) {
-  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
-    const doc = await load(kind, ctx)
-    const v: Values = {
-      type: str(ctx.body.type) || 'product',
-      variantId: str(ctx.body.variantId),
-      description: str(ctx.body.description),
-      qty: str(ctx.body.qty),
-      uomCode: str(ctx.body.uomCode),
-      unitPrice: str(ctx.body.unitPrice),
-      discount1: str(ctx.body.discount1),
-      discount2: str(ctx.body.discount2),
-      discount3: str(ctx.body.discount3),
-      isOptional: flag(ctx.body.isOptional) ? 'true' : '',
-    }
-    const line: Record<string, unknown> = { type: v.type }
-    for (const key of [
-      'variantId',
-      'description',
-      'qty',
-      'uomCode',
-      'unitPrice',
-      'discount1',
-      'discount2',
-      'discount3',
-    ])
-      if (v[key]) line[key] = v[key]
-    if (v.isOptional) line.isOptional = true
-    const index = doc.lines.length
+/**
+ * Başlık ve satırlar tek formdur: hangi düğmeye basılırsa basılsın ekrandaki değişikliklerin tamamı kaydedilir. Yalnızca
+ * değişen bölüm gönderilir; satır kaydı başlıktan sonraki sürümle yapılır.
+ */
+async function saveAll(kind: Kind, ctx: HttpRequestContext, options: { readonly header: boolean; readonly remove?: string }): Promise<HttpResponse> {
+  const { prefix } = KINDS[kind]
+  let doc = await load(kind, ctx)
+  let body = ctx.body
+  let remove = options.remove
+  const back = (saved: string, anchor = '') => respond.redirect(`${ctx.url(`${prefix}.show`, { id: doc.id })}?saved=${saved}${anchor}`)
+  const v = headerValues(ctx)
+  const current = valuesOf(doc)
+  // Satırlar her kayıtta yeniden yazılır: eski sayfadaki satır alanları artık hiçbir satırla eşleşmez.
+  const version = Number(ctx.body.version)
+  if (version && version !== doc.version) return form(kind, ctx, doc, current, { failure: formFailure(new ConcurrencyError('')) }, 422)
+  const headerChanged = options.header || ('customerId' in ctx.body && Object.keys(v).some((key) => key in ctx.body && v[key] !== current[key]))
+  if (headerChanged) {
     try {
-      await saveLines(kind, ctx, doc, [...doc.lines.map(asInput), line as SalesLineInput])
-      return respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: doc.id })}?saved=lines#lines`)
+      const input = { ...headerInput(kind, v), id: doc.id, version: Number(ctx.body.version) }
+      if (kind === 'quotation') await ctx.commands.dispatch(UpdateQuotation, input)
+      else await ctx.commands.dispatch(UpdateSalesOrder, input)
     } catch (error) {
-      const failure = formFailure(error)
-      // Yeni satırın hataları `lines.<sıra>.alan` yolunda gelir; formda alan adıyla gösterilir.
-      const fields: Record<string, string> = {}
-      for (const [path, message] of Object.entries(failure.fields)) {
-        const m = /^lines\.(\d+)\.(.+)$/.exec(path)
-        if (m && Number(m[1]) === index) fields[m[2]!] = message
-        else if (m) fields._other = __('{value}. satır {value2}: {message}', { value: Number(m[1]) + 1, value2: m[2], message })
-        else fields[path] = message
-      }
-      return form(kind, ctx, doc, valuesOf(doc), { line: { values: v, failure: { ...failure, fields } } }, 422)
+      // Satırlarda ve yeni satırda yazılanlar da geri gösterilir.
+      const line = { values: newLine(ctx.body)?.values ?? {}, edits: editedLines(doc.lines, ctx.body, asInput).values, failure: { message: '', fields: {} }, errors: {} }
+      return form(kind, ctx, doc, v, { failure: formFailure(error), line }, 422)
     }
+    const before = doc.lines
+    doc = await load(kind, ctx)
+    // Başlık kaydı satırları yeniden fiyatlar ve yeni kimlikle yazar; ekrandaki alanlar aynı sıradaki satıra taşınır.
+    const moved = new Map(before.map((l, i) => [l.id, doc.lines[i]?.id ?? l.id]))
+    body = Object.fromEntries(Object.entries(ctx.body).map(([key, value]) => [key.replace(/_([^_]+)$/, (all, id: string) => (moved.has(id) ? `_${moved.get(id)}` : all)), value]))
+    remove = remove && moved.get(remove)
+  }
+  const edits = editedLines(doc.lines, body, asInput)
+  const extra = newLine(ctx.body)
+  const kept = edits.lines.filter((_, i) => doc.lines[i]!.id !== remove)
+  if (!extra && !remove && !edits.changed) return back(headerChanged ? 'header' : 'lines', headerChanged ? '' : '#lines')
+  try {
+    await dispatchLines(kind, ctx, doc, [...kept, ...(extra ? [extra.input] : [])])
+    return back(options.header ? 'header' : 'lines', options.header ? '' : '#lines')
+  } catch (error) {
+    const failure = formFailure(error)
+    // Hatalar `lines.<sıra>.alan` yolunda gelir: son sıradaki yeni satırın, öncekiler tablodaki satırlarındır.
+    const fields: Record<string, string> = {}
+    const errors: Record<string, string> = {}
+    const ids = doc.lines.filter((l) => l.id !== remove).map((l) => l.id)
+    for (const [path, message] of Object.entries(failure.fields)) {
+      const m = /^lines\.(\d+)\.(.+)$/.exec(path)
+      const id = m ? ids[Number(m[1])] : undefined
+      if (id) errors[id] = [errors[id], message].filter(Boolean).join(' · ')
+      else fields[m ? m[2]! : path] = message
+    }
+    return form(kind, ctx, doc, valuesOf(doc), { line: { values: extra?.values ?? {}, edits: edits.values, failure: { ...failure, fields }, errors } }, 422)
   }
 }
 
-export function removeLine(kind: Kind) {
-  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
-    const doc = await load(kind, ctx)
-    try {
-      await saveLines(kind, ctx, doc, doc.lines.filter((l) => l.id !== ctx.params.lineId).map(asInput))
-      return respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: doc.id })}?saved=lines#lines`)
-    } catch (error) {
-      return form(kind, ctx, doc, valuesOf(doc), { failure: formFailure(error) }, 422)
-    }
+export const update = (kind: Kind) => (ctx: HttpRequestContext) => saveAll(kind, ctx, { header: true })
+export const addLine = (kind: Kind) => (ctx: HttpRequestContext) => saveAll(kind, ctx, { header: false })
+export const removeLine = (kind: Kind) => (ctx: HttpRequestContext) => saveAll(kind, ctx, { header: false, remove: ctx.params.lineId! })
+
+/** Siparişe çevirme: müşterinin sipariş numarası ve teslim günü sorulur, opsiyonel satırlar seçilir. */
+export async function convert(ctx: HttpRequestContext, posted?: { failure: FormFailure }): Promise<HttpResponse> {
+  const q = await ctx.queries.ask(GetQuotation, { id: ctx.params.id! })
+  const show = ctx.url('quotations.show', { id: q.id })
+  if (q.orderId) return respond.redirect(ctx.url('orders.show', { id: q.orderId }))
+  if (!posted && !['draft', 'sent', 'won'].includes(q.status)) return respond.redirect(show)
+  const [lookups, insights, card] = await Promise.all([
+    ctx.queries.ask(GetSalesLookups, {}),
+    ctx.queries.ask(GetLineInsights, { kind: 'quotation', id: q.id }).catch(() => [] as LineInsightDto[]),
+    ctx.queries.ask(GetCustomerCard, { customerId: q.customerId }).catch(() => null),
+  ])
+  const unitName = new Map(lookups.units.map((u) => [u.code, u.name]))
+  const stock = new Map(insights.map((i) => [i.lineId, i]))
+  const chosen = new Set(list(ctx.body.optionalLineIds))
+  return respond.view(
+    'sales::documents/convert',
+    {
+      number: documentNo(q),
+      customer: q.customerName,
+      total: `${trMoney(q.totals.total)} ${q.currencyCode}`,
+      version: q.version,
+      failure: posted?.failure ?? null,
+      values: { customerPoNo: str(ctx.body.customerPoNo), requestedDate: str(ctx.body.requestedDate) },
+      lines: q.lines
+        .filter((l) => l.type === 'product')
+        .map((l) => ({ id: l.id, code: l.variantCode, name: l.description, qty: `${trQty(l.qty)} ${unitName.get(l.uomCode ?? '') ?? l.uomCode ?? ''}`.trim(), total: trMoney(l.total), optional: l.isOptional, checked: chosen.has(l.id), stock: insightText(stock.get(l.id)) })),
+      hasOptional: q.lines.some((l) => l.isOptional),
+      customerBox: customerBox(ctx, card),
+      today: localDate(new Date()),
+      links: { back: show, action: ctx.url('quotations.act', { id: q.id, action: 'confirm' }), index: ctx.url('quotations.index') },
+    },
+    posted ? 422 : undefined
+  )
+}
+
+/** Satırın altında gösterilen stok ve son fiyat bilgisi */
+function insightText(i: LineInsightDto | undefined) {
+  if (!i) return null
+  return {
+    stock: i.available === null ? '' : __('Stokta {qty}', { qty: trQty(i.available) }),
+    incoming: i.incoming !== null && Number(i.incoming) > 0 ? __('yolda {qty}', { qty: trQty(i.incoming) }) : '',
+    short: i.short,
+    last: i.last ? __('Son satış {price}', { price: trPrice(i.last.unitPrice) }) : '',
+    lastHint: i.last ? __('{number}, {date}; iskonto düşülmüş birim fiyat', { number: i.last.number, date: dmy(i.last.date) }) : '',
   }
 }
 
@@ -710,6 +905,15 @@ export function act(kind: Kind) {
     const ref = { id: doc.id, version: Number(ctx.body.version) || doc.version }
     const back = (saved: string) =>
       respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: doc.id })}?saved=${saved}`)
+    if (action === 'copy') {
+      try {
+        const copied = await ctx.commands.dispatch(CopySalesDocument, { kind, id: doc.id })
+        return respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: copied.id })}?saved=${copied.skipped.length ? 'partial' : 'copied'}`)
+      } catch (error) {
+        return form(kind, ctx, doc, valuesOf(doc), { failure: formFailure(error) }, 422)
+      }
+    }
+    const note = str(ctx.body.note)
     if (action === 'email') return sendEmail(kind, ctx, doc, ref.version)
     try {
       if (kind === 'quotation') {
@@ -729,12 +933,18 @@ export function act(kind: Kind) {
           const result = await ctx.commands.dispatch(ConfirmQuotation, {
             ...ref,
             optionalLineIds: list(ctx.body.optionalLineIds),
+            ...(str(ctx.body.customerPoNo) ? { customerPoNo: str(ctx.body.customerPoNo) } : {}),
+            ...(str(ctx.body.requestedDate) ? { requestedDate: str(ctx.body.requestedDate) } : {}),
           })
           return respond.redirect(`${ctx.url('orders.show', { id: result.orderId })}?saved=converted`)
-        } else if (action === 'proforma') return await proformaRedirect(kind, ctx, doc.id)
+        } else if (action === 'follow-up') await ctx.commands.dispatch(PlanQuotationFollowUp, { ...ref, ...(str(ctx.body.date) ? { date: str(ctx.body.date) } : {}), ...(note ? { note } : {}) })
+        else if (action === 'proforma') return await proformaRedirect(kind, ctx, doc.id)
         else return back('')
       } else {
         if (action === 'confirm') await ctx.commands.dispatch(ConfirmSalesOrder, ref)
+        else if (action === 'submit') await ctx.commands.dispatch(SubmitSalesOrder, ref)
+        else if (action === 'send-back') await ctx.commands.dispatch(SendBackSalesOrder, { ...ref, note })
+        else if (action === 'promise') await ctx.commands.dispatch(SetOrderPromiseDate, { ...ref, date: str(ctx.body.date), ...(note ? { note } : {}) })
         else if (action === 'close') await ctx.commands.dispatch(CloseSalesOrder, ref)
         else if (action === 'deliver') await ctx.commands.dispatch(RequestOrderDelivery, ref)
         else if (action === 'invoice')
@@ -751,6 +961,7 @@ export function act(kind: Kind) {
       }
       return back(action)
     } catch (error) {
+      if (kind === 'quotation' && action === 'confirm') return convert(ctx, { failure: formFailure(error) })
       return form(kind, ctx, doc, valuesOf(doc), { failure: formFailure(error) }, 422)
     }
   }

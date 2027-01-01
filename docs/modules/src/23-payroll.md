@@ -53,7 +53,7 @@ Bordro dönemi: `open` (puantaj ve değişken girişleri) → `calculated` (hesa
 7. Puantaj hr olaylarından otomatik doldurulur: ücretli izin ücretli gün, ücretsiz izin eksik gün, rapor günleri eksik gün (ilk 2 gün işveren tarafından ödenebilir, ayar). Elle düzeltilebilir ve düzeltme gerekçe ister.
 8. Kıdem tazminatı: her tam yıl için 30 günlük brüt ücret (giydirilmiş), kıdem tavanı ile sınırlı; yalnızca damga vergisi kesilir. İhbar süreleri (İş Kanunu md. 17): 6 aydan az 2 hafta, 6 ay–1,5 yıl 4 hafta, 1,5–3 yıl 6 hafta, 3 yıldan fazla 8 hafta; ihbar tazminatından gelir ve damga vergisi kesilir.
 9. İcra kesintisi net ücretin yasal oranını (parametre) aşamaz; birden çok icrada sıra numarasına göre uygulanır. Nafaka önceliklidir.
-10. Bordro kesinleşince `payroll.payroll-posted.v1` yayımlanır (masraf merkezi bazında brüt, işveren payları, kesintiler, net); finance kuruluysa her personel için `finance.CreatePaymentRequest` gönderilir. Personel avansı da kaydedilince ödeme talebi açar; ödenmemiş avans değişir ya da silinirse talep yenilenir ya da kalkar, ödenmişse önce ödeme fişi iptal edilir (ADR-0070).
+10. Bordro kesinleşince `payroll.payroll-posted.v1` yayımlanır (masraf merkezi bazında brüt, işveren payları, kesintiler, net); finance kuruluysa her personel için `finance.CreatePaymentRequest` gönderilir. Personel avansı da kaydedilince ödeme talebi açar; ödenmemiş avans değişir ya da silinirse talep yenilenir ya da kalkar, ödenmişse önce ödeme fişi iptal edilir (ADR-0071).
 11. Bordro verileri yalnızca `payroll.*` izinlerine sahip kullanıcılara görünür; yöneticiler astlarının ücretini hr kayıt kuralından bağımsız olarak göremez (ayar ile açılabilir).
 
 ## Ekranlar ve menü

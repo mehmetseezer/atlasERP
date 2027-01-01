@@ -133,7 +133,7 @@ describe('Genel muhasebe · bordrodan fiş', () => {
     expect(JSON.stringify(entry)).not.toContain('Yılmaz')
   })
 
-  it('tek fişle ödenen net ücret 335, personel avansı 196 hesabına yazılır (ADR-0070), ikinci kez gider yazılmaz; elle açılan fiş kuralını bekler', async () => {
+  it('tek fişle ödenen net ücret 335, personel avansı 196 hesabına yazılır (ADR-0071), ikinci kez gider yazılmaz; elle açılan fiş kuralını bekler', async () => {
     const bank = (await cmd('finance.create-bank-account', { code: 'BNK', name: 'Banka', currencyCode: 'TRY', type: 'current' })).id
     const requests = await q<Array<{ id: string }>>('finance.list-payment-requests', { status: 'open' })
     const cashEntry = async (id: string) => q<Entry[]>('accounting.get-entries-by-source', { module: 'finance', type: 'cash_entry', id })

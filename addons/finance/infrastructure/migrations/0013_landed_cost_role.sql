@@ -1,4 +1,4 @@
--- finance modülü (ADR-0070): alış faturası satırında "mal maliyetine dağıtılacak masraf" (navlun, gümrük, sigorta).
+-- finance modülü (ADR-0071): alış faturası satırında "mal maliyetine dağıtılacak masraf" (navlun, gümrük, sigorta).
 CREATE TABLE finance_invoice_lines_next (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,

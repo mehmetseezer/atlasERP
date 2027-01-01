@@ -56,7 +56,7 @@ describe('demo verisi', () => {
       const failed = db.prepare("SELECT kind, count(*) AS n FROM edocument_documents WHERE status = 'error' GROUP BY kind ORDER BY kind").all()
       expect(failed).toEqual([{ kind: 'efatura', n: 1 }, { kind: 'eirsaliye', n: 1 }])
 
-      // Defter alt kayıtlarla tutar (ADR-0070). Tutarlar kuruşa çevrilip toplanır.
+      // Defter alt kayıtlarla tutar (ADR-0071). Tutarlar kuruşa çevrilip toplanır.
       const sum = (sql: string, ...params: string[]) => (db.prepare(`SELECT coalesce(sum(v), 0) AS n FROM (${sql})`).get(...params) as { n: number }).n
       const cents = (column: string) => `CAST(round(${column} * 100) AS INTEGER)`
       const ledger = (...codes: string[]) =>

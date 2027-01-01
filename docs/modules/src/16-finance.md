@@ -93,7 +93,7 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 16. Serbest meslek makbuzu ve gider pusulası alış tarafının belgeleridir; alış izinlerini kullanır, ödeme önerisine ve KDV indirimine girer. Stopaj satırda ayrı seçilir, ödenecek tutardan düşer ve 360'a yazılır. Makbuzda karşı tarafın makbuz numarası zorunludur; gider pusulasında numara aranmaz ve KDV hesaplanmaz. İkisinden de iade faturası açılmaz, belge iptal edilir.
 17. Ödeme önerisi vadesi gelen alış belgelerini cari bazında toplar, seçilenleri cari başına tek ödemeyle yazar ve talimat dosyasını (pain.001 ya da CSV) verir. Dosya bankaya kendiliğinden gönderilmez.
 18. Nakit akış açık belgeleri, çek ve senetleri vade haftasına ya da ayına dağıtır; kasa ve banka bakiyesinden başlar. Dağıtılmamış avans ve teminattaki evrak dahil değildir.
-19. Kasa ve banka fişinde, banka kuralında ve ekstre satırında paranın karşılığı seçilir (vergi, SGK, avans, banka masrafı, sermaye, kasa farkı); muhasebe karşı hesabı bundan bulur (ADR-0070).
+19. Kasa ve banka fişinde, banka kuralında ve ekstre satırında paranın karşılığı seçilir (vergi, SGK, avans, banka masrafı, sermaye, kasa farkı); muhasebe karşı hesabı bundan bulur (ADR-0071).
 20. Alış faturasının ürünsüz satırında masraf türü seçilir: hizmet, gider ya da mal maliyetine dağıtılacak. Sonuncusu yalnızca alış belgesinde olur.
 
 ## Ekranlar ve menü

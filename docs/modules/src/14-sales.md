@@ -11,6 +11,7 @@ Müşteriye teklif vermekten siparişin sevk ve faturasına kadar satış sürec
 - Sevk talebi (stoka komut), faturalama talebi (finansa komut).
 - Satış iadesi: iade siparişi, iade girişi, iade faturası talebi.
 - Proforma fatura (mali belge değildir).
+- İşin takibi: onaya gönderme, müşteriye söz verilen teslim günü, teklif takibi, faturalanacak siparişler.
 - Satış hedefleri ve temsilci performansı (v1.1).
 
 ## Kapsam dışı
@@ -52,13 +53,14 @@ Teklif:
 |---|---|
 | `draft` | `SendQuotation` → `sent` · `ConfirmQuotation` → sipariş oluşur, teklif `won` |
 | `sent` | `ReviseQuotation` → yeni revizyon `draft`, eski `superseded` · `MarkQuotationWon` → `won` · `MarkQuotationLost(reason)` → `lost` · süre dolunca → `expired` |
+| `won` | Siparişi açılmadıysa `ConfirmQuotation` ile açılır |
 | `won`, `lost`, `expired`, `superseded` | Son durum; `expired` teklif kopyalanarak yenilenebilir |
 
 Sipariş:
 
 | Durum | Anlamı | Geçiş |
 |---|---|---|
-| `draft` | Taslak | `ConfirmSalesOrder` → onay kuralı varsa `pending_approval`, risk aşımı varsa `on_hold`, değilse `confirmed` |
+| `draft` | Taslak; onaya gönderildiyse `submitted_at` doludur | `SubmitSalesOrder` → yöneticinin listesine düşer · `SendBackSalesOrder(note)` → temsilciye döner · `ConfirmSalesOrder` → onay kuralı varsa `pending_approval`, risk aşımı varsa `on_hold`, değilse `confirmed` |
 | `pending_approval` | Onayda | `base.approval-granted` → `confirmed` · `base.approval-rejected`, `base.approval-withdrawn` → `draft` · iskonto onayından sonra tutar kuralı varsa ikinci talep açılır |
 | `on_hold` | Kredi/risk blokesi | `ReleaseHold` (yetkili) → `confirmed` · `CancelSalesOrder` → `cancelled` |
 | `confirmed` | Onaylı; sevk ve fatura süreci açık | sevk ve fatura tamamlanınca otomatik `done` · `CancelSalesOrder` (sevk ve fatura yoksa) → `cancelled` · `CloseSalesOrder` (kalan miktarı kapat) → `done` |
@@ -80,8 +82,17 @@ Sipariş:
 11. Döviz cinsinden siparişte kur, sipariş tarihindeki kurdur; fatura kendi tarihindeki kurla kesilir.
 12. Proforma fatura sipariş veya tekliften üretilir, numara serisi ayrıdır ve mali kayıt oluşturmaz.
 13. Teklif onaylanırken (`ConfirmQuotation`) `is_optional` satırlar kullanıcı seçimine göre siparişe aktarılır.
+14. Müşteriye söz verilen tarih (`committed_date`) istenen tarihin önüne geçer; değişince açık sevk emrinin günü de değişir. Geçmiş bir gün söz verilemez.
+15. Gönderilen teklifin takip günü ayardaki süreden hesaplanır; görüşme notuyla ilerletilir ya da bitirilir.
+16. Kopyalanan belge güncel fiyat ve iskontoyla açılır, satılmayan ürünü almaz; listede fiyatı olmayan ürün eski fiyatını korur.
+17. Temsilci seçilmediyse ve carinin temsilcisi yoksa belge, açan kullanıcınındır.
 
 ### Uygulama notları
+
+- **Sıradaki iş (ADR-0070):** sipariş ve teklif sayfası aşamaları ve dikkat isteyen konuları düğmesiyle gösterir. Kurallar `domain/progress.ts`'tedir.
+- **Satır düzenleme:** miktar, fiyat ve iskonto tabloda değişir; Kaydet başlıkla satırları birlikte yazar. Liste fiyatındaki satırın miktarı değişince fiyat
+  yeniden bulunur, elle verilen fiyat korunur. Zincir iskonto `10+5` diye yazılır.
+- **Müşteri özeti ve stok:** borç `finance.balance.read` ya da `finance.ledger.read`, stok ve sevk `stock` izinleriyle görünür; izin yoksa alan boş kalır.
 
 - **İskonto anlaşması:** satırda iskonto boş bırakılırsa uygulanır, 0 yazılırsa uygulanmaz. Birleşebilen anlaşmaların zinciri ile tek
   başına uygulanan en yüksek anlaşmadan müşteriye çok indirim veren seçilir. Uygulanan anlaşmanın kodu satırda görünür.
@@ -99,8 +110,8 @@ Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örne�
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| Çalışma alanları | Satış yönetimi (onayımı bekleyen, kredi limitini aşan, bugün sevk, açık teklifler, aylık ciro; sekmeli listeler; en çok satan müşteriler) | Çalışma alanı |
-| Siparişler | Satış siparişleri, Satış teklifleri, İade siparişleri | Liste |
+| Çalışma alanları | Satış yönetimi (onayımı bekleyen, teslimi geciken, faturalanacak, açık teklif, aylık ciro; ilgilenilmesi gerekenler, aranacak müşteriler, yedi gün içinde teslim edilecekler) | Çalışma alanı |
+| Siparişler | Satış siparişleri, Satış teklifleri, Faturalanacaklar, İade siparişleri | Liste |
 | Siparişler | Satış siparişi | Kayıt: kimlik bandı (genel toplam, kredi kullanımı, teslim, kâr marjı), bölümler "Genel", "Satırlar", "Sevkiyat ve teslimat", "Fiyat ve iskonto", "Finansal boyutlar", "Ek bilgiler"; bağlam paneli: müşteri kredi özeti, seçili satırın stoğu, etkinlik, ilgili kayıtlar |
 | Ana veriler | Müşteriler (contacts'a bağlantı, satış görünümü), Fiyat listeleri (product'a bağlantı), İskonto anlaşmaları, Müşteri ticari ayarları | Liste, Kayıt |
 | Raporlar | Bölüm "Raporlar" | Rapor |
@@ -117,6 +128,8 @@ Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örne�
 | Sorgu | `GetSalesOrder(id)`, `ListOpenOrdersByCustomer(customerId)` | project, helpdesk, portal |
 | Sorgu | `GetOpenOrderExposure(customerId)` | Onaylı ama faturalanmamış tutar (finance risk hesabı için de kullanılabilir) |
 | Sorgu | `GetQuotation(id)` | crm |
+| Komut | `SubmitSalesOrder`, `SendBackSalesOrder`, `SetOrderPromiseDate`, `PlanQuotationFollowUp`, `CopySalesDocument` | İşin takibi (ADR-0070) |
+| Sorgu | `GetCustomerCard`, `GetLineInsights`, `GetOrderDocuments`, `ListBillableOrders`, `GetQuotationOutcomes` | Müşteri özeti, stok ve son fiyat, bağlı belgeler, faturalanacaklar, teklif sonuçları |
 | Olay | `sales.quotation-sent.v1` | teklif, müşteri, tutar, fırsat referansı |
 | Komut | `ReviseQuotation(id)`, `EmailQuotation`, `EmailSalesOrder` | |
 | Sorgu | `GetDocumentPdf` | Teklif ve siparişin PDF'i |
@@ -134,7 +147,7 @@ Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örne�
 
 ## Ayarlar
 
-Sevk emri oluşturma anı (onayda / elle), rezervasyon anı, varsayılan fatura politikası, teslim toleransı (%), teklif geçerlilik süresi (gün), kredi kontrolü (kapalı / uyar / blokla), stoksuz satış (izin ver / uyar / engelle), proforma serisi, zincir iskonto sayısı (1–3), kâr marjı gösterimi (yalnızca `product.cost.read` olanlara).
+Sevk emri oluşturma anı (onayda / elle), rezervasyon anı, varsayılan fatura politikası, teslim toleransı (%), teklif geçerlilik süresi (gün), gönderilen teklifin takip süresi (gün), kredi kontrolü (kapalı / uyar / blokla), stoksuz satış (izin ver / uyar / engelle), proforma serisi, zincir iskonto sayısı (1–3), kâr marjı gösterimi (yalnızca `product.cost.read` olanlara).
 
 ## Raporlar
 
@@ -142,7 +155,7 @@ Satış özeti (dönem, müşteri, temsilci, ürün, kategori, bölge kırılım
 
 ## Bildirimler
 
-Sipariş onaya düştü → onaylayıcı (base); sipariş bloke → temsilci ve finans; teklif süresi doluyor (3 gün kala) → temsilci; sevk tamamlandı → temsilci; müşteriye teklif/sipariş onayı e-postası (şablonlu, isteğe bağlı).
+Sipariş onaya düştü → onaylayıcı (base); sipariş bloke → temsilci ve finans; taslak onaya gönderildi → ekip lideri; sipariş geri verildi ya da teslim günü değişti → temsilci; teklif süresi doluyor (3 gün kala), teklif takip günü, siparişin teslim günü geçti → temsilci (her sabah 08.00, `ATLAS_SALES_REMINDERS_CRON`); sevk tamamlandı → temsilci; müşteriye teklif/sipariş onayı e-postası (şablonlu, isteğe bağlı).
 
 ## Türkiye'ye özgü
 
@@ -162,6 +175,9 @@ Teklif, teklif satırı, sipariş, sipariş satırı, iade.
 6. Sevki başlamış sipariş iptal edilemez; hata hangi sevk belgesinin engel olduğunu söyler.
 7. `stock` kurulu değilken sipariş onaylanır ve sevk adımı görünmez.
 8. "Kendi kayıtları" kuralı olan temsilci başka temsilcinin siparişini göremez.
+9. Temsilci siparişi onaylayamaz, onaya gönderir; yönetici geri verince temsilci düzeltip yeniden gönderir.
+10. Söz verilen tarih değişince açık sevk emri aynı güne taşınır.
+11. Tekliften açılan sipariş müşterinin sipariş numarasını ve istediği günü taşır; aynı tekliften ikinci sipariş açılmaz.
 
 ## Sürüm aşamaları
 
