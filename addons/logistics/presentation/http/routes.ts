@@ -25,6 +25,7 @@ import * as documentReports from './controllers/document-reports.controller.ts'
 import * as documentCalendar from './controllers/document-calendar.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as driverPage from './controllers/driver-page.controller.ts'
+import * as orderSplit from './controllers/order-split.controller.ts'
 import * as orderPlan from './controllers/order-plan.controller.ts'
 // atlas:imports
 
@@ -115,6 +116,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/orders/:id/delete', 'orders.destroy', p('logistics.order.delete'), order.destroy],
     ['GET', '/orders/:id/assign', 'orders.assign', p('logistics.order.plan'), orderPlan.show],
     ['POST', '/orders/:id/plan', 'orders.plan', p('logistics.order.plan'), orderPlan.submit],
+    ['GET', '/orders/:id/split', 'orders.split', p('logistics.order.plan'), orderSplit.show],
+    ['POST', '/orders/:id/split', 'orders.split-save', p('logistics.order.plan'), orderSplit.submit],
+    ['POST', '/orders/:id/merge', 'orders.merge', p('logistics.order.plan'), order.merge],
+    ['POST', '/orders/:id/deliver-stop', 'orders.deliver-stop', p('logistics.order.deliver'), order.deliverStop],
     ['POST', '/orders/:id/release', 'orders.release', p('logistics.order.release'), order.act('release')],
     ['POST', '/orders/:id/load', 'orders.load', p('logistics.order.load'), order.act('load')],
     ['POST', '/orders/:id/deliver', 'orders.deliver', p('logistics.order.deliver'), order.act('deliver')],

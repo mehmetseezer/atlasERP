@@ -17,9 +17,12 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated(
   'logistics.deliver-order.v1': ['Teslim edildi', 'ti ti-arrow-right'],
   'logistics.invoice-order.v1': ['Faturala', 'ti ti-arrow-right'],
   'logistics.uninvoice-order.v1': ['Faturası iptal edildi', 'ti ti-arrow-right'],
+  'logistics.split-order.v1': ['Ayaklara bölündü', 'ti ti-arrow-right'],
+  'logistics.merge-order.v1': ['Ayaklar kaldırıldı', 'ti ti-arrow-right'],
+  'logistics.deliver-stop.v1': ['Durak tamamlandı', 'ti ti-arrow-right'],
   'logistics.cancel-order.v1': ['İptal et', 'ti ti-arrow-right'],
 })
-const LABELS: Readonly<Record<string, string>> = translated({ customerId: 'Müşteri', customerRef: 'Müşterinin referansı', saleAmount: 'Müşteriye satış (KDV hariç, TL)', ownerId: 'Sorumlu', loadPlace: 'Yükleme yeri', loadAddress: 'Adres', loadOn: 'Yükleme günü', loadTime: 'Saat', loadContact: 'Yetkili ve telefon', stops: 'Ara duraklar', unloadPlace: 'Teslim yeri', unloadAddress: 'Adres', unloadOn: 'Teslim günü', unloadTime: 'Saat', receiver: 'Alıcı', receiverPhone: 'Alıcı telefonu', loadType: 'Yükleme şekli', cargo: 'Yük', weightKg: 'Ağırlık (kg)', pallets: 'Palet ya da kap', body: 'İstenen araç', tripId: 'Sefer', cost: 'Maliyet payı (TL)', profit: 'Kâr (TL)', deliveredOn: 'Teslim edildi', deliveredTo: 'Teslim alan', invoiceId: 'Müşteri faturası', cancelReason: 'İptal nedeni', notes: 'Notlar' })
+const LABELS: Readonly<Record<string, string>> = translated({ customerId: 'Müşteri', customerRef: 'Müşterinin referansı', saleAmount: 'Müşteriye satış (KDV hariç, TL)', ownerId: 'Sorumlu', loadPlace: 'Yükleme yeri', loadAddress: 'Adres', loadOn: 'Yükleme günü', loadTime: 'Saat', loadContact: 'Yetkili ve telefon', stops: 'Ara duraklar', unloadPlace: 'Teslim yeri', unloadAddress: 'Adres', unloadOn: 'Teslim günü', unloadTime: 'Saat', receiver: 'Alıcı', receiverPhone: 'Alıcı telefonu', loadType: 'Yükleme şekli', cargo: 'Yük', weightKg: 'Ağırlık (kg)', pallets: 'Palet ya da kap', body: 'İstenen araç', box: 'Kasa', hasLegs: 'Ayaklar', deliveryResult: 'Teslim sonucu', deliveryNote: 'Teslim açıklaması', tripId: 'Sefer', cost: 'Maliyet payı (TL)', profit: 'Kâr (TL)', deliveredOn: 'Teslim edildi', deliveredTo: 'Teslim alan', invoiceId: 'Müşteri faturası', cancelReason: 'İptal nedeni', notes: 'Notlar' })
 
 export function orderExtraQueryHandlers(table: ScopedTable<OrderRow>) {
   async function assertReadable(id: string, _ctx: unknown) {

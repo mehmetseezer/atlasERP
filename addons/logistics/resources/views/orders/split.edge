@@ -1,0 +1,71 @@
+{{-- Nakliye · Ayaklara böl --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(wrong = (mode, k) => values.mode === mode && err(k))
+@let(val = (mode, k) => (values.mode === mode ? values[k] || '' : defaults[k] || ''))
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.show, tabs: [{ label: 'Ayaklara böl', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Ayaklara böl', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Taşıma işleri', url: links.index }, { label: record.number, url: links.show }, { label: 'Ayaklara böl' }] })
+  @include('logistics::partials/_messages')
+  @component('ui::components/accordion', { title: record.number, open: true })
+    @!component('ui::components/kv_list', { items: facts })
+  @end
+  @each(m in modes)
+    @component('ui::components/accordion', { title: m.title, open: values.mode ? values.mode === m.id : m.id === modes[0].id })
+      <form method="POST" action="{{ links.submit }}" style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px" data-split="{{ m.id }}">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <input type="hidden" name="mode" value="{{ m.id }}" />
+        <p class="ax-field__hint" style="margin: 0">{{ m.hint }}</p>
+        <div class="ax-form-grid">
+          @if(m.id !== 'share')
+            @!component('ui::components/input', { id: m.id + '-place', name: 'place', label: m.place, value: val(m.id, 'place'), error: wrong(m.id, 'place'), required: true })
+            @!component('ui::components/input', { id: m.id + '-address', name: 'address', label: 'Adres', value: val(m.id, 'address'), error: wrong(m.id, 'address') })
+            @!component('ui::components/input', { id: m.id + '-contact', name: 'contact', label: 'Yetkili ve telefon', value: val(m.id, 'contact'), error: wrong(m.id, 'contact') })
+            @!component('ui::components/datepicker', { id: m.id + '-on', name: 'on', label: m.on, value: val(m.id, 'on'), error: wrong(m.id, 'on'), required: true })
+          @end
+          @if(m.id === 'transfer')
+            @!component('ui::components/datepicker', { id: 'transfer-departOn', name: 'departOn', label: 'Oradan çıkacağı gün', value: val(m.id, 'departOn'), error: wrong(m.id, 'departOn'), hint: 'Boşsa aynı gün' })
+          @end
+          @if(m.id !== 'transfer')
+            @!component('ui::components/input', { id: m.id + '-weightKg', name: 'weightKg', label: m.weight, value: val(m.id, 'weightKg'), error: wrong(m.id, 'weightKg'), inputmode: 'decimal' })
+            @!component('ui::components/input', { id: m.id + '-pallets', name: 'pallets', label: 'Palet ya da kap', value: val(m.id, 'pallets'), error: wrong(m.id, 'pallets'), type: 'number', step: '1', min: '0' })
+          @end
+          @if(m.depot)
+            @!component('ui::components/select', { id: m.id + '-warehouse', name: 'warehouseId', label: 'Kendi depomuzsa depo', value: val(m.id, 'warehouseId'), error: wrong(m.id, 'warehouseId'), options: options.warehouse, searchable: true, hint: 'Seçilirse araç atanınca depoda giriş ve çıkış kaydı açılır' })
+          @end
+        </div>
+        @if(m.goods)
+          @if(wrong(m.id, 'goods'))
+            @!component('ui::components/alert', { variant: 'danger', message: wrong(m.id, 'goods'), layout: 'singleline' })
+          @end
+          @let(goods = values.mode === m.id ? values.goods : defaults.goods)
+          <div x-data="axLineRows()">
+            <input type="hidden" name="goodsCount" value="{{ goods.length }}" x-ref="count" />
+            @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+              @slot('header')
+                <th scope="col" style="min-width: 160px">{{ m.goods }}</th>
+                <th scope="col" style="min-width: 90px">Miktar</th>
+                <th scope="col"><span class="sr-only">İşlemler</span></th>
+              @end
+              @each((g, i) in goods)
+                @include('logistics::orders/_good')
+              @end
+            @end
+            <template x-ref="blank">
+              @each(g in [{ variantId: '', qty: '' }])
+                @let(i = '__i__')
+                @include('logistics::orders/_good')
+              @end
+            </template>
+            <div style="margin-top: 8px">
+              @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Mal ekle', attributes: { '@click': 'addLine()' } })
+            </div>
+          </div>
+        @end
+        <div>
+          @!component('ui::components/button', { text: m.button, variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  @end
+@end

@@ -9,7 +9,9 @@ import { carrierProblem } from './checks.ts'
 import { releaseDepot, syncDepot, syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import type { DocumentRow } from './document.ts'
-import { carrierVehicle, completeWhenDelivered, recalculate, requireValidDocuments } from './flow.ts'
+import { carrierVehicle, completeWhenDelivered, recalculate, requireValidDocuments, rollUp } from './flow.ts'
+import { assertLeaf, assertLegFields, assertWholeJob, keepDoneStops } from './leg-rules.ts'
+import { spreadSale, tellProblem } from './legs.ts'
 import type { OfferRow } from './offer.ts'
 import type { OrderRow } from './order.ts'
 import { invalid, type RecordRules } from './rules.ts'
@@ -18,16 +20,43 @@ import { openTripFor } from './trip-open.ts'
 export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRow> {
   const { t, s } = deps
   const fresh = async (id: string): Promise<Partial<OrderRow>> => {
-    const { cost, profit } = (await t.orders.findOne({ id }))!
-    return { cost, profit }
+    const { sale_amount, cost, profit } = (await t.orders.findOne({ id }))!
+    return { sale_amount, cost, profit }
   }
   return {
+    async write(input, _ctx, before) {
+      if (!before) return {}
+      assertLegFields(before, input)
+      return { stops: keepDoneStops(before, input) }
+    },
     async saved(row, _ctx, before) {
+      if (row.has_legs) {
+        await t.orders.update({ parent_id: row.id }, { customer_ref: row.customer_ref })
+        if (before?.sale_amount !== row.sale_amount) await spreadSale(deps, row.id)
+        return fresh(row.id)
+      }
+      if (row.parent_id && before && (before.weight_kg !== row.weight_kg || before.pallets !== row.pallets)) {
+        await spreadSale(deps, row.parent_id)
+        return { ...(await syncDepot(deps, row.id, before)), ...(await fresh(row.id)) }
+      }
       if (!row.trip_id) return {}
       await recalculate(deps, row.trip_id)
       return { ...(await syncDepot(deps, row.id, before)), ...(await fresh(row.id)) }
     },
+    /** Ana iş ayaklarıyla birlikte, dönüş ayağı tek başına silinir. */
+    async remove(row) {
+      if (row.has_legs) throw new ConflictError(__('İş ayaklara bölünmüş; önce ayakları kaldırın.'))
+      if (!row.parent_id) return
+      if (row.leg_kind !== 'return') throw new ConflictError(__('Yalnızca dönüş ayağı silinir; ana işteki "Ayakları kaldır" işi yeniden tek parça yapar.'))
+      await rollUp(t, [row], row.id)
+    },
     async step(id, row, ctx, asked) {
+      if (id === 'release' || id === 'load' || id === 'deliver') assertLeaf(row)
+      else assertWholeJob(row)
+      if (id === 'cancel' && row.has_legs) {
+        if ((await t.orders.find({ parent_id: row.id })).some((l) => l.status !== 'requested')) throw new ConflictError(__('Araç verilmiş ayak var; önce o ayağı araçtan çıkarın.'))
+        await t.orders.update({ parent_id: row.id }, { status: 'cancelled', cancel_reason: asked.cancel_reason ?? '' })
+      }
       if (id === 'release') return { trip_id: null, cost: null, profit: null, ...(await releaseDepot(deps, row)) }
       if (id === 'load') await requireValidDocuments(deps, ctx, (await t.trips.findOne({ id: row.trip_id! }))!)
       if (id === 'deliver') {
@@ -43,9 +72,16 @@ export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRo
       return {}
     },
     async stepped(id, row, ctx, before) {
-      if (id === 'release') await recalculate(deps, before.trip_id!)
-      if (id === 'deliver') await completeWhenDelivered(deps, ctx, row.trip_id!)
-      if (id === 'cancel') await t.offers.update({ order_id: row.id, status: 'open' }, { status: 'rejected', updated_at: row.updated_at })
+      if (id === 'release') {
+        await recalculate(deps, before.trip_id!)
+        if ((await t.trips.findOne({ id: before.trip_id! }))!.status === 'on_road') await completeWhenDelivered(deps, ctx, before.trip_id!)
+      }
+      if (id === 'deliver') {
+        await completeWhenDelivered(deps, ctx, row.trip_id!)
+        await tellProblem(ctx, row, row.unload_place, row.delivery_result, row.delivery_note)
+      }
+      if (id === 'release' || id === 'load' || id === 'deliver') await rollUp(t, [row])
+      if (id === 'cancel') for (const o of [row, ...(await t.orders.find({ parent_id: row.id }))]) await t.offers.update({ order_id: o.id, status: 'open' }, { status: 'rejected', updated_at: row.updated_at })
       return {}
     },
   }
@@ -55,6 +91,7 @@ export function offerRules(deps: LogisticsDeps): RecordRules<OfferInput, OfferRo
   const { t } = deps
   const waiting = async (id: string) => {
     const order = (await t.orders.findOne({ id }))!
+    assertLeaf(order)
     if (order.status !== 'requested') throw new ConflictError(__('{number} işine araç verilmiş ya da iş iptal edilmiş.', { number: order.number }))
     return order
   }

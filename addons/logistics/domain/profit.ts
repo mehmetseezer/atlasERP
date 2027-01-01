@@ -15,12 +15,14 @@ export interface TripResult {
 
 /**
  * Maliyet = nakliyeciyle anlaşılan + giderler. İşlere satış tutarı oranında bölünür; fiyatı girilmemiş iş pay almaz,
- * hiçbirinin fiyatı yoksa eşit bölünür.
+ * hiçbirinin fiyatı yoksa eşit bölünür. Ağırlıkların hepsi biliniyorsa fiyatsız iş (toplama ayağı gibi) de ağırlığınca pay alır.
  */
-export function tripResult(sales: ReadonlyArray<string | null>, purchase: string | null, expenses: string | null): TripResult {
+export function tripResult(sales: ReadonlyArray<string | null>, purchase: string | null, expenses: string | null, kilos: ReadonlyArray<string | null> = []): TripResult {
   const revenue = sum(sales)
   const cost = tl(purchase).add(tl(expenses))
-  const weights = revenue.isZero() ? sales.map(() => 1) : sales.map((s) => tl(s).amount)
+  const unpriced = sales.some((s) => tl(s).isZero())
+  const weighed = unpriced && kilos.length === sales.length && kilos.every((k) => Number(k ?? 0) > 0)
+  const weights = weighed ? kilos.map((k) => Math.round(Number(k) * 10_000)) : revenue.isZero() ? sales.map(() => 1) : sales.map((s) => tl(s).amount)
   const parts = sales.length ? cost.allocate(weights) : []
   return {
     revenue: revenue.toDecimalString(),

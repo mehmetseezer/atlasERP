@@ -3199,6 +3199,7 @@
   "İçe aktarıldı": "Imported",
   "İçerik yükleniyor": "Loading content",
   "İçindeki her öğe bir sekme olur; sekmenin adı öğenin başlığıdır.": "Each item in it becomes a tab; the name of the tab is the title of the item.",
+  "İş": "Job",
   "İş \"{name}\" için maxAttempts 1-100 olmalı.": "maxAttempts of job \"{name}\" must be 1-100.",
   "İş \"{name}\" kayıtlı değil.": "Job \"{name}\" is not registered.",
   "İş \"{name}\" zaten \"{owner}\" tarafından kayıtlı.": "Job \"{name}\" is already registered by \"{owner}\".",

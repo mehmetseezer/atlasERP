@@ -78,12 +78,13 @@ export function orderReportQueryHandlers(table: ScopedTable<OrderRow>) {
     query: ExportOrders,
     access: EXPORT,
     async handle() {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).map(toOrder)
+      return (await table.find({ parent_id: null }, { orderBy: [['created_at', 'desc']] })).map(toOrder)
     },
   }
   async function run(input: OrderReportInput): Promise<OrderReportDto> {
     const rule = RULES[input.report]
-    const where: TableWhere<OrderRow> = {}
+    // Ayakların tutarı ana işte toplanır.
+    const where: TableWhere<OrderRow> = { parent_id: null }
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
     const found = (await table.find(where, { orderBy: [['created_at', 'desc']] })).map(toOrder).filter((d) => !rule.states || rule.states.includes(d.status))
     const { from = '', to = '9999-12-31' } = input

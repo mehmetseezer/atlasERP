@@ -59,6 +59,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       section(__('Geciken işler'), __('Gün'), (data.late ?? []).filter((r) => !data.waiting?.some((w) => w.id === r.id)), 'orders.show'),
       section(__('Yoldaki seferler'), __('Tahmini bitiş'), data.onRoad, 'trips.show'),
       section(__('Süresi yaklaşan ve dolan belgeler'), __('Bitiş'), data.documents, 'documents.show'),
+      section(__('Sorunlu teslimler'), __('Gün'), data.problems, 'orders.show', false),
       section(__('Müşteriye faturalanacak işler'), __('Teslim'), data.toInvoice, 'orders.show', false),
       section(__('Nakliyeci faturası bekleyen seferler'), __('Gün'), data.toBill, 'trips.show', false),
     ].filter((s) => s.rows.length),

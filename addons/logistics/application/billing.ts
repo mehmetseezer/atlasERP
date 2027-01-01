@@ -18,7 +18,10 @@ async function withholding({ t, s }: LogisticsDeps, wanted: boolean, net: string
 /** Teslim edilen işin müşteri faturası. Nakliyeciye devredilen taşımada tevkifatı müşteri değil, şirket uygular. */
 export async function invoiceOrder(deps: LogisticsDeps, order: OrderRow, today: string): Promise<string> {
   if (!order.sale_amount || compareDecimals(order.sale_amount, '0') <= 0) throw new ValidationError(__('Fatura için önce müşteriye satış tutarını girin.'), [])
+  const legs = order.has_legs ? await deps.t.orders.find({ parent_id: order.id }) : []
+  const trips = await Promise.all(legs.flatMap((l) => (l.trip_id ? [deps.t.trips.findOne({ id: l.trip_id })] : [])))
   const trip = order.trip_id ? await deps.t.trips.findOne({ id: order.trip_id }) : undefined
+  const plates = [...new Set((trip ? [trip] : trips).flatMap((x) => x?.plate || []))].join(', ')
   const { withholdSale } = await loadSettings(deps.t.settings)
   return deps.s.draftInvoice('sale', {
     source: { type: 'logistics.order', id: order.id },
@@ -28,8 +31,8 @@ export async function invoiceOrder(deps: LogisticsDeps, order: OrderRow, today: 
     date: today,
     description: sourceText('Taşıma: {from} - {to}, {cargo}', { from: order.load_place, to: order.unload_place, cargo: order.cargo }).slice(0, 200),
     net: order.sale_amount,
-    ...(await withholding(deps, withholdSale && trip?.source === 'own', order.sale_amount, today)),
-    notes: [sourceText('Taşıma işi: {number}', { number: order.number }), trip?.plate ? sourceText('Araç: {plate}', { plate: trip.plate }) : '', order.customer_ref ? sourceText('Referans: {ref}', { ref: order.customer_ref }) : ''].filter(Boolean).join('. '),
+    ...(await withholding(deps, withholdSale && (trip ? [trip] : trips).every((x) => x?.source === 'own'), order.sale_amount, today)),
+    notes: [sourceText('Taşıma işi: {number}', { number: order.number }), plates ? sourceText('Araç: {plate}', { plate: plates }) : '', order.customer_ref ? sourceText('Referans: {ref}', { ref: order.customer_ref }) : ''].filter(Boolean).join('. '),
   })
 }
 

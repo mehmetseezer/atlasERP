@@ -4,9 +4,10 @@
  */
 import { AuthorizationError, ConflictError, NotFoundError, __, dateText, numberLocale, sourceText } from '@atlas/kernel'
 import { ID, InputReader, localDate, maskSecret, type CommandBus, type CommandHandlerRegistration, type HandlerContext, type QueryBus, type QueryHandlerRegistration } from '@atlas/sdk'
-import { CreateCarrierDriver, DeliverOrder, DepartTrip, GetDriverPage, GetTrip, RenewTripLink, ReportFromDriver, UpdateCarrierDriver, type DriverPageDto, type DriverReport, type OrderStatus, type TripDetailDto, type TripStatus } from '../contracts/index.ts'
+import { CreateCarrierDriver, DeliverOrder, DeliverStop, DepartTrip, GetDriverPage, GetTrip, LoadOrder, RenewTripLink, ReportFromDriver, UpdateCarrierDriver, type DriverPageDto, type DriverReport, type OrderStatus, type TripDetailDto, type TripStatus } from '../contracts/index.ts'
 import { syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
+import { stopsOf } from './leg-rules.ts'
 import { routeOf } from './route.ts'
 import { carrierVehicle, TRIP } from './flow.ts'
 import type { TripRow } from './trip.ts'
@@ -57,18 +58,20 @@ export function driverLinkCommandHandlers(deps: LogisticsDeps, commands: () => C
     validate(input) {
       const r = new InputReader(input)
       const tripId = r.text('tripId', { required: true, pattern: ID }) ?? ''
-      const action = (r.text('action', { required: true, pattern: /^(details|depart|deliver|problem)$/ }) ?? '') as DriverReport['action']
-      const orderId = r.text('orderId', { required: action === 'deliver', pattern: ID })
+      const action = (r.text('action', { required: true, pattern: /^(details|depart|load|stop|deliver|problem)$/ }) ?? '') as DriverReport['action']
+      const orderId = r.text('orderId', { required: action === 'deliver' || action === 'load' || action === 'stop', pattern: ID })
+      const stop = r.int('stop', { required: action === 'stop', min: 0 })
+      const result = r.text('result', { pattern: /^(ok|short|damaged|rejected)$/, patternMessage: __('listeden bir değer seçin') })
       const deliveredTo = r.text('deliveredTo', { required: action === 'deliver', max: 200 })
       const plate = r.text('plate', { required: action === 'details', max: 20 })
       const trailerPlate = r.text('trailerPlate', { max: 20 })
       const driverName = r.text('driverName', { required: action === 'details', max: 200 })
       const driverPhone = r.text('driverPhone', { max: 40 })
       const nationalId = r.text('nationalId', { pattern: /^\d{11}$/, patternMessage: __('11 haneli TCKN yazın') })
-      const note = r.text('note', { required: action === 'problem', max: 500 })
+      const note = r.text('note', { required: action === 'problem' || (!!result && result !== 'ok'), max: 500 })
       r.done()
-      const given = { orderId, deliveredTo, plate, trailerPlate, driverName, driverPhone, nationalId, note }
-      return { tripId, action, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v)) }
+      const given = { orderId, result, deliveredTo, plate, trailerPlate, driverName, driverPhone, nationalId, note }
+      return { tripId, action, ...(stop === undefined ? {} : { stop }), ...Object.fromEntries(Object.entries(given).filter(([, v]) => v)) }
     },
     async handle(input, ctx) {
       if (ctx.principal?.kind !== 'system') throw new AuthorizationError(__('Bu işlem yalnızca şoför bağlantısından yapılır.'))
@@ -90,10 +93,20 @@ export function driverLinkCommandHandlers(deps: LogisticsDeps, commands: () => C
         await commands().dispatch(DepartTrip, { id: trip.id, version: trip.version })
         await tell(deps, ctx, trip, sourceText('Araç yola çıktı'), where)
       }
-      if (input.action === 'deliver') {
-        const order = await t.orders.findOne({ id: input.orderId! })
-        if (!order || order.trip_id !== trip.id) throw new NotFoundError(__('Taşıma işi bulunamadı.'))
-        await commands().dispatch(DeliverOrder, { id: order.id, version: order.version, deliveredOn: localDate(ctx.now()), deliveredTo: input.deliveredTo! })
+      const order = input.orderId ? await t.orders.findOne({ id: input.orderId }) : undefined
+      if (input.orderId && order?.trip_id !== trip.id) throw new NotFoundError(__('Taşıma işi bulunamadı.'))
+      if (input.action === 'load' && order) {
+        if (trip.status !== 'on_road') throw new ConflictError(__('Önce yola çıktığınızı bildirin.'))
+        await commands().dispatch(LoadOrder, { id: order.id, version: order.version })
+        await tell(deps, ctx, trip, sourceText('Yük alındı'), `${order.number} · ${order.load_place}`)
+      }
+      if (input.action === 'stop' && order) {
+        const place = stopsOf(order)[input.stop!]?.place ?? ''
+        await commands().dispatch(DeliverStop, { id: order.id, version: order.version, index: input.stop!, result: input.result ?? 'ok', ...(input.deliveredTo ? { deliveredTo: input.deliveredTo } : {}), ...(input.note ? { note: input.note } : {}) })
+        await tell(deps, ctx, trip, sourceText('Durak tamamlandı'), `${order.number} · ${place}`)
+      }
+      if (input.action === 'deliver' && order) {
+        await commands().dispatch(DeliverOrder, { id: order.id, version: order.version, deliveredOn: localDate(ctx.now()), deliveredTo: input.deliveredTo!, ...(input.result ? { deliveryResult: input.result } : {}), ...(input.note ? { deliveryNote: input.note } : {}) })
         await tell(deps, ctx, trip, sourceText('Yük teslim edildi'), sourceText('{number} · {place} · Teslim alan: {name}', { number: order.number, place: order.unload_place, name: input.deliveredTo! }))
       }
       if (input.action === 'problem') await tell(deps, ctx, trip, sourceText('Şoför sorun bildirdi'), `${where}: ${input.note!}`)
@@ -158,6 +171,7 @@ export function driverLinkQueryHandlers({ t, s }: LogisticsDeps) {
           receiver: o.receiver,
           receiverPhone: o.receiver_phone,
           cargo: join(o.cargo, o.weight_kg && `${Number(o.weight_kg).toLocaleString(numberLocale())} kg`, o.pallets ? __('{pallets} palet ya da kap', { pallets: o.pallets }) : ''),
+          stops: stopsOf(o).map((x) => ({ kind: x.kind, place: x.place, done: !!x.result })),
         })),
       }
     },

@@ -45,7 +45,7 @@ const withCurrent = (options: Option[], value: string | undefined): Option[] =>
 
 const orderOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
-    (await ctx.queries.ask(ListOrders, {})).map((d) => ({ value: d.id, label: [d.number, d.cargo].filter(Boolean).join(' · ') || d.id }))
+    (await ctx.queries.ask(ListOrders, {})).filter((d) => !d.hasLegs).map((d) => ({ value: d.id, label: [d.number, d.cargo].filter(Boolean).join(' · ') || d.id }))
   )
 const carrierOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>

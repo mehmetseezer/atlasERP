@@ -38,11 +38,49 @@
           @!component('ui::components/badge', { text: 'Teslim edildi', variant: 'success' })
         </p>
       @end
+      @if(o.canLoad)
+        <form method="POST" action="{{ action }}" class="ax-guest__form">
+          <input type="hidden" name="action" value="load" />
+          <input type="hidden" name="orderId" value="{{ o.id }}" />
+          <div>
+            @!component('ui::components/button', { text: 'Bu yükü aldım', variant: 'primary', size: 'lg', type: 'submit' })
+          </div>
+        </form>
+      @end
+      @if(o.doneStops)
+        <p class="ax-guest__text">Tamamlanan duraklar: {{ o.doneStops }}</p>
+      @end
+      @each(s in o.openStops)
+        @let(at = (k) => (values.orderId === o.id && values.stop === String(s.index) ? val('stop', k) : ''))
+        @let(wrong = (k) => (values.orderId === o.id && values.stop === String(s.index) ? err('stop', k) : ''))
+        <details class="ax-guest__privacy" data-stop="{{ s.index }}" {{ s.index === o.openStops[0].index ? 'open' : '' }}>
+          <summary>{{ s.place }}</summary>
+          <form method="POST" action="{{ action }}" class="ax-guest__form">
+            <input type="hidden" name="action" value="stop" />
+            <input type="hidden" name="orderId" value="{{ o.id }}" />
+            <input type="hidden" name="stop" value="{{ s.index }}" />
+            @if(s.kind === 'unload')
+              @!component('ui::components/input', { id: 'to-' + o.id + '-' + s.index, name: 'deliveredTo', label: 'Teslim alanın adı soyadı', value: at('deliveredTo'), error: wrong('deliveredTo') })
+              @include('logistics::partials/_result')
+            @end
+            <div>
+              @!component('ui::components/button', { text: s.text, variant: 'primary', type: 'submit' })
+            </div>
+          </form>
+        </details>
+      @end
       @if(o.canDeliver)
+        @if(o.openStops.length)
+          <p class="ax-guest__text">Son teslim noktası: {{ o.unload }}</p>
+        @end
         <form method="POST" action="{{ action }}" class="ax-guest__form">
           <input type="hidden" name="action" value="deliver" />
           <input type="hidden" name="orderId" value="{{ o.id }}" />
           @!component('ui::components/input', { id: 'to-' + o.id, name: 'deliveredTo', label: 'Teslim alanın adı soyadı', value: values.orderId === o.id ? val('deliver', 'deliveredTo') : '', required: true, error: values.orderId === o.id ? err('deliver', 'deliveredTo') : '' })
+          @let(at = (k) => (values.orderId === o.id ? val('deliver', k) : ''))
+          @let(wrong = (k) => (values.orderId === o.id ? err('deliver', k) : ''))
+          @let(s = { index: 'son' })
+          @include('logistics::partials/_result')
           <div>
             @!component('ui::components/button', { text: 'Teslim ettim', variant: 'primary', size: 'lg', type: 'submit' })
           </div>

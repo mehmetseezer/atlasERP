@@ -12,7 +12,7 @@ export async function calendar(ctx: HttpRequestContext): Promise<HttpResponse> {
   const today = localDate(new Date())
   const month = monthOf(ctx.query.month, today)
   const days = monthGrid(month)
-  const rows = all.filter((d) => !!d.loadOn && d.loadOn >= days[0]! && d.loadOn <= days.at(-1)!)
+  const rows = all.filter((d) => !d.hasLegs && !!d.loadOn && d.loadOn >= days[0]! && d.loadOn <= days.at(-1)!)
   const href = (m: string) => `${ctx.url(`${PREFIX}.calendar`)}?month=${m}`
   return respond.view('logistics::orders/calendar', {
     month,

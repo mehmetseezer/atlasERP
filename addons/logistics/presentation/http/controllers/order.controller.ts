@@ -16,6 +16,12 @@ import {
   OrderMachine,
   OrderLoadTypeOptions,
   OrderBodyOptions,
+  OrderBoxOptions,
+  OrderLegKindOptions,
+  DeliveryResultOptions,
+  ListOrderLegs,
+  DeliverStop,
+  MergeOrder,
   OrderStopKindOptions,
   OrderDepotOptions,
   OrderGoodsOwnerOptions,
@@ -82,13 +88,15 @@ const TRANSITIONS: Readonly<Record<Exclude<(typeof OrderMachine.transitions)[num
 type TransitionId = keyof typeof TRANSITIONS
 /** Düğmenin iletişim kutusunda sorduğu alanlar */
 const ASKS: Readonly<Partial<Record<TransitionId, readonly string[]>>> = {
-  'deliver': ['deliveredOn', 'deliveredTo'],
+  'deliver': ['deliveredOn', 'deliveredTo', 'deliveryResult', 'deliveryNote'],
   'cancel': ['cancelReason'],
 }
 /** Kutunun açılıştaki değerleri kaydın bugünkü değerleridir. */
 const askValues = (d: OrderDto): Record<string, string> => ({
   deliveredOn: d.deliveredOn ?? '',
   deliveredTo: d.deliveredTo,
+  deliveryResult: 'ok',
+  deliveryNote: '',
   cancelReason: d.cancelReason,
 })
 
@@ -101,7 +109,8 @@ async function process(ctx: HttpRequestContext, record: OrderDto) {
     actions: OrderMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
-        const ready = (t.from as readonly string[]).includes(record.status)
+        const blocked = (record.hasLegs && ['plan', 'release', 'load', 'deliver'].includes(t.id)) || (!!record.parentId && ['invoice', 'uninvoice', 'cancel'].includes(t.id))
+        const ready = !blocked && (t.from as readonly string[]).includes(record.status)
         return {
           id: t.id,
           text: t.label,
@@ -109,7 +118,7 @@ async function process(ctx: HttpRequestContext, record: OrderDto) {
           ask: t.id in ASKS,
           href: t.id === 'plan' && ready ? ctx.url(`${PREFIX}.assign`, { id: record.id }) : '',
           disabled: !ready,
-          title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
+          title: ready ? t.label : blocked ? (record.hasLegs ? __('Ayağın kendi kaydından yapılır') : __('Ana işten yapılır')) : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
   }
@@ -164,7 +173,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.number, optionLabel(contactsPartnerChoices, d.customerId), dmy(d.loadOn), d.loadPlace, d.unloadPlace, d.cargo, optionLabel(tripChoices, d.tripId), money(d.saleAmount), money(d.cost), money(d.profit), statusLabel(d.status)],
+      cells: [d.number, optionLabel(contactsPartnerChoices, d.customerId), dmy(d.loadOn), d.loadPlace, d.unloadPlace, d.cargo, d.hasLegs ? __('Ayaklı') : optionLabel(tripChoices, d.tripId), money(d.saleAmount), money(d.cost), money(d.profit), statusLabel(d.status)],
       tone: stateTone(OrderMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -213,7 +222,7 @@ interface GoodsValues {
   qty: string
 }
 /** Mal satırlarının alan adları g<sıra>_<alan> biçimindedir. */
-const readGoods = (ctx: HttpRequestContext): GoodsValues[] =>
+export const readGoods = (ctx: HttpRequestContext): GoodsValues[] =>
   Array.from({ length: Math.min(Number(str(ctx.body.goodsCount)) || 0, MAX_STOP_INDEX) }, (_v, i) => ({ variantId: str(ctx.body[`g${i}_variantId`]), qty: str(ctx.body[`g${i}_qty`]) })).filter((g) => g.variantId || g.qty)
 
 interface Values {
@@ -242,13 +251,42 @@ interface Values {
   weightKg: string
   pallets: string
   body: string
+  box: string
   notes: string
+}
+
+const resultBadge = (result: string | null | undefined) => (result ? { text: optionLabel(DeliveryResultOptions, result), variant: result === 'ok' ? 'success' : 'danger' } : null)
+
+/** Ana işin ayakları ve ayağın ana işi */
+async function legRows(ctx: HttpRequestContext, d: OrderDto, trips: readonly Option[]) {
+  const legs = d.hasLegs ? await ctx.queries.ask(ListOrderLegs, { id: d.id }) : []
+  return legs.map((l) => ({
+    number: l.number,
+    href: ctx.url(`${PREFIX}.show`, { id: l.id }),
+    kind: optionLabel(OrderLegKindOptions, l.legKind),
+    places: [l.loadPlace, ...l.stops.map((s) => s.place), l.unloadPlace].join(' - '),
+    day: dmy(l.loadOn),
+    trip: optionLabel([...trips], l.tripId),
+    cost: money(l.cost),
+    badge: { text: statusLabel(l.status), variant: stateTone(OrderMachine, l.status) },
+    assign: l.status === 'requested' ? ctx.url(`${PREFIX}.assign`, { id: l.id }) : '',
+  }))
+}
+
+/** Duraklar ve son teslim: sonucu, yoldaki işte bildirme formu */
+function deliveries(d: OrderDto) {
+  if (d.hasLegs || !['in_transit', 'delivered', 'invoiced'].includes(d.status)) return []
+  const rows = d.stops.map((s, index) => ({ index, kind: optionLabel(OrderStopKindOptions, s.kind), place: s.place, day: dmy(s.doneOn ?? null), to: s.deliveredTo ?? '', note: s.note ?? '', badge: resultBadge(s.result), open: d.status === 'in_transit' && !s.result }))
+  return [...rows, { index: -1, kind: __('Son teslim'), place: d.unloadPlace, day: dmy(d.deliveredOn), to: d.deliveredTo, note: d.deliveryNote, badge: resultBadge(d.deliveryResult), open: false }]
 }
 
 /** İşin seferi ve faturası, izne göre */
 async function related(ctx: HttpRequestContext, d: OrderDto) {
   const [trip, invoice] = await Promise.all([d.tripId && ctx.can('logistics.trip.read'), d.invoiceId && ctx.can('finance.invoice.read')])
+  const canPlan = !d.hasLegs && d.status !== 'invoiced' && d.status !== 'cancelled' && (await ctx.can('logistics.order.plan'))
   return [
+    ...(d.parentId ? [{ text: __('Ana işi aç'), icon: 'ti ti-arrow-up', href: ctx.url(`${PREFIX}.show`, { id: d.parentId }) }] : []),
+    ...(canPlan ? [{ text: __('Ayaklara böl'), icon: 'ti ti-arrows-exchange', href: ctx.url(`${PREFIX}.split`, { id: d.id }) }] : []),
     ...(trip ? [{ text: __('Seferi aç'), icon: 'ti ti-truck-delivery', href: ctx.url('trips.show', { id: d.tripId! }) }] : []),
     ...(invoice ? [{ text: __('Faturayı aç'), icon: 'ti ti-file-invoice', href: `/finance/invoices/${d.invoiceId}` }] : []),
   ]
@@ -258,7 +296,7 @@ async function form(
   ctx: HttpRequestContext,
   record: OrderDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> } },
+  extra: { failure?: FormFailure; saved?: string; stopValues?: Record<string, string>; asking?: { id: TransitionId; values: Record<string, string> } },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
@@ -280,6 +318,8 @@ async function form(
         ownerId: withCurrent(withMe(ctx, baseUserChoices), values.ownerId),
         loadType: OrderLoadTypeOptions,
         body: OrderBodyOptions,
+        box: OrderBoxOptions,
+        result: DeliveryResultOptions,
         stopKind: OrderStopKindOptions,
         depot: OrderDepotOptions,
         goodsOwner: OrderGoodsOwnerOptions,
@@ -294,6 +334,11 @@ async function form(
       askValues: record ? askValues(record) : {},
       deletable: !!record && canDelete && record.status === OrderMachine.initial,
       ...flow,
+      legs: record ? await legRows(ctx, record, tripChoices) : [],
+      canMerge: !!record?.hasLegs && record.status === 'requested' && (await ctx.can('logistics.order.plan')),
+      deliveries: record ? deliveries(record) : [],
+      canDeliver: !!record && (await ctx.can('logistics.order.deliver')),
+      stopValues: {},
       related: record ? await related(ctx, record) : [],
       figs: record
         ? [
@@ -345,6 +390,7 @@ const valuesOf = (d: OrderDto): Values => ({
   weightKg: d.weightKg ?? '',
   pallets: d.pallets === null ? '' : String(d.pallets),
   body: d.body ?? '',
+  box: d.box ?? '',
   notes: d.notes,
 })
 
@@ -372,6 +418,7 @@ const read = (ctx: HttpRequestContext, record?: OrderDto): Values => ({
   weightKg: str(ctx.body.weightKg),
   pallets: str(ctx.body.pallets),
   body: str(ctx.body.body),
+  box: str(ctx.body.box),
   notes: str(ctx.body.notes),
 })
 
@@ -402,6 +449,7 @@ const inputOf = (v: Values) =>
     ...(v.weightKg ? { weightKg: v.weightKg } : {}),
     ...(v.pallets ? { pallets: Number(v.pallets) } : {}),
     ...(v.body ? { body: v.body } : {}),
+    ...(v.box ? { box: v.box } : {}),
     ...(v.depot ? { depot: v.depot, warehouseId: v.warehouseId, goodsOwner: v.goodsOwner, goods: v.goods } : {}),
     notes: v.notes,
   }) as OrderInput
@@ -478,6 +526,29 @@ export function act(transition: TransitionId) {
     } catch (error) {
       return form(ctx, record, valuesOf(record), { failure: formFailure(error), ...(asked ? { asking: { id: transition, values: asked } } : {}) }, 422)
     }
+  }
+}
+
+/** Yoldaki işin durağını sonucuyla kapatır. */
+export async function deliverStop(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
+  const given = { index: str(ctx.body.index), result: str(ctx.body.result), deliveredTo: str(ctx.body.deliveredTo), note: str(ctx.body.note) }
+  try {
+    await ctx.commands.dispatch(DeliverStop, { id: record.id, version: Number(ctx.body.version) || record.version, ...given, index: Number(given.index) } as never)
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error), stopValues: given }, 422)
+  }
+}
+
+/** Ayakları kaldırıp işi yeniden tek parça yapar. */
+export async function merge(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
+  try {
+    await ctx.commands.dispatch(MergeOrder, { id: record.id, version: Number(ctx.body.version) || record.version })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }
 

@@ -1,14 +1,16 @@
 /** Şoförün oturumsuz açtığı sefer sayfası (ADR-0042). Fiyat ve müşteri adı bu sayfaya verilmez. */
 import { __, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetDriverPage, ReportFromDriver, type DriverReport } from '../../../contracts/index.ts'
+import { DeliveryResultOptions, GetDriverPage, ReportFromDriver, type DriverReport } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { routeScreen } from '../route-screen.ts'
 
-const FIELDS = ['orderId', 'deliveredTo', 'plate', 'trailerPlate', 'driverName', 'driverPhone', 'nationalId', 'note'] as const
+const FIELDS = ['orderId', 'deliveredTo', 'plate', 'trailerPlate', 'driverName', 'driverPhone', 'nationalId', 'note', 'stop', 'result'] as const
 const DONE = translated({
   details: 'Araç ve şoför bilgisi firmaya ulaştı.',
   depart: 'Yola çıktığınız bildirildi. İyi yolculuklar.',
+  load: 'Yükü aldığınız bildirildi.',
+  stop: 'Durak bildirildi.',
   deliver: 'Teslimat bildirildi.',
   problem: 'Mesajınız firmaya ulaştı.',
 } as const)
@@ -29,6 +31,9 @@ async function page(ctx: HttpRequestContext, extra: { values?: Record<string, st
       open,
       orders: trip.orders.map((o) => ({
         ...o,
+        canLoad: trip.status === 'on_road' && o.status === 'planned',
+        openStops: o.status === 'in_transit' ? o.stops.map((s, index) => ({ ...s, index, text: s.kind === 'load' ? __('{place} durağında yükledim', { place: s.place }) : __('{place} durağında indirdim', { place: s.place }) })).filter((s) => !s.done) : [],
+        doneStops: o.stops.filter((s) => s.done).map((s) => s.place).join(', '),
         canDeliver: o.status === 'in_transit',
         delivered: o.status === 'delivered' || o.status === 'invoiced',
         facts: [
@@ -39,6 +44,7 @@ async function page(ctx: HttpRequestContext, extra: { values?: Record<string, st
           ...(o.receiver || o.receiverPhone ? [{ label: __('Alıcı'), value: [o.receiver, o.receiverPhone].filter(Boolean).join(', ') }] : []),
         ],
       })),
+      results: DeliveryResultOptions,
       values: {},
       failure: null,
       done: '',
@@ -56,7 +62,7 @@ export async function report(ctx: HttpRequestContext): Promise<HttpResponse> {
   const values = Object.fromEntries(FIELDS.map((name) => [name, str(ctx.body[name])]))
   if (!isAction(action)) return page(ctx, {})
   try {
-    await ctx.commands.dispatch(ReportFromDriver, { tripId: ctx.linkedId!, action, ...Object.fromEntries(Object.entries(values).filter(([, v]) => v)) })
+    await ctx.commands.dispatch(ReportFromDriver, { tripId: ctx.linkedId!, action, ...Object.fromEntries(Object.entries(values).filter(([, v]) => v)), ...(values.stop ? { stop: Number(values.stop) } : {}) })
   } catch (error) {
     return page(ctx, { values: { ...values, action }, failure: formFailure(error) }, 422)
   }

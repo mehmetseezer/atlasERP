@@ -21,6 +21,27 @@ export const OrderBodyOptions = translated([
 ] as const)
 export type OrderBody = (typeof OrderBodyOptions)[number]['value']
 
+/** İstenen kasa seçenekleri */
+export const OrderBoxOptions = translated([
+  { value: 'closed', label: 'Kapalı kasa' },
+  { value: 'curtain', label: 'Tenteli' },
+  { value: 'open', label: 'Açık kasa' },
+  { value: 'reefer', label: 'Frigorifik' },
+  { value: 'tipper', label: 'Damperli' },
+  { value: 'tanker', label: 'Tanker' },
+] as const)
+export type OrderBox = (typeof OrderBoxOptions)[number]['value']
+
+/** Teslimin sonucu */
+export const DeliveryResultOptions = translated([
+  { value: 'ok', label: 'Tam teslim' },
+  { value: 'short', label: 'Eksik' },
+  { value: 'damaged', label: 'Hasarlı' },
+  { value: 'rejected', label: 'Kabul edilmedi' },
+] as const)
+export type DeliveryResult = (typeof DeliveryResultOptions)[number]['value']
+export type OrderLegKind = 'collect' | 'main' | 'return'
+
 /** Ara durakta yapılan iş */
 export const OrderStopKindOptions = translated([
   { value: 'unload', label: 'İndir' },
@@ -33,6 +54,11 @@ export interface OrderStopDto {
   readonly place: string
   readonly address: string
   readonly contact: string
+  /** Durak tamamlandıysa günü, sonucu, teslim alan ve açıklama */
+  readonly doneOn?: string
+  readonly result?: DeliveryResult
+  readonly deliveredTo?: string
+  readonly note?: string
 }
 export interface OrderStopInput {
   readonly kind: OrderStopKind
@@ -83,6 +109,13 @@ export interface OrderDto {
   readonly weightKg: string | null
   readonly pallets: number | null
   readonly body: OrderBody | null
+  readonly box: OrderBox | null
+  /** Ayaksa ana iş */
+  readonly parentId: string | null
+  readonly legNo: number
+  readonly legKind: OrderLegKind | null
+  /** Ayaklara bölündüyse araç, yola çıkış ve teslim ayaklardan yürür */
+  readonly hasLegs: boolean
   readonly depot: OrderDepot | null
   readonly warehouseId: string | null
   readonly goodsOwner: OrderGoodsOwner
@@ -95,6 +128,9 @@ export interface OrderDto {
   readonly profit: string | null
   readonly deliveredOn: string | null
   readonly deliveredTo: string
+  /** Teslim edilmediyse null */
+  readonly deliveryResult: DeliveryResult | null
+  readonly deliveryNote: string
   readonly invoiceId: string | null
   readonly cancelReason: string
   readonly notes: string
@@ -126,6 +162,7 @@ export interface OrderInput {
   readonly weightKg?: string
   readonly pallets?: number
   readonly body?: OrderBody
+  readonly box?: OrderBox
   readonly depot?: OrderDepot
   /** `depot` varsa zorunlu */
   readonly warehouseId?: string
@@ -217,7 +254,7 @@ export const LoadOrder = defineCommand<{ readonly id: string; readonly version: 
 )
 
 /** İzin: logistics.order.deliver. Teslim edildi: in_transit → delivered */
-export const DeliverOrder = defineCommand<{ readonly id: string; readonly version: number; readonly deliveredOn: string; readonly deliveredTo?: string }, OrderDto>(
+export const DeliverOrder = defineCommand<{ readonly id: string; readonly version: number; readonly deliveredOn: string; readonly deliveredTo?: string; /** Varsayılan `ok`; değilse açıklama zorunlu */ readonly deliveryResult?: DeliveryResult; readonly deliveryNote?: string }, OrderDto>(
   'logistics.deliver-order.v1'
 )
 

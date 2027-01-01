@@ -36,7 +36,7 @@ export function orderPanelQueryHandlers(table: ScopedTable<OrderRow>) {
       return { field: field as PanelField, value }
     },
     async handle(input) {
-      const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
+      const found = await table.find({ [COLUMNS[input.field]]: input.value, ...(input.field === 'customerId' ? { parent_id: null } : {}) }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
       return (found).map(toOrder).map((d) => ({
         id: d.id,
         cells: [d.number, d.customerRef, num(d.saleAmount, 2), d.loadPlace, OrderMachine.states.find((s) => s.id === d.status)?.label ?? d.status],

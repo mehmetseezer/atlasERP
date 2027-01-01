@@ -110,6 +110,17 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   const { partnerId } = await w.ask(logistics.GetCarrier, { id: carrierOf('Körfez Taşımacılık') })
   await w.run(finance.CreateVendorBill, { partnerId, invoiceDate: w.day(-1), supplierInvoiceNo: 'KRF2026000000412', lines: [{ description: 'Navlun, Bursa - Ankara', qty: '1', unitPrice: '21750', taxIds: [d.company.vat20], accountRole: 'service_cost' }] }, 'finans')
 
+  // Tek iş, iki araç: mal bugün depomuza çekildi, yarın piyasa aracıyla üç noktaya gidecek (ADR-0076)
+  await w.at(-1, '10:00')
+  const job = await order('delta', 'Dudullu, İstanbul', 'Bornova, İzmir', '13 ton paletli kuru gıda', '35000', -1, { weightKg: '13000', pallets: 26, body: 'truck', box: 'closed', customerRef: 'DG-4502', unloadOn: w.day(2), stops: [{ kind: 'unload', place: 'Nilüfer, Bursa', contact: 'Kent Gıda, +90 224 555 20 20' }, { kind: 'unload', place: 'Efeler, Aydın' }] })
+  const shipping = await w.act(logistics.SplitOrder, job, { mode: 'transfer', place: 'Tuzla depomuz', on: w.day(-1), departOn: w.day(1), warehouseId: catalog.warehouses.main, goods: [{ variantId: goods.variants[0]!.id, qty: '650' }] }, BY)
+  const pulled = await plan((await w.ask(logistics.ListOrderLegs, { id: job.id }))[0]!, { ...carry, purchaseAmount: '2500' })
+  await depart(pulled.tripId!)
+  await w.at(-1, '16:30')
+  await w.run(stock.ValidateTransfer, { id: pulled.depotTransferId! }, 'depo')
+  await deliver(pulled.id, 'Merkez depo')
+  await plan(shipping, { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '30000', plate: '41 DMO 415' })
+
   // Muayenesi dolan dış araç: sefer yola çıkamaz, belge yenilenmeli
   await w.at(0, '08:10')
   await plan(await order('anka', 'Nilüfer, Bursa', 'Buca, İzmir', 'Dekorasyon malzemesi', '19000', 0, { weightKg: '5200', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Kadir Uçar'), purchaseAmount: '15500', plate: '16 DMO 160' })
