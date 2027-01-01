@@ -68,7 +68,7 @@
       "validFrom": "2027-01-01",
       "validTo": "2027-12-31",
       "value": "240000:15; 500000:20; 1900000:27; 6700000:35; *:40",
-      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer), ikincil yayından; denetleyin"
+      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer)"
     },
     {
       "name": "damga_orani",
@@ -88,7 +88,7 @@
       "validFrom": "2027-01-01",
       "validTo": "2027-12-31",
       "value": "15000",
-      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer), ikincil yayından; denetleyin"
+      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer)"
     },
     {
       "name": "engellilik_2",
@@ -102,7 +102,7 @@
       "validFrom": "2027-01-01",
       "validTo": "2027-12-31",
       "value": "8900",
-      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer), ikincil yayından; denetleyin"
+      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer)"
     },
     {
       "name": "engellilik_3",
@@ -116,7 +116,7 @@
       "validFrom": "2027-01-01",
       "validTo": "2027-12-31",
       "value": "3800",
-      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer), ikincil yayından; denetleyin"
+      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer)"
     },
     {
       "name": "yemek_istisna_gv",
@@ -130,7 +130,7 @@
       "validFrom": "2027-01-01",
       "validTo": "2027-12-31",
       "value": "380",
-      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer), ikincil yayından; denetleyin"
+      "source": "337 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2026, 33477, 5. mükerrer)"
     },
     {
       "name": "fazla_mesai_orani",
