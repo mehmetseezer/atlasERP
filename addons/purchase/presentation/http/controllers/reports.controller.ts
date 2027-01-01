@@ -25,6 +25,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       period: `${dmy(report.from)} – ${dmy(report.to)}`,
       bySupplier: report.bySupplier.map((r) => ({ ...r, total: trMoney(r.totalLocal) })),
       byBuyer: report.byBuyer.map((r) => ({ ...r, total: trMoney(r.totalLocal) })),
+      withoutOrder: report.withoutOrder?.map((r) => ({ ...r, total: trMoney(r.totalLocal) })) ?? null,
       openOrders: report.openOrders.map((o) => ({
         ...o,
         url: ctx.url('orders.show', { id: o.orderId }),

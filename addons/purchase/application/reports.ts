@@ -85,6 +85,15 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
       bySupplier.sort(byTotal)
       byBuyer.sort(byTotal)
 
+      const unordered = deps.modules.has('finance') ? await deps.bills.unordered(from, to) : null
+      const outside = new Map<string, { supplierId: string; supplierName: string; billCount: number; total: Money }>()
+      for (const b of unordered ?? []) {
+        const row = outside.get(b.partnerId) ?? { supplierId: b.partnerId, supplierName: b.partnerName, billCount: 0, total: Money.zero(LOCAL_CURRENCY) }
+        const amount = Money.parse(b.totalLocal, LOCAL_CURRENCY)
+        outside.set(b.partnerId, { ...row, billCount: row.billCount + (b.isReturn ? 0 : 1), total: b.isReturn ? row.total.subtract(amount) : row.total.add(amount) })
+      }
+      const withoutOrder = unordered && [...outside.values()].map(({ total, ...r }) => ({ ...r, totalLocal: total.toDecimalString() })).sort(byTotal)
+
       const openOrders = visible
         .filter((o) => o.status === 'confirmed' && o.receipt_status !== 'full')
         .map((o) => ({
@@ -175,6 +184,7 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
         to,
         bySupplier,
         byBuyer,
+        withoutOrder,
         openOrders,
         priceChanges,
         exceptions,

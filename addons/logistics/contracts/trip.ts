@@ -30,6 +30,12 @@ export interface TripDto {
   readonly departedOn: string | null
   readonly completedOn: string | null
   readonly billId: string | null
+  /** Nakliyecinin fatura numarası */
+  readonly billNo: string
+  /** Kesinleşen fatura tutarı (iadeler düşülmüş, KDV hariç TL); kesinleşmediyse null */
+  readonly billedAmount: string | null
+  /** Nakliyeciden gelen fatura elle bağlandı */
+  readonly billLinked: boolean
   readonly token: string
   readonly cancelReason: string
   readonly notes: string

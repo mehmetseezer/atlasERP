@@ -23,13 +23,14 @@ Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yük
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`CreateInvoiceDraft`, `CreateVendorBillDraft`). Dinlediği olay yoktur; faturanın iptali kayıt açılırken sorguyla anlaşılır.
+Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`CreateInvoiceDraft`, `CreateVendorBillDraft`). Dinlediği olaylar: `finance.invoice-posted.v1`, `finance.invoice-cancelled.v1`, `finance.invoice-draft-deleted.v1` (ADR-0075).
 
 ## Varlıklar
 
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
 | `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura |
+| `logistics_trip_bills` | Seferin nakliyeci faturaları | sefer, fatura, tür (alış, iade), durum, numara, sefere düşen tutar, elle bağlandı mı |
 | `logistics_trips`, `logistics_trip_lines` | Sefer (SF-) ve giderleri | araç kaynağı (`own`, `carrier`), araç, şoför, nakliyeci, anlaşılan tutar, satış, maliyet, kâr, nakliyeci faturası |
 | `logistics_carriers` | Nakliyeci | cari, türü (firma ya da kendi aracıyla çalışan şoför), yetki belgesi türü |
 | `logistics_carrier_vehicles` | Dış araç | plaka, kimin malı olduğu, kasa, dorse |
@@ -56,6 +57,10 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`Cre
 9. Nakliyeci faturası açıkken seferin nakliyecisi ve tutarı değişmez.
 10. Nakliyeci faturasına ve ayarla satış faturasına, KDV dahil tutar yılın sınırını aşıyorsa tevkifat kodu yazılır. Nakliyeciye devredilen taşımanın satış faturasına yazılmaz. Taslağı finans kontrol eder.
 11. Bir işin durakları yazıldığı sırada kalır. Seferde birden çok iş varsa günü önce olan nokta, aynı gün yükleme, sonra saati önce olan gelir. Harita bağlantısı en çok 5 noktayı taşır; uzun rota bölümlere ayrılır. Ayarlara Google Haritalar anahtarı girilirse rota sefer ekranında haritada çizilir (en çok 22 nokta) ve adresler sefer açıldığında Google'a gider; anahtar yoksa yalnızca bağlantıya basılınca gider. Şoför sayfasında gömülü harita yoktur.
+12. Nakliyeci faturası kesinleşince numarası ve KDV hariç tutarı sefere yazılır; maliyet ve kâr anlaşılan tutardan değil faturadan hesaplanır. Fark varsa seferin sorumlusuna bildirilir. İade faturası tutarı düşürür, iptal edilen ya da silinen fatura seferi yeniden faturasız yapar.
+13. Nakliyecinin kestiği fatura (elle girilen ya da e-Faturadan gelen, TL) sefer ekranından bağlanır. Bir fatura birkaç seferi kapsayabilir; seferlere bölünen tutarların toplamı faturayı aşamaz. Seferin aynı anda tek alış faturası olur.
+14. Müşteri faturası silinir ya da iptal edilirse iş "teslim edildi" durumuna döner ve yeniden faturalanır.
+15. Finansın fatura ekranında faturanın hangi sefere ya da işe ait olduğu görünür (`logistics.trip.read`). Nakliyeci faturası muhasebede 740 hesabına yazılır; şirket hesabı eşleme kuralından değiştirebilir.
 
 ## Şoför bağlantısı
 
@@ -72,7 +77,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`Cre
 
 ## Bildirimler
 
-Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusuna. Şoför bağlantısından gelen her bildirim seferin ve işlerin sorumlularına.
+Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusuna. Şoför bağlantısından gelen her bildirim seferin ve işlerin sorumlularına. Nakliyeci faturası anlaşılandan farklı kesinleşirse seferin, müşteri faturası kaldırılırsa işin sorumlusuna.
 
 ## Ayarlar
 
@@ -80,4 +85,4 @@ Süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu 
 
 ## Kabul kriterleri
 
-`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturası ve hatırlatmalar.
+`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar.

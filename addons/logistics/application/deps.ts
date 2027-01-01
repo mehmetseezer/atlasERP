@@ -40,8 +40,20 @@ export interface LogisticsServices {
   /** Tarihte geçerli kısmi tevkifat sınırı, TL */
   withholdingLimit(date: string): Promise<string | null>
   draftInvoice(kind: 'sale' | 'purchase', draft: InvoiceDraft): Promise<string>
+  /** Nakliyecinin başka kayıttan açılmamış, iptal edilmemiş TL faturaları (elle girilen ya da e-Faturadan gelen) */
+  incomingBills(partnerId: string): Promise<readonly IncomingBill[]>
   /** İptal edilmemiş fatura duruyor mu? */
   invoiceExists(kind: 'sale' | 'purchase', id: string): Promise<boolean>
+}
+
+/** Nakliyecinin finanstaki alış faturası */
+export interface IncomingBill {
+  readonly id: string
+  readonly number: string
+  readonly date: string
+  /** KDV hariç, TL */
+  readonly net: string
+  readonly posted: boolean
 }
 
 export interface LogisticsDeps {

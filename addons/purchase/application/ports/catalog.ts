@@ -215,7 +215,18 @@ export interface ReturnInvoiceRequest {
 }
 
 /** finance (opsiyonel): siparişten açılan alış faturaları (15.3). Yalnızca finance kuruluyken çağrılır. */
+/** Siparişe bağlı olmayan kesinleşmiş alış ya da iade faturası */
+export interface UnorderedBill {
+  readonly partnerId: string
+  readonly partnerName: string
+  readonly isReturn: boolean
+  /** KDV dahil, yerel para */
+  readonly totalLocal: string
+}
+
 export interface Bills {
+  /** Dönemin siparişten açılmamış kesinleşmiş faturaları (navlun, hizmet, gider); görme yetkisi yoksa null. */
+  unordered(from: string, to: string): Promise<readonly UnorderedBill[] | null>
   /** Bu siparişten açılmış faturalar (taslak ve iptal dahil). */
   billsOf(orderId: string): Promise<readonly SourceInvoiceRef[]>
   /** Siparişin alış ve iade faturaları; görme yetkisi yoksa null. */

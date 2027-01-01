@@ -13,6 +13,9 @@ import {
   CreateTripBill,
   GetTripChecks,
   GetTripRoute,
+  LinkTripBill,
+  ListTripBillChoices,
+  UnlinkTripBill,
   RenewTripLink,
   TripMachine,
   TripSourceOptions,
@@ -184,15 +187,39 @@ interface Values {
   lines: LineValues[]
 }
 
+interface BillValues {
+  billId: string
+  amount: string
+}
 const CHECKS = translated({ ok: ['Tamam', 'success'], soon: ['Yaklaşıyor', 'warning'], missing: ['Eksik', 'warning'], expired: ['Süresi doldu', 'danger'], unknown: ['Görülemiyor', 'neutral'] } as const)
 
+/** Nakliyeci faturasının durumu; faturası olmayan seferde bağlanabilecek gelen faturalar */
+async function billOf(ctx: HttpRequestContext, d: TripDetailDto, linking: BillValues | undefined) {
+  if (d.source !== 'carrier' || d.status === 'cancelled') return null
+  const canBill = await ctx.can('logistics.trip.bill')
+  const choices = !d.billId && canBill ? await ctx.queries.ask(ListTripBillChoices, { id: d.id }) : []
+  const differs = d.billedAmount !== null && d.purchaseAmount !== null && Number(d.billedAmount) !== Number(d.purchaseAmount)
+  return {
+    facts: [
+      { label: __('Anlaşılan (TL)'), value: money(d.purchaseAmount) || __('Girilmedi') },
+      { label: __('Fatura'), value: !d.billId ? __('Bekleniyor') : d.billedAmount === null ? __('Taslak') : d.billNo || __('Kesinleşti') },
+      ...(d.billedAmount === null ? [] : [{ label: __('Faturalanan (TL)'), value: money(d.billedAmount) }]),
+    ],
+    difference: differs ? __('Fatura anlaşılandan {amount} TL farklı; maliyet ve kâr fatura tutarından hesaplandı.', { amount: money(String(Math.abs(Number(d.billedAmount) - Number(d.purchaseAmount)).toFixed(2))) }) : '',
+    choices: choices.map((c) => ({ value: c.id, label: c.label })),
+    values: linking ?? { billId: '', amount: '' },
+    canUnlink: d.billLinked && canBill,
+  }
+}
+
 /** Belge denetimi, şoför bağlantısı ve nakliyeci faturası */
-async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
-  if (!d) return { problems: [], passed: [], figs: [], route: null, mapSettings: '', driverLink: null, canBill: false, related: [] }
+async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined, linking?: BillValues) {
+  if (!d) return { problems: [], passed: [], figs: [], bill: null, route: null, mapSettings: '', driverLink: null, canBill: false, related: [] }
   const [checks, route, canDocument, canUpdate, canBill, canOpenBill, canSettings] = await Promise.all([ctx.queries.ask(GetTripChecks, { id: d.id }), ctx.queries.ask(GetTripRoute, { id: d.id }), ctx.can('logistics.document.create'), ctx.can('logistics.trip.update'), ctx.can('logistics.trip.bill'), ctx.can('finance.vendor-bill.read'), ctx.can('logistics.settings.manage')])
   const url = d.token && canUpdate && (d.status === 'planned' || d.status === 'on_road') ? ctx.fullUrl('driver.show', { token: d.token }) : ''
   const fine = checks.filter((c) => c.state === 'ok')
   return {
+    bill: await billOf(ctx, d, linking),
     figs: [
       { label: __('Satış (TL)'), value: money(d.revenue ?? '0') },
       { label: __('Maliyet (TL)'), value: money(d.cost ?? '0') },
@@ -218,7 +245,7 @@ async function form(
   ctx: HttpRequestContext,
   record: TripDetailDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> } },
+  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> }; linking?: BillValues },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
@@ -251,7 +278,7 @@ async function form(
       askValues: record ? askValues(record) : {},
       deletable: !!record && canDelete && record.status === TripMachine.initial,
       ...flow,
-      ...(await extras(ctx, record)),
+      ...(await extras(ctx, record, extra.linking)),
       panels,
       ...extra,
       links: {
@@ -259,6 +286,8 @@ async function form(
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
         bill: record ? ctx.url(`${PREFIX}.bill`, { id: record.id }) : '',
+        linkBill: record ? ctx.url(`${PREFIX}.link-bill`, { id: record.id }) : '',
+        unlinkBill: record ? ctx.url(`${PREFIX}.unlink-bill`, { id: record.id }) : '',
         renewLink: record ? ctx.url(`${PREFIX}.renew-link`, { id: record.id }) : '',
         act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
@@ -392,6 +421,28 @@ export async function bill(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     const { billId } = await ctx.commands.dispatch(CreateTripBill, { id: record.id, version: Number(ctx.body.version) || record.version })
     return respond.redirect((await ctx.can('finance.vendor-bill.read')) ? `/finance/bills/${billId}` : `${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}
+
+/** Nakliyecinin kestiği, finansta duran faturayı sefere bağlar. */
+export async function linkBill(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  const linking = { billId: str(ctx.body.billId), amount: str(ctx.body.amount).trim() }
+  try {
+    await ctx.commands.dispatch(LinkTripBill, { id: record.id, version: Number(ctx.body.version) || record.version, billId: linking.billId, ...(linking.amount ? { amount: linking.amount } : {}) })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error), linking }, 422)
+  }
+}
+
+export async function unlinkBill(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  try {
+    await ctx.commands.dispatch(UnlinkTripBill, { id: record.id, version: Number(ctx.body.version) || record.version })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
   } catch (error) {
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }

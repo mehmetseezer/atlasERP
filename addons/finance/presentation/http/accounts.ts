@@ -60,5 +60,6 @@ export const sourceLabel = (type: string): string => SOURCE[type] ?? __('Bağlı
 export const costKindOptions = () => [
   { value: 'service', label: __('Hizmet') },
   { value: 'expense', label: __('Gider') },
+  { value: 'service_cost', label: __('Hizmet üretim maliyeti (taşıttırılan yük, taşeron)') },
   { value: 'landed', label: __('Mal maliyetine dağıtılacak (navlun, gümrük, sigorta)') },
 ]

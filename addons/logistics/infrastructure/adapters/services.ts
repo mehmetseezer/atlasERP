@@ -3,7 +3,7 @@ import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import { withInputLabels, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { GetWithholdingLimit, ListTaxes } from '@atlas/addon-base/contracts'
 import { GetPartner } from '@atlas/addon-contacts/contracts'
-import { CreateInvoiceDraft, CreateVendorBillDraft, GetInvoice, GetVendorBill } from '@atlas/addon-finance/contracts'
+import { CreateInvoiceDraft, CreateVendorBillDraft, GetInvoice, GetVendorBill, ListVendorBills } from '@atlas/addon-finance/contracts'
 import { GetDriver, GetVehicle, ListActiveVehicles, ListCompliances, ListDrivers } from '@atlas/addon-fleet/contracts'
 import type { InvoiceDraft, LogisticsServices } from '../../application/deps.ts'
 
@@ -34,7 +34,7 @@ async function draft({ queries, commands }: Buses, kind: 'sale' | 'purchase', in
     source,
     idempotencyKey: input.idempotencyKey,
     notes: input.notes,
-    lines: [{ description: input.description, qty: '1', unitPrice: input.net, accountRole: 'service' as const, ...(tax ? { taxIds: [tax.id], ...(input.withholdingCode ? { withholdingCode: input.withholdingCode } : {}) } : {}), source: { ...source, lineId: input.source.id } }],
+    lines: [{ description: input.description, qty: '1', unitPrice: input.net, accountRole: kind === 'sale' ? ('service' as const) : ('service_cost' as const), ...(tax ? { taxIds: [tax.id], ...(input.withholdingCode ? { withholdingCode: input.withholdingCode } : {}) } : {}), source: { ...source, lineId: input.source.id } }],
   }
   try {
     return await withInputLabels({ partnerId: __('Cari'), 'lines[].unitPrice': __('Tutar'), 'lines[].withholdingCode': __('Nakliye tevkifat kodu') }, async () =>
@@ -64,6 +64,12 @@ export const logisticsServices = (bus: () => Buses): LogisticsServices => ({
   partnerName: async (id) => (await readable(() => bus().queries.ask(GetPartner, { id })))?.name ?? '',
   withholdingLimit: async (date) => (await bus().queries.ask(GetWithholdingLimit, { date }))?.amount ?? null,
   draftInvoice: (kind, input) => draft(bus(), kind, input),
+  async incomingBills(partnerId) {
+    const bills = (await readable(() => bus().queries.ask(ListVendorBills, { partnerId, type: 'purchase' }))) ?? []
+    return bills
+      .filter((b) => b.status !== 'cancelled' && b.currencyCode === 'TRY' && (!b.source || b.source.module === 'edocument'))
+      .map((b) => ({ id: b.id, number: b.supplierInvoiceNo || b.number, date: b.invoiceDate, net: b.totals.subtotal, posted: b.status === 'posted' }))
+  },
   async invoiceExists(kind, id) {
     try {
       const invoice = await (kind === 'sale' ? bus().queries.ask(GetInvoice, { id }) : bus().queries.ask(GetVendorBill, { id }))

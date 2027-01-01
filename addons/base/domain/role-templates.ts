@@ -75,6 +75,8 @@ interface BusinessRole {
 const COMMON = ['base.company.read', 'base.master-data.read', 'base.currency.read', 'base.tax.read']
 const PARTNER_EDIT = ['contacts.partner.read', 'contacts.partner.create', 'contacts.partner.update']
 const CATALOG_READ = ['product.product.read', 'product.pricelist.read']
+/** Nakliyeci ve müşteri faturasının hangi sefere, işe ait olduğunu gören rol */
+const FREIGHT_READ = ['logistics.trip.read', 'logistics.order.read']
 const STOCK_READ = ['stock.workspace.read', 'stock.move.read']
 /** Belgesini onay kuralından geçiren rol; kural bu izinle denetlenir */
 const APPROVAL = 'base.approval.read'
@@ -140,7 +142,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     name: 'Satın alma uzmanı',
     description: 'Talep, teklif isteği, sipariş ve tedarikçi fiyatları; tedarikçi kartı güncelleme, mal kabul emri ve satıcı faturası taslağı.',
     modules: ['purchase'],
-    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'contacts.partner.read-all', APPROVAL, 'stock.transfer.read', 'stock.order.request', 'finance.balance.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'purchase.*.*'],
+    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'contacts.partner.read-all', APPROVAL, 'stock.transfer.read', 'stock.order.request', 'finance.balance.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'logistics.trip.read', 'purchase.*.*'],
     deny: ['purchase.requisition.approve', 'purchase.*.delete', 'purchase.match.resolve', 'purchase.agreement.manage'],
   },
   {
@@ -312,6 +314,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'contacts.partner.read-all',
       'contacts.partner.risk',
       APPROVAL,
+      ...FREIGHT_READ,
       'finance.*.*',
       'edocument.*.*',
     ],
@@ -327,6 +330,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'contacts.partner.read-all',
       'accounting.*.*',
       'assets.*.*',
+      ...FREIGHT_READ,
       APPROVAL,
       USERS,
       'finance.invoice.create',

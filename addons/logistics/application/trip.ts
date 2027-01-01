@@ -70,6 +70,9 @@ export type TripRow = {
   departed_on: string | null
   completed_on: string | null
   bill_id: string | null
+  bill_no: string
+  billed_amount: string | null
+  bill_linked: number
   token: string
   cancel_reason: string
   notes: string
@@ -116,6 +119,9 @@ export function toTrip(r: TripRow): TripDto {
     departedOn: r.departed_on,
     completedOn: r.completed_on,
     billId: r.bill_id,
+    billNo: r.bill_no,
+    billedAmount: r.billed_amount,
+    billLinked: r.bill_linked === 1,
     token: r.token,
     cancelReason: r.cancel_reason,
     notes: r.notes,
@@ -215,7 +221,7 @@ async function assertRefs(refs: TripRefs, input: TripInput, before?: TripRow, me
 
 /** Geçmişte görünen alan farkı */
 export const tripChanges = (before: TripRow, after: TripRow) =>
-  auditDiff({ ...toTrip(before) }, { ...toTrip(after) }, ['source', 'vehicleId', 'driverId', 'carrierId', 'purchaseAmount', 'carrierVehicleId', 'carrierDriverId', 'departsOn', 'returnsOn', 'managerId', 'plate', 'revenue', 'cost', 'profit', 'departedOn', 'completedOn', 'billId', 'cancelReason', 'notes', 'status', 'amountTotal'])
+  auditDiff({ ...toTrip(before) }, { ...toTrip(after) }, ['source', 'vehicleId', 'driverId', 'carrierId', 'purchaseAmount', 'carrierVehicleId', 'carrierDriverId', 'departsOn', 'returnsOn', 'managerId', 'plate', 'revenue', 'cost', 'profit', 'departedOn', 'completedOn', 'billId', 'billedAmount', 'cancelReason', 'notes', 'status', 'amountTotal'])
 
 /** Kayıt ve satırları */
 async function detail(lines: ScopedTable<TripLineRow>, row: TripRow): Promise<TripDetailDto> {
@@ -373,6 +379,9 @@ export async function openTrip(table: ScopedTable<TripRow>, lines: ScopedTable<T
     departed_on: null,
     completed_on: null,
     bill_id: null,
+    bill_no: '',
+    billed_amount: null,
+    bill_linked: 0,
     token: '',
     cancel_reason: '',
     status: TripMachine.initial,

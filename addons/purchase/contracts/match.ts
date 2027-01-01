@@ -62,6 +62,16 @@ export interface PurchaseReportDto {
     readonly orderCount: number
     readonly totalLocal: string
   }>
+  /**
+   * Siparişsiz alımlar: finansta kesinleşen, satın alma siparişinden gelmeyen alış faturaları (iadeler düşülür).
+   * finance kurulu değilse ya da görme izni yoksa null (ADR-0075).
+   */
+  readonly withoutOrder: ReadonlyArray<{
+    readonly supplierId: string
+    readonly supplierName: string
+    readonly billCount: number
+    readonly totalLocal: string
+  }> | null
   /** Açık siparişler ve geciken teslimatlar */
   readonly openOrders: ReadonlyArray<{
     readonly orderId: string
