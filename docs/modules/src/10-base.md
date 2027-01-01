@@ -125,6 +125,8 @@ Ana sayfadaki "Onayımı bekleyenler" kutucuğu bütün modüllerin onay taleple
 | Tür | Ad | Açıklama |
 |---|---|---|
 | Sorgu | `GetCompany`, `ListCompanies`, `GetCompanySettings` | Şirket bilgisi ve e-belge profili |
+| Sorgu | `GetCompanyLogo` | Belge çıktılarının antetine basılan logo |
+| Komut | `SetCompanyLogo`, `RemoveCompanyLogo` | Çalışılan şirketin logosu (PNG, JPEG) |
 | Sorgu | `GetUser`, `ListUsersByRole`, `GetManagerOf(userId)` | Kullanıcı; yönetici bilgisi hr kuruluysa hr'den, değilse rol kuralından |
 | Sorgu | `GetCurrencyRate`, `ConvertMoney` | Kur ve tutar çevrimi |
 | Sorgu | `GetUom`, `ConvertQuantity` | Birim ve aynı kategori içinde çevrim |

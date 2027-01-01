@@ -2,6 +2,7 @@
  * sales modülü, ticari koşullar: iskonto anlaşmaları, teklif revizyonu, kâr marjı, satış ekipleri ve hedefler,
  * teklif/siparişin PDF ekiyle e-postalanması.
  */
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
@@ -218,6 +219,44 @@ describe('Satış · ticari koşullar', () => {
     await run('sales.email-order.v1', { id: ok.id, version: ok.version, ...mail })
     const pdf = await q<{ filename: string }>('sales.get-document-pdf.v1', { kind: 'order', id: ok.id })
     expect(pdf.filename).toBe(`${ok.number}.pdf`)
+  })
+
+  it('şirket logosu yüklenir, değişir, kaldırılır; PDF ve yazdırma antetinde görünür', async () => {
+    const doc = await order([{ variantId, qty: '1' }])
+    const http = harness.client()
+    await http.login(ADMIN.email, ADMIN.password)
+    const card = `/base/companies/${companyId}`
+    const pdfText = async (as?: string) =>
+      Buffer.from((await q<{ data: Uint8Array }>('sales.get-document-pdf.v1', { kind: 'order', id: doc.id }, as)).data).toString('latin1')
+    const logoUrl = (html: string) => /src="(\/base\/company-logo\?v=[^"]+)"/.exec(html)?.[1]
+    const image = (format: 'png' | 'webp') => sharp({ create: { width: 600, height: 200, channels: 4, background: '#1155aacc' } })[format]().toBuffer()
+    expect(await pdfText()).not.toContain('/Subtype /Image')
+
+    const bad = await http.upload(`${card}/logo`, {}, { field: 'logo', name: 'logo.png', content: 'resim değil' })
+    expect([bad.status, bad.text.includes('Resim açılamadı')]).toEqual([422, true])
+    expect((await http.upload(`${card}/logo`, {}, { field: 'logo', name: 'logo.webp', content: await image('webp') })).headers.get('location')).toBe(`${card}?saved=logo`)
+    const first = logoUrl((await http.get(card)).text)!
+    const shown = await http.get(first)
+    expect([shown.status, shown.headers.get('content-type')]).toEqual([200, 'image/png'])
+    expect(await pdfText()).toContain('/Subtype /Image')
+    expect(logoUrl((await http.get(`/sales/orders/${doc.id}/print`)).text)).toBe(first)
+
+    // Logo şirket formunun sürümünü artırmaz; şirket kaydedilince de silinmez.
+    const { version } = await q<{ version: number }>('base.get-company.v1', {})
+    expect((await http.upload(`${card}/logo`, {}, { field: 'logo', name: 'yeni.png', content: await image('png') })).status).toBe(303)
+    const { logoUrl: second } = await run<{ logoUrl: string }>('base.update-company.v1', { id: companyId, version, code: 'ACME', legalName: 'Acme Ticaret A.Ş.' })
+    expect([second.startsWith('/base/company-logo?v='), second === first]).toEqual([true, false])
+
+    // Yetkisiz kullanıcı ve başka şirketin kartı
+    await expect(run('base.remove-company-logo.v1', { id: companyId }, member)).rejects.toThrow()
+    const other = await run<{ id: string }>('base.create-company.v1', { code: 'BETA', legalName: 'Beta Ltd. Şti.' })
+    await expect(run('base.remove-company-logo.v1', { id: other.id })).rejects.toThrow('çalıştığınız şirkette')
+    expect(await harness.query('base.get-company-logo.v1', {}, other.id)).toBeNull()
+    expect((await http.get(`/base/companies/${other.id}`)).text).toContain('üst çubuktan bu şirkete geçin')
+
+    expect((await http.post(`${card}/logo/remove`)).status).toBe(303)
+    expect((await http.get(second)).status).toBe(404)
+    expect(await pdfText()).not.toContain('/Subtype /Image')
   })
 
   it('yeni ekranlar açılır', async () => {

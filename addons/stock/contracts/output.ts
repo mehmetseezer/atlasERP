@@ -14,6 +14,8 @@ export interface StockLetterheadDto {
   readonly taxOffice: string
   readonly taxNumber: string
   readonly mersisNo: string
+  /** Logo yoksa boş */
+  readonly logoUrl: string
 }
 
 /** İzin: stock.transfer.read. Transfer belgesi yazdırıldı: etkinlik akışına not düşer, antet döner. */

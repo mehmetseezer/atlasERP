@@ -45,6 +45,7 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query base.compute-payment-schedule.v1',
   'query base.convert-money.v1',
   'query base.convert-quantity.v1',
+  'query base.get-company-logo.v1',
   'query base.get-company-settings.v1',
   'query base.get-currency-rate.v1',
   'query base.get-payment-term.v1',

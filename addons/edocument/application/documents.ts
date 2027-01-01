@@ -806,7 +806,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       const row = await contents.findOne({ id })
       if (!EMAILABLE.has(d.status) || !row) throw new DomainError(__('Yalnızca entegratöre iletilmiş belge alıcıya e-postayla gönderilir.'))
       await documents.updateVersioned({ id }, version, { emailed_at: ctx.now().toISOString(), updated_at: ctx.now().toISOString() })
-      const data = await ctx.documents.pdf(printContent(readUbl(row.xml)))
+      const data = await ctx.documents.pdf(printContent(readUbl(row.xml), await deps.refs.logo()))
       await ctx.correspondence.send(DOCUMENT_RESOURCE, id, { ...message, attachments: [{ name: `${d.document_no}.pdf`, data }] })
       await ctx.activity.note(DOCUMENT_RESOURCE, id, sourceText('Belge {recipient} adresine e-postayla gönderildi.', { recipient: message.recipient }))
       ctx.audit.resource(DOCUMENT_RESOURCE, id)
@@ -883,7 +883,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       const d = await load(id)
       const row = await contents.findOne({ id })
       if (!row) throw new NotFoundError(__('Belgenin XML’i henüz oluşturulmadı.'))
-      return { fileName: `${d.document_no}.pdf`, data: await ctx.documents.pdf(printContent(readUbl(row.xml))) }
+      return { fileName: `${d.document_no}.pdf`, data: await ctx.documents.pdf(printContent(readUbl(row.xml), await deps.refs.logo())) }
     },
   }
   const bySource: QueryHandlerRegistration<DocumentSourceDto, EDocumentDto | null> = {

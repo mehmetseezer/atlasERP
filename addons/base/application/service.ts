@@ -37,6 +37,7 @@ export function toCompanyDto(r: CompanyRow): CompanyDto {
     countryCode: r.country_code,
     timezone: r.timezone,
     fiscalYearStart: r.fiscal_year_start,
+    logoUrl: r.logo_file_id ? `/base/company-logo?v=${r.logo_file_id}` : '',
     isActive: r.is_active === 1,
     version: r.version,
   }
@@ -85,6 +86,7 @@ export function companyRow(input: CompanyInput, id: string, nowIso: string): Com
     country_code: 'TR',
     timezone: input.timezone ?? 'Europe/Istanbul',
     fiscal_year_start: input.fiscalYearStart ?? 1,
+    logo_file_id: '',
     is_active: 1,
     version: 1,
     created_at: nowIso,

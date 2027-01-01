@@ -3,6 +3,7 @@ import { NotFoundError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import {
   GetCompany,
+  GetCompanyLogo,
   GetCurrencyRate,
   ListColleagues,
   ListCurrencies,
@@ -49,7 +50,9 @@ export function baseReferences(bus: () => QueryBus): References {
         taxOffice: c.taxOffice,
         taxNumber: c.taxNumber,
         mersisNo: c.mersisNo,
+        logoUrl: c.logoUrl,
       }
     },
+    logo: async () => (await bus().ask(GetCompanyLogo, {})) ?? undefined,
   }
 }

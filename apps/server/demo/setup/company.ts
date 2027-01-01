@@ -1,4 +1,5 @@
 /** Demo şirketi, kullanıcıları ve ortak finans tanımları. */
+import sharp from 'sharp'
 import * as accounting from '@atlas/addon-accounting/contracts'
 import * as base from '@atlas/addon-base/contracts'
 import * as finance from '@atlas/addon-finance/contracts'
@@ -41,6 +42,13 @@ export interface Company {
   readonly storeCashbox: string
 }
 
+/** Belge çıktılarının antetinde görünen örnek logo */
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200">
+  <rect x="10" y="20" width="160" height="160" rx="28" fill="#1f4e79"/>
+  <path d="M55 140V60l70 80V60" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M205 60h480M205 100h360M205 140h240" stroke="#e08a1e" stroke-width="16" stroke-linecap="round"/>
+</svg>`
+
 export async function setupCompany(w: World): Promise<Company> {
   const { companyId, userId } = await w.run(base.SetupInstallation, {
     company: {
@@ -58,6 +66,7 @@ export async function setupCompany(w: World): Promise<Company> {
   w.companyId = companyId
   w.users.yonetici = userId
 
+  await w.run(base.SetCompanyLogo, { id: companyId, name: 'kuzey-ofis.png', data: new Uint8Array(await sharp(Buffer.from(LOGO)).png().toBuffer()) })
   await w.run(base.AddBusinessRoles, {})
   const roles = new Map((await w.ask(base.ListRoles, {})).map((r) => [r.name, r.id]))
   for (const [key, name, ...wanted] of STAFF) {

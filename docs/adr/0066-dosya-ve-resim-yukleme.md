@@ -24,6 +24,9 @@ gösteriliyordu. Kullanıcının resmi yoktu.
   yeri yoktur; silinirse yeniden üretilir. Önceden yüklenmiş resimlerde de çalışır.
 - **Profil resmi kullanıcıya aittir:** `core_user_photos`; dosyası şirkete bağlı değildir. Kullanıcı kendi resmini Ayarlarım'dan değiştirir, resmi
   onunla aynı şirkete üye olanlar görür. Avatar bileşeni `userId` alır.
+- **Şirket logosu belgeye basılır:** `uploads: 'print-images'` logoyu PNG ya da JPEG yapar ve 1000 piksele indirir; her PDF'e gömüldüğü için küçük
+  tutulur. Dosya şirkete aittir, yalnızca çalışılan şirkette değişir. Modül logoyu `GetCompanyLogo` ile okur ve yalnızca kendi düzenlediği belgeye
+  basar; gelen e-belgede bizim logomuz yer almaz. Dosyası bulunamayan logo belge çıktısını durdurmaz.
 - **Tarayıcıda yalnızca resim ve PDF açılır.** Öteki türler (XML dahil) her zaman indirilir.
 
 ## Sonuçlar

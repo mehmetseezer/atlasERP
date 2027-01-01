@@ -19,6 +19,8 @@ export type CompanyRow = {
   country_code: string
   timezone: string
   fiscal_year_start: number
+  /** Logo dosyası; yoksa boş */
+  logo_file_id: string
   is_active: number
   version: number
   created_at: string

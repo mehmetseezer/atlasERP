@@ -8,6 +8,7 @@ import { TcmbRateSource } from './infrastructure/finance/tcmb.ts'
 import { BaseIdentityProvider } from './infrastructure/identity/provider.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
+import { logoHandlers } from './application/logo.ts'
 import { createCompanyHandler, updateCompanyHandler } from './application/commands/companies.ts'
 import {
   createUserHandler,
@@ -62,10 +63,12 @@ export default defineModule({
 
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
+    const logo = logoHandlers(deps)
     for (const handler of [
       setupInstallationHandler(deps),
       createCompanyHandler(deps),
       updateCompanyHandler(deps),
+      ...logo.commands,
       createUserHandler(deps),
       updateUserHandler(deps),
       setUserPasswordHandler(deps),
@@ -75,7 +78,7 @@ export default defineModule({
     ]) {
       ctx.commands.register(handler as never)
     }
-    for (const handler of queryHandlers(deps)) ctx.queries.register(handler as never)
+    for (const handler of [...queryHandlers(deps), ...logo.queries]) ctx.queries.register(handler as never)
     const business = businessRoleHandlers(deps, () => ctx.permissions.list().map((p) => p.name))
     ctx.queries.register(business.list)
     ctx.commands.register(business.add)

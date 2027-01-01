@@ -19,6 +19,8 @@ export interface CompanyDto {
   readonly countryCode: string
   readonly timezone: string
   readonly fiscalYearStart: number
+  /** Çalışılan şirketin logosunun adresi; logo değişince değişir, logo yoksa boştur */
+  readonly logoUrl: string
   readonly isActive: boolean
   readonly version: number
 }
@@ -98,6 +100,16 @@ export const UpdateCompany = defineCommand<
   CompanyInput & { readonly id: string; readonly version: number },
   CompanyDto
 >('base.update-company.v1')
+
+export interface CompanyLogoDto {
+  readonly name: string
+  readonly mime: 'image/png' | 'image/jpeg'
+  readonly data: Uint8Array
+}
+/** İzin: base.company.manage. Çalışılan şirketin logosunu yükler ya da değiştirir (PNG, JPEG). */
+export const SetCompanyLogo = defineCommand<{ readonly id: string; readonly name: string; readonly data: Uint8Array }, CompanyDto>('base.set-company-logo.v1')
+/** İzin: base.company.manage */
+export const RemoveCompanyLogo = defineCommand<{ readonly id: string }, CompanyDto>('base.remove-company-logo.v1')
 export const CreateUser = defineCommand<
   {
     readonly name: string
@@ -163,6 +175,8 @@ export const UpdateRole = defineCommand<
 >('base.update-role.v1')
 
 export const ListCompanies = defineQuery<{ readonly includeInactive?: boolean }, CompanyDto[]>('base.list-companies.v1')
+/** Çalışılan şirketin belgelere basılan logosu; yoksa null. Şirketin bütün kullanıcıları okur. */
+export const GetCompanyLogo = defineQuery<Record<string, never>, CompanyLogoDto | null>('base.get-company-logo.v1')
 export const GetCompany = defineQuery<{ readonly id?: string }, CompanyDto>('base.get-company.v1')
 export const ListUsers = defineQuery<{ readonly includeInactive?: boolean }, UserDto[]>('base.list-users.v1')
 /** Rolün bu şirketteki etkin kullanıcıları (onay ve atama için). */

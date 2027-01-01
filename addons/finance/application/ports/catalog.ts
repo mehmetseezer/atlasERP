@@ -74,7 +74,7 @@ export interface References {
   rate(currencyCode: string, date: string): Promise<string | undefined>
   currencies(): Promise<string[]>
   /** Belge başlığı ve ödeme talimatı için şirket kartı */
-  company(): Promise<{ name: string; address: string; taxNumber: string; taxOffice: string; phone: string; email: string }>
+  company(): Promise<{ name: string; address: string; taxNumber: string; taxOffice: string; phone: string; email: string; logoUrl: string }>
   banks(): Promise<Array<{ id: string; name: string }>>
   /** Şirketin etkin kullanıcıları (kasa sorumlusu seçimi) */
   users(): Promise<Array<{ id: string; name: string }>>

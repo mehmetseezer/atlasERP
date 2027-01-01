@@ -1,7 +1,7 @@
 /** base şirket ve vergi kodu sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { AuthorizationError, __ } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
-import { GetCompany, ListColleagues, ListTaxExemptions, ListTaxes, ListUoms, ListWithholdingTypes } from '@atlas/addon-base/contracts'
+import { GetCompany, GetCompanyLogo, ListColleagues, ListTaxExemptions, ListTaxes, ListUoms, ListWithholdingTypes } from '@atlas/addon-base/contracts'
 import type { References } from '../../application/ports/sources.ts'
 import type { InboxReferences } from '../../application/ports/targets.ts'
 
@@ -28,6 +28,7 @@ export function baseReferences(bus: () => QueryBus): References {
         throw error
       }
     },
+    logo: async () => (await bus().ask(GetCompanyLogo, {})) ?? undefined,
     exemptions: async () => new Map((await bus().ask(ListTaxExemptions, {})).map((e) => [e.code, e.name])),
     withholdings: async () =>
       new Map(

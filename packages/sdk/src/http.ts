@@ -64,7 +64,7 @@ export interface UploadedFile {
   readonly size: number
   readonly contentType: string
   readonly bytes: Uint8Array
-  /** `documents` ve `images` route'larında dosya kabul edilmediyse nedeni; `bytes` boştur. */
+  /** `documents`, `images` ve `print-images` route'larında dosya kabul edilmediyse nedeni; `bytes` boştur. */
   readonly error?: string
 }
 
@@ -158,9 +158,10 @@ export interface RouteDefinition {
   /**
    * Route dosya kabul eder mi (multipart/form-data). `true`: içe aktarma dosyası, en çok 5 MB. `documents` ve `images`:
    * kurulumun dosya sınırı (ATLAS_UPLOAD_MAX_MB); reddedilen dosya `error` taşır. `images` ayrıca resmi saklanacak
-   * hâline getirir: yönü düzeltilir, küçültülür, çekim yeri gibi üst verileri atılır.
+   * hâline getirir: yönü düzeltilir, küçültülür, çekim yeri gibi üst verileri atılır. `print-images` belgeye basılacak
+   * resim (logo) içindir: ayrıca PDF'in kabul ettiği türe (PNG, JPEG) çevrilir ve daha küçük saklanır.
    */
-  readonly uploads?: boolean | 'documents' | 'images'
+  readonly uploads?: boolean | 'documents' | 'images' | 'print-images'
   /** Kayıt sayfası (`/…/:id`): ortak yan panel gösterilir. */
   readonly record?: RecordDefinition | undefined
   /** Liste sayfası: görünüm seçici gösterilir. */

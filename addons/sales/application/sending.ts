@@ -54,7 +54,7 @@ function facts(doc: Detail): NonNullable<PrintDocument['facts']> {
 }
 
 async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer: CustomerRef | undefined): Promise<PrintDocument> {
-  const company = await deps.refs.company()
+  const [company, logo] = await Promise.all([deps.refs.company(), deps.refs.logo()])
   const address = (id: string | null) => customer?.addresses.find((a) => a.id === id)?.text ?? ''
   const t = doc.totals
   const taxed = [company.taxOffice, company.taxNumber].filter(Boolean).join(' ')
@@ -63,6 +63,7 @@ async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer:
     title: TITLE[kind],
     number: documentNo(doc),
     issuer: {
+      ...(logo ? { logo } : {}),
       name: company.legalName,
       lines: [
         company.address,

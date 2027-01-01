@@ -14,6 +14,8 @@ export interface LetterheadDto {
   readonly taxOffice: string
   readonly taxNumber: string
   readonly mersisNo: string
+  /** Logo yoksa boş */
+  readonly logoUrl: string
 }
 
 /** İzin: sales.quotation.read. Teklif yazdırıldı: etkinlik akışına not düşer, antet döner. */

@@ -68,6 +68,8 @@ export const GetSlip = defineQuery<{ readonly id: string }, SlipDetailDto>('payr
 export interface PayrollLetterheadDto {
   readonly name: string
   readonly address: string
+  /** Logo yoksa boş */
+  readonly logoUrl: string
   readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }>
 }
 /** İzin: payroll.period.read */
