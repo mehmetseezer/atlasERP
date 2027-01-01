@@ -12,6 +12,8 @@ import * as rfqs from './controllers/rfqs.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as agreements from './controllers/agreements.controller.ts'
 import * as reorder from './controllers/reorder.controller.ts'
+import * as pool from './controllers/pool.controller.ts'
+import * as billing from './controllers/billing.controller.ts'
 import * as scores from './controllers/scores.controller.ts'
 // atlas:imports
 
@@ -39,9 +41,9 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
 /** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
 const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'requisitions.show': { type: 'purchase.requisition', read: GetPurchaseRequisition, edit: 'purchase.requisition.update' },
-  'rfqs.show': { type: 'purchase.rfq', read: GetRfq, edit: 'purchase.rfq.create' },
+  'rfqs.show': { type: 'purchase.rfq', read: GetRfq, edit: 'purchase.rfq.create', messages: { permission: 'purchase.rfq.write-message' } },
   'agreements.show': { type: 'purchase.agreement', read: GetAgreement, edit: 'purchase.agreement.manage' },
-  'orders.show': { type: 'purchase.order', read: GetPurchaseOrder, edit: 'purchase.order.update' },
+  'orders.show': { type: 'purchase.order', read: GetPurchaseOrder, edit: 'purchase.order.update', messages: { permission: 'purchase.order.write-message' } },
   'returns.show': { type: 'purchase.return', read: GetPurchaseReturn, edit: 'purchase.return.create' },
   'imports.show': { type: 'purchase.import-file', read: GetImportFile, edit: 'purchase.import.manage' },
   'supplier-prices.show': { type: 'purchase.supplier-price', read: GetSupplierPriceRecord, edit: 'purchase.supplier-price.manage' },
@@ -80,10 +82,16 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/rfqs', 'rfqs.index', p('purchase.rfq.read'), rfqs.index],
     ['GET', '/rfqs/new', 'rfqs.new', p('purchase.rfq.create'), rfqs.create],
     ['POST', '/rfqs', 'rfqs.store', p('purchase.rfq.create'), rfqs.store],
+    ['GET', '/rfqs/:id/pdf/:supplierId', 'rfqs.pdf', p('purchase.rfq.read'), rfqs.pdf],
     ['GET', '/rfqs/:id', 'rfqs.show', p('purchase.rfq.read'), rfqs.show],
     ['POST', '/rfqs/:id', 'rfqs.update', p('purchase.rfq.create'), rfqs.update],
     // Gönder, teklif gir, kazanan seç, iptal; asıl yetki komutta denetlenir.
     ['POST', '/rfqs/:id/actions/:action', 'rfqs.act', p('purchase.rfq.read'), rfqs.act],
+    ['GET', '/to-buy', 'pool.index', p('purchase.order.create'), pool.index],
+    ['POST', '/to-buy', 'pool.order', p('purchase.order.create'), pool.order],
+    ['POST', '/to-buy/rfq', 'pool.rfq', p('purchase.rfq.create'), pool.rfq],
+    ['GET', '/billing', 'billing.index', p('purchase.order.read'), billing.index],
+    ['POST', '/billing', 'billing.bill', p('purchase.order.read'), billing.bill],
     ['GET', '/agreements', 'agreements.index', p('purchase.agreement.read'), agreements.index],
     ['GET', '/agreements/new', 'agreements.new', p('purchase.agreement.manage'), agreements.create],
     ['POST', '/agreements', 'agreements.store', p('purchase.agreement.manage'), agreements.store],
@@ -103,6 +111,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/orders', 'orders.index', p('purchase.order.read'), orders.index],
     ['GET', '/orders/new', 'orders.new', p('purchase.order.create'), orders.create],
     ['POST', '/orders', 'orders.store', p('purchase.order.create'), orders.store],
+    ['GET', '/orders/:id/pdf', 'orders.pdf', p('purchase.order.read'), orders.pdf],
     ['GET', '/orders/:id', 'orders.show', p('purchase.order.read'), orders.show],
     ['POST', '/orders/:id', 'orders.update', p('purchase.order.update'), orders.update],
     ['POST', '/orders/:id/lines', 'orders.lines.store', p('purchase.order.update'), orders.addLine],

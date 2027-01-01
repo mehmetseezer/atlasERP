@@ -20,7 +20,7 @@
       "text": "Tedarikçi seçince para birimi ve ödeme koşulu carisinden gelir. Ürünleri satır satır eklersiniz."
     },
     "orders.show": {
-      "text": "Siparişin satırları, onayı, mal kabulleri ve faturaları burada izlenir."
+      "text": "Siparişi tedarikçiye gönderir, teyidini ve teslim gününü yazar, mal kabulünü ve faturasını izlersiniz. Sırada ne olduğu en üstte yazar."
     },
     "returns.index": {
       "text": "Tedarikçiye geri gönderilen mallar."
@@ -42,6 +42,12 @@
     },
     "settings.show": {
       "text": "Satın almanın genel kuralları."
+    },
+    "pool.index": {
+      "text": "Onaylanan taleplerin siparişe dönmemiş satırları. Seçtiklerinizi tedarikçiye göre birleştirip siparişe çevirir ya da teklif istersiniz."
+    },
+    "billing.index": {
+      "text": "Malı gelmiş ama faturası işlenmemiş siparişler. Gelen faturaların taslağını buradan açarsınız."
     }
   }
 }

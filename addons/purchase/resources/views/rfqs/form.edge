@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: doc ? 'Teklif isteği' : 'Yeni teklif isteği', active: true }],
-    links: links.order ? [{ label: 'Siparişi aç', icon: 'ti ti-shopping-cart', href: links.order }] : [],
+    links: orders.map((o) => ({ label: o.number + ' siparişini aç', icon: 'ti ti-shopping-cart', href: o.href })),
     groups: [
       { caption: 'Kayıt', items: editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'rfq-form' }] : [] },
       { caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }
@@ -20,7 +20,7 @@
   @end
   <div style="height: 14px"></div>
   @if(doc)
-    @!component('ui::components/record_header', { number: doc.number, title: doc.termsText || 'Teklif isteği', variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
+    @!component('ui::components/record_header', { number: doc.number, title: title, variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
   @else
     @!component('ui::components/page_header', { title: 'Yeni teklif isteği', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Teklif istekleri', url: links.index }, { label: 'Yeni' }] })
   @end
@@ -32,6 +32,32 @@
   @if(doc && doc.awardReason)
     @!component('ui::components/alert', { variant: 'info', message: 'Seçim gerekçesi: ' + doc.awardReason, layout: 'singleline' })
     <div style="height: 12px"></div>
+  @end
+  @if(todos.length)
+    @component('ui::components/card', { title: 'Sırada ne var', flush: true })
+      @include('purchase::partials/_todos')
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(orders.length)
+    @component('ui::components/accordion', { title: 'Açılan siparişler', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Sipariş</th>
+          <th scope="col">Tedarikçi</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(o in orders)
+          <tr>
+            <td><a href="{{ o.href }}">{{ o.number }}</a></td>
+            <td>{{ o.supplierName }}</td>
+            <td>
+              @!component('ui::components/badge', o.badge)
+            </td>
+          </tr>
+        @end
+      @end
+    @end
   @end
   <form id="rfq-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
@@ -69,30 +95,89 @@
           <th scope="col">Birim</th>
           <th scope="col" class="ax-num">Tahmini birim fiyat (TL)</th>
         @end
-        @each((l, i) in rows)
+        @each(l in readRows)
+          <tr>
+            <td>{{ l.name }}</td>
+            <td class="ax-num">{{ l.qty }}</td>
+            <td>{{ l.unit }}</td>
+            <td class="ax-num">{{ l.price || '–' }}</td>
+          </tr>
+        @end
+        @each((l, i) in editRows)
           <tr>
             <td>
               <input type="hidden" name="l{{ i }}_requisitionLineIds" value="{{ l.requisitionLineIds }}" />
-              @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, options: options.variants, searchable: true, placeholder: 'Ürün seçin', size: 'sm', disabled: !editable, error: err('lines.' + i + '.variantId') })
+              @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, options: options.variants, searchable: true, placeholder: 'Ürün seçin', size: 'sm', error: err('lines.' + i + '.variantId') })
             </td>
             <td class="ax-num">
-              <input class="ax-input ax-input--sm" name="l{{ i }}_qty" value="{{ l.qty }}" inputmode="decimal" aria-label="Miktar {{ i + 1 }}" style="text-align: right; width: 100px" {{ editable ? "" : "readonly" }} />
+              <input class="ax-input ax-input--sm" name="l{{ i }}_qty" value="{{ l.qty }}" inputmode="decimal" aria-label="Miktar {{ i + 1 }}" style="text-align: right; width: 100px" />
               @if(err('lines.' + i + '.qty'))
                 <p class="ax-field__error">{{ err('lines.' + i + '.qty') }}</p>
               @end
             </td>
             <td>
-              @!component('ui::components/select', { name: 'l' + i + '_uomCode', value: l.uomCode, options: options.units, placeholder: 'Satın alma birimi', size: 'sm', disabled: !editable })
+              @!component('ui::components/select', { name: 'l' + i + '_uomCode', value: l.uomCode, options: options.units, placeholder: 'Satın alma birimi', size: 'sm' })
             </td>
             <td class="ax-num">
-              <input class="ax-input ax-input--sm" name="l{{ i }}_estimatedPrice" value="{{ l.estimatedPrice }}" inputmode="decimal" aria-label="Tahmini fiyat {{ i + 1 }}" style="text-align: right; width: 120px" {{ editable ? "" : "readonly" }} />
+              <input class="ax-input ax-input--sm" name="l{{ i }}_estimatedPrice" value="{{ l.estimatedPrice }}" inputmode="decimal" aria-label="Tahmini fiyat {{ i + 1 }}" style="text-align: right; width: 120px" />
             </td>
           </tr>
         @end
       @end
     @end
   </form>
+  @if(email)
+    <section id="email">
+      @component('ui::components/accordion', { title: 'Tedarikçilere gönder', open: email.open })
+        @if(!email.canSend)
+          <p class="ax-muted" style="margin: 0 0 8px">Bu kurulumda e-posta gönderimi kapalı. Her tedarikçinin PDF çıktısını indirip kendiniz gönderebilirsiniz.</p>
+        @end
+        <form method="POST" action="{{ links.act('email') }}">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              @if(email.canSend)
+                <th scope="col" aria-label="Seç"></th>
+              @end
+              <th scope="col">Tedarikçi</th>
+              @if(email.canSend)
+                <th scope="col">E-posta adresi</th>
+              @end
+              <th scope="col">Durum</th>
+              <th scope="col">Çıktı</th>
+            @end
+            @each(x in email.suppliers)
+              <tr>
+                @if(email.canSend)
+                  <td><input type="checkbox" name="mailTo" value="{{ x.supplierId }}" aria-label="{{ x.name }} tedarikçisine gönder" {{ x.checked ? 'checked' : '' }} /></td>
+                @end
+                <td>{{ x.name }}</td>
+                @if(email.canSend)
+                  <td><input class="ax-input ax-input--sm" type="email" name="to_{{ x.supplierId }}" value="{{ x.email }}" placeholder="Carisinde adres yok" aria-label="{{ x.name }} e-posta adresi" style="width: 240px" /></td>
+                @end
+                <td>{{ x.hasBid ? 'Teklif verdi' : (x.mailed ? 'E-posta gönderildi' : 'Gönderilmedi') }}</td>
+                <td><a href="{{ x.pdf }}" data-turbo="false">PDF</a></td>
+              </tr>
+            @end
+          @end
+          @if(email.canSend)
+            <div class="ax-form-grid" style="margin-top: 12px">
+              @component('ui::components/field_group', { title: 'İleti' })
+                @!component('ui::components/input', { name: 'subject', label: 'Konu', value: email.subject, required: true, error: err('subject') })
+                @!component('ui::components/textarea', { name: 'body', label: 'İleti metni', rows: 7, value: email.body, required: true, error: err('body') })
+                <div>
+                  @!component('ui::components/button', { text: 'Seçilenlere gönder', icon: 'ti ti-mail-forward', variant: 'primary', type: 'submit' })
+                </div>
+              @end
+            </div>
+          @end
+        </form>
+      @end
+    </section>
+  @end
   @if(biddable)
+    <span id="bids"></span>
     @each(b in bidForms)
       @component('ui::components/accordion', { title: 'Teklif · ' + b.supplierName + (b.received ? ' (girildi)' : ''), open: !b.received })
         <form method="POST" action="{{ links.act('bid') }}">
@@ -117,7 +202,7 @@
             @each(l in b.lines)
               <tr>
                 <td>{{ l.name }}</td>
-                <td class="ax-num">{{ l.qty }} {{ l.uomCode }}</td>
+                <td class="ax-num">{{ l.qtyText }}</td>
                 <td class="ax-num"><input class="ax-input ax-input--sm" name="p_{{ l.id }}" value="{{ l.unitPrice }}" inputmode="decimal" aria-label="Birim fiyat: {{ l.name }}" style="text-align: right; width: 110px" /></td>
                 <td class="ax-num"><input class="ax-input ax-input--sm" name="d_{{ l.id }}" value="{{ l.discount }}" inputmode="decimal" aria-label="İskonto: {{ l.name }}" style="text-align: right; width: 70px" /></td>
                 <td class="ax-num"><input class="ax-input ax-input--sm" name="q_{{ l.id }}" value="{{ l.qtyOffered }}" placeholder="{{ l.qty }}" inputmode="decimal" aria-label="Teklif miktarı: {{ l.name }}" style="text-align: right; width: 100px" /></td>
@@ -132,13 +217,20 @@
     @end
   @end
   @if(comparison)
+    <section id="comparison">
     @component('ui::components/accordion', { title: 'Karşılaştırma', open: true })
-      <p class="ax-muted" style="margin: 0 0 8px">Birim fiyatlar iskonto sonrası; TL karşılığı bugünkü kurla. En düşük yerel fiyat kalın gösterilir; seçim sizindir.</p>
+      <p class="ax-muted" style="margin: 0 0 8px">Birim fiyatlar iskonto sonrası; TL karşılığı bugünkü kurla. En düşük yerel fiyat kalın gösterilir.{{ awardable ? ' Her satırın tedarikçisini ayrı seçebilirsiniz; her tedarikçi için bir taslak sipariş açılır.' : '' }}</p>
+      <form method="POST" action="{{ links.act('award') }}" x-data="{ all(bid) { this.$root.querySelectorAll('input[type=radio][value=\'' + bid + '\']').forEach((x) => { x.checked = true }) } }">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
           <th scope="col">Satır</th>
           @each(b in comparison.bids)
             <th scope="col" class="ax-num">{{ b.supplierName + (b.isWinner ? ' ✓' : '') }}</th>
+          @end
+          @if(awardable)
+            <th scope="col">Alma</th>
           @end
         @end
         @each(l in comparison.lines)
@@ -147,8 +239,12 @@
             @each(c in l.cells)
               <td class="ax-num">
                 @if(c)
-                  <span style="{{ c.lowest ? 'font-weight: 700' : '' }}">{{ c.local || c.text }}</span>
-                  @if(c.local)
+                  <label style="{{ c.lowest || c.awarded ? 'font-weight: 700' : '' }}">{{ c.local || c.text }}{{ c.awarded ? ' ✓' : '' }}
+                    @if(awardable)
+                      <input type="radio" name="w_{{ l.rfqLineId }}" value="{{ c.bidId }}" aria-label="{{ l.description }}: {{ c.supplierName }}" style="margin-left: 6px" {{ c.checked ? 'checked' : '' }} />
+                    @end
+                  </label>
+                  @if(c.local && c.foreign)
                     <br><span class="ax-muted">{{ c.text }}</span>
                   @end
                   @if(c.partial)
@@ -159,12 +255,22 @@
                 @end
               </td>
             @end
+            @if(awardable)
+              <td><input type="radio" name="w_{{ l.rfqLineId }}" value="" aria-label="{{ l.description }}: alma" {{ l.cells.some((c) => c && c.checked) ? '' : 'checked' }} /></td>
+            @end
           </tr>
         @end
         <tr>
           <td><strong>Toplam (KDV hariç)</strong></td>
           @each(b in comparison.bids)
-            <td class="ax-num"><span style="{{ b.lowest ? 'font-weight: 700' : '' }}">{{ b.totalLocalText }}</span><br><span class="ax-muted">{{ b.totalText }}</span></td>
+            <td class="ax-num"><span style="{{ b.lowest ? 'font-weight: 700' : '' }}">{{ b.totalLocalText }}</span>
+              @if(b.foreign)
+                <br><span class="ax-muted">{{ b.totalText }}</span>
+              @end
+            </td>
+          @end
+          @if(awardable)
+            <td></td>
           @end
         </tr>
         <tr>
@@ -172,11 +278,17 @@
           @each(b in comparison.bids)
             <td class="ax-num">{{ b.lead }}</td>
           @end
+          @if(awardable)
+            <td></td>
+          @end
         </tr>
         <tr>
           <td>Ödeme koşulu</td>
           @each(b in comparison.bids)
             <td class="ax-num">{{ b.paymentTermName || '–' }}</td>
+          @end
+          @if(awardable)
+            <td></td>
           @end
         </tr>
         <tr>
@@ -184,28 +296,35 @@
           @each(b in comparison.bids)
             <td class="ax-num">{{ b.complete ? 'Evet' : 'Eksik' }}</td>
           @end
+          @if(awardable)
+            <td></td>
+          @end
         </tr>
+        @if(awardable)
+          <tr>
+            <td></td>
+            @each(b in comparison.bids)
+              <td class="ax-num"><button type="button" class="ax-btn ax-btn--subtle ax-btn--sm" x-on:click="all('{{ b.bidId }}')">Tümünü seç</button></td>
+            @end
+            <td></td>
+          </tr>
+        @end
       @end
       @if(awardable)
-        <form method="POST" action="{{ links.act('award') }}" style="margin-top: 12px">
-          {{ csrfField() }}
-          <input type="hidden" name="version" value="{{ doc.version }}" />
-          <div class="ax-form-grid">
-            @component('ui::components/field_group', { title: 'Kazanan' })
-              @each(b in comparison.bids)
-                @!component('ui::components/radio', { name: 'bidId', value: b.bidId, checked: b.lowest, label: b.supplierName, description: b.totalLocalText + (b.lowest ? ' · en düşük' : '') })
-              @end
-              @if(err('bidId'))
-                <p class="ax-field__error">{{ err('bidId') }}</p>
-              @end
+        <div class="ax-form-grid" style="margin-top: 12px">
+          @component('ui::components/field_group', { title: 'Seçim' })
+            @!component('ui::components/textarea', { name: 'reason', label: 'Seçim gerekçesi', rows: 2, hint: 'En düşük teklif seçilmezse zorunlu.', error: err('reason') })
+            @if(canPrices)
+              @!component('ui::components/checkbox', { name: 'savePrices', value: 'true', checked: false, label: 'Kazanan fiyatları tedarikçi fiyat listesine yaz', description: 'Sonraki siparişlerde bu fiyat kendiliğinden gelir.' })
             @end
-            @component('ui::components/field_group', { title: 'Gerekçe' })
-              @!component('ui::components/textarea', { name: 'reason', label: 'Seçim gerekçesi', rows: 2, hint: 'En düşük teklif seçilmezse zorunlu.', error: err('reason') })
-            @end
-          </div>
-          @!component('ui::components/button', { text: 'Kazananı seç ve sipariş aç', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit' })
-        </form>
+            <div>
+              @!component('ui::components/button', { text: 'Kazananı seç ve sipariş aç', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit' })
+            </div>
+          @end
+        </div>
       @end
+      </form>
     @end
+    </section>
   @end
 @end

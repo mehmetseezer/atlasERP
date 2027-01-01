@@ -5,6 +5,8 @@ import { GetPartner, PartnerDeleteCheck, PartnerMergeCheck, ListPartnerNames } f
 import type { Partners } from '../../application/ports/catalog.ts'
 import type { PurchaseTables } from '../../application/tables.ts'
 
+const addressText = (a: { line1: string; line2: string; postalCode: string } | undefined) => (a ? [a.line1, a.line2, a.postalCode].filter(Boolean).join(', ') : '')
+
 export function contactsPartners(bus: () => QueryBus): Partners {
   return {
     async get(id) {
@@ -21,7 +23,10 @@ export function contactsPartners(bus: () => QueryBus): Partners {
           paymentTermId: p.paymentTermSupplierId,
           incoterm: p.incoterm,
           riskStatus: p.riskStatus,
-          people: p.people.map((x) => ({ id: x.id, name: x.name, isPrimary: x.isPrimary })),
+          email: p.email ?? '',
+          taxNumber: p.taxNumber ?? '',
+          address: addressText(p.addresses.find((a) => a.isDefault) ?? p.addresses[0]),
+          people: p.people.map((x) => ({ id: x.id, name: x.name, isPrimary: x.isPrimary, email: x.email ?? '' })),
         }
       } catch (error) {
         if (error instanceof NotFoundError) return undefined

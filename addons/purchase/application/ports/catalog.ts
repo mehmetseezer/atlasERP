@@ -3,6 +3,8 @@
  * infrastructure/adapters/ içindedir: tedarikçiler (contacts), ürün (product), vergi, kur, ortak
  * listeler ve onay motoru (base).
  */
+import type { PrintDocument } from '@atlas/sdk'
+
 type Rate = { readonly numerator: number; readonly denominator: number }
 
 export interface SupplierRef {
@@ -16,7 +18,10 @@ export interface SupplierRef {
   readonly paymentTermId: string | null
   readonly incoterm: string | null
   readonly riskStatus: 'normal' | 'watch' | 'blocked'
-  readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean }>
+  readonly email: string
+  readonly taxNumber: string
+  readonly address: string
+  readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean; email: string }>
 }
 
 /** `ids` ya da adı/kodu ile başlayan cariler; verilmezse etkin carilerin tümü */
@@ -43,6 +48,8 @@ export interface Products {
   variants(): Promise<Array<{ id: string; code: string; name: string }>>
   purchasable(variantId: string): Promise<PurchasableRef>
   units(): Promise<Array<{ code: string; name: string }>>
+  /** Miktarı ürünün başka birimine çevirir; çevrim yoksa `undefined`. */
+  convert(variantId: string, quantity: string, from: string, to: string): Promise<string | undefined>
 }
 
 export interface References {
@@ -55,6 +62,31 @@ export interface References {
   paymentTerms(): Promise<Array<{ id: string; name: string }>>
   incoterms(): Promise<Array<{ code: string; name: string }>>
   users(): Promise<Array<{ id: string; name: string }>>
+  /** Belge çıktısının gönderen bilgileri */
+  company(): Promise<CompanyRef>
+  /** PDF antetine basılan logo */
+  logo(): Promise<PrintDocument['issuer']['logo']>
+}
+
+export interface CompanyRef {
+  readonly legalName: string
+  readonly tradeName: string
+  readonly address: string
+  readonly phone: string
+  readonly email: string
+  readonly taxOffice: string
+  readonly taxNumber: string
+  readonly mersisNo: string
+}
+
+export interface ReceiptOrderRef {
+  readonly id: string
+  readonly number: string
+  readonly status: string
+  readonly isReturn: boolean
+  readonly scheduledDate: string
+  /** Tamamlanmadıysa boş */
+  readonly doneDate: string
 }
 
 /** base onay motoru (Modül Kitapçığı 5.3). */
@@ -75,7 +107,7 @@ export interface Approvals {
 
 /** stock (opsiyonel): depolar, mal kabul ve tedarikçiye iade emirleri (Modül Kitapçığı 15.3). */
 export interface Warehouses {
-  list(): Promise<Array<{ id: string; code: string; name: string }>>
+  list(): Promise<Array<{ id: string; code: string; name: string; address: string }>>
   /** Mal kabul emri açar; stoklu olmayan satırların kimliklerini döner (bunlar kabul edilmiş sayılır). */
   receive(input: {
     orderId: string
@@ -89,6 +121,12 @@ export interface Warehouses {
   }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[]; existing: boolean }>
   /** Kaynağın açık emirlerini iptal eder; iptal edilen emir sayısı döner. */
   cancel(sourceType: 'purchase.order' | 'purchase.return', sourceId: string): Promise<number>
+  /** Siparişin kabul ve iade emirleri; görme yetkisi yoksa `undefined`. */
+  receipts(orderId: string): Promise<readonly ReceiptOrderRef[] | undefined>
+  /** Açık mal kabul emirlerinin gününü değiştirir; değişen emir sayısı döner. */
+  reschedule(orderId: string, date: string): Promise<number>
+  /** Serbest ve yoldaki miktar, istenen birimde; ürün stoklanmıyorsa ya da görülemiyorsa `undefined`. */
+  availability(input: { variantId: string; uomCode: string; warehouseId: string | null }): Promise<{ available: string; incoming: string } | undefined>
   /** Onaylanan iade için tedarikçiye sevk emri. */
   returnToSupplier(input: {
     returnId: string
@@ -131,6 +169,16 @@ export interface SourceInvoiceRef {
   readonly status: 'draft' | 'pending_approval' | 'posted' | 'cancelled'
 }
 
+export interface OrderBillRef extends SourceInvoiceRef {
+  readonly isReturn: boolean
+  readonly date: string
+  readonly dueDate: string
+  readonly currencyCode: string
+  readonly payable: string
+  /** Kesinleşmiş faturanın ödenmemiş kısmı */
+  readonly residual: string
+}
+
 export interface BillDraftRequest {
   readonly orderId: string
   readonly partnerId: string
@@ -170,6 +218,10 @@ export interface ReturnInvoiceRequest {
 export interface Bills {
   /** Bu siparişten açılmış faturalar (taslak ve iptal dahil). */
   billsOf(orderId: string): Promise<readonly SourceInvoiceRef[]>
+  /** Siparişin alış ve iade faturaları; görme yetkisi yoksa null. */
+  orderBills(orderId: string): Promise<readonly OrderBillRef[] | null>
+  /** Cari özeti (TRY, borç − alacak): tedarikçiye borç eksidir. Görme yetkisi yoksa null. */
+  balance(supplierId: string): Promise<{ balance: string; overdue: string } | null>
   /** Faturanın bu siparişe bağlı satırları (sipariş satırı × miktar). */
   billQtys(invoiceId: string, orderId: string): Promise<ReadonlyArray<{ lineId: string; qty: string }>>
   /** Taslak açar; komut çağıranın transaction'ına katılır. */

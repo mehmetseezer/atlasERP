@@ -19,7 +19,7 @@
       "finance": ">=0.1.0 <2.0.0"
     }
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events", "extensions"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "jobs", "extensions"],
   "data": {
     "tablePrefix": "purchase_",
     "tables": [
@@ -164,6 +164,7 @@
     "purchase.requisition.approve",
     "purchase.rfq.read",
     "purchase.rfq.create",
+    "purchase.rfq.write-message",
     "purchase.rfq.award",
     "purchase.agreement.read",
     "purchase.agreement.manage",
@@ -176,6 +177,7 @@
     "purchase.order.cancel",
     "purchase.order.close",
     "purchase.order.export",
+    "purchase.order.write-message",
     "purchase.order.record",
     "purchase.order.receive",
     "purchase.return.read",

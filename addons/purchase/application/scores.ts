@@ -156,7 +156,7 @@ export async function refreshScoresForOrder(deps: PurchaseDeps, ctx: Ctx, orderI
 
 // --- Toplama --------------------------------------------------------------------------------------
 
-function aggregate(
+export function aggregate(
   rows: readonly SupplierScoreRow[],
   supplierId: string,
   supplierName: string,

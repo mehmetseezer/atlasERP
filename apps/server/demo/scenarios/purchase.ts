@@ -104,6 +104,12 @@ export async function purchaseAgreement(d: Demo): Promise<void> {
     const pending = await w.ask(purchase.GetPurchaseOrder, { id: big.id })
     await approve(d, pending.number)
   }
+  // Tedarikçi siparişi aldı ve gün verdi; verdiği gün de geçti
+  await w.act(purchase.AcknowledgePurchaseOrder, await w.ask(purchase.GetPurchaseOrder, { id: big.id }), { date: w.day(-3), supplierRef: 'KS-4471', note: 'Kumaş gecikti, üç gün sonra sevk edecekler' }, 'satinalma')
+  await w.at(-4)
+  // Teyidi süresinde gelmeyen sipariş
+  const unanswered = await buy(d, partners.boya, [['boya', 60]], { expectedDate: w.day(3) })
+  await w.act(purchase.MarkPurchaseOrderSent, unanswered, {}, 'satinalma')
   await w.at(-1)
   await buy(d, partners.panel, [['sunta', 700]], { expectedDate: w.day(9), notesInternal: 'Fiyat artışından önce stok yapılacak' })
 }
@@ -134,6 +140,15 @@ export async function purchaseRequests(d: Demo): Promise<void> {
     return w.act(purchase.SubmitPurchaseRequisition, r, {}, 'uretim')
   }
   await request('Testere bıçağı yedeği azaldı', 'Bakım', v.bicak, '3', '2100')
+  // Onaylanmış ihtiyaçlar "Satın alınacaklar" listesinde birikir
+  for (const [reason, department, variantId, qty, price] of [['Kenar bantlama hattı bakımı', 'Bakım', v.rulman, '8', '310'], ['Atölye bıçak değişimi', 'Üretim', v.bicak, '4', '2100'], ['Çekmece montajı için vida', 'Üretim', v.vida, '150', '65']] as const)
+    await w.act(purchase.ApprovePurchaseRequisition, await request(reason, department, variantId, qty, price), {}, 'yonetici')
+  // Teklifleri gelmiş, kararı bekleyen istek: her kalemin ucuzu başka tedarikçide
+  let rfq = await w.run(purchase.CreateRfq, { supplierIds: [partners.hirdavat, partners.panel], deadline: w.day(1), termsText: 'Teslim fabrika', lines: [{ variantId: v.sunta, qty: '80', estimatedPrice: '1150' }, { variantId: v.ray, qty: '120', estimatedPrice: '180' }] }, 'satinalma')
+  rfq = await w.act(purchase.SendRfq, rfq, {}, 'satinalma')
+  await w.at(-3)
+  for (const [supplierId, sunta, ray, leadDays] of [[partners.hirdavat, '1240', '172', 4], [partners.panel, '1165', '189', 7]] as const)
+    rfq = await w.run(purchase.SaveBid, { rfqId: rfq.id, supplierId, currencyCode: 'TRY', leadDays, validUntil: w.day(20), lines: [{ rfqLineId: rfq.lines[0]!.id, unitPrice: sunta }, { rfqLineId: rfq.lines[1]!.id, unitPrice: ray }] }, 'satinalma')
   await w.at(-1, '15:00')
   await w.run(purchase.CreatePurchaseRequisition, { reason: 'Mağaza vitrini için lamba', department: 'Mağaza', neededBy: w.day(12), lines: [{ variantId: v.lamba, qty: '12', estimatedPrice: '640' }] }, 'satinalma')
 }

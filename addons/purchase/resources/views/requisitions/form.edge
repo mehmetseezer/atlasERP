@@ -116,12 +116,14 @@
             <th scope="col" class="ax-num">Tahmini fiyat</th>
             <th scope="col">Önerilen tedarikçi</th>
             <th scope="col">Sipariş</th>
+            <th scope="col">Durum</th>
+            <th scope="col">Teslim</th>
           @end
           @each(l in view)
             <tr>
               <td>{{ l.name }} <span class="ax-muted ax-mono">{{ l.code || '(katalog dışı)' }}</span></td>
               <td class="ax-num">{{ l.qty }}</td>
-              <td class="ax-mono">{{ l.uomCode }}</td>
+              <td>{{ l.unitName }}</td>
               <td class="ax-num">{{ l.price }}</td>
               <td>{{ l.supplier }}</td>
               <td>
@@ -131,6 +133,14 @@
                   <span class="ax-muted">–</span>
                 @end
               </td>
+              <td>
+                @if(l.progress)
+                  @!component('ui::components/badge', l.progress)
+                @else
+                  –
+                @end
+              </td>
+              <td style="white-space: nowrap">{{ l.due || '–' }}</td>
             </tr>
           @end
         @end
@@ -168,7 +178,7 @@
               <tr>
                 <td><input type="checkbox" name="c_{{ l.id }}" value="true" checked aria-label="Aktar: {{ l.name }}" /></td>
                 <td>{{ l.name }} <span class="ax-muted ax-mono">{{ l.code }}</span></td>
-                <td class="ax-num">{{ l.qty }} {{ l.uomCode }}</td>
+                <td class="ax-num">{{ l.qty }} {{ l.unitName }}</td>
                 <td>
                   @!component('ui::components/select', { name: 's_' + l.id, value: l.supplierId, options: options.suppliers, searchable: true, placeholder: 'Tedarikçi seçin', size: 'sm' })
                 </td>

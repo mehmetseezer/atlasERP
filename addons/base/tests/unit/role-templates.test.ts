@@ -25,7 +25,7 @@ describe('hazır iş rolleri', () => {
       'Satış temsilcisi': ['stock.transfer.read', 'finance.balance.read'],
       'Satış yöneticisi': ['stock.transfer.read', 'stock.order.request', 'finance.ledger.read', 'finance.invoice.create', 'base.approval.read', 'base.user.read'],
       'Filo sorumlusu': ['finance.vendor-bill.create', 'product.product.read'],
-      'Satın alma uzmanı': ['base.company.read', 'stock.order.request', 'finance.vendor-bill.create', 'base.approval.read', 'contacts.partner.read-all'],
+      'Satın alma uzmanı': ['base.company.read', 'stock.order.request', 'stock.transfer.read', 'finance.balance.read', 'purchase.order.write-message', 'finance.vendor-bill.create', 'base.approval.read', 'contacts.partner.read-all'],
       'Depo sorumlusu': ['stock.order.request', 'maintenance.request.create'],
       'Üretim planlamacı': ['purchase.requisition.submit', 'base.approval.read'],
       'Üretim operatörü': ['maintenance.request.create'],

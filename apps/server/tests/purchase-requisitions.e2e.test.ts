@@ -267,6 +267,6 @@ describe('Satın alma · talep ve siparişe aktarma', () => {
       expect(res.status, path).toBe(200)
       expect(res.text, path).not.toContain('@!component')
     }
-    expect((await client.request('GET', '/purchase/workspace')).text).toContain('Siparişe aktarılacak talepler')
+    expect((await client.request('GET', '/purchase/workspace')).text).toContain('Satın alınacak talep satırı')
   })
 })

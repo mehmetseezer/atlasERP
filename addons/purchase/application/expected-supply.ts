@@ -52,7 +52,8 @@ export async function expectedLines(deps: PurchaseDeps): Promise<ExpectedLine[]>
         warehouseId: o.warehouse_id ?? '',
         qty: qtyText(left),
         uomCode: l.uom_code,
-        date: l.expected_date || o.expected_date,
+        // Tedarikçi yeni bir gün verdiyse plan ona göre yapılır.
+        date: o.promised_date || l.expected_date || o.expected_date,
         source: { type: 'purchase.order', id: o.id, no: o.number },
         fromSuggestion: o.status === 'draft' && suggested.has(o.id),
       })

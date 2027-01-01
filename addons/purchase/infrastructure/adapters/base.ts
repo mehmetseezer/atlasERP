@@ -2,6 +2,8 @@
 import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
+  GetCompany,
+  GetCompanyLogo,
   GetCurrencyRate,
   ListColleagues,
   ListCurrencies,
@@ -37,6 +39,20 @@ export function baseReferences(bus: () => QueryBus): References {
     currencies: async () => (await bus().ask(ListCurrencies, {})).map((c) => c.code),
     paymentTerms: async () => (await bus().ask(ListPaymentTerms, {})).map((t) => ({ id: t.id, name: t.name })),
     incoterms: async () => (await bus().ask(ListIncoterms, {})).map((i) => ({ code: i.code, name: i.name })),
+    async company() {
+      const c = await bus().ask(GetCompany, {})
+      return {
+        legalName: c.legalName,
+        tradeName: c.tradeName,
+        address: c.address,
+        phone: c.phone,
+        email: c.email,
+        taxOffice: c.taxOffice,
+        taxNumber: c.taxNumber,
+        mersisNo: c.mersisNo,
+      }
+    },
+    logo: async () => (await bus().ask(GetCompanyLogo, {})) ?? undefined,
     users: async () => (await bus().ask(ListColleagues, {})).map((u) => ({ id: u.id, name: u.name })),
   }
 }

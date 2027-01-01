@@ -12,6 +12,9 @@
     <input type="hidden" name="version" value="{{ settings.version }}" />
     @component('ui::components/accordion', { title: 'Sipariş ve mal kabul', open: true })
       <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tedarikçi teyidi' })
+          @!component('ui::components/input', { name: 'ackDays', label: 'Teyit süresi (gün)', value: String(values.ackDays), error: err('ackDays'), hint: 'Siparişi iletip bu kadar gün yanıt alamayan alıcıya hatırlatılır.', attributes: { inputmode: 'numeric' } })
+        @end
         @component('ui::components/field_group', { title: 'Mal kabul' })
           @!component('ui::components/checkbox', { name: 'receiptOnConfirm', value: 'true', checked: !!values.receiptOnConfirm, label: 'Sipariş onaylanınca mal kabul emri açılsın', description: 'Stok modülü kuruluysa geçerlidir.' })
           @!component('ui::components/input', { name: 'receiptTolerance', label: 'Kabul toleransı (%)', value: String(values.receiptTolerance), error: err('receiptTolerance'), hint: 'Sipariş miktarının en çok bu oranda fazlası kabul edilebilir.', attributes: { inputmode: 'decimal' } })

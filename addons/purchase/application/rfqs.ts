@@ -4,7 +4,7 @@
  * yerel paraya çevirir, teslim süresi ve ödeme koşulunu yan yana gösterir; en düşük vurgulanır ama
  * seçim kullanıcıdadır ve en düşük seçilmediyse gerekçe ister.
  */
-import { DomainError, Money, NotFoundError, Quantity, ValidationError, convertMoney, __, sourceText, translated } from '@atlas/kernel'
+import { AuthorizationError, DomainError, Money, NotFoundError, Quantity, ValidationError, convertMoney, __, sourceText, translated } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -28,6 +28,7 @@ import {
   SendRfq,
   UpdateRfq,
   PageRfqs,
+  type AwardRfqInput,
   type BidInput,
   type RfqComparisonDto,
   type RfqDetailDto,
@@ -35,11 +36,11 @@ import {
   type RfqInput,
 } from '../contracts/index.ts'
 import { computePurchaseLine, netUnitPrice, normalizeQty, parsePercent, percentText, qty } from '../domain/purchase.ts'
-import { DATE, LOCAL_CURRENCY, today, type PurchaseDeps } from './deps.ts'
+import { DATE, LOCAL_CURRENCY, SP_MANAGE, today, type PurchaseDeps } from './deps.ts'
 import { PRICE, QTY } from './lines.ts'
 import { createOrder } from './orders.ts'
 import { REQUISITION_RESOURCE, refreshProgress } from './requisitions.ts'
-import type { BidLineRow, BidRow, RfqLineRow, RfqRow } from './rows.ts'
+import type { BidLineRow, BidRow, OrderLineRow, RfqLineRow, RfqRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { supplierNames, variantNames, orderSearch } from './supplier-prices.ts'
 
@@ -53,19 +54,19 @@ export const RFQ_SEQUENCE = translated({
   label: 'Teklif isteği',
 } as const)
 export const RFQ_RESOURCE = 'purchase.rfq'
-const RFQ_READ = { permission: 'purchase.rfq.read' } as const
-const RFQ_CREATE = { permission: 'purchase.rfq.create' } as const
+export const RFQ_READ = { permission: 'purchase.rfq.read' } as const
+export const RFQ_CREATE = { permission: 'purchase.rfq.create' } as const
 const RFQ_AWARD = { permission: 'purchase.rfq.award' } as const
 const ZERO = parsePercent('0')!
 const dot = (v: string) => v.replace(',', '.')
-const ids = (json: string): string[] => {
+export const ids = (json: string): string[] => {
   const v = JSON.parse(json || '[]') as unknown
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 }
 
 // --- Okuma -------------------------------------------------------------------------------------
 
-async function loadRfq(deps: PurchaseDeps, id: string, lock = false): Promise<RfqRow> {
+export async function loadRfq(deps: PurchaseDeps, id: string, lock = false): Promise<RfqRow> {
   const row = lock ? await deps.t.rfqs.lockForUpdate({ id }) : await deps.t.rfqs.findOne({ id })
   if (!row) throw new NotFoundError(__('Teklif isteği bulunamadı.'))
   return row
@@ -90,6 +91,7 @@ function toRfq(r: RfqRow, suppliers: Names, bidCount: number, orderNo: string): 
     winnerBidId: r.winner_bid_id,
     awardReason: r.award_reason,
     orderId: r.order_id,
+    sentAt: r.sent_at,
     orderNo,
     bidCount,
     version: r.version,
@@ -97,7 +99,7 @@ function toRfq(r: RfqRow, suppliers: Names, bidCount: number, orderNo: string): 
   }
 }
 
-async function detail(deps: PurchaseDeps, id: string): Promise<RfqDetailDto> {
+export async function rfqDetail(deps: PurchaseDeps, id: string): Promise<RfqDetailDto> {
   const r = await loadRfq(deps, id)
   const [lines, bids, suppliers, variants] = await Promise.all([
     rfqLines(deps, id),
@@ -107,9 +109,11 @@ async function detail(deps: PurchaseDeps, id: string): Promise<RfqDetailDto> {
   ])
   const bidLines = new Map<string, BidLineRow[]>()
   for (const b of bids) bidLines.set(b.id, await deps.t.bidLines.find({ bid_id: b.id }))
-  const order = r.order_id ? await deps.t.orders.findOne({ id: r.order_id }) : undefined
+  const orders = await deps.t.orders.find({ rfq_id: id }, { orderBy: [['created_at', 'asc']] })
   return {
-    ...toRfq(r, suppliers, bids.length, order?.number ?? ''),
+    ...toRfq(r, suppliers, bids.length, orders.map((o) => o.number).join(', ')),
+    orders: orders.map((o) => ({ id: o.id, number: o.number, status: o.status, supplierName: suppliers.get(o.supplier_id)?.name ?? '' })),
+    mailedSupplierIds: ids(r.mailed_supplier_ids),
     lines: lines.map((l) => ({
       id: l.id,
       sequence: l.sequence,
@@ -138,6 +142,7 @@ async function detail(deps: PurchaseDeps, id: string): Promise<RfqDetailDto> {
         discount: l.discount,
         qtyOffered: l.qty_offered,
         leadDays: l.lead_days,
+        isAwarded: l.is_awarded === 1,
       })),
     })),
   }
@@ -145,7 +150,7 @@ async function detail(deps: PurchaseDeps, id: string): Promise<RfqDetailDto> {
 
 /** Karşılaştırma (iş kuralı 3): teklif para birimindeki net birim fiyat bugünkü kurla TL'ye çevrilir. */
 async function compare(deps: PurchaseDeps, ctx: Ctx, id: string): Promise<RfqComparisonDto> {
-  const d = await detail(deps, id)
+  const d = await rfqDetail(deps, id)
   const date = today(ctx)
   const terms = new Map((await deps.refs.paymentTerms()).map((t) => [t.id, t.name]))
   const rates = new Map<string, string>()
@@ -352,6 +357,33 @@ async function writeLines(
   for (const l of lines) await deps.t.rfqLines.insert({ ...l, id: ctx.newId(), company_id: ctx.companyId!, rfq_id: id })
 }
 
+/** Talep satırları teklif isteğine bağlanır: talepte "teklif toplanıyor" görünür, satın alınacaklarda sıradan çıkar. */
+async function linkRequisitions(deps: PurchaseDeps, id: string) {
+  for (const l of await rfqLines(deps, id)) for (const rl of ids(l.requisition_line_ids)) await deps.t.requisitionLines.update({ id: rl }, { rfq_line_id: l.id })
+}
+async function releaseRequisitions(deps: PurchaseDeps, id: string) {
+  for (const l of await rfqLines(deps, id)) for (const rl of await deps.t.requisitionLines.find({ rfq_line_id: l.id })) await deps.t.requisitionLines.update({ id: rl.id }, { rfq_line_id: null })
+}
+
+/** Taslağı gönderildi yapar; eşiği aşan istekte en az tedarikçi sayısı aranır. */
+export async function markRfqSent(deps: PurchaseDeps, ctx: Ctx, id: string, version: number): Promise<void> {
+  const r = await loadRfq(deps, id, true)
+  if (r.status !== 'draft') throw new DomainError(__('Yalnızca taslak teklif isteği gönderilebilir.'))
+  const settings = await loadSettings(deps)
+  const threshold = Money.parse(settings.rfq_threshold || '0', LOCAL_CURRENCY)
+  const applies = threshold.isZero() || Money.parse(r.estimated_total, LOCAL_CURRENCY).compare(threshold) >= 0
+  const count = ids(r.supplier_ids).length
+  if (applies && count < settings.rfq_min_suppliers)
+    throw new ValidationError(
+      __('Bu teklif isteği en az {rfq_min_suppliers} tedarikçiye gönderilmeli (şu an {count}).', { rfq_min_suppliers: settings.rfq_min_suppliers, count }),
+      [{ path: 'supplierIds', message: __('en az {rfq_min_suppliers} tedarikçi', { rfq_min_suppliers: settings.rfq_min_suppliers }) }]
+    )
+  const now = ctx.now().toISOString()
+  await deps.t.rfqs.updateVersioned({ id: r.id }, version, { status: 'sent', sent_at: now, updated_at: now })
+  await ctx.activity.note(RFQ_RESOURCE, r.id, sourceText('Teklif isteği {count} tedarikçiye gönderildi.', { count }))
+  ctx.audit.resource(RFQ_RESOURCE, r.id, { status: { before: 'draft', after: 'sent' } })
+}
+
 function readBid(input: unknown): BidInput {
   const r = new InputReader(input)
   const out: Record<string, unknown> = {
@@ -395,6 +427,44 @@ function readBid(input: unknown): BidInput {
   return out as unknown as BidInput
 }
 
+/** Seçilen teklif satırın en düşük fiyatıyla aynı mı (eşit fiyatta seçim serbesttir) */
+function sameOffer(line: RfqComparisonDto['lines'][number], bidId: string): boolean {
+  const price = (id: string | null) => line.offers.find((o) => o.bidId === id)?.unitPriceLocal
+  return line.lowestBidId === bidId || (!!price(bidId) && price(bidId) === price(line.lowestBidId))
+}
+
+/** Kazanan fiyat (iskonto düşülmüş) tedarikçi fiyat listesine yazılır: aynı ürün ve para biriminin kademesiz kaydı güncellenir. */
+async function saveWinningPrice(deps: PurchaseDeps, ctx: Ctx, bid: BidRow, line: RfqLineRow, ordered: OrderLineRow) {
+  const unit = (await deps.products.purchasable(line.variant_id)).purchaseUomCode
+  // Tedarikçi fiyatı satın alma birimindedir; başka birimde alınan teklif listeye yazılmaz.
+  if (line.uom_code !== unit) return
+  const now = ctx.now().toISOString()
+  const values = {
+    unit_price: netUnitPrice(ordered.line_subtotal, ordered.qty_ordered),
+    lead_days: bid.lead_days,
+    valid_from: today(ctx),
+    valid_to: bid.valid_until >= today(ctx) ? bid.valid_until : '',
+    updated_at: now,
+  }
+  const known = (await deps.t.supplierPrices.find({ supplier_id: bid.supplier_id, variant_id: line.variant_id, currency_code: bid.currency_code })).find((p) => qty(p.min_qty).isZero())
+  if (known) await deps.t.supplierPrices.update({ id: known.id }, { ...values, version: known.version + 1 })
+  else
+    await deps.t.supplierPrices.insert({
+      id: ctx.newId(),
+      company_id: ctx.companyId!,
+      supplier_id: bid.supplier_id,
+      variant_id: line.variant_id,
+      supplier_product_code: '',
+      supplier_product_name: '',
+      min_qty: '0',
+      currency_code: bid.currency_code,
+      is_preferred: 0,
+      version: 1,
+      created_at: now,
+      ...values,
+    })
+}
+
 // --- İşleyiciler -------------------------------------------------------------------------------
 
 export function rfqQueryHandlers(deps: PurchaseDeps) {
@@ -409,8 +479,8 @@ export function rfqQueryHandlers(deps: PurchaseDeps) {
       const bids = await deps.t.bids.find({})
       const out: RfqDto[] = []
       for (const r of rows) {
-        const order = r.order_id ? await deps.t.orders.findOne({ id: r.order_id }) : undefined
-        out.push(toRfq(r, suppliers, bids.filter((b) => b.rfq_id === r.id).length, order?.number ?? ''))
+        const orders = r.status === 'awarded' ? await deps.t.orders.find({ rfq_id: r.id }, { orderBy: [['created_at', 'asc']] }) : []
+        out.push(toRfq(r, suppliers, bids.filter((b) => b.rfq_id === r.id).length, orders.map((o) => o.number).join(', ')))
       }
       return out
     },
@@ -429,12 +499,12 @@ export function rfqQueryHandlers(deps: PurchaseDeps) {
       const [suppliers, bids, orders] = await Promise.all([
         supplierNames(deps, found.rows.flatMap((r) => ids(r.supplier_ids))),
         deps.t.bids.select({ where: { rfq_id: { in: found.rows.map((r) => r.id) } } }),
-        deps.t.orders.select({ where: { id: { in: found.rows.flatMap((r) => r.order_id ?? []) } } }),
+        deps.t.orders.select({ where: { rfq_id: { in: found.rows.map((r) => r.id) } }, orderBy: [['created_at', 'asc']] }),
       ])
-      const numbers = new Map(orders.map((o) => [o.id, o.number]))
+      const numbers = Map.groupBy(orders, (o) => o.rfq_id)
       return {
         ...found,
-        rows: found.rows.map((r) => toRfq(r, suppliers, bids.filter((b) => b.rfq_id === r.id).length, numbers.get(r.order_id ?? '') ?? '')),
+        rows: found.rows.map((r) => toRfq(r, suppliers, bids.filter((b) => b.rfq_id === r.id).length, (numbers.get(r.id) ?? []).map((o) => o.number).join(', '))),
       }
     },
   }
@@ -448,7 +518,7 @@ export function rfqQueryHandlers(deps: PurchaseDeps) {
     query: GetRfq,
     access: RFQ_READ,
     validate: idOnly,
-    handle: (input) => detail(deps, input.id),
+    handle: (input) => rfqDetail(deps, input.id),
   }
   const comparison: QueryHandlerRegistration<{ id: string }, RfqComparisonDto> = {
     query: GetRfqComparison,
@@ -483,18 +553,16 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
         order_id: null,
         sent_at: '',
         awarded_at: '',
+        mailed_supplier_ids: '[]',
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await deps.t.rfqs.insert(row)
       await writeLines(deps, ctx, row.id, built.lines)
-      // Talep satırları teklif isteğine bağlanır (talep listesinde "teklifte" görünür).
-      for (const l of await rfqLines(deps, row.id))
-        for (const rl of ids(l.requisition_line_ids))
-          await deps.t.requisitionLines.update({ id: rl }, { rfq_line_id: l.id })
+      await linkRequisitions(deps, row.id)
       ctx.audit.resource(RFQ_RESOURCE, row.id)
-      return detail(deps, row.id)
+      return rfqDetail(deps, row.id)
     },
   }
 
@@ -514,9 +582,11 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
         estimated_total: built.total,
         updated_at: ctx.now().toISOString(),
       })
+      await releaseRequisitions(deps, r.id)
       await writeLines(deps, ctx, r.id, built.lines)
+      await linkRequisitions(deps, r.id)
       ctx.audit.resource(RFQ_RESOURCE, r.id)
-      return detail(deps, r.id)
+      return rfqDetail(deps, r.id)
     },
   }
 
@@ -525,22 +595,8 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
     access: RFQ_CREATE,
     validate: ref,
     async handle(input, ctx) {
-      const r = await loadRfq(deps, input.id, true)
-      if (r.status !== 'draft') throw new DomainError(__('Yalnızca taslak teklif isteği gönderilebilir.'))
-      const settings = await loadSettings(deps)
-      const threshold = Money.parse(settings.rfq_threshold || '0', LOCAL_CURRENCY)
-      const applies = threshold.isZero() || Money.parse(r.estimated_total, LOCAL_CURRENCY).compare(threshold) >= 0
-      const count = ids(r.supplier_ids).length
-      if (applies && count < settings.rfq_min_suppliers)
-        throw new ValidationError(
-          __('Bu teklif isteği en az {rfq_min_suppliers} tedarikçiye gönderilmeli (şu an {count}).', { rfq_min_suppliers: settings.rfq_min_suppliers, count }),
-          [{ path: 'supplierIds', message: __('en az {rfq_min_suppliers} tedarikçi', { rfq_min_suppliers: settings.rfq_min_suppliers }) }]
-        )
-      const now = ctx.now().toISOString()
-      await deps.t.rfqs.updateVersioned({ id: r.id }, input.version, { status: 'sent', sent_at: now, updated_at: now })
-      await ctx.activity.note(RFQ_RESOURCE, r.id, sourceText('Teklif isteği {count} tedarikçiye gönderildi.', { count }))
-      ctx.audit.resource(RFQ_RESOURCE, r.id, { status: { before: 'draft', after: 'sent' } })
-      return detail(deps, r.id)
+      await markRfqSent(deps, ctx, input.id, input.version)
+      return rfqDetail(deps, input.id)
     },
   }
 
@@ -611,123 +667,151 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
           discount: percentText(parsePercent(l.discount ?? '')!),
           qty_offered: normalizeQty(dot(l.qtyOffered ?? lines.get(l.rfqLineId)!.qty)),
           lead_days: l.leadDays ?? null,
+          is_awarded: 0,
         })
       await deps.t.rfqs.update({ id: r.id }, { status: 'bids_received', updated_at: now })
       const supplier = (await supplierNames(deps)).get(input.supplierId)?.name ?? ''
       await ctx.activity.note(RFQ_RESOURCE, r.id, `${supplier} teklifi ${existing ? sourceText('güncellendi') : sourceText('girildi')}.`)
-      return detail(deps, r.id)
+      return rfqDetail(deps, r.id)
     },
   }
 
-  const award: CommandHandlerRegistration<
-    { id: string; version: number; bidId: string; reason?: string },
-    RfqDetailDto
-  > = {
+  const award: CommandHandlerRegistration<AwardRfqInput, RfqDetailDto> = {
     command: AwardRfq,
     access: RFQ_AWARD,
     validate(input) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const bidId = r.text('bidId', { required: true, pattern: ID }) ?? ''
+      const bidId = r.text('bidId', { pattern: ID })
       const reason = r.text('reason', { max: 500 })
+      const savePrices = r.bool('savePrices') ?? false
+      const raw = (input as { lines?: unknown } | null)?.lines
+      const lines: Array<{ rfqLineId: string; bidId: string }> = []
+      if (raw !== undefined && !Array.isArray(raw)) r.issues.push({ path: 'lines', message: __('dizi olmalı') })
+      for (const [i, item] of (Array.isArray(raw) ? raw : []).entries()) {
+        const l = new InputReader(item)
+        lines.push({ rfqLineId: l.text('rfqLineId', { required: true, pattern: ID }) ?? '', bidId: l.text('bidId', { required: true, pattern: ID }) ?? '' })
+        r.absorb(`lines.${i}`, l)
+      }
+      if (!bidId && !lines.length) r.issues.push({ path: 'bidId', message: __('kazanan teklifi seçin') })
       r.done()
-      return { id, version, bidId, ...(reason ? { reason } : {}) }
+      return { id, version, ...(bidId ? { bidId } : { lines }), ...(reason ? { reason } : {}), ...(savePrices ? { savePrices } : {}) }
     },
     async handle(input, ctx) {
       const r = await loadRfq(deps, input.id, true)
       if (r.status !== 'bids_received')
         throw new DomainError(__('Kazanan yalnızca teklifleri alınmış teklif isteğinde seçilir.'))
-      const bid = await deps.t.bids.findOne({ id: input.bidId, rfq_id: r.id })
-      if (!bid) throw new ValidationError(__('Geçersiz girdi'), [{ path: 'bidId', message: __('teklif bulunamadı') }])
+      const bids = new Map((await deps.t.bids.find({ rfq_id: r.id })).map((b) => [b.id, b]))
+      const lines = await rfqLines(deps, r.id)
+      const offers = new Map<string, BidLineRow[]>()
+      for (const b of bids.values()) offers.set(b.id, await deps.t.bidLines.find({ bid_id: b.id }))
+      const offerOf = (bidId: string, lineId: string) => offers.get(bidId)?.find((o) => o.rfq_line_id === lineId)
+      const fail = (path: string, message: string) => new ValidationError(__('Geçersiz girdi'), [{ path, message }])
+      if (input.bidId && !bids.has(input.bidId)) throw fail('bidId', __('teklif bulunamadı'))
+      const chosen = new Map(input.bidId ? lines.filter((l) => offerOf(input.bidId!, l.id)).map((l) => [l.id, input.bidId!]) : input.lines!.map((l) => [l.rfqLineId, l.bidId]))
+      for (const [lineId, bidId] of chosen)
+        if (!offerOf(bidId, lineId)) throw fail('lines', __('seçilen tedarikçi bu satıra teklif vermedi'))
       const comparison = await compare(deps, ctx, r.id)
-      const settings = await loadSettings(deps)
-      // İş kuralı 3: en düşük teklif seçilmediyse gerekçe istenir.
-      if (comparison.lowestBidId && comparison.lowestBidId !== bid.id && settings.require_award_reason && !input.reason)
+      const winners = [...new Set(chosen.values())]
+      // İş kuralı 3: en düşük teklif seçilmediyse gerekçe istenir. Bölünen istekte her satır kendi en düşüğüyle karşılaştırılır.
+      const dearer =
+        winners.length === 1 && chosen.size === lines.filter((l) => offerOf(winners[0]!, l.id)).length
+          ? !!comparison.lowestBidId && comparison.lowestBidId !== winners[0]
+          : comparison.lines.some((l) => chosen.has(l.rfqLineId) && !!l.lowestBidId && !sameOffer(l, chosen.get(l.rfqLineId)!))
+      if (dearer && (await loadSettings(deps)).require_award_reason && !input.reason)
         throw new ValidationError(__('En düşük teklif seçilmedi; seçim gerekçesini yazın.'), [
           { path: 'reason', message: __('en düşük teklif seçilmediğinde gerekçe zorunlu') },
         ])
+      if (input.savePrices && !(await ctx.can(SP_MANAGE.permission))) throw new AuthorizationError(__('Tedarikçi fiyatlarını güncelleme yetkiniz yok.'))
       await deps.t.rfqs.updateVersioned({ id: r.id }, input.version, { updated_at: ctx.now().toISOString() })
-      const lines = await rfqLines(deps, r.id)
-      const offered = await deps.t.bidLines.find({ bid_id: bid.id })
-      const orderLines = lines
-        .map((l) => ({ l, o: offered.find((x) => x.rfq_line_id === l.id) }))
-        .filter((x): x is { l: RfqLineRow; o: BidLineRow } => !!x.o)
-      const leadDays = bid.lead_days
       const orderDate = today(ctx)
-      const expected =
-        leadDays !== null
-          ? new Date(Date.parse(`${orderDate}T00:00:00Z`) + leadDays * 86_400_000).toISOString().slice(0, 10)
-          : undefined
-      const orderId = await createOrder(
-        deps,
-        ctx,
-        {
-          supplierId: bid.supplier_id,
-          orderDate,
-          currencyCode: bid.currency_code,
-          ...(bid.payment_term_id ? { paymentTermId: bid.payment_term_id } : {}),
-          ...(expected ? { expectedDate: expected } : {}),
-          ...(r.buyer_user_id ? { buyerUserId: r.buyer_user_id } : {}),
-          notesInternal: sourceText('Teklif isteği {number}', { number: r.number }),
-          lines: orderLines.map(({ l, o }) => {
-            const req = ids(l.requisition_line_ids)
-            return {
-              variantId: l.variant_id,
-              qty: o.qty_offered,
-              uomCode: l.uom_code,
-              description: l.description,
-              unitPrice: o.unit_price,
-              discount: o.discount,
-              ...(req.length === 1 ? { requisitionLineId: req[0]! } : {}),
-            }
-          }),
-        },
-        { rfqId: r.id }
-      )
-      const order = (await deps.t.orders.findOne({ id: orderId }))!
       const now = ctx.now().toISOString()
-      await deps.t.bids.update({ id: bid.id }, { is_winner: 1, updated_at: now })
+      const names = await supplierNames(deps)
+      const touched = new Map<string, string[]>()
+      const opened: Array<{ id: string; number: string; supplier: string }> = []
+      for (const bidId of winners) {
+        const bid = bids.get(bidId)!
+        const won = lines.filter((l) => chosen.get(l.id) === bidId).map((l) => ({ l, o: offerOf(bidId, l.id)! }))
+        // Satıra özel süre verildiyse sipariş en geç gelen satıra göre beklenir.
+        const lead = won.map(({ o }) => o.lead_days ?? bid.lead_days).filter((d): d is number => d !== null)
+        const expected = lead.length ? new Date(Date.parse(`${orderDate}T00:00:00Z`) + Math.max(...lead) * 86_400_000).toISOString().slice(0, 10) : undefined
+        const open = new Set<string>()
+        for (const { l } of won)
+          for (const rl of ids(l.requisition_line_ids)) {
+            const line = await deps.t.requisitionLines.findOne({ id: rl })
+            if (line && !line.order_line_id) {
+              open.add(rl)
+              touched.set(line.requisition_id, [])
+            }
+          }
+        const orderId = await createOrder(
+          deps,
+          ctx,
+          {
+            supplierId: bid.supplier_id,
+            orderDate,
+            currencyCode: bid.currency_code,
+            ...(bid.payment_term_id ? { paymentTermId: bid.payment_term_id } : {}),
+            ...(expected ? { expectedDate: expected } : {}),
+            ...(r.buyer_user_id ? { buyerUserId: r.buyer_user_id } : {}),
+            notesInternal: sourceText('Teklif isteği {number}', { number: r.number }),
+            lines: won.map(({ l, o }) => {
+              const req = ids(l.requisition_line_ids)
+              return {
+                variantId: l.variant_id,
+                qty: o.qty_offered,
+                uomCode: l.uom_code,
+                description: l.description,
+                unitPrice: o.unit_price,
+                discount: o.discount,
+                ...(req.length === 1 ? { requisitionLineId: req[0]! } : {}),
+              }
+            }),
+          },
+          { rfqId: r.id }
+        )
+        // Talep satırları açılan sipariş satırına bağlanır.
+        const created = await deps.t.orderLines.find({ order_id: orderId }, { orderBy: [['sequence', 'asc']] })
+        for (const [i, { l, o }] of won.entries()) {
+          for (const rl of ids(l.requisition_line_ids)) if (open.has(rl)) await deps.t.requisitionLines.update({ id: rl }, { order_id: orderId, order_line_id: created[i]!.id })
+          await deps.t.bidLines.update({ id: o.id }, { is_awarded: 1 })
+          if (input.savePrices) await saveWinningPrice(deps, ctx, bid, l, created[i]!)
+        }
+        await deps.t.bids.update({ id: bid.id }, { is_winner: 1, updated_at: now })
+        opened.push({ id: orderId, number: (await deps.t.orders.findOne({ id: orderId }))!.number, supplier: names.get(bid.supplier_id)?.name ?? '' })
+      }
+      // Kimseye verilmeyen satırın talebi yeniden satın alınacaklara düşer.
+      for (const l of lines.filter((x) => !chosen.has(x.id)))
+        for (const rl of await deps.t.requisitionLines.find({ rfq_line_id: l.id })) await deps.t.requisitionLines.update({ id: rl.id }, { rfq_line_id: null })
       await deps.t.rfqs.update(
         { id: r.id },
         {
           status: 'awarded',
-          winner_bid_id: bid.id,
+          // Birden çok kazanan varsa tek "kazanan teklif" yoktur; siparişler `rfq_id` ile bulunur.
+          winner_bid_id: winners.length === 1 ? winners[0]! : null,
           award_reason: input.reason ?? '',
-          order_id: orderId,
+          order_id: opened[0]!.id,
           awarded_at: now,
           updated_at: now,
         }
       )
-      // Talep satırları açılan sipariş satırına bağlanır.
-      const created = await deps.t.orderLines.find({ order_id: orderId }, { orderBy: [['sequence', 'asc']] })
-      const touched = new Set<string>()
-      for (const [i, { l }] of orderLines.entries()) {
-        const ol = created[i]
-        if (!ol) continue
-        for (const rl of ids(l.requisition_line_ids)) {
-          const line = await deps.t.requisitionLines.findOne({ id: rl })
-          if (!line || line.order_line_id) continue
-          await deps.t.requisitionLines.update({ id: rl }, { order_id: orderId, order_line_id: ol.id })
-          touched.add(line.requisition_id)
-        }
-      }
-      for (const rid of touched) {
+      const numbers = opened.map((o) => o.number).join(', ')
+      for (const rid of touched.keys()) {
         await refreshProgress(deps, ctx, rid)
-        await ctx.activity.note(
-          REQUISITION_RESOURCE,
-          rid,
-          sourceText('{number} teklif isteğinden {number2} siparişi açıldı.', { number: r.number, number2: order.number })
-        )
+        await ctx.activity.note(REQUISITION_RESOURCE, rid, sourceText('{number} teklif isteğinden {number2} siparişi açıldı.', { number: r.number, number2: numbers }))
       }
-      const supplier = (await supplierNames(deps)).get(bid.supplier_id)?.name ?? ''
       await ctx.activity.note(
         RFQ_RESOURCE,
         r.id,
-        sourceText('Kazanan: {supplier}; {number} taslak siparişi açıldı.{reason}', { supplier, number: order.number, reason: input.reason ? sourceText(' Gerekçe: {reason}', { reason: input.reason }) : '' })
+        sourceText('Kazanan: {supplier}; {number} taslak siparişi açıldı.{reason}', {
+          supplier: opened.map((o) => o.supplier).join(', '),
+          number: numbers,
+          reason: input.reason ? sourceText(' Gerekçe: {reason}', { reason: input.reason }) : '',
+        })
       )
       ctx.audit.resource(RFQ_RESOURCE, r.id, { status: { before: r.status, after: 'awarded' } })
-      return detail(deps, r.id)
+      return rfqDetail(deps, r.id)
     },
   }
 
@@ -743,11 +827,9 @@ export function rfqCommandHandlers(deps: PurchaseDeps) {
         status: 'cancelled',
         updated_at: ctx.now().toISOString(),
       })
-      for (const l of await rfqLines(deps, r.id))
-        for (const rl of ids(l.requisition_line_ids))
-          await deps.t.requisitionLines.update({ id: rl }, { rfq_line_id: null })
+      await releaseRequisitions(deps, r.id)
       ctx.audit.resource(RFQ_RESOURCE, r.id, { status: { before: r.status, after: 'cancelled' } })
-      return detail(deps, r.id)
+      return rfqDetail(deps, r.id)
     },
   }
 
