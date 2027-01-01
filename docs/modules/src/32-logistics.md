@@ -55,7 +55,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. Komut verdiği: `finance` (`Cre
 8. Yenisi girilen belge "yenilendi" olur, eskisi için uyarı gitmez. Sözleşme ve "diğer" türünde birden çok belge geçerli kalabilir.
 9. Nakliyeci faturası açıkken seferin nakliyecisi ve tutarı değişmez.
 10. Nakliyeci faturasına ve ayarla satış faturasına, KDV dahil tutar yılın sınırını aşıyorsa tevkifat kodu yazılır. Nakliyeciye devredilen taşımanın satış faturasına yazılmaz. Taslağı finans kontrol eder.
-11. Bir işin durakları yazıldığı sırada kalır. Seferde birden çok iş varsa günü önce olan nokta, aynı gün yükleme, sonra saati önce olan gelir. Harita bağlantısı en çok 5 noktayı taşır; uzun rota bölümlere ayrılır. Adres, yalnızca bağlantıya basılınca Google'a gider.
+11. Bir işin durakları yazıldığı sırada kalır. Seferde birden çok iş varsa günü önce olan nokta, aynı gün yükleme, sonra saati önce olan gelir. Harita bağlantısı en çok 5 noktayı taşır; uzun rota bölümlere ayrılır. Ayarlara Google Haritalar anahtarı girilirse rota sefer ekranında haritada çizilir (en çok 22 nokta) ve adresler sefer açıldığında Google'a gider; anahtar yoksa yalnızca bağlantıya basılınca gider. Şoför sayfasında gömülü harita yoktur.
 
 ## Şoför bağlantısı
 
@@ -76,7 +76,7 @@ Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusun
 
 ## Ayarlar
 
-Süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu (624), satış ve alış faturasında tevkifat.
+Süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu (624), satış ve alış faturasında tevkifat, Google Haritalar anahtarı (Maps Embed API).
 
 ## Kabul kriterleri
 

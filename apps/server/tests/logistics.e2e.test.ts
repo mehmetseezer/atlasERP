@@ -161,7 +161,17 @@ describe('Nakliye', () => {
       const at = ['Gebze, Kocaeli', 'Gemlik, Bursa', 'Akhisar, Manisa', 'Kemalpaşa, İzmir'].map((p) => text.indexOf(p, text.indexOf('data-route')))
       expect(at.every((x, i) => x > (at[i - 1] ?? 0))).toBe(true)
       expect(text).toContain('https://www.google.com/maps/dir/?api=1')
+      expect(text).not.toContain('<iframe')
     }
+    // Anahtar girilince harita sefer ekranında açılır; şoför sayfasına anahtar yazılmaz.
+    const settings = await ask<Record<string, unknown>>('get-settings')
+    await expect(run('update-settings', { ...settings, mapKey: 'kısa' })).rejects.toThrow()
+    const mapKey = 'ornek-harita-anahtari-123'
+    await run('update-settings', { ...settings, mapKey })
+    const page = await web.get(`/logistics/trips/${trip.id}`)
+    expect(page.text).toContain(`src="https://www.google.com/maps/embed/v1/directions?key=${mapKey}`)
+    expect(page.headers.get('content-security-policy')).toContain('frame-src \'self\' https://www.google.com/maps/embed/')
+    expect((await harness.client().get(`/logistics/driver/${trip.token}`)).text).not.toContain(mapKey)
   })
 
   it('yalnız kendi yükünü taşıyabilen nakliyeciye iş verilmez', async () => {

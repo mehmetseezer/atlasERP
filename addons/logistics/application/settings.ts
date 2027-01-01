@@ -20,6 +20,7 @@ export type SettingsRow = {
   withholding_code: string
   withhold_sale: number
   withhold_purchase: number
+  map_key: string
   version: number
   updated_at: string
 }
@@ -34,6 +35,7 @@ export const SETTINGS_DEFAULTS: LogisticsSettingsDto = {
   withholdingCode: '624',
   withholdSale: false,
   withholdPurchase: true,
+  mapKey: '',
   version: 0,
 }
 
@@ -47,6 +49,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Log
     withholdingCode: row.withholding_code,
     withholdSale: row.withhold_sale === 1,
     withholdPurchase: row.withhold_purchase === 1,
+    mapKey: row.map_key,
     version: row.version,
   }
 }
@@ -59,12 +62,14 @@ export function readSettingsInput(r: InputReader) {
   const withholdingCode = r.text('withholdingCode', { max: 200 }) ?? ''
   const withholdSale = r.bool('withholdSale') ?? false
   const withholdPurchase = r.bool('withholdPurchase') ?? true
+  const mapKey = r.text('mapKey', { pattern: /^[\w-]{20,100}$/, patternMessage: __('Google\'ın verdiği anahtarı olduğu gibi yapıştırın') }) ?? ''
   return {
     blockExpired,
     vatRate: vatRate as number,
     withholdingCode,
     withholdSale,
     withholdPurchase,
+    mapKey,
   }
 }
 
@@ -98,6 +103,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         withholding_code: input.withholdingCode,
         withhold_sale: input.withholdSale ? 1 : 0,
         withhold_purchase: input.withholdPurchase ? 1 : 0,
+        map_key: input.mapKey,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

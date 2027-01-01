@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { normalizePlate } from '../../domain/plate.ts'
 import { exceedsLimit, tripResult } from '../../domain/profit.ts'
 import { documentCheck, latest } from '../../domain/readiness.ts'
-import { mapLinks, tripRoute, type RouteOrder } from '../../domain/route.ts'
+import { mapEmbed, mapLinks, tripRoute, type RouteOrder } from '../../domain/route.ts'
 
 describe('sefer kârı', () => {
   it('maliyet satış tutarı oranında bölünür ve kuruşu kuruşuna tutar', () => {
@@ -54,6 +54,13 @@ describe('rota', () => {
   })
   it('birden çok işte önce yüklenir, sonra gününe göre indirilir', () => {
     expect(places([order('1', 'A', 'Z', '2027-01-01', '2027-01-03', [stop('unload', 'Y')]), order('2', 'B', 'X', '2027-01-01', '2027-01-02')])).toEqual(['A', 'B', 'X', 'Y', 'Z'])
+  })
+  it('gömülü harita anahtar ister ve 20 ara noktayı aşmaz', () => {
+    const at = (n: number) => Array.from({ length: n }, (_v, i) => ({ place: `Yer ${i}`, address: '' }))
+    expect(mapEmbed(at(3), '')).toBe('')
+    expect(mapEmbed(at(1), 'k')).toBe('')
+    expect(new URL(mapEmbed(at(22), 'k')).searchParams.get('waypoints')!.split('|')).toHaveLength(20)
+    expect(mapEmbed(at(23), 'k')).toBe('')
   })
   it('harita adresi uzun rotayı böler, aynı yeri art arda yazmaz', () => {
     const at = (...names: string[]) => names.map((place) => ({ place, address: '' }))
