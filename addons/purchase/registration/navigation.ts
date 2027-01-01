@@ -34,6 +34,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'purchase.requisition.read',
           },
           {
+            id: 'purchase.to-buy',
+            label: 'Satın alınacaklar',
+            icon: 'ti ti-shopping-cart',
+            route: 'pool.index',
+            permission: 'purchase.order.create',
+          },
+          {
             id: 'purchase.reorder-suggestions',
             label: 'İkmal önerileri',
             icon: 'ti ti-truck-delivery',
@@ -81,6 +88,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'orders.index',
         children: [
           { id: 'purchase.order-list', label: 'Satın alma siparişleri', icon: 'ti ti-receipt', route: 'orders.index' },
+          { id: 'purchase.billing', label: 'Faturası beklenenler', icon: 'ti ti-file-invoice', route: 'billing.index' },
           {
             id: 'purchase.return-list',
             label: 'İadeler',

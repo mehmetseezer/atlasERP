@@ -7,6 +7,7 @@
 import { DomainError, Money, NotFoundError, ValidationError, convertMoney, divideRounded, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { RecordManualReceipt, RequestOrderReceipt, type ManualReceiptInput } from '../contracts/index.ts'
+import { dueDate } from '../domain/progress.ts'
 import {
   billStatusOf,
   parsePercent,
@@ -19,6 +20,7 @@ import {
 } from '../domain/purchase.ts'
 import { DATE, LOCAL_CURRENCY, ORDER_RESOURCE, O_RECORD, today, type PurchaseDeps } from './deps.ts'
 import { assertStatus, loadOrder, orderLines, type OrderHooks } from './orders.ts'
+import { notifyArrivals } from './requisitions.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { refreshScoresForOrder } from './scores.ts'
@@ -126,6 +128,7 @@ export async function recompute(
     : []
   const tolerance = parsePercent(settings.receipt_tolerance) ?? parsePercent('0')!
   const updated: OrderLineRow[] = []
+  const arrived: OrderLineRow[] = []
   for (const l of lines) {
     const received = sumMoves(moves, l.id, 'receipt')
     const billed = sumMoves(moves, l.id, 'bill')
@@ -154,6 +157,7 @@ export async function recompute(
         { qty_received: received, qty_billed: billed, qty_returned: returned, qty_waived: waived }
       )
     updated.push(row)
+    if (qty(received).compare(qty(l.qty_received)) > 0) arrived.push(row)
   }
   const asReceivable = updated.map((l) => ({
     qtyOrdered: l.qty_ordered,
@@ -181,6 +185,7 @@ export async function recompute(
     await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Faturalanan miktar azaldı; sipariş yeniden açıldı.'))
     ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'confirmed' } })
   }
+  await notifyArrivals(deps, ctx, arrived)
   // Tedarikçi değerlendirme okuma modeli: siparişin değdiği dönemler yenilenir.
   await refreshScoresForOrder(deps, ctx, o.id)
 }
@@ -198,7 +203,7 @@ async function openReceipt(
     orderNo: o.number,
     supplierId: o.supplier_id,
     warehouseId: o.warehouse_id,
-    date: o.expected_date || today(ctx),
+    date: dueDate(o) || today(ctx),
     ...(remainder ? { remainder } : {}),
     lines: lines.map((l) => ({
       lineId: l.id,

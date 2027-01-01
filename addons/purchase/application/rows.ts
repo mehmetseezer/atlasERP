@@ -51,6 +51,13 @@ export type OrderRow = {
   approval_reason: string
   cancel_reason: string
   confirmed_at: string
+  /** Tedarikçiye iletildiği an; iletilmediyse boş */
+  sent_at: string
+  /** E-postayla gittiyse alıcı adresi */
+  sent_to: string
+  acknowledged_at: string
+  /** Tedarikçinin söz verdiği teslim günü */
+  promised_date: string
   notes_supplier: string
   notes_internal: string
   version: number
@@ -103,6 +110,7 @@ export type SettingsRow = {
   rfq_min_suppliers: number
   rfq_threshold: string
   require_award_reason: number
+  ack_days: number
   version: number
   updated_at: string
 }
@@ -236,6 +244,8 @@ export type RfqRow = {
   order_id: string | null
   sent_at: string
   awarded_at: string
+  /** JSON dizi: e-posta giden tedarikçiler */
+  mailed_supplier_ids: string
   version: number
   created_at: string
   updated_at: string
@@ -281,6 +291,7 @@ export type BidLineRow = {
   discount: string
   qty_offered: string
   lead_days: number | null
+  is_awarded: number
 }
 
 export type AgreementRow = {

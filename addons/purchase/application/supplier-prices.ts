@@ -122,7 +122,7 @@ async function columnsOf(deps: PurchaseDeps, input: SupplierPriceInput) {
   }
 }
 
-const candidate = (r: SupplierPriceRow) => ({
+export const priceCandidate = (r: SupplierPriceRow) => ({
   id: r.id,
   minQty: r.min_qty,
   unitPrice: r.unit_price,
@@ -164,7 +164,7 @@ export async function resolvePrice(
 ): Promise<ResolvedSupplierPriceDto> {
   agreement ??= (await activeAgreement(deps, at.supplierId, at.currency, at.date))?.prices.get(at.variantId)
   const prices = await deps.t.supplierPrices.find({ supplier_id: at.supplierId, variant_id: at.variantId })
-  const supplier = pickSupplierPrice(prices.map(candidate), { qty: at.qty, date: at.date, currency: at.currency })
+  const supplier = pickSupplierPrice(prices.map(priceCandidate), { qty: at.qty, date: at.date, currency: at.currency })
   let last: string | undefined
   if (!agreement && !supplier) {
     const lines = await deps.t.orderLines.find({ variant_id: at.variantId })

@@ -1,4 +1,4 @@
-# ADR-0072: Nakliye ayrı modüldür; iş ile sefer ayrı kayıttır
+# ADR-0073: Nakliye ayrı modüldür; iş ile sefer ayrı kayıttır
 
 - **Durum:** Öneri
 - **Tarih:** 2027-01-01

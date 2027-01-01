@@ -140,7 +140,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     name: 'Satın alma uzmanı',
     description: 'Talep, teklif isteği, sipariş ve tedarikçi fiyatları; tedarikçi kartı güncelleme, mal kabul emri ve satıcı faturası taslağı.',
     modules: ['purchase'],
-    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'contacts.partner.read-all', APPROVAL, 'stock.order.request', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'purchase.*.*'],
+    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'contacts.partner.read-all', APPROVAL, 'stock.transfer.read', 'stock.order.request', 'finance.balance.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'purchase.*.*'],
     deny: ['purchase.requisition.approve', 'purchase.*.delete', 'purchase.match.resolve', 'purchase.agreement.manage'],
   },
   {

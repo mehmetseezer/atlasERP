@@ -44,6 +44,7 @@ import {
   type PurchaseOrderLineInput,
   type PurchaseMoveDto,
 } from '../contracts/index.ts'
+import { dueDate, isLateOrder } from '../domain/progress.ts'
 import { ORDER_ACTIONS, cancelBlocker, qty, qtyText, type DocumentTotals } from '../domain/purchase.ts'
 import {
   APPROVAL_ORDER,
@@ -77,7 +78,7 @@ export const orderLink = (id: string) => `/purchase/orders/${id}`
 
 // --- Dönüşümler --------------------------------------------------------------------------------
 
-export function toOrder(o: OrderRow, names: Names): PurchaseOrderDto {
+export function toOrder(o: OrderRow, names: Names, day: string): PurchaseOrderDto {
   const s = names.get(o.supplier_id)
   return {
     id: o.id,
@@ -105,6 +106,11 @@ export function toOrder(o: OrderRow, names: Names): PurchaseOrderDto {
     approvalReason: o.approval_reason,
     cancelReason: o.cancel_reason,
     confirmedAt: o.confirmed_at,
+    sentAt: o.sent_at,
+    sentTo: o.sent_to,
+    acknowledgedAt: o.acknowledged_at,
+    promisedDate: o.promised_date,
+    isLate: isLateOrder({ status: o.status, receiptStatus: o.receipt_status, dueDate: dueDate(o) }, day),
     totals: {
       subtotal: o.subtotal,
       discount: o.discount_total,
@@ -196,7 +202,7 @@ export const toMoveDto = (m: MoveRow): PurchaseMoveDto => ({
   at: m.created_at,
 })
 
-export async function orderDetail(deps: PurchaseDeps, ctx: ScopeCtx, id: string): Promise<PurchaseOrderDetailDto> {
+export async function orderDetail(deps: PurchaseDeps, ctx: ScopeCtx & { now(): Date }, id: string): Promise<PurchaseOrderDetailDto> {
   const o = await loadOrder(deps, ctx, id)
   const [lines, suppliers, variants, moves] = await Promise.all([
     orderLines(deps, id),
@@ -204,7 +210,7 @@ export async function orderDetail(deps: PurchaseDeps, ctx: ScopeCtx, id: string)
     variantNames(deps),
     deps.t.moves.find({ order_id: id }, { orderBy: [['created_at', 'asc']] }),
   ])
-  return { ...toOrder(o, suppliers), lines: lines.map((l) => toLine(l, variants)), moves: moves.map(toMoveDto) }
+  return { ...toOrder(o, suppliers, today(ctx)), lines: lines.map((l) => toLine(l, variants)), moves: moves.map(toMoveDto) }
 }
 
 // --- Başlık ------------------------------------------------------------------------------------
@@ -360,12 +366,21 @@ async function agreementOf(
   return (await activeAgreement(deps, header.supplier_id, header.currency_code, header.order_date))?.id
 }
 
-async function writeLines(deps: PurchaseDeps, ctx: Ctx, orderId: string, lines: readonly BuiltLine[]) {
+/**
+ * Satırlar her kayıtta yeni kimlikle yazılır; talep satırlarının bağı aynı ürünün yeni satırına taşınır. Üründen hiç satır
+ * kalmadıysa talep satırı serbest kalır; serbest kalan taleplerin kimlikleri döner.
+ */
+async function writeLines(deps: PurchaseDeps, ctx: Ctx, orderId: string, lines: readonly BuiltLine[]): Promise<string[]> {
+  const linked = await deps.t.requisitionLines.find({ order_id: orderId })
+  const before = linked.length ? new Map((await orderLines(deps, orderId)).map((l) => [l.id, l])) : new Map<string, OrderLineRow>()
   await deps.t.orderLines.delete({ order_id: orderId })
-  for (const l of lines)
+  const written: Array<{ id: string; row: BuiltLine['row'] }> = []
+  for (const l of lines) {
+    const id = ctx.newId()
+    written.push({ id, row: l.row })
     await deps.t.orderLines.insert({
       ...l.row,
-      id: ctx.newId(),
+      id,
       company_id: ctx.companyId!,
       order_id: orderId,
       qty_received: '0',
@@ -373,6 +388,18 @@ async function writeLines(deps: PurchaseDeps, ctx: Ctx, orderId: string, lines: 
       qty_returned: '0',
       qty_waived: '0',
     })
+  }
+  const released = new Set<string>()
+  for (const r of linked) {
+    const old = r.order_line_id ? before.get(r.order_line_id) : undefined
+    const next =
+      written.find((w) => w.row.requisition_line_id === r.id) ??
+      written.find((w) => w.row.variant_id === old?.variant_id && w.row.uom_code === old.uom_code) ??
+      written.find((w) => w.row.variant_id === old?.variant_id)
+    await deps.t.requisitionLines.update({ id: r.id }, next ? { order_line_id: next.id } : { order_id: null, order_line_id: null, rfq_line_id: null })
+    if (!next) released.add(r.requisition_id)
+  }
+  return [...released]
 }
 
 const ref = (input: unknown, extra?: (r: InputReader) => Record<string, unknown>) => {
@@ -398,6 +425,8 @@ export interface OrderHooks {
   cancelled?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow): Promise<void>
   closed?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow): Promise<void>
   deleted?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow): Promise<void>
+  /** Satırı siparişten çıkarılan talepler */
+  released?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow, requisitionIds: readonly string[]): Promise<void>
 }
 
 /** Birden çok kanca kümesini sırayla çalıştırır. */
@@ -414,6 +443,9 @@ export function combineHooks(...sets: readonly OrderHooks[]): OrderHooks {
     },
     async deleted(deps, ctx, o) {
       for (const h of sets) await h.deleted?.(deps, ctx, o)
+    },
+    async released(deps, ctx, o, requisitionIds) {
+      for (const h of sets) await h.released?.(deps, ctx, o, requisitionIds)
     },
   }
 }
@@ -476,6 +508,22 @@ const STATUS: Record<string, string> = translated({
 })
 const LEVEL: Record<string, string> = translated({ none: 'Yok', partial: 'Kısmi', full: 'Tamamı' })
 
+/** Durum olmayan liste görünümleri: iş kuyrukları */
+const WORK_VIEWS: ReadonlySet<string> = new Set(['to_send', 'unacknowledged', 'to_receive', 'late'])
+
+function workView(view: string, day: string): Array<TableFilter<OrderRow>> {
+  const waiting = { status: 'confirmed' as const, receipt_status: { in: ['none', 'partial'] as const } }
+  // Malı gelmeye başlayan siparişi tedarikçi almıştır; iletilmesi ya da teyidi aranmaz.
+  const untouched = { status: 'confirmed' as const, receipt_status: 'none' as const, acknowledged_at: '' }
+  if (view === 'to_send') return [{ ...untouched, sent_at: '' }]
+  if (view === 'unacknowledged') return [{ ...untouched, sent_at: { from: '0' } }]
+  if (view === 'to_receive') return [waiting]
+  return [
+    { ...waiting, promised_date: { from: '0', before: day } },
+    { ...waiting, promised_date: '', expected_date: { from: '0', before: day } },
+  ]
+}
+
 export function orderQueryHandlers(deps: PurchaseDeps) {
   const list: QueryHandlerRegistration<PurchaseOrderFilter, PurchaseOrderDto[]> = {
     query: ListPurchaseOrders,
@@ -495,7 +543,7 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
         supplierNames(deps),
         orderScope(ctx),
       ])
-      return rows.filter(scope).map((o) => toOrder(o, names))
+      return rows.filter(scope).map((o) => toOrder(o, names, today(ctx)))
     },
   }
   const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<PurchaseOrderDto>> = {
@@ -506,8 +554,8 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
         deps.t.orders,
         {
           views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(ORDER_RESOURCE) } }], open: [{ status: { in: ['draft', 'pending_approval', 'confirmed'] } }] },
-          where: input.status ? { status: input.status as OrderRow['status'] } : {},
-          anyOf: [await orderRule(ctx)],
+          where: input.status && !WORK_VIEWS.has(input.status) ? { status: input.status as OrderRow['status'] } : {},
+          anyOf: [await orderRule(ctx), ...(input.status && WORK_VIEWS.has(input.status) ? [workView(input.status, today(ctx))] : [])],
           orderBy: [
             ['order_date', 'desc'],
             ['number', 'desc'],
@@ -517,7 +565,7 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
         { number: 'number', ...supplierSearch(deps) }
       )
       const names = await supplierNames(deps, found.rows.map((o) => o.supplier_id))
-      return { ...found, rows: found.rows.map((o) => toOrder(o, names)) }
+      return { ...found, rows: found.rows.map((o) => toOrder(o, names, today(ctx))) }
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, PurchaseOrderDetailDto> = {
@@ -567,6 +615,7 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
           { key: 'supplier', label: __('Tedarikçi') },
           { key: 'status', label: __('Durum') },
           { key: 'expected_date', label: __('Beklenen teslim') },
+          { key: 'promised_date', label: __('Söz verilen teslim') },
           { key: 'supplier_ref', label: __('Tedarikçi referansı') },
           { key: 'currency', label: __('Para birimi') },
           { key: 'subtotal', label: __('Matrah') },
@@ -583,6 +632,7 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
           supplier: o.supplierName,
           status: STATUS[o.status] ?? o.status,
           expected_date: o.expectedDate,
+          promised_date: o.promisedDate,
           supplier_ref: o.supplierRef,
           currency: o.currencyCode,
           subtotal: o.totals.subtotal,
@@ -629,6 +679,10 @@ export async function createOrder(
     approval_reason: '',
     cancel_reason: '',
     confirmed_at: '',
+    sent_at: '',
+    sent_to: '',
+    acknowledged_at: '',
+    promised_date: '',
     version: 1,
     created_at: now,
     updated_at: now,
@@ -740,7 +794,8 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
         agreement_id: (await agreementOf(deps, o, built.lines)) ?? null,
         updated_at: ctx.now().toISOString(),
       })
-      await writeLines(deps, ctx, o.id, built.lines)
+      const released = await writeLines(deps, ctx, o.id, built.lines)
+      if (released.length) await hooks.released?.(deps, ctx, o, released)
       ctx.audit.resource(ORDER_RESOURCE, o.id, { lines: { after: built.lines.length } })
       return orderDetail(deps, ctx, o.id)
     },

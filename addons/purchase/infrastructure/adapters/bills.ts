@@ -7,6 +7,8 @@ import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   CreateVendorBillDraft,
   CreateVendorSourceReturnInvoices,
+  GetPartnerBalance,
+  GetPartnerBalanceSummary,
   GetVendorBill,
   GetVendorSourceReturn,
   ListVendorBillsBySource,
@@ -39,6 +41,16 @@ const explainReturn = (error: unknown) => {
   return error
 }
 
+/** Görme yetkisi olmayan kullanıcıda bilgi yoktur; hata değildir. */
+async function allowed<T>(read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof AuthorizationError) return null
+    throw error
+  }
+}
+
 export function financeBills(bus: () => QueryBus, commands: () => CommandBus): Bills {
   return {
     async billsOf(orderId) {
@@ -51,6 +63,30 @@ export function financeBills(bus: () => QueryBus, commands: () => CommandBus): B
       } catch (error) {
         throw explain(error)
       }
+    },
+    async orderBills(orderId) {
+      return allowed(async () =>
+        (await bus().ask(ListVendorBillsBySource, { ...SOURCE, id: orderId })).map((r) => ({
+          id: r.id,
+          number: r.number,
+          status: r.status,
+          isReturn: r.type !== 'purchase',
+          date: r.invoiceDate,
+          dueDate: r.dueDate,
+          currencyCode: r.currencyCode,
+          payable: r.totals.payable,
+          residual: r.status === 'posted' ? r.residual : '0',
+        }))
+      )
+    },
+    async balance(supplierId) {
+      const summary = await allowed(() => bus().ask(GetPartnerBalanceSummary, { partnerId: supplierId }))
+      if (summary) return { balance: summary.exposure, overdue: summary.overdue }
+      // Ekstre görebilen rol (finance.ledger.read) özet iznini ayrıca istemez.
+      return allowed(async () => {
+        const b = await bus().ask(GetPartnerBalance, { partnerId: supplierId })
+        return { balance: b.balance, overdue: b.overdue }
+      })
     },
     async billQtys(invoiceId, orderId) {
       try {

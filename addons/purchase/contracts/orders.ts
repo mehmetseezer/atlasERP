@@ -41,6 +41,15 @@ export interface PurchaseOrderDto {
   readonly approvalReason: string
   readonly cancelReason: string
   readonly confirmedAt: string
+  /** Tedarikçiye iletildiği an; iletilmediyse boş */
+  readonly sentAt: string
+  readonly sentTo: string
+  /** Tedarikçinin siparişi teyit ettiği an */
+  readonly acknowledgedAt: string
+  /** Tedarikçinin söz verdiği teslim günü; yoksa boş */
+  readonly promisedDate: string
+  /** Teslim günü geçti, mal tamamlanmadı */
+  readonly isLate: boolean
   readonly totals: DocumentTotalsDto
   readonly notesSupplier: string
   readonly notesInternal: string

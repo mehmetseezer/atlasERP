@@ -1,14 +1,17 @@
 /** stock sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). stock opsiyoneldir. */
-import { AuthorizationError, ValidationError, __ } from '@atlas/kernel'
+import { AuthorizationError, NotFoundError, ValidationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
+import { ConvertProductQuantity, GetProduct } from '@atlas/addon-product/contracts'
 import {
   AddReceiptCost,
   AdjustReceiptCost,
   CancelTransferBySource,
   CreateDeliveryOrder,
   CreateReceiptOrder,
+  GetAvailability,
   ListTransfersBySource,
   ListWarehouses,
+  RescheduleTransferBySource,
 } from '@atlas/addon-stock/contracts'
 import type { Warehouses } from '../../application/ports/catalog.ts'
 import { sumQty } from '../../domain/purchase.ts'
@@ -26,7 +29,7 @@ const explain = (error: unknown) => {
 export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus): Warehouses {
   return {
     list: async () =>
-      (await bus().ask(ListWarehouses, { activeOnly: true })).map((w) => ({ id: w.id, code: w.code, name: w.name })),
+      (await bus().ask(ListWarehouses, { activeOnly: true })).map((w) => ({ id: w.id, code: w.code, name: w.name, address: w.address })),
     async receive(input) {
       try {
         const r = await commands().dispatch(CreateReceiptOrder, {
@@ -54,6 +57,44 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
           .cancelled
       } catch (error) {
         throw explain(error)
+      }
+    },
+    async receipts(orderId) {
+      try {
+        const rows = await bus().ask(ListTransfersBySource, { type: 'purchase.order', id: orderId })
+        return rows.map((t) => ({
+          id: t.id,
+          number: t.number,
+          status: t.status,
+          isReturn: t.type !== 'receipt',
+          scheduledDate: t.scheduledDate,
+          doneDate: t.doneDate ?? '',
+        }))
+      } catch (error) {
+        if (error instanceof AuthorizationError) return undefined
+        throw error
+      }
+    },
+    async reschedule(orderId, date) {
+      try {
+        return (await commands().dispatch(RescheduleTransferBySource, { source: { type: 'purchase.order', id: orderId, no: '' }, date })).updated
+      } catch (error) {
+        throw explain(error)
+      }
+    },
+    async availability({ variantId, uomCode, warehouseId }) {
+      try {
+        const product = await bus().ask(GetProduct, { variantId })
+        if (product.type !== 'stockable') return undefined
+        const a = await bus().ask(GetAvailability, { variantId, ...(warehouseId ? { warehouseId } : {}) })
+        const convert = async (quantity: string) =>
+          !uomCode || uomCode === product.uomCode || Number(quantity) === 0
+            ? quantity
+            : (await bus().ask(ConvertProductQuantity, { variantId, quantity, from: product.uomCode, to: uomCode })).quantity
+        return { available: await convert(a.available), incoming: await convert(a.incoming) }
+      } catch (error) {
+        if (error instanceof AuthorizationError || error instanceof NotFoundError || error instanceof ValidationError) return undefined
+        throw error
       }
     },
     async returnToSupplier(input) {

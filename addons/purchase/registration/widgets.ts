@@ -4,6 +4,8 @@ import { ListPurchaseOrders, ListPurchaseRequisitions, ListReorderSuggestions } 
 
 const confirmed = (ctx: WidgetContext) => ctx.queries.ask(ListPurchaseOrders, { status: 'confirmed' })
 
+const due = (o: { readonly promisedDate: string; readonly expectedDate: string }) => o.promisedDate || o.expectedDate
+
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
   widgets.action({ label: 'Yeni satın alma talebi', route: 'requisitions.new', order: 40 })
@@ -35,17 +37,17 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     id: 'late-deliveries',
     kind: 'list',
     title: 'Geciken tedarikçi teslimatları',
-    description: 'Beklenen teslim tarihi geçmiş siparişler.',
+    description: 'Tedarikçinin söz verdiği ya da bizim beklediğimiz günü geçen siparişler.',
     icon: 'ti ti-truck-delivery',
     permission: order,
     suggest: 28,
     load: async (ctx) => ({
       items: (await confirmed(ctx))
-        .filter((o) => o.receiptStatus !== 'full' && o.expectedDate && o.expectedDate < ctx.today)
-        .sort((a, b) => a.expectedDate.localeCompare(b.expectedDate))
-        .map((o) => ({ title: o.supplierName, detail: o.number, href: ctx.url('orders.show', { id: o.id }), note: widgetDate(o.expectedDate), late: true })),
+        .filter((o) => o.isLate)
+        .sort((a, b) => due(a).localeCompare(due(b)))
+        .map((o) => ({ title: o.supplierName, detail: o.number, href: ctx.url('orders.show', { id: o.id }), note: widgetDate(due(o)), late: true })),
       empty: __('Geciken teslimat yok.'),
-      href: `${ctx.url('orders.index')}?status=confirmed`,
+      href: `${ctx.url('orders.index')}?status=late`,
     }),
   })
   widgets.define({

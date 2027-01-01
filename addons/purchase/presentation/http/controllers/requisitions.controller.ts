@@ -9,6 +9,7 @@ import {
   DeletePurchaseRequisition,
   GetPurchaseRequisition,
   GetRequisitionLookups,
+  ListRequisitionPool,
   RejectPurchaseRequisition,
   SubmitPurchaseRequisition,
   UpdatePurchaseRequisition,
@@ -29,6 +30,14 @@ export const REQUISITION_STATUS: Record<string, { text: string; variant: string 
   in_progress: { text: 'Siparişe aktarılıyor', variant: 'info' },
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
+})
+const PROGRESS: Record<string, { text: string; variant: string }> = translated({
+  open: { text: 'Sipariş bekliyor', variant: 'neutral' },
+  rfq: { text: 'Teklif toplanıyor', variant: 'info' },
+  draft: { text: 'Sipariş hazırlanıyor', variant: 'info' },
+  ordered: { text: 'Sipariş verildi', variant: 'info' },
+  partial: { text: 'Kısmen geldi', variant: 'warning' },
+  received: { text: 'Geldi', variant: 'success' },
 })
 const SOURCE: Record<string, string> = translated({ manual: 'Elle', reorder: 'İkmal önerisi', api: 'Entegrasyon' })
 /** Yeni satır için boş form satırı sayısı */
@@ -268,6 +277,9 @@ async function form(
     actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   const variants = lookups.variants.map((v) => ({ value: v.id, label: v.name, sublabel: v.code }))
   const suppliers = lookups.suppliers.map((x) => ({ value: x.id, label: x.name, sublabel: x.code }))
+  const unitName = new Map(lookups.units.map((u) => [u.code, u.name]))
+  // Önerilen tedarikçi yoksa "Satın alınacaklar" ekranındaki en uygun tedarikçi seçili gelir.
+  const best = new Map(convertible ? (await ctx.queries.ask(ListRequisitionPool, {})).map((l) => [l.lineId, l.supplierId]) : [])
   const issues = extra.failure ? Object.entries(extra.failure.fields).map((e) => e[1]) : []
   return respond.view(
     'purchase::requisitions/form',
@@ -299,14 +311,17 @@ async function form(
         code: l.variantCode,
         catalog: !!l.variantId,
         qty: trQty(l.qty),
-        uomCode: l.uomCode,
+        unitName: unitName.get(l.uomCode) ?? l.uomCode,
         price: l.estimatedPrice ? trPrice(l.estimatedPrice) : '',
-        supplierId: l.suggestedSupplierId ?? '',
+        supplierId: l.suggestedSupplierId ?? best.get(l.id) ?? '',
         supplier: l.suggestedSupplierName,
         neededBy: dmy(l.neededBy),
         orderNo: l.orderNo,
         orderUrl: l.orderId ? ctx.url('orders.show', { id: l.orderId }) : '',
         open: !l.orderLineId,
+        // Talep edenin sorduğu: malım nerede, ne zaman gelir?
+        progress: ['approved', 'in_progress', 'done'].includes(s) ? PROGRESS[l.progress] : null,
+        due: l.progress === 'received' ? '' : dmy(l.dueDate),
       })),
       options: {
         variants,

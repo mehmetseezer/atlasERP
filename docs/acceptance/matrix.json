@@ -278,6 +278,26 @@
         "tests": [
           "apps/server/tests/purchase.e2e.test.ts::bloke tedarikçiye sipariş onaylanamaz"
         ]
+      },
+      "7": {
+        "tests": [
+          "apps/server/tests/purchase-flow.e2e.test.ts::satın alınacaklar tek siparişte birleşir; malı gelen talep edene haber verilir"
+        ]
+      },
+      "8": {
+        "tests": [
+          "apps/server/tests/purchase-flow.e2e.test.ts::sipariş e-postayla gider, teyit alınır, verilen gün mal kabul emrine yansır"
+        ]
+      },
+      "9": {
+        "tests": [
+          "apps/server/tests/purchase-flow.e2e.test.ts::kalemler ayrı tedarikçilere verilir; kazanan fiyat listeye yazılır, verilmeyen kalem talebe döner"
+        ]
+      },
+      "10": {
+        "tests": [
+          "apps/server/tests/purchase-flow.e2e.test.ts::sabah hatırlatmaları: geciken teslim ve teyitsiz sipariş alıcıya bir kez bildirilir"
+        ]
       }
     }
   },

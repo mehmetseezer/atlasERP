@@ -15,6 +15,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   })
   permissions.define('purchase.rfq.read', { label: 'Teklif isteklerini ve karşılaştırmayı görüntüle' })
   permissions.define('purchase.rfq.create', { label: 'Teklif isteği aç, gönder ve tedarikçi teklifi gir' })
+  permissions.define('purchase.rfq.write-message', { label: 'Teklif isteğini tedarikçilere e-postayla gönder' })
   permissions.define('purchase.rfq.award', { label: 'Teklif isteğinde kazananı seç (taslak sipariş açılır)' })
   permissions.define('purchase.agreement.read', { label: 'Çerçeve sözleşmeleri görüntüle' })
   permissions.define('purchase.agreement.manage', { label: 'Çerçeve sözleşme aç, etkinleştir, iptal et ve sil' })
@@ -23,12 +24,15 @@ export function registerPermissions(permissions: PermissionRegistry): void {
     label: 'Tüm satın alma siparişlerini görüntüle (yoksa yalnızca kendi siparişleri)',
   })
   permissions.define('purchase.order.create', { label: 'Yeni satın alma siparişi aç' })
-  permissions.define('purchase.order.update', { label: 'Taslak satın alma siparişini düzenle' })
+  permissions.define('purchase.order.update', {
+    label: 'Taslak satın alma siparişini düzenle; onaylı siparişin iletildiğini ve tedarikçi teyidini işle',
+  })
   permissions.define('purchase.order.delete', { label: 'Taslak veya iptal edilmiş satın alma siparişini sil' })
   permissions.define('purchase.order.confirm', { label: 'Satın alma siparişini onayla' })
   permissions.define('purchase.order.cancel', { label: 'Satın alma siparişini iptal et' })
   permissions.define('purchase.order.close', { label: 'Satın alma siparişini kapat' })
   permissions.define('purchase.order.export', { label: 'Satın alma siparişlerini dışa aktar (CSV)' })
+  permissions.define('purchase.order.write-message', { label: 'Satın alma siparişini tedarikçiye e-postayla gönder' })
   permissions.define('purchase.order.record', { label: 'Onay, kabul ve fatura sonuçlarını işle (entegrasyon)' })
   permissions.define('purchase.order.receive', { label: 'Mal kabulünü elle işle (stok modülü kurulu değilken)' })
   permissions.define('purchase.return.read', { label: 'Satın alma iadelerini görüntüle' })

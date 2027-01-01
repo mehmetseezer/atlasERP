@@ -28,6 +28,7 @@ const DEFAULTS: PurchaseSettings = {
   rfq_min_suppliers: 1,
   rfq_threshold: '0',
   require_award_reason: 1,
+  ack_days: 2,
   version: 0,
 }
 
@@ -45,6 +46,7 @@ const toSettings = (s: PurchaseSettings): PurchaseSettingsDto => ({
   rfqMinSuppliers: s.rfq_min_suppliers,
   rfqThreshold: s.rfq_threshold,
   requireAwardReason: s.require_award_reason === 1,
+  ackDays: s.ack_days,
   version: s.version,
 })
 
@@ -87,6 +89,7 @@ function readSettings(input: unknown): PurchaseSettingsInput {
   put('rfqMinSuppliers', r.int('rfqMinSuppliers', { min: 1, max: 20 }))
   put('rfqThreshold', amount('rfqThreshold'))
   put('requireAwardReason', r.bool('requireAwardReason'))
+  put('ackDays', r.int('ackDays', { min: 0, max: 60 }))
   r.done()
   return out as PurchaseSettingsInput
 }
@@ -182,6 +185,7 @@ export function settingsCommandHandlers(deps: PurchaseDeps) {
         rfq_threshold: input.rfqThreshold ?? before.rfq_threshold,
         require_award_reason:
           input.requireAwardReason === undefined ? before.require_award_reason : input.requireAwardReason ? 1 : 0,
+        ack_days: input.ackDays ?? before.ack_days,
         updated_at: ctx.now().toISOString(),
       }
       if (current) await deps.t.settings.updateVersioned({ id: current.id }, input.version, patch)

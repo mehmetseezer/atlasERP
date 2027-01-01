@@ -124,6 +124,8 @@ const NO_LIST_VIEWS: readonly string[] = [
   'project.capacity.index',
   'project.gantt.index',
   'project.profitability.index',
+  'purchase.billing.index',
+  'purchase.pool.index',
   'purchase.reorder.index',
   'purchase.reports.index',
   'sales.billing.index',

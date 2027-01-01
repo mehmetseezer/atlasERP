@@ -1,0 +1,80 @@
+{{-- Satın alma · Satın alınacaklar: onaylı taleplerin açık satırları (ADR-0072) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satın alınacaklar', active: true }],
+    groups: selectable ? [{ caption: 'Seçilenler', items: [{ text: 'Siparişe çevir', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit', form: 'pool-form' }, ...(canRfq ? [{ text: 'Teklif iste', icon: 'ti ti-file-description', type: 'submit', form: 'pool-form', attributes: { formaction: links.rfq } }] : [])] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Satın alınacaklar', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Satın alınacaklar' }], meta: rows.length ? [{ text: rows.length + ' talep satırı' }] : [] })
+  @include('purchase::partials/_messages')
+  @if(opened.length)
+    @component('ui::components/card', { title: opened.length + ' taslak sipariş açıldı', flush: true })
+      @each((o, i) in opened)
+        <p style="margin: 0; padding: 10px 16px{{ i ? '; border-top: 1px solid var(--ax-border)' : '' }}"><a href="{{ o.href }}" style="color: var(--ax-brand-fg); font-weight: 600">{{ o.number }}</a> · {{ o.supplier }}</p>
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    <p class="ax-muted" style="margin: 0 0 8px">Aynı tedarikçiye ve depoya giden satırlar tek siparişte, aynı ürünler tek satırda toplanır.</p>
+    <form id="pool-form" method="POST" action="{{ links.order }}">
+      {{ csrfField() }}
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          @if(selectable)
+            <th scope="col" aria-label="Seç"></th>
+          @end
+          <th scope="col" style="min-width: 200px">Ürün</th>
+          <th scope="col" class="ax-num">Miktar</th>
+          <th scope="col">İhtiyaç günü</th>
+          <th scope="col">Talep</th>
+          <th scope="col" style="min-width: 260px">Tedarikçi</th>
+        @end
+        @each(r in rows)
+          <tr>
+            @if(selectable)
+              <td>
+                @if(!r.rfq)
+                  <input type="checkbox" name="lines" value="{{ r.id }}" aria-label="{{ r.name }} satırını seç" {{ r.checked ? 'checked' : '' }} />
+                @end
+              </td>
+            @end
+            <td>
+              {{ r.name }} <span class="ax-muted ax-mono">{{ r.code }}</span>
+              @if(!r.catalog)
+                <div style="margin-top: 4px">
+                  @!component('ui::components/select', { name: 'v_' + r.id, value: r.variantId, options: variants, searchable: true, placeholder: 'Katalogdan ürün seçin', size: 'sm' })
+                </div>
+              @end
+              @if(r.error)
+                <div role="alert" style="font-size: 12px; color: var(--ax-danger)">{{ r.error }}</div>
+              @end
+            </td>
+            <td class="ax-num" style="white-space: nowrap">{{ r.qty }}</td>
+            <td style="white-space: nowrap">
+              @if(r.late)
+                @!component('ui::components/badge', { text: r.needed + ' geçti', variant: 'danger' })
+              @else
+                {{ r.needed || '–' }}
+              @end
+            </td>
+            <td>
+              <a href="{{ r.href }}" title="{{ r.reason }}">{{ r.number }}</a>
+              <div style="font-size: 12px; color: var(--ax-fg-2)">{{ [r.who, r.warehouse].filter(Boolean).join(' · ') }}</div>
+            </td>
+            <td>
+              @if(r.rfq)
+                <a href="{{ r.rfq.href }}">{{ r.rfq.number }}</a> ile teklif toplanıyor
+              @else
+                <div style="height: 4px"></div>
+                @!component('ui::components/select', { name: 's_' + r.id, value: r.supplierId, options: r.suppliers, searchable: true, placeholder: 'Tedarikçi seçin', size: 'sm' })
+                <div style="margin: 2px 0 4px; font-size: 12px; color: var(--ax-fg-2)">{{ r.best ? 'En uygun ' + r.best : 'Kayıtlı fiyatı yok' }}</div>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    </form>
+  @elseif(!opened.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Satın alınacak talep yok', description: 'Onaylanan taleplerin siparişe dönmemiş satırları burada birikir.' })
+  @end
+@end
