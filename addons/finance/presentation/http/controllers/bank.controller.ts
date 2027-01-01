@@ -18,7 +18,9 @@ import {
   type BankLineDto,
   type BankMatchTarget,
   type BankRuleInput,
+  type CashPurpose,
 } from '../../../contracts/index.ts'
+import { purposeLabel, purposeOptions } from '../accounts.ts'
 import { dmy, flag, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 
 const FORMAT = { csv: 'CSV', mt940: 'MT940', camt053: 'CAMT.053' } as const
@@ -228,6 +230,7 @@ async function linePage(ctx: HttpRequestContext, extra: Extra = {}, status?: num
         partners: c.partners.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })),
         invoices: c.invoices.map((i) => ({ value: `${i.partnerId}:${i.id}`, label: `${i.number} · ${trMoney(i.residual)}`, sublabel: `${i.partnerName} · vade ${dmy(i.dueDate)}` })),
         accounts: c.accounts.map((a) => ({ value: a.id, label: a.name })),
+        purposes: purposeOptions(out ? 'out' : 'in'),
       },
       values: {
         kind: t?.kind ?? (c.moves.length ? 'move' : 'payment'),
@@ -235,6 +238,7 @@ async function linePage(ctx: HttpRequestContext, extra: Extra = {}, status?: num
         partnerId: t?.kind === 'payment' ? t.partnerId : '',
         invoice: t?.kind === 'payment' && t.invoiceId ? `${t.partnerId}:${t.invoiceId}` : '',
         accountId: t?.kind === 'transfer' ? t.accountId : '',
+        purpose: t?.kind === 'entry' ? (t.purpose ?? '') : '',
         description: line.description,
       },
       links: { statement, action: ctx.url('bank-lines.match', { id: line.id }) },
@@ -247,14 +251,14 @@ export const line = (ctx: HttpRequestContext) => linePage(ctx)
 
 export async function match(ctx: HttpRequestContext): Promise<HttpResponse> {
   const b = ctx.body
-  const values = Object.fromEntries(['kind', 'moveId', 'partnerId', 'invoice', 'accountId', 'description'].map((k) => [k, str(b[k])])) as Record<string, string>
+  const values = Object.fromEntries(['kind', 'moveId', 'partnerId', 'invoice', 'accountId', 'purpose', 'description'].map((k) => [k, str(b[k])])) as Record<string, string>
   // Fatura seçilirse cari faturadan gelir.
   const [invoicePartner = '', invoiceId = ''] = values.invoice!.split(':')
   const target = {
     move: { kind: 'move', moveId: values.moveId! },
     payment: { kind: 'payment', partnerId: invoicePartner || values.partnerId!, ...(invoiceId ? { invoiceId } : {}) },
     transfer: { kind: 'transfer', accountId: values.accountId! },
-    entry: { kind: 'entry', description: values.description! },
+    entry: { kind: 'entry', description: values.description!, ...(values.purpose ? { purpose: values.purpose as CashPurpose } : {}) },
   }[values.kind!] as BankMatchTarget | undefined
   try {
     const { statementId } = await ctx.queries.ask(GetBankLineCandidates, { lineId: ctx.params.id! })
@@ -288,14 +292,14 @@ async function rulesPage(ctx: HttpRequestContext, extra: Extra = {}, status?: nu
     {
       editing: editing ? { id: editing.id, version: editing.version } : null,
       values: editing
-        ? { field: editing.field, pattern: editing.pattern, direction: editing.direction, action: editing.action, partnerId: editing.partnerId, priority: String(editing.priority), isActive: editing.isActive ? 'true' : '' }
-        : { field: 'description', pattern: '', direction: 'any', action: 'partner', partnerId: '', priority: '100', isActive: 'true' },
-      options: { fields: options(FIELDS), directions: options(DIRECTIONS), actions: options(ACTIONS), partners: partners.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })) },
+        ? { field: editing.field, pattern: editing.pattern, direction: editing.direction, action: editing.action, partnerId: editing.partnerId, purpose: editing.purpose, priority: String(editing.priority), isActive: editing.isActive ? 'true' : '' }
+        : { field: 'description', pattern: '', direction: 'any', action: 'partner', partnerId: '', purpose: '', priority: '100', isActive: 'true' },
+      options: { fields: options(FIELDS), directions: options(DIRECTIONS), actions: options(ACTIONS), purposes: purposeOptions(), partners: partners.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })) },
       rows: rules.map((r) => ({
         priority: r.priority,
         condition: __('{field} içinde "{pattern}"', { field: FIELDS[r.field], pattern: r.pattern }),
         direction: DIRECTIONS[r.direction],
-        action: r.action === 'partner' ? `Cari: ${r.partnerName}` : ACTIONS[r.action],
+        action: r.action === 'partner' ? `Cari: ${r.partnerName}` : [ACTIONS[r.action], purposeLabel(r.purpose)].filter(Boolean).join(' · '),
         badge: r.isActive ? { text: __('Etkin'), variant: 'success' } : { text: __('Pasif'), variant: 'neutral' },
         edit: `${base}?edit=${r.id}#rule-form`,
         remove: ctx.url('bank-rules.delete', { id: r.id }),
@@ -310,7 +314,7 @@ async function rulesPage(ctx: HttpRequestContext, extra: Extra = {}, status?: nu
 export const rules = (ctx: HttpRequestContext) => rulesPage(ctx)
 export async function saveRule(ctx: HttpRequestContext): Promise<HttpResponse> {
   const b = ctx.body
-  const values = Object.fromEntries(['field', 'pattern', 'direction', 'action', 'partnerId', 'priority'].map((k) => [k, str(b[k])]))
+  const values = Object.fromEntries(['field', 'pattern', 'direction', 'action', 'partnerId', 'purpose', 'priority'].map((k) => [k, str(b[k])]))
   const input = { ...values, priority: Number(values.priority) || 100, isActive: flag(b.isActive) } as unknown as BankRuleInput
   const id = ctx.params.id
   try {

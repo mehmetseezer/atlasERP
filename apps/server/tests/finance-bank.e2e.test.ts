@@ -115,16 +115,16 @@ describe('Finans · banka ekstresi', () => {
   })
 
   it('kural öneri üretir; eşleşme geri alınır, belgesi kalır; eşleşmiş satırı olan ekstre silinmez', async () => {
-    await run('create-bank-rule', { field: 'description', pattern: 'MASRAF', direction: 'out', action: 'entry' })
+    await run('create-bank-rule', { field: 'description', pattern: 'MASRAF', direction: 'out', action: 'entry', purpose: 'bank_fee' })
     await expect(run('create-bank-rule', { field: 'description', pattern: 'kira', action: 'partner' })).rejects.toThrow()
     const r = await load(csv('17.12.2026;Havale masrafı;-7,50;;M1'))
     const [line] = (await statement(r.id)).lines as [Line]
-    expect(line.suggestion).toMatchObject({ target: { kind: 'entry' }, by: 'rule' })
-    const done = await run<Line>('match-bank-line', { id: line.id, version: line.version, target: { kind: 'entry' } })
+    expect(line.suggestion).toMatchObject({ target: { kind: 'entry', purpose: 'bank_fee' }, by: 'rule' })
+    const done = await run<Line>('match-bank-line', { id: line.id, version: line.version, target: { kind: 'entry', purpose: 'bank_fee' } })
     await expect(run('delete-bank-statement', { id: r.id, version: 1 })).rejects.toThrow(/silinemez/)
     const open = await run<Line>('unmatch-bank-line', { id: line.id, version: done.version })
     expect(open.status).toBe('unmatched')
-    expect(await q('get-cash-entry', { id: done.matched!.docId })).toMatchObject({ status: 'posted' })
+    expect(await q('get-cash-entry', { id: done.matched!.docId })).toMatchObject({ status: 'posted', purpose: 'bank_fee' })
     await run('refresh-bank-suggestions', { id: r.id })
     expect((await statement(r.id)).lines[0]!.suggestion).toMatchObject({ target: { kind: 'move' } })
     await run('delete-bank-statement', { id: r.id, version: 1 })

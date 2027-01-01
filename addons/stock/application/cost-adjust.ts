@@ -30,13 +30,15 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
       const sourceLineId = r.text('sourceLineId', { required: true, pattern: ID }) ?? ''
       const unitCost = r.text('unitCost', { required: true }) ?? ''
       if (unitCost && !isDecimal(unitCost, COST)) r.issues.push({ path: 'unitCost', message: __('en çok 4 ondalıklı sayı') })
+      const fromCost = r.text('fromCost')
+      if (fromCost && !isDecimal(fromCost, COST)) r.issues.push({ path: 'fromCost', message: __('en çok 4 ondalıklı sayı') })
       const qty = r.text('qty')
       const skipQty = r.text('skipQty')
       for (const [path, value] of [['qty', qty], ['skipQty', skipQty]] as const)
         if (value && !isDecimal(value, QTY)) r.issues.push({ path, message: __('en çok 3 ondalıklı sayı') })
       const reason = r.text('reason', { max: 200 })
       r.done()
-      return { source: { type, id, no: '' }, sourceLineId, unitCost, ...(qty ? { qty } : {}), ...(skipQty ? { skipQty } : {}), ...(reason ? { reason } : {}) }
+      return { source: { type, id, no: '' }, sourceLineId, unitCost, ...(fromCost ? { fromCost } : {}), ...(qty ? { qty } : {}), ...(skipQty ? { skipQty } : {}), ...(reason ? { reason } : {}) }
     },
     async handle(input, ctx) {
       const s = await loadSettings(deps)
@@ -57,7 +59,7 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
       for (const t of transfers) {
         const lines = (await deps.t.transferLines.find({ transfer_id: t.id })).filter((l) => l.source_line_id === input.sourceLineId)
         for (const line of lines) {
-          const lineCost = line.unit_cost ? parse(line.unit_cost, COST) : 0n
+          const lineCost = input.fromCost ? parse(input.fromCost, COST) : line.unit_cost ? parse(line.unit_cost, COST) : 0n
           // Satırın faturanın kapsadığı kısmı; faturadan önceki faturaların malı atlanır.
           const doneQty = parse(line.qty_done, QTY)
           const skipped = min(skip, doneQty)

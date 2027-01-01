@@ -159,6 +159,9 @@
                     @end
                     @!component('ui::components/input', { name: 'unitPrice', label: 'Birim fiyat', value: lv.unitPrice, required: true, error: lerr('unitPrice'), attributes: { inputmode: 'decimal' } })
                     @!component('ui::components/input', { name: 'discount', label: 'İskonto (%)', value: lv.discount, placeholder: '0', error: lerr('discount'), attributes: { inputmode: 'decimal' } })
+                    @if(options.costKinds.length)
+                      @!component('ui::components/select', { name: 'accountRole', label: 'Masraf türü', value: lv.accountRole, options: options.costKinds, placeholder: productInstalled ? 'Ürüne göre' : 'Hizmet', error: lerr('accountRole'), hint: 'Navlun ve gümrük masrafı ithalat dosyasıyla malın maliyetine dağıtılır.' })
+                    @end
                   @end
                   @component('ui::components/field_group', { title: 'Vergi' })
                     @if(k.stopaj)
@@ -296,7 +299,7 @@
             <p style="margin: 0 0 6px">İade edilen fatura: <a href="{{ returnOf.href }}">{{ returnOf.number }}</a> <span class="ax-muted">{{ returnOf.date }}</span></p>
           @end
           @if(text.source)
-            <p style="margin: 0" class="ax-mono">{{ text.source }}</p>
+            <p style="margin: 0">{{ text.source }}</p>
           @elseif(!returnOf)
             <p class="ax-muted" style="margin: 0">Elle açılmış fatura.</p>
           @end

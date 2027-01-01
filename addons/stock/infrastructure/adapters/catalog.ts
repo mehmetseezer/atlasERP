@@ -46,6 +46,7 @@ export function catalog(bus: () => QueryBus): Catalog {
         taxOffice: c.taxOffice,
         taxNumber: c.taxNumber,
         mersisNo: c.mersisNo,
+        logoUrl: c.logoUrl,
       }
     },
   }

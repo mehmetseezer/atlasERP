@@ -49,6 +49,36 @@
           </div>
         @end
       </form>
+      @if(company)
+        @component('ui::components/accordion', { title: 'Logo', open: true, summary: isCurrent ? [{ label: 'Logo', value: company.logoUrl ? 'Var' : 'Yok' }] : null })
+          @if(!isCurrent)
+            <p class="ax-muted" style="margin: 0">Logoyu görmek ve değiştirmek için üst çubuktan bu şirkete geçin.</p>
+          @else
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+              @if(company.logoUrl)
+                <span style="display: inline-block; padding: 12px; border: 1px solid var(--ax-border); border-radius: var(--ax-r-md); background: #fff">
+                  @!component('ui::components/print_logo', { src: company.logoUrl, alt: company.legalName + ' logosu', flush: true })
+                </span>
+              @end
+              @if(canManage)
+                <form method="POST" action="{{ links.logo }}" enctype="multipart/form-data" style="flex: 1; min-width: 240px">
+                  {{ csrfField() }}
+                  @!component('ui::components/file_drop', { name: 'logo', accept: 'image/png,image/jpeg,image/webp,image/gif', auto: true, icon: 'ti ti-photo', hint: 'PNG, JPG, WEBP ya da GIF. Arka planı saydam ya da beyaz bir logo en iyi sonucu verir.', error: logoError })
+                </form>
+                @if(company.logoUrl)
+                  <form method="POST" action="{{ links.removeLogo }}">
+                    {{ csrfField() }}
+                    @!component('ui::components/button', { text: 'Logoyu kaldır', type: 'submit', variant: 'subtle', icon: 'ti ti-trash' })
+                  </form>
+                @end
+              @elseif(!company.logoUrl)
+                <p class="ax-muted" style="margin: 0">Logo yok.</p>
+              @end
+            </div>
+            <p class="ax-muted" style="margin: 12px 0 0">Logo; teklif, sipariş ve e-belge PDF’lerinde, irsaliye, mutabakat mektubu, ücret pusulası, muayene belgesi ve zimmet tutanağı çıktılarında antetin üstünde görünür.</p>
+          @end
+        @end
+      @end
     </div>
     @if(company)
       @component('ui::components/factbox_pane', { boxes: [{ id: 'defaults', title: 'Şirket varsayılanları' }] })

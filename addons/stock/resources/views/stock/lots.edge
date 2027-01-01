@@ -28,7 +28,7 @@
           <td>{{ r.isSerial ? 'Seri' : 'Lot' }}</td>
           <td>{{ r.expiry }}</td>
           <td>{{ r.supplierLot }}</td>
-          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+          <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }} {{ r.uomCode }}</td>
         </tr>
       @end
     @end

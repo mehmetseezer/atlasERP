@@ -2,6 +2,7 @@
  * Satışın diğer modüllerden okudukları (Bölüm 4.4). Uygulamaları infrastructure/adapters/ içindedir:
  * cariler (contacts), ürün ve fiyat (product), vergi, kur ve ortak listeler (base).
  */
+import type { PrintDocument } from '@atlas/sdk'
 import type { LetterheadDto, OrderDeliveryDto, OrderInvoiceDto } from '../../contracts/index.ts'
 type Rate = { readonly numerator: number; readonly denominator: number }
 
@@ -92,6 +93,8 @@ export interface References {
   users(): Promise<Array<{ id: string; name: string }>>
   /** Yazdırma anteti için şirket kartı */
   company(): Promise<LetterheadDto>
+  /** PDF antetine basılan logo */
+  logo(): Promise<PrintDocument['issuer']['logo']>
 }
 
 /** base onay motoru (Modül Kitapçığı 5.3). */

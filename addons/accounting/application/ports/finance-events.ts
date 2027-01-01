@@ -85,6 +85,9 @@ export interface CashEntryDocument {
   readonly amount: string
   readonly amountLocal: string
   readonly description: string
+  readonly requestedBy?: string
+  readonly settles?: ReadonlyArray<{ readonly sourceType: string; readonly amount: string }>
+  readonly purpose?: string
 }
 
 export interface InstrumentSlipDocument {

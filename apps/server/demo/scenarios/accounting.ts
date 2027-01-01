@@ -1,8 +1,11 @@
-/** Muhasebe: masraf merkezleri, dönemsellik kaydı, KDV mahsubu ve beyannamesi, dönem kilidi. */
+/** Muhasebe: masraf merkezleri, dönemsellik kaydı, vergi ve SGK ödemeleri, KDV mahsubu ve beyannamesi, dönem kilidi. */
 import * as accounting from '@atlas/addon-accounting/contracts'
+import * as finance from '@atlas/addon-finance/contracts'
 import type { Demo } from '../demo.ts'
+import { expenseBill, settle } from '../trade.ts'
 
-export async function accountingSetup({ w }: Demo): Promise<void> {
+export async function accountingSetup(d: Demo): Promise<void> {
+  const { w } = d
   await w.at(-121, '13:00')
   const centers: Record<string, string> = {}
   for (const [code, name, type] of [['URT', 'Üretim', 'production'], ['STS', 'Satış ve mağaza', 'sales'], ['YNT', 'Yönetim', 'admin'], ['SRV', 'Montaj ve servis', 'service']] as const) centers[code] = (await w.run(accounting.CreateCostCenter, { code, name, type, isActive: true }, 'muhasebe')).id
@@ -14,9 +17,13 @@ export async function accountingSetup({ w }: Demo): Promise<void> {
     const draft = await w.run(accounting.CreateJournalEntry, { type: 'general', date: w.day(offset), description, lines }, 'muhasebe')
     if (post) await w.act(accounting.PostJournalEntry, draft, {}, 'muhasebe')
   }
-  await entry(-118, 'Yıllık sigorta poliçesi ödemesi', [{ accountCode: '180', debit: '84000' }, { accountCode: '102', credit: '84000' }])
-  await entry(-60, 'Fuar katılım gideri', [{ accountCode: '760', debit: '46000', costCenterId: centers.STS! }, { accountCode: '102', credit: '46000' }])
-  await entry(-27, 'Ofis temizlik malzemesi', [{ accountCode: '770', debit: '3200', costCenterId: centers.YNT! }, { accountCode: '102', credit: '3200' }])
+  // Para finanstan çıkar; muhasebe fişi yalnızca gideri ait olduğu hesaba ya da döneme taşır
+  await w.at(-118, '15:30')
+  await settle(d, 'out', await expenseBill(d, 'sigorta', 'Yıllık yangın ve hırsızlık poliçesi', 84_000, 'expense', { lines: [{ description: 'Yıllık yangın ve hırsızlık poliçesi', qty: '1', unitPrice: '84000', taxIds: [], accountRole: 'expense' }] }))
+  await entry(-118, 'Yıllık sigorta poliçesi, gelecek aylara ait gider', [{ accountCode: '180', debit: '84000' }, { accountCode: '770', credit: '84000' }])
+  await w.at(-60, '15:30')
+  await settle(d, 'out', await expenseBill(d, 'fuar', 'Mobilya fuarı stant bedeli', 46_000))
+  await entry(-60, 'Fuar katılım gideri', [{ accountCode: '760', debit: '46000', costCenterId: centers.STS! }, { accountCode: '770', credit: '46000' }])
   await entry(-1, 'Danışmanlık gideri tahakkuku, belge bekleniyor', [{ accountCode: '770', debit: '15000', costCenterId: centers.YNT! }, { accountCode: '381', credit: '15000' }], false)
 }
 
@@ -30,5 +37,20 @@ export async function monthClose({ w }: Demo): Promise<void> {
     await w.run(accounting.CreateVatOffset, { periodId: period.id }, 'muhasebe')
     const report = await w.ask(accounting.GetVatReturn, { id: period.id })
     await w.run(accounting.FinalizeVatReturn, { periodId: period.id, version: report.version }, 'muhasebe')
+  }
+}
+
+/** Biten her ayın vergi, SGK ve icra borcu izleyen ayın 26'sına kadar bankadan ödenir */
+export async function officialPayments({ w, company }: Demo): Promise<void> {
+  for (const { month, start, end } of w.time.finishedMonths(-118)) {
+    if (end + 25 >= 0) continue
+    await w.at(end + 25, '11:30')
+    const { rows } = await w.ask(accounting.GetTrialBalance, { from: w.day(start), to: w.day(end), level: 'main' })
+    for (const [code, purpose, description] of [['360', 'tax', 'KDV, muhtasar ve damga vergisi'], ['361', 'social_security', 'SGK primi'], ['369', 'payroll_deduction', 'İcra dairesine kesinti']] as const) {
+      const amount = rows.find((r) => r.code === code)?.credit
+      if (!Number(amount)) continue
+      const entry = await w.run(finance.CreateCashEntry, { type: 'out', date: w.day(end + 25), amount: amount!, description: `${description}, ${month}`, purpose, bankAccountId: company.bank }, 'finans')
+      await w.act(finance.PostCashEntry, entry, {}, 'finans')
+    }
   }
 }

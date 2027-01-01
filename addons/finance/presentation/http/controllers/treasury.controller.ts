@@ -25,10 +25,11 @@ import {
   type BankAccountInput,
   type CashEntryDto,
   type CashEntryInput,
+  type CashPurpose,
   type CashboxDetailDto,
   type CashboxInput,
 } from '../../../contracts/index.ts'
-import { ACCOUNT_TYPE, STATUS, accountInput, accountOptions, accountValue } from '../accounts.ts'
+import { ACCOUNT_TYPE, STATUS, accountInput, accountOptions, accountValue, purposeLabel, purposeOptions } from '../accounts.ts'
 import { dmy, flag, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 
 type Values = Record<string, string>
@@ -196,7 +197,7 @@ export function accountController(kind: 'cashbox' | 'bank') {
 // --- Kasa ve banka fişleri, virman --------------------------------------------------------------
 
 const TYPE: Record<string, string> = translated({ in: 'Giriş', out: 'Çıkış', transfer: 'Virman' })
-const ENTRY_KEYS = ['type', 'date', 'account', 'target', 'amount', 'description']
+const ENTRY_KEYS = ['type', 'date', 'account', 'target', 'amount', 'purposeIn', 'purposeOut', 'description']
 const entryUrl = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
   ctx.url(`cash-entries.${name}`, params)
 const canManageEntries = async (ctx: HttpRequestContext) =>
@@ -234,7 +235,7 @@ export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
       date: dmy(e.date),
       type: TYPE[e.type],
       account: e.targetName ? `${e.accountName} → ${e.targetName}` : e.accountName,
-      description: e.description,
+      description: [purposeLabel(e.purpose), e.description].filter(Boolean).join(' · '),
       amount: `${trMoney(e.amount)} ${e.currencyCode}`,
       badge: STATUS[e.status],
       href: entryUrl(ctx, 'show', { id: e.id }),
@@ -266,6 +267,8 @@ async function entryForm(
       options: {
         accounts: accountOptions(lookups.accounts),
         types: Object.entries(TYPE).map(([value, label]) => ({ value, label })),
+        purposesIn: purposeOptions('in'),
+        purposesOut: purposeOptions('out'),
       },
       links: {
         index: entryUrl(ctx, 'index'),
@@ -283,14 +286,18 @@ const entryValues = (e: CashEntryDto): Values => ({
   account: accountValue(e),
   target: accountValue({ cashboxId: e.targetCashboxId, bankAccountId: e.targetBankAccountId }),
   amount: decimalText(e.amount),
+  purposeIn: e.type === 'in' ? e.purpose : '',
+  purposeOut: e.type === 'out' ? e.purpose : '',
   description: e.description,
 })
 function entryInput(v: Values): CashEntryInput {
   const target = accountInput(v.target ?? '')
+  const purpose = v.type === 'in' ? v.purposeIn : v.type === 'out' ? v.purposeOut : ''
   return {
     type: v.type as 'in',
     amount: v.amount ?? '',
     description: v.description ?? '',
+    ...(purpose ? { purpose: purpose as CashPurpose } : {}),
     ...(v.date ? { date: v.date } : {}),
     ...accountInput(v.account ?? ''),
     ...(target.cashboxId ? { targetCashboxId: target.cashboxId } : {}),
@@ -302,7 +309,7 @@ export const entryNew = (ctx: HttpRequestContext) =>
   entryForm(
     ctx,
     undefined,
-    { type: TYPE[str(ctx.query.type)] ? str(ctx.query.type) : 'in', account: str(ctx.query.account) },
+    { type: TYPE[str(ctx.query.type)] ? str(ctx.query.type) : 'in', account: str(ctx.query.account), purposeOut: str(ctx.query.purpose) },
     {}
   )
 

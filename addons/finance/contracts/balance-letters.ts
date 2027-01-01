@@ -35,7 +35,7 @@ export interface BalanceLetterDetailDto extends BalanceLetterDto {
   readonly partnerTaxNumber: string
   /** Mektup gününden sonra geriye dönük kayıt girildiyse bugünkü hesapla farklı bakiye; değişmediyse boş */
   readonly currentBalance: string
-  readonly company: { readonly name: string; readonly address: string; readonly taxNumber: string; readonly taxOffice: string; readonly phone: string; readonly email: string }
+  readonly company: { readonly name: string; readonly address: string; readonly taxNumber: string; readonly taxOffice: string; readonly phone: string; readonly email: string; readonly logoUrl: string }
 }
 
 /** İzin (sorgular): finance.ledger.read; komutlar: finance.balance-letter.manage */

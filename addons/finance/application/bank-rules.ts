@@ -2,6 +2,7 @@
 import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, type CommandHandlerRegistration, type HandlerContext, type InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CreateBankRule, DeleteBankRule, ListBankRules, UpdateBankRule, type BankRuleDto, type BankRuleInput } from '../contracts/index.ts'
+import { purposeIssue, readPurpose } from './cash-entries.ts'
 import type { FinanceDeps } from './deps.ts'
 import { failOn, readId, readRef, validator, type Ref } from './documents.ts'
 import { partnerNames } from './invoices.ts'
@@ -19,14 +20,18 @@ function readRule(r: InputReader): BankRuleInput {
   const partnerId = readId(r, 'partnerId')
   const action = choice('action', ['partner', 'entry', 'ignore'])
   if (action === 'partner' && !partnerId) r.issues.push({ path: 'partnerId', message: __('zorunlu') })
+  const direction = choice('direction', ['any', 'in', 'out'], 'any')
+  const purpose = readPurpose(r)
+  if (action === 'entry') for (const type of direction === 'any' ? (['in', 'out'] as const) : [direction]) r.issues.push(...purposeIssue(purpose, type))
   const pattern = r.text('pattern', { required: true, max: 120 }) ?? ''
   if (pattern && pattern.length < 3) r.issues.push({ path: 'pattern', message: __('en az 3 karakter olmalı') })
   return {
     field: choice('field', ['description', 'name', 'reference', 'iban']),
     pattern,
-    direction: choice('direction', ['any', 'in', 'out'], 'any'),
+    direction,
     action,
     ...(action === 'partner' && partnerId ? { partnerId } : {}),
+    ...(action === 'entry' && purpose ? { purpose } : {}),
     priority: r.int('priority', { min: 1, max: 9999 }) ?? 100,
     isActive: r.bool('isActive') ?? true,
   }
@@ -52,6 +57,7 @@ const toRule = (r: BankRuleRow, partnerName: string): BankRuleDto => ({
   action: r.action,
   partnerId: r.partner_id,
   partnerName,
+  purpose: r.purpose,
   priority: r.priority,
   isActive: r.is_active === 1,
   version: r.version,
@@ -71,6 +77,7 @@ export function bankRuleCommandHandlers(deps: FinanceDeps) {
       direction: input.direction!,
       action: input.action,
       partner_id: input.partnerId ?? '',
+      purpose: input.purpose ?? ('' as const),
       is_active: input.isActive ? 1 : 0,
       updated_at: now,
     }

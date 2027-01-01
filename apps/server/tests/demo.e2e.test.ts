@@ -55,6 +55,21 @@ describe('demo verisi', () => {
       // Hatadaki belgeler yalnızca bilerek bırakılan iki senaryodur
       const failed = db.prepare("SELECT kind, count(*) AS n FROM edocument_documents WHERE status = 'error' GROUP BY kind ORDER BY kind").all()
       expect(failed).toEqual([{ kind: 'efatura', n: 1 }, { kind: 'eirsaliye', n: 1 }])
+
+      // Defter alt kayıtlarla tutar (ADR-0071). Tutarlar kuruşa çevrilip toplanır.
+      const sum = (sql: string, ...params: string[]) => (db.prepare(`SELECT coalesce(sum(v), 0) AS n FROM (${sql})`).get(...params) as { n: number }).n
+      const cents = (column: string) => `CAST(round(${column} * 100) AS INTEGER)`
+      const ledger = (...codes: string[]) =>
+        sum(`SELECT ${cents('l.debit')} - ${cents('l.credit')} AS v FROM accounting_journal_lines l JOIN accounting_accounts a ON a.id = l.account_id WHERE l.is_posted = 1 AND substr(a.code, 1, 3) IN (${codes.map(() => '?').join(', ')})`, ...codes)
+      expect(ledger('120', '320')).toBe(sum(`SELECT ${cents('debit')} - ${cents('credit')} AS v FROM finance_partner_ledger`))
+      // Navlun ve gümrük mala dağıtıldı; personel avansı ödendiği kadar kesilir
+      expect(ledger('157')).toBe(0)
+      expect(ledger('196')).toBeGreaterThanOrEqual(0)
+      // Stokla farkı yalnızca bilinen üç kalem açıklar: faturası gelmemiş kabul, kararı bekleyen fiyat farkı, tedarikçi iadesinin maliyet farkı
+      const goods = sum(`SELECT ${cents('q.value')} AS v FROM stock_valuations q`)
+      const uninvoiced = 4_020_000
+      const openPriceDifference = 390_000
+      expect(Math.abs(goods - ledger('153') - uninvoiced + openPriceDifference)).toBeLessThan(10_000)
     } finally {
       db.close()
     }

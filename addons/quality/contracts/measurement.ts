@@ -93,7 +93,7 @@ export const ListOutsideChoices = defineQuery<{ readonly source: OutsideSource }
 /** İzin: quality.inspection.read. Muayene belgesinin anteti. */
 export const GetInspectionLetterhead = defineQuery<
   Record<string, never>,
-  { readonly name: string; readonly address: string; readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }> }
+  { readonly name: string; readonly address: string; readonly logoUrl: string; readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }> }
 >('quality.get-inspection-letterhead.v1')
 
 export interface SupplierQualityDto {

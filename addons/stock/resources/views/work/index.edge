@@ -24,7 +24,7 @@
           <td>{{ r.locationPath }}</td>
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
           <td>{{ r.lotCode || '' }}</td>
-          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+          <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }} {{ r.uomCode }}</td>
           <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.transferNo }}</a></td>
           <td>{{ r.sourceNo }}</td>
           <td>{{ r.warehouse }}</td>

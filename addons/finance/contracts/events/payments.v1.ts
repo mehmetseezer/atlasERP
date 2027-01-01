@@ -55,6 +55,10 @@ export interface CashEntryPostedV1Payload {
   readonly description: string
   /** Fiş ödeme taleplerini kapatıyorsa talepleri açan modül (ör. `payroll`); talepsiz ya da karışık fişte yoktur */
   readonly requestedBy?: string
+  /** Fişin kapattığı ödeme talepleri, kaynak türüne göre toplanmış (ör. `payroll.slip`, `hr.expense`) */
+  readonly settles?: ReadonlyArray<{ readonly sourceType: string; readonly amount: string }>
+  /** Paranın karşılığı (`CashPurposeOptions`); seçilmediyse yoktur */
+  readonly purpose?: string
 }
 
 export interface CashEntryCancelledV1Payload {
@@ -157,6 +161,10 @@ export function parseCashEntryPostedV1(payload: unknown): CashEntryPostedV1Paylo
     amountLocal: text(v, 'amountLocal'),
     description: any(v, 'description'),
     ...(any(v, 'requestedBy') ? { requestedBy: any(v, 'requestedBy') } : {}),
+    ...(Array.isArray(v.settles)
+      ? { settles: v.settles.map((s) => obj(s, 'settles')).map((s) => ({ sourceType: text(s, 'sourceType'), amount: text(s, 'amount') })) }
+      : {}),
+    ...(any(v, 'purpose') ? { purpose: any(v, 'purpose') } : {}),
   }
 }
 

@@ -148,6 +148,10 @@ describe('belgeden fiş taslağı (iş kuralı 5)', () => {
     ).toEqual(['A pos 10.00', 'B customer 10.00'])
     const entry = { ...sum, ...place, bankAccountType: '', targetCashboxId: null, targetBankAccountId: null, targetBankAccountType: '' }
     expect(text(cashEntryLines({ ...entry, type: 'out' }))).toEqual(['B cash_entry_out 10.00', 'A cash 10.00'])
+    // Fişte seçilen karşılık ve kapatılan talepler genel karşı hesabın yerine geçer (ADR-0071).
+    expect(text(cashEntryLines({ ...entry, type: 'out', purpose: 'tax' }))).toEqual(['B cash_tax 10.00', 'A cash 10.00'])
+    const settles = [{ sourceType: 'payroll.advance', amount: '4.00' }, { sourceType: 'payroll.slip', amount: '6.00' }]
+    expect(text(cashEntryLines({ ...entry, type: 'out', settles }))).toEqual(['B cash_employee_advance 4.00', 'B payroll_net 6.00', 'A cash 10.00'])
     expect(
       text(cashEntryLines({ ...entry, type: 'transfer', targetBankAccountId: 'b', targetBankAccountType: 'pos' }))
     ).toEqual(['B pos 10.00', 'A cash 10.00'])

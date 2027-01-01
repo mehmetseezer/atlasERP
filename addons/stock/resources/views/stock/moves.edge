@@ -34,10 +34,10 @@
           <td>{{ m.fromLocationPath }}</td>
           <td>{{ m.toLocationPath }}</td>
           <td>{{ m.lotCode || '' }}</td>
-          <td class="ax-num">{{ m.qty }}</td>
+          <td class="ax-num">{{ amountText(m.qty, { min: 0, max: 3 }) }}</td>
           @if(canValue)
-            <td class="ax-num">{{ m.unitCost }}</td>
-            <td class="ax-num">{{ m.value }}</td>
+            <td class="ax-num">{{ amountText(m.unitCost, { max: 4 }) }}</td>
+            <td class="ax-num">{{ amountText(m.value) }}</td>
           @end
         </tr>
       @end

@@ -33,11 +33,11 @@
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
           <td>{{ r.locationPath }}</td>
           <td>{{ r.lotCode || '' }}</td>
-          <td class="ax-num">{{ r.qtyExpected }}</td>
-          <td class="ax-num">{{ r.qtyCounted }}</td>
+          <td class="ax-num">{{ amountText(r.qtyExpected, { min: 0, max: 3 }) }}</td>
+          <td class="ax-num">{{ amountText(r.qtyCounted, { min: 0, max: 3 }) }}</td>
           <td class="ax-num">{{ r.sign }}</td>
           @if(canValue)
-            <td class="ax-num">{{ r.value }}</td>
+            <td class="ax-num">{{ amountText(r.value) }}</td>
           @end
         </tr>
       @end

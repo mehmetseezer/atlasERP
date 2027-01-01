@@ -21,7 +21,7 @@ sipariş ve fatura fiyatını biliyordu.
 
 ## Sonuçlar
 
-- Masraf hizmetlerinin ürün kategorisine "Alış (hizmet)" rolü için 157 kuralı eklenmelidir; eklenmezse fatura gidere yazılır ve 157 alacak kalır.
+- Masraf faturasının satırında "Mal maliyetine dağıtılacak" seçilir (ADR-0071); seçilmezse fatura gidere yazılır ve 157 alacak kalır.
 - Fiyatı da değişmiş malda masraf payı fiyat farkına eklenir; ikisi birbirini ezmez.
 
 ## Değerlendirilen alternatifler

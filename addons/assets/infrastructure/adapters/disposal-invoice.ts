@@ -46,7 +46,7 @@ export const disposalLookupsHandler = (bus: () => QueryBus): QueryHandlerRegistr
   access: { permission: 'assets.disposal.read' },
   async handle() {
     try {
-      const { partners, taxes } = await bus().ask(GetInvoiceLookups, { direction: 'out' })
+      const { partners, taxes } = await bus().ask(GetInvoiceLookups, {})
       return {
         buyers: partners.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` })),
         taxes: taxes.filter((t) => t.type === 'vat').map((t) => ({ value: t.id, label: t.name })),

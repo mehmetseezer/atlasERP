@@ -18,7 +18,7 @@
         @component('ui::components/field_group', { title: 'Avans' })
           @!component('ui::components/input', { name: 'number', label: 'Avans no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
           @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
-          @!component('ui::components/datepicker', { name: 'paidOn', label: 'Tarih', value: values.paidOn, error: err('paidOn'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'paidOn', label: 'Tarih', value: values.paidOn, error: err('paidOn'), required: true, hint: 'Finans kuruluysa bu tarihle ödeme talebi açılır; para oradan ödenir.', disabled: !editable })
           @!component('ui::components/input', { name: 'amount', label: 'Tutar (TL)', value: values.amount, error: err('amount'), required: true, hint: 'En az 0.01', inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'installments', label: 'Taksit sayısı', value: values.installments, error: err('installments'), required: true, hint: 'En az 1, en çok 60', type: 'number', step: '1', min: '1', max: '60', readonly: !editable })
           @!component('ui::components/input', { name: '', id: 'remaining', label: 'Kalan (TL)', value: system.remaining, readonly: true })

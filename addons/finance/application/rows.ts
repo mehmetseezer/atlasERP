@@ -1,4 +1,5 @@
 /** Finans tablolarının satır biçimleri (infrastructure/migrations ile aynı). */
+import type { CashPurpose } from '../contracts/treasury.ts'
 import type {
   BankAccountType,
   DocumentStatus,
@@ -75,7 +76,7 @@ export type InvoiceLineRow = {
   exemption_code: string
   cost_center_id: string | null
   analytic_tags: string
-  account_role: 'goods' | 'service' | 'expense' | 'asset'
+  account_role: 'goods' | 'service' | 'expense' | 'asset' | 'landed'
   source_module: string
   source_type: string
   source_id: string
@@ -189,6 +190,7 @@ export type CashEntryRow = {
   rate: string
   amount: string
   amount_local: string
+  purpose: CashPurpose | ''
   description: string
   cancel_reason: string
   posted_at: string
@@ -442,6 +444,8 @@ export type BankRuleRow = {
   direction: 'any' | 'in' | 'out'
   action: RuleAction
   partner_id: string
+  /** Fiş önerisinde paranın karşılığı */
+  purpose: CashPurpose | ''
   is_active: number
   version: number
   created_at: string

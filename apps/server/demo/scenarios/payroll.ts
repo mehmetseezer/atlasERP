@@ -24,6 +24,9 @@ export async function payrollSetup(d: Demo): Promise<void> {
       ...(elapsed && p.wage ? { openingTaxBase: (p.wage * 0.85 * elapsed).toFixed(2) } : {}),
     }, 'ik')
   await w.run(payroll.CreateAdvance, { employeeId: of('surucu'), paidOn: w.day(Math.max(-119, first.start)), amount: '15000', installments: 3, notes: 'Taşınma avansı' }, 'ik')
+  // Avans finansta ödeme talebidir; ödenince 196'ya yazılır, bordro kesintisi kapatır
+  const advances = (await w.ask(finance.ListPaymentRequests, { status: 'open' })).filter((r) => r.sourceType === 'payroll.advance')
+  await w.run(finance.PayPaymentRequests, { ids: advances.map((r) => r.id), bankAccountId: d.company.bank }, 'finans')
   await w.run(payroll.CreateGarnishment, { employeeId: of('teknisyen'), kind: 'execution', fileNo: 'DEMO-2417', office: 'Örnek İcra Dairesi', receivedOn: w.day(-119), total: '42000', priority: 1, isActive: true }, 'ik')
 }
 

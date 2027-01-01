@@ -3,7 +3,7 @@ import { AuthorizationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { GetCompany } from '@atlas/addon-base/contracts'
 import { CancelPaymentRequest, CreatePaymentRequest } from '@atlas/addon-finance/contracts'
-import { GetEmployeeIdentity, GetLeaves, GetWorkCalendar, ListDepartments, ListEmployees, ListEmployments, RecordIdentityView, RevealEmployeeIdentity } from '@atlas/addon-hr/contracts'
+import { GetEmployee, GetEmployeeIdentity, GetLeaves, GetWorkCalendar, ListDepartments, ListEmployees, ListEmployments, RecordIdentityView, RevealEmployeeIdentity } from '@atlas/addon-hr/contracts'
 import type { PayrollServices } from '../../application/deps.ts'
 
 export interface Buses {
@@ -65,8 +65,9 @@ export const payrollServices = (bus: () => Buses): PayrollServices => ({
       { label: __('Vergi dairesi / no'), value: `${c.taxOffice} ${c.taxNumber}`.trim() },
       { label: __('Telefon'), value: c.phone },
     ]
-    return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
+    return { name: c.legalName, address: c.address, logoUrl: c.logoUrl, facts: facts.filter((f) => f.value) }
   },
+  employeeName: async (id) => (await bus().queries.ask(GetEmployee, { id })).name,
   maskedIban: async (employeeId) => (await bus().queries.ask(GetEmployeeIdentity, { employeeId })).iban,
   recordIbanView: (employeeId) => bus().commands.dispatch(RecordIdentityView, { employeeId }),
   iban: async (employeeId) => (await bus().queries.ask(RevealEmployeeIdentity, { employeeId })).iban,

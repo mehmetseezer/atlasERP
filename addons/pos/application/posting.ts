@@ -91,6 +91,7 @@ export function postingHandlers(deps: PosDeps) {
           amount: text(difference.isNegative() ? difference.negate() : difference),
           date,
           cashboxId: register.cashbox_id,
+          purpose: difference.isNegative() ? 'cash_shortage' : 'cash_surplus',
           description: sourceText('{number} · kasa {isNegative}', { number: shift.number, isNegative: difference.isNegative() ? sourceText('noksanı') : sourceText('fazlası') }),
         })
 

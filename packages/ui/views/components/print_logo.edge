@@ -1,0 +1,7 @@
+{{--
+  Atlas v4 — Belge çıktısının antetindeki şirket logosu; logo yoksa yer tutmaz.
+  Props: src, alt (yanında şirket adı yazıyorsa boş bırakılır), flush (altında boşluk bırakmaz)
+--}}
+@if($props.get('src'))
+  <img class="ax-print-logo" src="{{ $props.get('src') }}" alt="{{ $props.get('alt') || '' }}" style="{{ $props.get('flush') ? 'margin: 0' : '' }}" />
+@end

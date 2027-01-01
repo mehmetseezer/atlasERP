@@ -164,7 +164,14 @@ export function advanceQueryHandlers(table: ScopedTable<AdvanceRow>) {
   return [list, page, get]
 }
 
-export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: AdvanceRefs, rules: RecordRules<AdvanceInput, AdvanceRow>) {
+/** Avansın ödemesi finansındır (ADR-0071): kayıt ödeme talebi açar, ödenince 196 hesabı borçlanır. finance yoksa çağrılar boştur. */
+export interface AdvancePayments {
+  request(row: AdvanceRow): Promise<void>
+  /** Ödenmiş avansta hata verir; açık talep geri çekildiyse `true` */
+  withdraw(row: AdvanceRow): Promise<boolean>
+}
+
+export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: AdvanceRefs, rules: RecordRules<AdvanceInput, AdvanceRow>, payments: AdvancePayments) {
   const create: CommandHandlerRegistration<AdvanceInput, AdvanceDto> = {
     command: CreateAdvance,
     access: CREATE,
@@ -190,6 +197,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
         updated_at: now,
       }
       await table.insert(row)
+      await payments.request(row)
       ctx.audit.resource(RESOURCE, row.id)
       return toAdvance(row)
     },
@@ -213,6 +221,9 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
       const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: AdvanceRow = { ...before, ...patch, version }
+      // Talepten önce açılmış avansın talebi yoktur; sonradan da açılmaz, çünkü parası elden verilmiştir.
+      const moved = before.employee_id !== after.employee_id || before.paid_on !== after.paid_on || Number(before.amount) !== Number(after.amount)
+      if (moved && (await payments.withdraw(before))) await payments.request(after)
       ctx.audit.resource(RESOURCE, after.id, advanceChanges(before, after))
       return toAdvance(after)
     },
@@ -231,6 +242,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError(__('Avans bulunamadı.'))
       await rules.remove?.(row)
+      await payments.withdraw(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

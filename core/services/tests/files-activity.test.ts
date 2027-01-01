@@ -178,6 +178,12 @@ describe('resimler', () => {
     expect((await prepareImage({ name: 'a.gif', data: await picture(10, 10).gif().toBuffer() })).name).toBe('a.png')
   })
 
+  it('baskı resmi PDF’in kabul ettiği türe çevrilir ve daha küçük saklanır', async () => {
+    const saved = await prepareImage({ name: 'logo.webp', data: await picture(3000, 600).webp().toBuffer() }, { print: true })
+    const meta = await sharp(saved.data).metadata()
+    expect([saved.name, meta.format, meta.width, meta.height]).toEqual(['logo.png', 'png', 1000, 200])
+  })
+
   it('resim olmayan ya da bozuk dosya reddedilir', async () => {
     await expect(prepareImage({ name: 'a.pdf', data: PDF })).rejects.toThrow(/PNG, JPG/)
     await expect(prepareImage({ name: 'a.png', data: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]) })).rejects.toThrow(/açılamadı/)

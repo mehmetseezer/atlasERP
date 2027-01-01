@@ -11,7 +11,7 @@ export const handoverSource = (queries: () => QueryBus): HandoverSource => ({
       { label: __('Vergi dairesi / no'), value: `${c.taxOffice} ${c.taxNumber}`.trim() },
       { label: __('Telefon'), value: c.phone },
     ]
-    return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
+    return { name: c.legalName, address: c.address, logoUrl: c.logoUrl, facts: facts.filter((f) => f.value) }
   },
   async userName(id) {
     return (await queries().ask(ListUsers, {})).find((u) => u.id === id)?.name ?? ''

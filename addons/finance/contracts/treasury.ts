@@ -1,4 +1,5 @@
 /** Kasa, banka hesabı, kasa/banka fişi, virman ve finans ayarları (Modül Kitapçığı finance, "Varlıklar"). */
+import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type BankAccountTypeDto = 'current' | 'credit_card' | 'pos' | 'loan'
@@ -80,6 +81,26 @@ export type CashboxDetailDto = CashboxDto & { readonly movements: AccountMovemen
 /** Bakiye izni yoksa hareketler de null döner. */
 export type BankAccountDetailDto = BankAccountDto & { readonly movements: AccountMovementsDto | null }
 
+/**
+ * Kasa ve banka fişinde paranın karşılığı. Muhasebe karşı hesabı bundan bulur; boşsa şirketin genel karşı hesap
+ * kuralı geçerlidir. `directions`: seçilebildiği fiş türü.
+ */
+export const CashPurposeOptions = translated([
+  { value: 'tax', label: 'Vergi ödemesi (KDV, muhtasar, damga)', directions: ['out'] },
+  { value: 'provisional_tax', label: 'Geçici vergi ödemesi', directions: ['out'] },
+  { value: 'social_security', label: 'SGK primi ödemesi', directions: ['out'] },
+  { value: 'payroll_deduction', label: 'İcra, nafaka, BES ve sendika kesintisi ödemesi', directions: ['out'] },
+  { value: 'employee_advance', label: 'Personel avansı', directions: ['in', 'out'] },
+  { value: 'bank_fee', label: 'Banka masrafı ve komisyonu', directions: ['out'] },
+  { value: 'loan_interest', label: 'Kredi faizi', directions: ['out'] },
+  { value: 'interest_income', label: 'Faiz geliri', directions: ['in'] },
+  { value: 'capital', label: 'Sermaye ödemesi', directions: ['in'] },
+  { value: 'owner', label: 'Ortaktan alınan ya da ortağa ödenen', directions: ['in', 'out'] },
+  { value: 'cash_shortage', label: 'Kasa noksanı', directions: ['out'] },
+  { value: 'cash_surplus', label: 'Kasa fazlası', directions: ['in'] },
+] as const)
+export type CashPurpose = (typeof CashPurposeOptions)[number]['value']
+
 export interface CashEntryInput {
   readonly type: 'in' | 'out' | 'transfer'
   readonly date?: string
@@ -90,6 +111,8 @@ export interface CashEntryInput {
   readonly targetCashboxId?: string
   readonly targetBankAccountId?: string
   readonly amount: string
+  /** Virmanda verilmez */
+  readonly purpose?: CashPurpose
   readonly description?: string
 }
 
@@ -109,6 +132,7 @@ export interface CashEntryDto {
   readonly rate: string
   readonly amount: string
   readonly amountLocal: string
+  readonly purpose: CashPurpose | ''
   readonly description: string
   readonly cancelReason: string
   readonly version: number

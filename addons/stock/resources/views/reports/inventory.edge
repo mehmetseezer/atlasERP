@@ -34,15 +34,15 @@
           <td>{{ r.warehouseCode }}</td>
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
           <td>{{ r.uomCode }}</td>
-          <td class="ax-num">{{ r.qty }}</td>
-          <td class="ax-num">{{ r.unitCost }}</td>
-          <td class="ax-num">{{ r.value }}</td>
+          <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }}</td>
+          <td class="ax-num">{{ amountText(r.unitCost, { max: 4 }) }}</td>
+          <td class="ax-num">{{ amountText(r.value) }}</td>
         </tr>
       @end
       @each(t in report.totals)
         <tr>
           <th scope="row" colspan="5">{{ t.warehouseCode }} toplamı</th>
-          <td class="ax-num"><strong>{{ t.value }}</strong></td>
+          <td class="ax-num"><strong>{{ amountText(t.value) }}</strong></td>
         </tr>
       @end
     @end

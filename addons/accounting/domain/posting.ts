@@ -5,7 +5,7 @@
  */
 import { DomainError, Money, convertMoney } from '@atlas/kernel'
 import { LOCAL_CURRENCY } from './entry.ts'
-import type { AccountRole } from './mapping.ts'
+import { isRole, type AccountRole } from './mapping.ts'
 
 export type Side = 'debit' | 'credit'
 const flip = (side: Side): Side => (side === 'debit' ? 'credit' : 'debit')
@@ -56,7 +56,7 @@ export interface InvoiceSource {
 
 const LINE_ROLES: Record<'sale' | 'purchase', Record<string, AccountRole>> = {
   sale: { goods: 'sales_goods', service: 'sales_service', expense: 'sales_expense', asset: 'sales_asset' },
-  purchase: { goods: 'purchase_goods', service: 'purchase_service', expense: 'purchase_expense', asset: 'purchase_asset' },
+  purchase: { goods: 'purchase_goods', service: 'purchase_service', expense: 'purchase_expense', asset: 'purchase_asset', landed: 'stock_landed_cost' },
 }
 
 /**
@@ -195,8 +195,21 @@ const BANK_ROLES: Record<string, AccountRole> = { pos: 'pos', credit_card: 'cred
 const placeRole = (place: Place, bankType: string): AccountRole =>
   place.cashboxId ? 'cash' : (BANK_ROLES[bankType] ?? 'bank')
 
-/** Ödeme talebini açan modül ve kapanan borcun rolü */
-const PAID_DEBTS: Readonly<Record<string, AccountRole>> = { payroll: 'payroll_net', hr: 'expense_payable' }
+/** Ödeme talebinin kaynağı (eski olayda yalnızca modülü) ve ödemenin kapattığı hesabın rolü */
+const PAID_DEBTS: Readonly<Record<string, AccountRole>> = {
+  payroll: 'payroll_net',
+  'payroll.slip': 'payroll_net',
+  'payroll.termination': 'payroll_net',
+  'payroll.advance': 'cash_employee_advance',
+  hr: 'expense_payable',
+  'hr.expense': 'expense_payable',
+}
+/** Fişte seçilen karşılığın rolü */
+function purposeRole(purpose: string): AccountRole {
+  const role = `cash_${purpose}`
+  if (!isRole(role)) throw new DomainError(`bilinmeyen kasa fişi karşılığı: ${purpose}`)
+  return role
+}
 
 /** Kasa ve banka fişi: hesap / karşı hesap. Virman: hedef hesap / kaynak hesap. */
 export function cashEntryLines(
@@ -209,6 +222,9 @@ export function cashEntryLines(
       readonly targetBankAccountType: string
       /** Ödeme taleplerini kapatan fişte talebi açan modül */
       readonly requestedBy?: string
+      /** Kapatılan talepler, kaynak türüne göre */
+      readonly settles?: ReadonlyArray<{ readonly sourceType: string; readonly amount: string }>
+      readonly purpose?: string
     }
 ): DraftLine[] {
   const own: DraftLine = {
@@ -218,9 +234,15 @@ export function cashEntryLines(
     cashboxId: doc.cashboxId,
     bankAccountId: doc.bankAccountId,
   }
-  if (doc.type === 'in') return [own, { role: 'cash_entry_in', side: 'credit', ...amounts(doc) }]
+  const chosen = doc.purpose ? purposeRole(doc.purpose) : undefined
+  if (doc.type === 'in') return [own, { role: chosen ?? 'cash_entry_in', side: 'credit', ...amounts(doc) }]
   // Net ücret, çıkış ve masraf ödemesi personel borcunu kapatır; ikinci kez gider yazılmaz.
-  if (doc.type === 'out') return [{ role: PAID_DEBTS[doc.requestedBy ?? ''] ?? 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
+  if (doc.type === 'out') {
+    // Talepler TL'dir; ücret, avans ve masraf aynı fişle ödenirse her biri kendi hesabını kapatır.
+    if (doc.settles?.length)
+      return [...doc.settles.map((s): DraftLine => ({ role: PAID_DEBTS[s.sourceType] ?? 'cash_entry_out', side: 'debit', amount: Money.parse(s.amount, doc.currencyCode) })), own]
+    return [{ role: PAID_DEBTS[doc.requestedBy ?? ''] ?? chosen ?? 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
+  }
   const target = { cashboxId: doc.targetCashboxId, bankAccountId: doc.targetBankAccountId }
   return [{ role: placeRole(target, doc.targetBankAccountType), side: 'debit', ...amounts(doc), ...target }, own]
 }

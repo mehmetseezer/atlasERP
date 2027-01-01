@@ -1,5 +1,5 @@
 import type { Demo } from '../demo.ts'
-import { accountingSetup, monthClose } from './accounting.ts'
+import { accountingSetup, monthClose, officialPayments } from './accounting.ts'
 import { assetLife, depreciation } from './assets.ts'
 import { crmSetup, leads, opportunities } from './crm.ts'
 import { edocuments } from './edocument.ts'
@@ -27,7 +27,7 @@ export interface Scenario {
 const all = {
   hrSetup, staffRecords, hrRequests, payrollSetup, payrollMonths, payrollYearEnd, assetLife, depreciation, fleetSetup, fleetLife,
   crmSetup, leads, opportunities, projectSetup, officeProject, progressProject, hourlyProject, otherProjects, helpdeskSetup, tickets,
-  accountingSetup, monthClose, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings,
+  accountingSetup, monthClose, officialPayments, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings,
   storeSupply, stockCounts, replenishment, posSetup, posDays,
   edocuments, opening, salesSetup, saleComplete, salePartial, saleReturned, saleOverdue, saleDealer, quotations, saleInProgress, saleExport,
   qualitySetup, customerComplaint, maintenanceSetup, preventiveMaintenance, breakdown,

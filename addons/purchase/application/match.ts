@@ -2,8 +2,9 @@
  * Üçlü eşleştirme (Modül Kitapçığı 15.6 iş kuralı 6): satıcı faturası satırı sipariş satırına
  * bağlanır (finance.invoice-posted.v1). Faturalanan miktar kabul politikasında kabul edilen,
  * sipariş politikasında sipariş miktarını aşarsa; fatura birim fiyatı sipariş fiyatından tolerans
- * (% veya birim tutar) dışında ayrılırsa eşleştirme farkı açılır ve finance'a bildirilir. Kabul
- * edilen fiyat farkı stok maliyetine yansıtılır (AdjustReceiptCost).
+ * (% veya birim tutar) dışında ayrılırsa eşleştirme farkı açılır ve finance'a bildirilir.
+ * Malın maliyeti faturadaki tutardır (ADR-0071): tolerans içindeki fiyat ve kur farkı fatura gelince,
+ * tolerans dışındaki fark kabul edilince stok maliyetine yansır (AdjustReceiptCost); fatura iptal edilirse geri alınır.
  */
 import { DomainError, NotFoundError, __, sourceText } from '@atlas/kernel'
 import {
@@ -34,7 +35,7 @@ import {
 } from '../domain/purchase.ts'
 import { LOCAL_CURRENCY, ORDER_RESOURCE, O_READ, O_RECORD, type PurchaseDeps } from './deps.ts'
 import { orderLink, orderScope } from './orders.ts'
-import { recompute, upsertMove } from './receipts.ts'
+import { recompute, unitCostLocal, upsertMove } from './receipts.ts'
 import type { MatchExceptionRow, OrderLineRow, OrderRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { supplierNames, variantNames } from './supplier-prices.ts'
@@ -49,6 +50,8 @@ export interface InboundBill {
   readonly isReturn?: boolean
   readonly documentId: string
   readonly documentNo: string
+  /** Fatura kuru; boşsa sipariş kuru */
+  readonly rate?: string
   readonly lines: ReadonlyArray<{
     readonly orderId: string
     readonly lineId: string
@@ -214,7 +217,7 @@ async function recordCredit(
  * Faturanın kapsadığı kabul aralığı: siparişin faturaları kabul edilen malı geliş sırasıyla kapatır,
  * bu yüzden önceki faturaların miktarı atlanır.
  */
-async function billedBefore(deps: PurchaseDeps, e: MatchExceptionRow): Promise<string> {
+async function billedBefore(deps: PurchaseDeps, e: Pick<MatchExceptionRow, 'order_id' | 'order_line_id' | 'bill_id'>): Promise<string> {
   const bills = await deps.t.moves.find({ order_id: e.order_id, order_line_id: e.order_line_id, kind: 'bill' })
   const own = bills.find((m) => m.source_id === e.bill_id)
   const before = bills.filter(
@@ -224,6 +227,27 @@ async function billedBefore(deps: PurchaseDeps, e: MatchExceptionRow): Promise<s
       (!own || `${m.created_at} ${m.id}`.localeCompare(`${own.created_at} ${own.id}`) < 0)
   )
   return qtyText(before.reduce((s, m) => s.add(qty(m.qty)), qty('0')))
+}
+
+const localCost = (o: OrderRow, price: string, rate: string) =>
+  o.currency_code === LOCAL_CURRENCY ? priceText(price) : unitPriceToLocal(price, rate || o.rate)
+
+/** Faturanın birim fiyatını ve kurunu kapsadığı malın stok maliyetine yansıtır; değişen yoksa `undefined`. */
+async function applyBillCost(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, lineId: string, billId: string, reason: string) {
+  if (!deps.modules.has('stock')) return undefined
+  const move = await deps.t.moves.findOne({ kind: 'bill', source_id: billId, order_line_id: lineId })
+  if (!move?.unit_price || move.stock_cost) return undefined
+  const unitCost = localCost(o, move.unit_price, move.rate)
+  const r = await deps.warehouses.adjustCost({
+    orderId: o.id,
+    lineId,
+    unitCost,
+    qty: move.qty,
+    skipQty: await billedBefore(deps, { order_id: o.id, order_line_id: lineId, bill_id: billId }),
+    reason,
+  })
+  if (r?.adjusted) await deps.t.moves.update({ id: move.id }, { stock_cost: unitCost, updated_at: ctx.now().toISOString() })
+  return r?.adjusted ? r : undefined
 }
 
 export function matchQueryHandlers(deps: PurchaseDeps) {
@@ -292,6 +316,7 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
             source_no: input.documentNo,
             qty: m.qty,
             unit_price: m.unitPrice ? priceText(m.unitPrice) : '',
+            rate: input.rate ?? '',
           })
         await recompute(deps, ctx, o.id, { strictTolerance: false })
         await ctx.activity.note(ORDER_RESOURCE, o.id, sourceText('Satıcı faturası {documentNo} eşleştirildi.', { documentNo: input.documentNo }))
@@ -326,7 +351,8 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
               const isNew = await openException(deps, ctx, o, { ...base, type: 'price', expected, actual, qty: m.qty })
               if (isNew)
                 opened.push(__('satır {sequence}: sipariş fiyatı {expected}, fatura {actual} {currency_code}', { sequence: l.sequence, expected, actual, currency_code: o.currency_code }))
-            }
+            } else if (localCost(o, actual, input.rate ?? '') !== localCost(o, expected, o.rate))
+              await applyBillCost(deps, ctx, o, lineId, input.documentId, sourceText('{number} faturası {bill_no}', { number: o.number, bill_no: input.documentNo }))
           }
         }
         if (opened.length) {
@@ -343,7 +369,22 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const moves = await deps.t.moves.find({ kind: 'bill', source_id: input.documentId })
       const now = ctx.now().toISOString()
-      for (const m of moves) await deps.t.moves.update({ id: m.id }, { is_cancelled: 1, updated_at: now })
+      for (const m of moves) {
+        const o = m.stock_cost && !m.is_cancelled ? await deps.t.orders.findOne({ id: m.order_id }) : undefined
+        const l = o && (await deps.t.orderLines.findOne({ id: m.order_line_id }))
+        // Faturanın yansıttığı fark geri alınır; mal yeniden sipariş fiyatıyla durur.
+        if (o && l)
+          await deps.warehouses.adjustCost({
+            orderId: o.id,
+            lineId: l.id,
+            unitCost: unitCostLocal(o, l),
+            fromCost: m.stock_cost,
+            qty: m.qty,
+            skipQty: await billedBefore(deps, { order_id: o.id, order_line_id: l.id, bill_id: input.documentId }),
+            reason: sourceText('{number} faturası {bill_no} iptal edildi', { number: o.number, bill_no: input.documentNo }),
+          })
+        await deps.t.moves.update({ id: m.id }, { is_cancelled: 1, stock_cost: '', updated_at: now })
+      }
       const credits = await deps.t.credits.find({ source_id: input.documentId })
       for (const c of credits) await deps.t.credits.update({ id: c.id }, { is_cancelled: 1, updated_at: now })
       for (const orderId of new Set([...moves, ...credits].map((m) => m.order_id))) {
@@ -401,16 +442,8 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
       })
       let effect = ''
       if (status === 'accepted' && e.type === 'price' && deps.modules.has('stock')) {
-        const unitCost = o.currency_code === LOCAL_CURRENCY ? e.actual : unitPriceToLocal(e.actual, o.rate)
-        const r = await deps.warehouses.adjustCost({
-          orderId: o.id,
-          lineId: e.order_line_id,
-          unitCost,
-          qty: e.qty,
-          skipQty: await billedBefore(deps, e),
-          reason: sourceText('{number} fiyat farkı kabulü ({bill_no})', { number: o.number, bill_no: e.bill_no }),
-        })
-        effect = r?.adjusted
+        const r = await applyBillCost(deps, ctx, o, e.order_line_id, e.bill_id, sourceText('{number} fiyat farkı kabulü ({bill_no})', { number: o.number, bill_no: e.bill_no }))
+        effect = r
           ? sourceText(' Stok maliyeti düzeltildi: stok değeri {inventoryValue}, maliyet farkı {varianceValue} TL.', { inventoryValue: r.inventoryValue, varianceValue: r.varianceValue })
           : (' ' + sourceText('Tamamlanmış mal kabulü olmadığından stok maliyeti değişmedi.'))
       }

@@ -39,7 +39,7 @@ Zorunlu: `base`, `contacts`. Opsiyonel: `product` (fatura satırında ürün se�
 | **`finance_partner_ledger`** | Cari hareket | `partner_id`, `date`, `due_date`, `doc_type`, `doc_id`, `description`, `debit`, `credit`, `currency_code`, `amount_currency`, `rate`, `residual`, `is_opening` |
 | `finance_reconciliations` | Kapatma bağı | `debit_entry_id`, `credit_entry_id`, `amount`, `amount_currency`, `fx_diff`, `date`, `auto` |
 | **`finance_cashboxes`** | Kasa | `code`, `name`, `currency_code`, `responsible_user_id`, `is_active` |
-| `finance_cash_entries` | Kasa fişi | `cashbox_id`, `number`, `date`, `type` (`in`, `out`, `transfer`), `partner_id`, `amount`, `description`, `status` |
+| `finance_cash_entries` | Kasa fişi | `cashbox_id`, `number`, `date`, `type` (`in`, `out`, `transfer`), `partner_id`, `amount`, `purpose` (karşılığı), `description`, `status` |
 | **`finance_bank_accounts`** | Banka hesabı | `bank_id`, `branch`, `iban`, `account_no`, `currency_code`, `type` (`current`, `credit_card`, `pos`, `loan`), `is_active` |
 | `finance_bank_statements` | Ekstre | `bank_account_id`, `period_from`, `period_to`, `opening_balance`, `closing_balance`, `source_file_id`, `status` |
 | `finance_bank_lines` | Ekstre satırı | `statement_id`, `date`, `value_date`, `amount`, `description`, `counterparty_iban`, `counterparty_name`, `reference`, `match_status` (`unmatched`, `suggested`, `matched`, `ignored`), `matched_doc` |
@@ -93,6 +93,8 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 16. Serbest meslek makbuzu ve gider pusulası alış tarafının belgeleridir; alış izinlerini kullanır, ödeme önerisine ve KDV indirimine girer. Stopaj satırda ayrı seçilir, ödenecek tutardan düşer ve 360'a yazılır. Makbuzda karşı tarafın makbuz numarası zorunludur; gider pusulasında numara aranmaz ve KDV hesaplanmaz. İkisinden de iade faturası açılmaz, belge iptal edilir.
 17. Ödeme önerisi vadesi gelen alış belgelerini cari bazında toplar, seçilenleri cari başına tek ödemeyle yazar ve talimat dosyasını (pain.001 ya da CSV) verir. Dosya bankaya kendiliğinden gönderilmez.
 18. Nakit akış açık belgeleri, çek ve senetleri vade haftasına ya da ayına dağıtır; kasa ve banka bakiyesinden başlar. Dağıtılmamış avans ve teminattaki evrak dahil değildir.
+19. Kasa ve banka fişinde, banka kuralında ve ekstre satırında paranın karşılığı seçilir (vergi, SGK, avans, banka masrafı, sermaye, kasa farkı); muhasebe karşı hesabı bundan bulur (ADR-0071).
+20. Alış faturasının ürünsüz satırında masraf türü seçilir: hizmet, gider ya da mal maliyetine dağıtılacak. Sonuncusu yalnızca alış belgesinde olur.
 
 ## Ekranlar ve menü
 

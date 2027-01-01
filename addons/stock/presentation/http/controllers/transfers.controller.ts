@@ -3,7 +3,7 @@
  * kayıt). Kayıt ekranı: taslakta başlık ve satırlar düzenlenir; hazırda yapılan miktar ve
  * lot/seri girilip doğrulanır.
  */
-import { Quantity, __, translated } from '@atlas/kernel'
+import { Quantity, __, amountText, translated } from '@atlas/kernel'
 import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelTransfer,
@@ -243,7 +243,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
       work,
       stepped,
       packing: work === 'pack' && !!canValidate,
-      packages: packages.map((p) => ({ ...p, content: p.lines.map((l) => `${l.variantCode}: ${l.qty} ${l.uomCode}`).join(', ') })),
+      packages: packages.map((p) => ({ ...p, content: p.lines.map((l) => `${l.variantCode}: ${amountText(l.qty, { min: 0, max: 3 })} ${l.uomCode}`).join(', ') })),
       canUnpack: !!canValidate && (s === 'ready' || s === 'waiting'),
       barcodeRequired: settings.barcodeRequired,
       submitText: work === 'pick' ? __('Topla') : work === 'putaway' ? (doc!.stage === 'inspect' ? __('Kontrolü tamamla') : __('Yerleştir')) : __('Doğrula'),
@@ -257,7 +257,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
         to: byId.get(l.toLocationId)?.path ?? '',
         remaining: Quantity.parse(l.qtyDemand, l.uomCode, 3).subtract(Quantity.parse(l.qtyDone, l.uomCode, 3)).toDecimalString(),
         toPack: Quantity.parse(l.qtyPicked, l.uomCode, 3).subtract(packed.get(l.id) ?? Quantity.parse('0', l.uomCode, 3)).toDecimalString(),
-        lotText: l.lots.map((x) => `${x.code}: ${x.qty}`).join(', '),
+        lotText: l.lots.map((x) => `${x.code}: ${amountText(x.qty, { min: 0, max: 3 })}`).join(', '),
       })),
       options: {
         types: k.types.map((t) => ({ value: t, label: TYPE_LABEL[t] })),
@@ -515,7 +515,7 @@ export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
     lines: doc.lines.map((l) => ({
       ...l,
       qty: doc.status === 'done' ? l.qtyDone : l.qtyDemand,
-      lotText: l.lots.map((x) => (l.tracking === 'serial' ? x.code : `${x.code}: ${x.qty}`)).join(', '),
+      lotText: l.lots.map((x) => (l.tracking === 'serial' ? x.code : `${x.code}: ${amountText(x.qty, { min: 0, max: 3 })}`)).join(', '),
     })),
     links: { back: ctx.url('transfers.show', { id: doc.id }) },
   })

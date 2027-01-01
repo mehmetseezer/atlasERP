@@ -1,4 +1,6 @@
 /** e-Belgenin diğer modüllerden okudukları (Mimari Kitapçık 4.4); uygulamaları infrastructure/adapters/ içindedir. */
+import type { PrintDocument } from '@atlas/sdk'
+
 export interface SourceInvoice {
   readonly id: string
   readonly number: string
@@ -109,6 +111,8 @@ export interface SenderCompany {
 }
 export interface References {
   company(): Promise<SenderCompany>
+  /** Giden belgenin PDF'ine basılan logo */
+  logo(): Promise<PrintDocument['issuer']['logo']>
   /** İstisna kodu → ad */
   exemptions(): Promise<ReadonlyMap<string, string>>
   /** Tevkifat kodu → ad ve yüzde */
