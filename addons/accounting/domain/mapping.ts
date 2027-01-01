@@ -121,6 +121,8 @@ export const ROLES = translated({
   // Stok hareketleri de bu rolü kullanır: malın girdiği ve çıktığı hesap aynı kalır (ADR-0034).
   purchase_goods: { ...line('Stok (mal alışı ve stok hareketleri)', ['153']), events: [INVOICE_POSTED, STOCK_VALUED] },
   purchase_service: line('Alış (hizmet)', ['770', '793']),
+  // Müşteriye satılan hizmet için dışarıdan alınan hizmet (ADR-0075)
+  purchase_service_cost: line('Alış (hizmet üretim maliyeti)', ['740', '793']),
   purchase_expense: line('Alış (masraf)', ['770', '794']),
   purchase_asset: line('Alış (sabit kıymet)', []),
   vat_output: tax('Hesaplanan KDV', ['391']),

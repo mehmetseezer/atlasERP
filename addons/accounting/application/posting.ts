@@ -80,7 +80,7 @@ type Outcome =
 type LinePartner = (line: DraftLine) => PartnerRef | undefined
 
 /** Kendi olayının rolleri yüklendikten sonra eklenen roller; ilk kullanıldıkları fişte varsayılan kuralları gelir. */
-const ADDED_ROLES: readonly AccountRole[] = ['stock_maintenance', 'stock_landed_cost', 'asset_revaluation', 'payroll_severance_provision', 'fx_gain', 'fx_loss']
+const ADDED_ROLES: readonly AccountRole[] = ['purchase_service_cost', 'stock_maintenance', 'stock_landed_cost', 'asset_revaluation', 'payroll_severance_provision', 'fx_gain', 'fx_loss']
 
 type SourceEvent = Pick<PostingLogRow, 'event_type' | 'occurred_at' | 'actor_id'> & { readonly doc: SourceEventDocument }
 

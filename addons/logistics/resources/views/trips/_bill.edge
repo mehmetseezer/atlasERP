@@ -1,0 +1,28 @@
+{{-- Nakliye · Seferin nakliyeci faturası: durum, fark ve gelen faturayı bağlama (ADR-0075) --}}
+@component('ui::components/accordion', { title: 'Nakliyeci faturası', open: true })
+  <div class="ax-form-group" data-bill>
+    @!component('ui::components/kv_list', { items: bill.facts })
+    @if(bill.difference)
+      @!component('ui::components/alert', { variant: 'warning', message: bill.difference, layout: 'singleline' })
+    @end
+    @if(bill.canUnlink)
+      <form method="POST" action="{{ links.unlinkBill }}">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        @!component('ui::components/button', { text: 'Faturayı seferden ayır', variant: 'secondary', type: 'submit' })
+      </form>
+    @end
+    @if(bill.choices.length)
+      <form method="POST" action="{{ links.linkBill }}" class="ax-form-group" style="margin-top: 12px">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <p class="ax-field__hint">Nakliyeci faturasını kendisi kestiyse buradan bağlayın. Fatura birkaç seferi kapsıyorsa yalnızca bu sefere düşen tutarı yazın; boş bırakırsanız faturanın kalanı bu sefere yazılır.</p>
+        @!component('ui::components/select', { name: 'billId', label: 'Gelen fatura', value: bill.values.billId, options: bill.choices, error: err('billId'), required: true, searchable: true })
+        @!component('ui::components/input', { name: 'amount', label: 'Bu sefere düşen tutar (KDV hariç, TL)', value: bill.values.amount, error: err('amount'), inputmode: 'decimal' })
+        <div>
+          @!component('ui::components/button', { text: 'Faturayı bağla', variant: 'secondary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  </div>
+@end

@@ -1,11 +1,12 @@
 /** Müşteriye satış ve nakliyeciden alış faturası taslakları; faturayı finance açar, kayıt kimliğini saklar. */
-import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
+import { ValidationError, __, sourceText } from '@atlas/kernel'
 import { compareDecimals, ID, InputReader, localDate, type CommandHandlerRegistration } from '@atlas/sdk'
 import { CreateTripBill } from '../contracts/index.ts'
 import { exceedsLimit } from '../domain/profit.ts'
 import type { LogisticsDeps } from './deps.ts'
 import type { OrderRow } from './order.ts'
 import { loadSettings } from './settings.ts'
+import { addTripBill, requireUnbilled } from './trip-bills.ts'
 
 /** Sınırı aşan faturada tevkifat kodu, aşmayanda boş metin */
 async function withholding({ t, s }: LogisticsDeps, wanted: boolean, net: string, date: string): Promise<{ vatRate: number; withholdingCode: string }> {
@@ -45,11 +46,7 @@ export function billingCommandHandlers(deps: LogisticsDeps) {
       return { id, version }
     },
     async handle({ id, version }, ctx) {
-      const trip = await t.trips.lockForUpdate({ id })
-      if (!trip) throw new NotFoundError(__('Sefer bulunamadı.'))
-      if (trip.source !== 'carrier') throw new ConflictError(__('Kendi aracımızla yapılan seferde nakliyeci faturası olmaz.'))
-      if (trip.status === 'cancelled') throw new ConflictError(__('İptal edilen seferin faturası açılmaz.'))
-      if (trip.bill_id && (await s.invoiceExists('purchase', trip.bill_id))) throw new ConflictError(__('Bu seferin nakliyeci faturası zaten var.'))
+      const trip = await requireUnbilled(deps, id)
       if (!trip.purchase_amount || compareDecimals(trip.purchase_amount, '0') <= 0) throw new ValidationError(__('Fatura için önce nakliyeciyle anlaşılan tutarı girin.'), [])
       const carrier = (await t.carriers.findOne({ id: trip.carrier_id! }))!
       const orders = await t.orders.find({ trip_id: id }, { orderBy: [['number', 'asc']] })
@@ -65,6 +62,7 @@ export function billingCommandHandlers(deps: LogisticsDeps) {
         ...(await withholding(deps, withholdPurchase, trip.purchase_amount, today)),
         notes: sourceText('Taşınan işler: {list}', { list: orders.map((o) => o.number).join(', ') }),
       })
+      await addTripBill(deps, ctx, { trip_id: id, invoice_id: billId, kind: 'purchase', state: 'draft', number: '', amount: trip.purchase_amount, linked: 0 })
       await t.trips.updateVersioned({ id }, version, { bill_id: billId, updated_at: ctx.now().toISOString() })
       ctx.audit.resource('logistics.trip', id)
       return { billId }

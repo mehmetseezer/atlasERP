@@ -1,4 +1,5 @@
 /** Nakliye: kendi araçla ve piyasadan araçla taşıma, nakliyeci teklifleri, belge süreleri, kâr ve faturalar. */
+import * as finance from '@atlas/addon-finance/contracts'
 import * as fleet from '@atlas/addon-fleet/contracts'
 import * as logistics from '@atlas/addon-logistics/contracts'
 import * as product from '@atlas/addon-product/contracts'
@@ -105,6 +106,9 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await w.at(-1, '09:00')
   const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { stops: [{ kind: 'load', place: 'İnegöl, Bursa', contact: 'Mobilya atölyesi' }, { kind: 'unload', place: 'Sivrihisar, Eskişehir' }], weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
   await depart(moving.tripId!)
+  // Nakliyeci faturayı kendisi kesti: taslak finansta, sefere bağlanmayı bekliyor
+  const { partnerId } = await w.ask(logistics.GetCarrier, { id: carrierOf('Körfez Taşımacılık') })
+  await w.run(finance.CreateVendorBill, { partnerId, invoiceDate: w.day(-1), supplierInvoiceNo: 'KRF2026000000412', lines: [{ description: 'Navlun, Bursa - Ankara', qty: '1', unitPrice: '21750', taxIds: [d.company.vat20], accountRole: 'service_cost' }] }, 'finans')
 
   // Muayenesi dolan dış araç: sefer yola çıkamaz, belge yenilenmeli
   await w.at(0, '08:10')

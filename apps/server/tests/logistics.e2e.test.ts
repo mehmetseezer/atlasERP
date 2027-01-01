@@ -31,6 +31,9 @@ interface Trip extends Doc {
   carrierVehicleId: string | null
   carrierDriverId: string | null
   purchaseAmount: string | null
+  billId: string | null
+  billNo: string
+  billedAmount: string | null
 }
 interface Check {
   label: string
@@ -74,7 +77,7 @@ describe('Nakliye', () => {
   const publicPost = (token: string, form: Record<string, string>) => harness.client().request('POST', `/logistics/driver/${token}`, { form })
 
   beforeAll(async () => {
-    harness = await startHttpApp({ installModules: ['base', 'contacts', 'product', 'finance', 'fleet', 'logistics'], env: { PUBLIC_LINK_RATE_LIMIT_PER_MINUTE: '60' } })
+    harness = await startHttpApp({ installModules: ['base', 'contacts', 'product', 'finance', 'purchase', 'fleet', 'logistics'], env: { PUBLIC_LINK_RATE_LIMIT_PER_MINUTE: '60' } })
     companyId = (
       await harness.dispatch<{ companyId: string }>('base.setup-installation.v1', {
         company: { code: 'ACME', legalName: 'Acme Lojistik A.Ş.' },
@@ -263,6 +266,75 @@ describe('Nakliye', () => {
     const billed = await getTrip(trip.id)
     await expect(step('create-trip-bill', billed)).rejects.toThrow()
     await expect(step('update-trip', billed, { source: 'carrier', carrierId, purchaseAmount: '1', departsOn: day(), managerId: planner, lines: [] })).rejects.toThrow(/faturası/)
+  })
+
+  describe('nakliyeci faturasının sefere dönüşü (ADR-0075)', () => {
+    const settle = async () => expect((await harness.drainOutbox()).dead).toBe(0)
+    const market = async (amount = '15000') => getTrip((await plan(await order(), { mode: 'carrier', carrierId, purchaseAmount: amount })).tripId!)
+    const incoming = (unitPrice: string, no: string) => cmd('finance.create-vendor-bill.v1', { partnerId: carrierPartner, invoiceDate: day(), supplierInvoiceNo: no, lines: [{ description: 'Navlun', qty: '1', unitPrice, accountRole: 'service_cost', taxIds: [] }] })
+    const post = (b: Doc) => cmd('finance.post-vendor-bill.v1', { id: b.id, version: b.version })
+    const bill = (id: string) => harness.query<Doc & { lines: Array<{ accountRole: string }> }>('finance.get-vendor-bill.v1', { id }, companyId)
+
+    it('seferden açılan taslak silinince sefer yeniden faturalanır; kesinleşince numarası ve gerçek tutarı yazılır', async () => {
+      const trip = await market()
+      await step('create-trip-bill', trip)
+      const first = await bill((await getTrip(trip.id)).billId!)
+      expect(first.lines[0]!.accountRole).toBe('service_cost')
+      await cmd('finance.delete-vendor-bill.v1', { id: first.id })
+      await settle()
+      const open = await getTrip(trip.id)
+      expect(open).toMatchObject({ billId: null, billedAmount: null })
+      await step('create-trip-bill', open)
+      const draft = await bill((await getTrip(trip.id)).billId!)
+      const edited = await cmd('finance.save-vendor-bill-lines.v1', { id: draft.id, version: draft.version, lines: [{ description: 'Navlun', qty: '1', unitPrice: '16000', accountRole: 'service_cost', taxIds: [] }] })
+      const numbered = await cmd('finance.update-vendor-bill.v1', { id: draft.id, version: edited.version, partnerId: carrierPartner, invoiceDate: day(), supplierInvoiceNo: 'YLM-1' })
+      await post(numbered)
+      await settle()
+      expect(await getTrip(trip.id)).toMatchObject({ billNo: 'YLM-1', billedAmount: '16000.00', cost: '16000.00', profit: '4000.00' })
+      expect(JSON.stringify(notices(admin, 'logistics.bill-difference') .concat(notices(planner, 'logistics.bill-difference')))).toContain(trip.number)
+      const screen = await web.get(`/logistics/trips/${trip.id}`)
+      expect(screen.text).toContain('Fatura anlaşılandan')
+      expect((await web.get(`/finance/bills/${draft.id}`)).text).toContain(trip.number)
+    })
+
+    it('nakliyecinin kestiği fatura iki sefere bölünür; fazlası bağlanmaz, iptal seferleri açar', async () => {
+      const [a, b] = [await market('7000'), await market('5000')]
+      const draft = await incoming('12000', 'YLM-2')
+      const choices = await ask<Array<{ id: string; remaining: string }>>('list-trip-bill-choices', { id: a.id })
+      expect(choices.find((c) => c.id === draft.id)).toMatchObject({ remaining: '12000.00' })
+      const posted = await web.post(`/logistics/trips/${a.id}/link-bill`, { version: String(a.version), billId: draft.id, amount: '7000' })
+      expect(posted.status).toBe(303)
+      expect((await web.post(`/logistics/trips/${b.id}/link-bill`, { version: String(b.version), billId: draft.id, amount: '5001' })).status).toBe(422)
+      await step('link-trip-bill', b, { billId: draft.id })
+      expect(await getTrip(a.id)).toMatchObject({ billId: draft.id, billedAmount: null })
+      const final = await post(draft)
+      await settle()
+      expect(await getTrip(a.id)).toMatchObject({ billedAmount: '7000.00', billNo: 'YLM-2' })
+      expect(await getTrip(b.id)).toMatchObject({ billedAmount: '5000.00' })
+      expect((await ask<Array<{ id: string }>>('list-trip-bill-choices', { id: (await market()).id })).some((c) => c.id === draft.id)).toBe(false)
+      await expect(run('unlink-trip-bill', { id: b.id, version: 1 })).rejects.toThrow()
+      await cmd('finance.cancel-vendor-bill.v1', { id: final.id, version: final.version, reason: 'Yanlış fatura' })
+      await settle()
+      for (const t of [a, b]) expect(await getTrip(t.id)).toMatchObject({ billId: null, billNo: '', billedAmount: null })
+      expect((await getTrip(a.id)).cost).toBe('7000.00')
+    })
+
+    it('müşteri faturası taslağı silinince iş yeniden faturalanacak olur', async () => {
+      const o = await plan(await order(), { mode: 'carrier', carrierId, purchaseAmount: '9000' })
+      await step('depart-trip', await getTrip(o.tripId!))
+      await step('deliver-order', await getOrder(o.id), { deliveredOn: day(), deliveredTo: 'Ali' })
+      const invoiced = await step<Order>('invoice-order', await getOrder(o.id))
+      const draft = await harness.query<Doc>('finance.get-invoice.v1', { id: invoiced.invoiceId }, companyId)
+      await cmd('finance.delete-invoice.v1', { id: draft.id })
+      await settle()
+      expect(await getOrder(o.id)).toMatchObject({ status: 'delivered', invoiceId: null })
+    })
+
+    it('satın alma raporu siparişsiz alımı tedarikçiyle gösterir', async () => {
+      const report = await harness.query<{ withoutOrder: Array<{ supplierId: string; billCount: number; totalLocal: string }> }>('purchase.get-report.v1', {}, companyId)
+      expect(report.withoutOrder.find((r) => r.supplierId === carrierPartner)).toMatchObject({ billCount: 1 })
+      expect((await web.get('/purchase/reports')).text).toContain('Siparişsiz alımlar')
+    })
   })
 
   it('şirket belgesi için süre yaklaşınca ve geçince sorumluya bildirim gider', async () => {
