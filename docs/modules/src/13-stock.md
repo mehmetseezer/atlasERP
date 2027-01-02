@@ -28,15 +28,17 @@ Zorunlu: `base`, `product`. Opsiyonel: `contacts` (sevk adresi ve cari bilgisi g
 
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
-| **`stock_warehouses`** | Depo | `code`, `name`, `branch_id`, `address`, `type` (`main`, `store`, `transit`, `consignment`), `delivery_steps` (1, 2, 3), `receipt_steps` (1, 2, 3), `is_active` |
+| **`stock_warehouses`** | Depo | `code`, `name`, `branch_id`, `address`, `type` (`main`, `store`, `transit`, `consignment`), `delivery_steps` (1, 2, 3), `receipt_steps` (1, 2, 3), `manager_user_id`, `is_active` |
 | `stock_locations` | Lokasyon | `warehouse_id`, `code`, `name`, `parent_id`, `usage` (`internal`, `supplier`, `customer`, `production`, `scrap`, `inventory_loss`, `transit`, `quarantine`), `is_blocked`, `barcode` |
-| **`stock_transfers`** | Transfer emri | `type` (`receipt`, `delivery`, `internal`, `return_in`, `return_out`, `production_in`, `production_out`), `warehouse_id`, `from_location_id`, `to_location_id`, `partner_id`, `delivery_address`, `scheduled_date`, `done_date`, `source_type`, `source_id`, `source_no`, `carrier`, `vehicle_plate`, `driver_name`, `driver_national_id`, `backorder_of_id`, `owner_id` (malın sahibi cari; boşsa şirketin malı), `notes` |
+| **`stock_transfers`** | Transfer emri | `type` (`receipt`, `delivery`, `internal`, `return_in`, `return_out`, `production_in`, `production_out`), `warehouse_id`, `from_location_id`, `to_location_id`, `partner_id`, `delivery_address`, `scheduled_date`, `done_date`, `source_type`, `source_id`, `source_no`, `carrier`, `vehicle_plate`, `driver_name`, `driver_national_id`, `backorder_of_id`, `owner_id` (malın sahibi cari; boşsa şirketin malı), `document_no`, `document_date` (gelen irsaliye), `notes` |
 | `stock_transfer_lines` | Transfer satırı | `transfer_id`, `variant_id`, `uom_id`, `qty_demand`, `qty_done`, `from_location_id`, `to_location_id`, `source_line_id` |
 | **`stock_moves`** | Stok hareketi (değişmez kayıt) | `variant_id`, `qty` (stok biriminde, her zaman pozitif), `from_location_id`, `to_location_id`, `lot_id`, `date`, `transfer_line_id`, `unit_cost` (ölçek 4), `value`, `reason`, `owner_id` |
 | `stock_quants` | Lokasyon bazında anlık miktar (hareketlerden türetilir, okuma için) | `variant_id`, `location_id`, `lot_id`, `owner_id`, `qty`, `reserved_qty` |
 | `stock_lots` | Lot / seri | `variant_id`, `code`, `expiry_date`, `production_date`, `supplier_lot`, `is_serial` |
 | `stock_reservations` | Rezervasyon | `variant_id`, `warehouse_id`, `location_id`, `lot_id`, `qty`, `source_type`, `source_line_id`, `status` |
 | **`stock_counts`** | Sayım | `warehouse_id`, `location_ids`, `type` (`full`, `cycle`, `product`), `count_date`, `freeze` (sayım sırasında hareket engeli) |
+| **`stock_adjustments`** | Fire ve düzeltme fişi (ADR-0079) | `number`, `warehouse_id`, `reason` (`damaged`, `expired`, `sample`, `lost`, `found`), `date`, `status` (`draft`, `submitted`, `done`, `cancelled`), `return_note`, `created_by`, `approved_by` |
+| `stock_adjustment_lines` | Fiş satırı | `adjustment_id`, `variant_id`, `location_id`, `lot_id`, `owner_id`, `qty`, `value` |
 | `stock_count_lines` | Sayım satırı | `count_id`, `variant_id`, `location_id`, `lot_id`, `qty_expected`, `qty_counted`, `counted_by` |
 | `stock_reorder_rules` | Yeniden sipariş kuralı | `variant_id`, `warehouse_id`, `min_qty`, `max_qty`, `multiple`, `route` (`buy`, `manufacture`), `lead_days` |
 | `stock_cost_layers` | FIFO katmanı | `variant_id`, `move_id`, `qty_remaining`, `unit_cost` |
@@ -56,7 +58,11 @@ Transfer emri:
 | `done` | Tamamlandı; hareketler oluştu | `ReturnTransfer` ile iade belgesi üretilir (geri alma değil) |
 | `cancelled` | İptal; rezervasyon çözüldü | yok |
 
-Sayım: `draft` → `in_progress` (sayım listesi oluştu, freeze ise hareket engeli) → `review` (fark listesi) → `done` (fark hareketleri oluştu) · `cancelled`.
+Depolar arası transfer (ADR-0079): çıkış doğrulanınca mal karşı deponun `YOLDA` lokasyonuna girer ve o depoda `transit` aşamalı teslim alma emri açılır. Gelmeyen mal gönderen depoya geri yazılır ya da kayıp olarak kapanır. Ayar kapalıysa transfer tek adımdır.
+
+Fire ve düzeltme fişi: `draft` → `submitted` (mal fişe ayrılır) → `done` (hareket ve değerleme) · `cancelled`. Onaylayan gerekçesiyle taslağa geri gönderebilir.
+
+Sayım: `draft` → `in_progress` (sayım listesi oluştu, freeze ise hareket engeli) → `review` (fark listesi; seçilen satır yeniden sayıma dönebilir) → `done` (fark hareketleri oluştu) · `cancelled`.
 
 ## İş kuralları
 
@@ -80,15 +86,16 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | Depo çalışma alanı (bugün sevk edilecek, bekleyen mal kabul, geciken transferler, stok eksikliği, SKT yaklaşan) | Çalışma alanı |
+| — | Depo çalışma alanı (ilgilenilecek işler, yola çıkacaklar, gelecek mallar) | Çalışma alanı |
 | İşlemler | Mal kabuller, Sevkiyatlar, Depo transferleri, İadeler | Liste, Kayıt (transfer: satırlar, lot/seri girişi, barkodla okutma) |
-| İşlemler | Toplama listesi (dalga), Paketleme | Liste |
-| Stok | Stok durumu (ürün × depo), Lokasyon bazında stok, Lot ve seriler, Stok hareketleri | Liste (salt okuma) |
+| İşlemler | Depo işleri (gelecek mal, toplama, paketleme, yola çıkacak, yerleştirme), toplama listesi | Liste, Çıktı |
+| Stok | Stok durumu (ürün bazında) ve stok kartı, Lokasyon bazında stok, Lot ve seriler, Stok hareketleri | Liste (salt okuma) |
+| Stok | Fire ve düzeltme | Liste, Kayıt |
 | Sayım | Sayımlar, Sayım girişi (mobil uyumlu, barkod) | Liste, Kayıt |
 | Planlama | Yeniden sipariş kuralları, İkmal önerileri | Liste |
 | Değerleme | Stok değerleme, Maliyet kapanışı, Dönem kilitleri | Liste, Kayıt |
 | Raporlar | Bölüm "Raporlar" | Rapor |
-| Kurulum | Depolar, Lokasyonlar, Stok ayarları | Liste, Kayıt |
+| Kurulum | Depolar, Lokasyonlar (raf düzeni, raf etiketleri), Stok ayarları | Liste, Kayıt |
 
 ## Sözleşmeler
 
@@ -99,7 +106,12 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Komut | `CancelTransferBySource(source)` | Kaynak belge iptalinde |
 | Komut | `PickTransfer(id, lines?)`, `UndoPick(id)`, `AddPackage(transferId, lines?, weight?)`, `RemovePackage(id)` | Adımlı sevk (ADR-0043) |
 | Komut | `UpdateTransport(id, …)` | Taşıyıcı, araç ve sürücü; tamamlanmış çıkışta da değişir, e-İrsaliye bu bilgiyle düzenlenir |
-| Sorgu | `GetWarehouseWork(warehouseId?)` | Toplanacak, paketlenecek, sevk edilecek ve yerleştirilecek işler |
+| Sorgu | `GetWarehouseWork(warehouseId?)`, `GetPickList(ids)` | Gelecek, toplanacak, paketlenecek, yola çıkacak ve yerleştirilecek işler; seçilen emirlerin raf sırasıyla listesi |
+| Komut | `ReturnFromTransit(id)`, `WriteOffTransit(id)`, `SetTransferDocument(id, …)` | Yolda kalan malın sonucu; gelen irsaliye no ve tarihi (ADR-0079) |
+| Sorgu | `GetTransferInsights(id)` | Satırın rafı, eksiği, başka depodaki ve gelecek mal |
+| Komut | `CreateAdjustment`, `UpdateAdjustment`, `SubmitAdjustment`, `ReturnAdjustment`, `ApproveAdjustment`, `CancelAdjustment` | Fire ve düzeltme fişi |
+| Sorgu | `ListStockSummary(warehouseId?)`, `GetStockCard(variantId, warehouseId?, from, to)` | Ürün bazında stok; kart ve ekstre |
+| Komut | `RecountLines(id, lineIds)`, `ZeroUncounted(id)`, `CreateShelfGrid(…)` | Yeniden sayım, sayılmayana sıfır, toplu raf açma |
 | Komut | `ReserveStock(source, lines)`, `ReleaseReservation(source)` | sales, manufacturing |
 | Komut | `ConsumeMaterials(workOrder, lines)`, `ReceiveProduction(workOrder, lines)` | manufacturing |
 | Komut | `ShipToSubcontractor(source, reservedFor, partner, lines)`, `ReturnFromSubcontractor(source, lines)`, `RequestSubcontractService(source, serviceVariant, qty, qtyReceived)` | manufacturing; fason (ADR-0020). `ConsumeMaterials` fasoncu verilince onun lokasyonundan düşer |
@@ -127,11 +139,11 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 
 ## İzinler
 
-`stock.transfer.read|create|update|confirm|validate|cancel`, `stock.move.read`, `stock.count.read|create|validate`, `stock.reorder.manage`, `stock.valuation.read|close`, `stock.warehouse.manage`, `stock.settings.manage`. Kayıt kuralı: "yalnızca atanmış depolar".
+`stock.transfer.read|create|update|confirm|validate|cancel`, `stock.move.read`, `stock.count.read|create|validate`, `stock.adjustment.read|create|approve`, `stock.reorder.manage`, `stock.valuation.read|close`, `stock.warehouse.manage`, `stock.settings.manage`. Kayıt kuralı: "yalnızca atanmış depolar".
 
 ## Ayarlar
 
-Negatif stok, maliyet bazı (şirket / depo), varsayılan maliyet yöntemi, sevk ve kabul adım sayısı, otomatik rezervasyon (sipariş onayında / sevk emrinde), FEFO, sayımda freeze varsayılanı, barkod okutma zorunluluğu.
+Negatif stok, maliyet bazı (şirket / depo), varsayılan maliyet yöntemi, sevk ve kabul adım sayısı, otomatik rezervasyon (sipariş onayında / sevk emrinde), FEFO, sayımda freeze varsayılanı, barkod okutma zorunluluğu, depolar arası transferde teslim alma, düzeltme fişinde ikinci onay tutarı.
 
 ## Raporlar
 
@@ -139,7 +151,7 @@ Stok durumu (tarihe göre geriye dönük), stok hareket dökümü, stok yaşland
 
 ## Bildirimler
 
-Kritik stok → satın alma sorumlusu; SKT yaklaşan lot → depo sorumlusu; geciken transfer → depo sorumlusu; sayım farkı eşik üstü → depo müdürü.
+Kritik stok → satın alma sorumlusu; SKT yaklaşan lot → depo sorumlusu; geciken transfer → depo sorumlusu; sayım farkı eşik üstü → depo müdürü; yola çıkan mal → karşı deponun sorumlusu; onay bekleyen fiş → depo sorumlusu, sonucu → açan kişi.
 
 ## Türkiye'ye özgü
 
@@ -147,7 +159,7 @@ e-İrsaliye alanları (araç plakası, dorse plakası, sürücü adı ve TCKN, t
 
 ## Özel alanlar
 
-Depo, lokasyon, transfer emri, lot.
+Depo, lokasyon, transfer emri, fire ve düzeltme fişi, lot.
 
 ## Kabul kriterleri
 
@@ -175,4 +187,5 @@ MVP ve v1.1 kapsamı tamamdır. Kitapçıktan ayrılan ya da sonraya kalan nokta
 - **Dönem kilidi** (`stock_period_locks`) maliyet kapanışından ayrıdır: yalnızca bitmiş ay kilitlenir ve yalnızca son kilit açılabilir.
 - **Mobil sayım** beklenen miktarı göstermez; raf ve ürün okutulur.
 - **Yeniden sipariş kuralı** izinleri `stock.reorder-rule.*` kayıt izinleridir. Üretim rotalı öneri manufacturing modülünde iş emrine döner.
-- **Sonraya kalanlar:** dalga toplama, konsinye, el terminali uygulaması.
+- **Toplu toplama** seçilen sevkleri tek listede raf sırasıyla verir; rotaya ya da saate göre dalga planı yoktur.
+- **Sonraya kalanlar:** dalga planı, konsinye, el terminali uygulaması, fazla mal kabul toleransı, "yalnızca atanmış depolar" kayıt kuralı, sarf (iç tüketim) fişi.

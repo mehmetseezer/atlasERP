@@ -1,0 +1,37 @@
+{{-- Stok yönetimi · Depo işleri · Toplama listesi, yazdırılabilir (ADR-0079) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Toplama listesi', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <h1 style="margin: 0 0 4px; font-size: 22px; font-weight: 600">Toplama listesi</h1>
+    <p style="margin: 0 0 16px">{{ today }} · {{ orders.join(', ') }}</p>
+    @if(tasks.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Raf</th>
+          <th scope="col">Ürün</th>
+          <th scope="col">Lot / seri</th>
+          <th scope="col" class="ax-num">Miktar</th>
+          <th scope="col">Emir</th>
+          <th scope="col">Toplandı</th>
+        @end
+        @each(t in tasks)
+          <tr>
+            <td style="white-space: nowrap"><b>{{ t.locationPath }}</b></td>
+            <td>{{ t.variantCode }} · {{ t.variantName }}</td>
+            <td>{{ t.lotCode || '' }}</td>
+            <td class="ax-num">{{ amountText(t.qty, { min: 0, max: 3 }) }} {{ t.uomCode }}</td>
+            <td style="white-space: nowrap">{{ t.transferNo }}</td>
+            <td style="width: 70px"><span style="display: inline-block; width: 14px; height: 14px; border: 1px solid currentColor"></span></td>
+          </tr>
+        @end
+      @end
+    @else
+      <p>Seçilen emirlere ayrılmış mal yok.</p>
+    @end
+    <footer style="margin-top: 32px">Toplayan: ____________________</footer>
+  </article>
+@end

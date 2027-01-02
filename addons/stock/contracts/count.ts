@@ -26,6 +26,8 @@ export interface CountLineDto {
   /** sayılan − beklenen; sayılmadıysa null */
   readonly difference: string | null
   readonly countedBy: string | null
+  /** İncelemede yeniden saydırıldı */
+  readonly recount: boolean
 }
 
 export interface CountSummaryDto {
@@ -89,6 +91,10 @@ export const SaveCountEntries = defineCommand<
 >('stock.save-count-entries.v1')
 /** İzin: stock.count.create */
 export const ReviewCount = defineCommand<{ readonly id: string }, CountDto>('stock.review-count.v1')
+/** İzin: stock.count.create. İncelemedeki satırların sayımını siler ve sayımı yeniden girişe açar. */
+export const RecountLines = defineCommand<{ readonly id: string; readonly lineIds: readonly string[] }, CountDto>('stock.recount-lines.v1')
+/** İzin: stock.count.create. Sayılmamış satırlara sıfır yazar: rafta bulunamayan mal eksik çıkar. */
+export const ZeroUncounted = defineCommand<{ readonly id: string }, CountDto>('stock.zero-uncounted.v1')
 /** İzin: stock.count.validate. Farklar sayım farkı lokasyonuna hareketle kapatılır. */
 export const ValidateCount = defineCommand<{ readonly id: string }, CountDto>('stock.validate-count.v1')
 /** İzin: stock.count.create */

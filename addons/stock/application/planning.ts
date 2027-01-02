@@ -18,7 +18,7 @@ import { QTY, format, isDecimal, parse } from '../domain/decimal.ts'
 import { ORDER_REQUEST, READ, type StockDeps } from './deps.ts'
 import { isStock } from './moves.ts'
 import type { TransferLineRow } from './rows.ts'
-import { OWN, isHeld, locationMap } from './stock-queries.ts'
+import { OWN, inTransit, isHeld, locationMap } from './stock-queries.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const OPEN = ['draft', 'waiting', 'ready'] as const
@@ -73,7 +73,9 @@ export async function planningData(deps: StockDeps, ctx: Pick<HandlerContext, 'n
     const qty = await toStockUnit(deps, line.variant_id, parse(line.qty_demand, QTY) - parse(line.qty_done, QTY), line.uom_code)
     if (qty <= 0n) continue
     const [from, to] = [all.get(line.from_location_id), all.get(line.to_location_id)]
-    if (from?.warehouse_id === to?.warehouse_id) continue
+    // Yoldaki mal kendi deposunda eldeki sayılmaz; teslim alma emri depoya giriştir.
+    const arriving = !!from && inTransit(from)
+    if (from?.warehouse_id === to?.warehouse_id && !arriving) continue
     const flow = {
       variantId: line.variant_id,
       qty: format(qty, QTY),

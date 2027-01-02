@@ -1,7 +1,7 @@
 /** Stok yönetimi · Stok: stok durumu (ürün × lokasyon) ve stok hareketleri (salt okuma). */
 import { __, translated } from '@atlas/kernel'
 import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListMoves, ListQuants, ListWarehouses } from '../../../contracts/index.ts'
+import { ListMoves, ListQuants, ListWarehouses, type QuantDto } from '../../../contracts/index.ts'
 import { ownerNames } from '../owners.ts'
 
 const ID = /^[0-9A-Za-z_-]{10,40}$/
@@ -47,7 +47,11 @@ export async function quants(ctx: HttpRequestContext): Promise<HttpResponse> {
       href: link({ warehouseId: f.id, owner: owner ?? '' }),
       active: f.id === warehouseId,
     })),
-    links: { moves: (variantId: string) => `${ctx.url('moves.index')}?variantId=${variantId}` },
+    canAdjust: await ctx.can('stock.adjustment.create'),
+    links: {
+      card: (variantId: string) => ctx.url('products.show', { id: variantId }),
+      adjust: (q: QuantDto) => `${ctx.url('adjustments.new')}?${new URLSearchParams({ warehouseId: q.warehouseId, quant: [q.variantId, q.locationId, q.ownerId ?? '', q.lotCode ?? ''].join('|') })}`,
+    },
   })
 }
 

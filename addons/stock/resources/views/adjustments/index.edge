@@ -1,0 +1,45 @@
+{{-- Stok yönetimi · Stok · Fire ve düzeltme fişleri (ADR-0079) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Fire ve düzeltme', active: true }],
+    groups: [
+      ...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []),
+      { caption: 'Durum', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Fire ve düzeltme', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Fire ve düzeltme' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Sebep</th>
+        <th scope="col">Depo</th>
+        <th scope="col">Açan</th>
+        <th scope="col" class="ax-num">Satır</th>
+        @if(canValue)
+          <th scope="col" class="ax-num">Değer</th>
+        @end
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap">{{ r.day }}</td>
+          <td>{{ r.reasonText }}</td>
+          <td>{{ r.warehouse }}</td>
+          <td>{{ r.by }}</td>
+          <td class="ax-num">{{ r.lineCount }}</td>
+          @if(canValue)
+            <td class="ax-num">{{ r.status === 'done' ? amountText(r.value) : '' }}</td>
+          @end
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-adjustments', title: 'Fiş yok', description: status ? 'Bu durumda fiş yok.' : 'Kırılan, süresi geçen, kaybolan ya da bulunan malı gerekçesiyle buradan yazın; onaylanınca stok değişir.' })
+  @end
+@end

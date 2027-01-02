@@ -5,8 +5,8 @@ import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@
 export type TransferType = 'receipt' | 'delivery' | 'internal' | 'return_in' | 'return_out' | 'production_in' | 'production_out'
 export type TransferStatus = 'draft' | 'waiting' | 'ready' | 'done' | 'cancelled'
 
-/** Sevkte `picked` (sevk alanında) ve `packed` (kolilendi); kabulden doğan iç transferde `inspect` ve `putaway`. */
-export type TransferStage = '' | 'picked' | 'packed' | 'inspect' | 'putaway'
+/** Sevkte `picked` (sevk alanında) ve `packed` (kolilendi); kabulden doğan iç transferde `inspect` ve `putaway`; karşı deponun teslim alma emrinde `transit`. */
+export type TransferStage = '' | 'picked' | 'packed' | 'inspect' | 'putaway' | 'transit'
 
 /** Kaynak belge: satış siparişi için `{ type: 'sales.order', id, no }` */
 export interface SourceRef {
@@ -62,11 +62,16 @@ export interface TransferDto {
   readonly driverNationalId: string
   readonly backorderOfId: string | null
   readonly returnOfId: string | null
-  /** Sevk ve kabulde deponun adım sayısı (1, 2, 3); diğer türlerde 1 */
+  /** Sevk ve kabulde deponun adım sayısı (1, 2, 3); depolar arası transferde 2 ise karşı depo teslim alır; diğer türlerde 1 */
   readonly steps: number
   readonly stage: TransferStage
-  /** Kontrol ve yerleştirme emrinin doğduğu mal kabul */
+  /** Kontrol, yerleştirme ve teslim alma emrinin doğduğu mal kabul ya da transfer */
   readonly originTransferId: string | null
+  /** Bu emirden doğan kontrol, yerleştirme ve teslim alma emirleri */
+  readonly followUps: ReadonlyArray<{ readonly id: string; readonly number: string; readonly status: TransferStatus; readonly stage: TransferStage }>
+  /** Mal kabulde tedarikçinin irsaliye numarası ve tarihi */
+  readonly documentNo: string
+  readonly documentDate: string | null
   readonly notes: string
   readonly lines: readonly TransferLineDto[]
   readonly version: number
@@ -85,11 +90,17 @@ export interface TransferSummaryDto {
   readonly scheduledDate: string
   readonly doneDate: string | null
   readonly sourceNo: string
+  readonly partnerId: string | null
   readonly ownerId: string | null
+  readonly stage: TransferStage
+  readonly steps: number
+  readonly documentNo: string
   readonly lineCount: number
 }
 
 export interface TransferLineInput {
+  /** Güncellemede var olan satır: iade bağı korunur */
+  readonly id?: string
   readonly variantId: string
   readonly qty: string
   /** Boşsa ürünün stok birimi; takipli üründe stok birimi olmalı */
@@ -120,6 +131,8 @@ export interface TransferInput {
   readonly trailerPlate?: string
   readonly driverName?: string
   readonly driverNationalId?: string
+  readonly documentNo?: string
+  readonly documentDate?: string
   readonly notes?: string
   readonly lines: readonly TransferLineInput[]
 }
@@ -145,6 +158,10 @@ export interface ValidateTransferResult {
 export interface TransferFilter {
   readonly types?: readonly TransferType[]
   readonly status?: TransferStatus
+  /** Yalnızca açık (taslak, stok bekleyen, hazır) emirler */
+  readonly openOnly?: boolean
+  /** Planlanan günü bundan önce olan açık emirler */
+  readonly lateBefore?: string
   readonly warehouseId?: string
   readonly partnerId?: string
 }
@@ -178,6 +195,29 @@ export const UpdateTransport = defineCommand<
   },
   TransferDto
 >('stock.update-transport.v1')
+/** İzin: stock.transfer.update. Mal kabulün irsaliye bilgisi; kabulden sonra da tamamlanabilir. */
+export const SetTransferDocument = defineCommand<
+  { readonly id: string; readonly version: number; readonly documentNo: string; readonly documentDate?: string },
+  TransferDto
+>('stock.set-transfer-document.v1')
+/** İzin: stock.transfer.cancel. Yoldaki malın teslim alınmamış kısmı gönderen depoya geri yazılır, teslim alma emri kapanır. */
+export const ReturnFromTransit = defineCommand<{ readonly id: string }, TransferDto>('stock.return-from-transit.v1')
+/** İzin: stock.adjustment.approve. Yolda kaybolan mal stoktan düşer (sayım farkı değeri), teslim alma emri kapanır. */
+export const WriteOffTransit = defineCommand<{ readonly id: string }, TransferDto>('stock.write-off-transit.v1')
+
+export interface TransferLineInsightDto {
+  readonly lineId: string
+  /** Ayrılan malın rafı ve lotu (stok biriminde); toplarken nereye gidileceğini söyler */
+  readonly shelves: ReadonlyArray<{ readonly path: string; readonly lotCode: string | null; readonly qty: string }>
+  /** Ayrılamayan miktar (stok biriminde); eksik yoksa 0 */
+  readonly missing: string
+  /** Eksik üründe başka depolardaki kullanılabilir miktar */
+  readonly elsewhere: ReadonlyArray<{ readonly warehouseId: string; readonly warehouseName: string; readonly qty: string }>
+  /** Eksik üründe bu depoya gelecek mal, tarih sırasıyla */
+  readonly incoming: ReadonlyArray<{ readonly date: string; readonly qty: string; readonly no: string }>
+}
+/** İzin: stock.move.read. Açık çıkış emrinin satırlarında raf ve eksik bilgisi. */
+export const GetTransferInsights = defineQuery<{ readonly id: string }, TransferLineInsightDto[]>('stock.get-transfer-insights.v1')
 /** İzin: stock.transfer.confirm. `draft` → `ready` ya da (stok yetmiyorsa) `waiting`. */
 export const ConfirmTransfer = defineCommand<{ readonly id: string }, TransferDto>('stock.confirm-transfer.v1')
 /** İzin: stock.transfer.confirm. `waiting` emirde stoku yeniden dener. */
@@ -190,7 +230,7 @@ export const CheckTransferAvailability = defineCommand<{ readonly id: string }, 
  * adımda paketleme) biter ve toplanan miktar sevk edilir; adımlı kabulde mal kabul alanına girer, yerleştirme emri açılır.
  */
 export const ValidateTransfer = defineCommand<
-  { readonly id: string; readonly lines?: readonly ValidateLineInput[]; readonly date?: string },
+  { readonly id: string; readonly lines?: readonly ValidateLineInput[]; readonly date?: string; readonly documentNo?: string; readonly documentDate?: string },
   ValidateTransferResult
 >('stock.validate-transfer.v1')
 /** İzin: stock.transfer.cancel. Tamamlanmış emir iptal edilmez; iade belgesi açılır. */

@@ -30,6 +30,8 @@ export const DEFAULTS: StockSettings = {
   alert_user_ids: '',
   expiry_alert_days: 30,
   count_alert_value: '',
+  transit_receipt: 1,
+  adjustment_limit: '',
   version: 0,
 }
 
@@ -53,6 +55,8 @@ export const toSettings = (s: StockSettings): StockSettingsDto => ({
   alertUserIds: alertUsers(s),
   expiryAlertDays: s.expiry_alert_days,
   countAlertValue: s.count_alert_value,
+  transitReceipt: s.transit_receipt === 1,
+  adjustmentLimit: s.adjustment_limit,
   version: s.version,
 })
 
@@ -88,18 +92,22 @@ export function readSettingsInput(r: InputReader, raw: unknown = {}): StockSetti
   }
 }
 
-function alertInput(r: InputReader, raw: Record<string, unknown>): Partial<Pick<StockSettingsInput, 'alertUserIds' | 'expiryAlertDays' | 'countAlertValue'>> {
+function alertInput(r: InputReader, raw: Record<string, unknown>): Partial<Pick<StockSettingsInput, 'alertUserIds' | 'expiryAlertDays' | 'countAlertValue' | 'transitReceipt' | 'adjustmentLimit'>> {
   const alertUserIds = 'alertUserIds' in raw ? r.list('alertUserIds', { pattern: ID, max: 20 }) : undefined
   const expiryAlertDays = r.int('expiryAlertDays', { min: 1, max: 365 })
-  const given = r.text('countAlertValue', { max: 20 })
-  let countAlertValue: string | undefined
-  if (given !== undefined) {
-    const t = given.trim().replace(',', '.')
-    if (t === '') countAlertValue = ''
-    else if (!isDecimal(t, 2) || t.startsWith('-')) r.issues.push({ path: 'countAlertValue', message: __('pozitif tutar olmalı (en çok 2 ondalık)') })
-    else countAlertValue = format(parse(t, VALUE), VALUE)
+  const amount = (path: 'countAlertValue' | 'adjustmentLimit') => {
+    const t = r.text(path, { max: 20 })?.trim().replace(',', '.')
+    if (!t) return t
+    if (isDecimal(t, 2) && !t.startsWith('-')) return format(parse(t, VALUE), VALUE)
+    r.issues.push({ path, message: __('pozitif tutar olmalı (en çok 2 ondalık)') })
+    return undefined
   }
+  const countAlertValue = amount('countAlertValue')
+  const adjustmentLimit = amount('adjustmentLimit')
+  const transitReceipt = r.bool('transitReceipt')
   return {
+    ...(adjustmentLimit !== undefined ? { adjustmentLimit } : {}),
+    ...(transitReceipt !== undefined ? { transitReceipt } : {}),
     ...(alertUserIds !== undefined ? { alertUserIds } : {}),
     ...(expiryAlertDays !== undefined ? { expiryAlertDays } : {}),
     ...(countAlertValue !== undefined ? { countAlertValue } : {}),
@@ -154,6 +162,8 @@ export function settingsCommandHandlers(deps: StockDeps) {
         alert_user_ids: input.alertUserIds ? [...new Set(input.alertUserIds)].join(',') : current.alert_user_ids,
         expiry_alert_days: input.expiryAlertDays ?? current.expiry_alert_days,
         count_alert_value: input.countAlertValue ?? current.count_alert_value,
+        adjustment_limit: input.adjustmentLimit ?? current.adjustment_limit,
+        transit_receipt: input.transitReceipt === undefined ? current.transit_receipt : input.transitReceipt ? 1 : 0,
       }
       // İş kuralı 7: maliyet yöntemi ve bazı stok hareketi gördükten sonra değiştirilemez.
       if ((current.default_cost_method !== input.defaultCostMethod || current.cost_basis !== input.costBasis) && (await deps.t.moves.count()) > 0)

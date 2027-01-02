@@ -1,0 +1,40 @@
+{{-- Stok yönetimi · Stok · Stok durumu (ürün bazında, ADR-0079) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Stok durumu', active: true }],
+    groups: [{ caption: 'Durum', items: states.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }, ...(warehouses.length > 2 ? [{ caption: 'Depo', items: warehouses.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Stok durumu', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok durumu' }], meta: [{ text: grid.total + ' ürün' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Kullanılabilir</th>
+        <th scope="col" class="ax-num">Eldeki</th>
+        <th scope="col" class="ax-num">Ayrılan</th>
+        <th scope="col" class="ax-num">Bloke</th>
+        <th scope="col" class="ax-num">Yolda</th>
+        <th scope="col" class="ax-num">En az</th>
+        <th scope="col">Birim</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.variantCode }}</a> · {{ r.variantName }}</td>
+          <td class="ax-num"><b>{{ amountText(r.available, { min: 0, max: 3 }) }}</b></td>
+          <td class="ax-num">{{ amountText(r.onHand, { min: 0, max: 3 }) }}</td>
+          <td class="ax-num">{{ Number(r.reserved) ? amountText(r.reserved, { min: 0, max: 3 }) : '' }}</td>
+          <td class="ax-num">{{ Number(r.blocked) ? amountText(r.blocked, { min: 0, max: 3 }) : '' }}</td>
+          <td class="ax-num">{{ Number(r.inTransit) ? amountText(r.inTransit, { min: 0, max: 3 }) : '' }}</td>
+          <td class="ax-num">{{ r.minQty === null ? '' : amountText(r.minQty, { min: 0, max: 3 }) }}</td>
+          <td>{{ r.uomCode }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-packages', title: 'Ürün yok', description: 'Mal kabul doğrulandığında ürünler burada görünür. Süzgeç seçiliyse kaldırıp yeniden bakın.' })
+  @end
+@end

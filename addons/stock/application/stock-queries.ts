@@ -35,7 +35,10 @@ export function subtree(all: Iterable<LocationRow>, root: LocationRow): Location
 }
 
 /** Rezerve edilemez/satılamaz: karantina ya da bloke lokasyon (kural 4). */
-export const isHeld = (l: LocationRow) => l.usage === 'quarantine' || l.is_blocked === 1 || l.partner_id !== null
+export const isHeld = (l: LocationRow) => l.usage === 'quarantine' || l.is_blocked === 1 || l.partner_id !== null || inTransit(l)
+
+/** Başka depodan yola çıkmış mal: değeri bu depodadır, ama eldeki değil gelecek miktar sayılır (ADR-0079). */
+export const inTransit = (l: Pick<LocationRow, 'system_key'>) => l.system_key === 'in_transit'
 
 /** Şirketin kendi malı. Carinin malı (`owner_id` dolu) depoda durur ama satılamaz, değerlenmez, planlamaya girmez (ADR-0074). */
 export const OWN = { owner_id: null } as const
@@ -78,15 +81,20 @@ export function stockQueryHandlers(deps: StockDeps) {
       let onHand = 0n
       let reserved = 0n
       let blocked = 0n
+      let moving = 0n
       for (const q of await deps.t.quants.find({ variant_id: input.variantId, ...OWN })) {
         const l = all.get(q.location_id)
         if (!l || !isStock(l) || (input.warehouseId && l.warehouse_id !== input.warehouseId)) continue
         const qty = parse(q.qty, QTY)
+        if (inTransit(l)) {
+          moving += qty
+          continue
+        }
         onHand += qty
         reserved += parse(q.reserved_qty, QTY)
         if (isHeld(l)) blocked += qty
       }
-      const incoming = await incomingQty(deps, input.variantId, input.warehouseId)
+      const incoming = moving + (await incomingQty(deps, input.variantId, input.warehouseId))
       return {
         variantId: input.variantId,
         onHand: format(onHand, QTY),

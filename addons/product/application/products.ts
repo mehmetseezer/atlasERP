@@ -650,7 +650,7 @@ export function productQueryHandlers(deps: ProductDeps) {
       const search = r.text('search', { max: 60 })
       const sellable = r.bool('sellable')
       const purchasable = r.bool('purchasable')
-      const limit = r.int('limit', { min: 1, max: 100 })
+      const limit = r.int('limit', { min: 1, max: 10_000 })
       r.done()
       return {
         ...opt('search', search),

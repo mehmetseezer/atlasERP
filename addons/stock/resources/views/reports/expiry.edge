@@ -21,7 +21,9 @@
       @each(r in rows)
         <tr>
           <td>{{ r.day }}</td>
-          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
           <td>{{ r.lotCode }}</td>
           <td>{{ r.locationPath }}</td>

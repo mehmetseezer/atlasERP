@@ -29,12 +29,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         id: 'stock.stock',
         label: 'Stok',
         icon: 'ti ti-packages',
-        route: 'quants.index',
+        route: 'products.index',
         permission: 'stock.move.read',
         children: [
-          { id: 'stock.quants', label: 'Stok durumu', icon: 'ti ti-packages', route: 'quants.index', permission: 'stock.move.read' },
+          { id: 'stock.products', label: 'Stok durumu', icon: 'ti ti-package', route: 'products.index', permission: 'stock.move.read' },
+          { id: 'stock.quants', label: 'Lokasyon bazında stok', icon: 'ti ti-packages', route: 'quants.index', permission: 'stock.move.read' },
           { id: 'stock.lots', label: 'Lot ve seriler', icon: 'ti ti-barcode', route: 'lots.index', permission: 'stock.move.read' },
           { id: 'stock.moves', label: 'Stok hareketleri', icon: 'ti ti-list', route: 'moves.index', permission: 'stock.move.read' },
+          { id: 'stock.adjustments', label: 'Fire ve düzeltme', icon: 'ti ti-adjustments', route: 'adjustments.index', permission: 'stock.adjustment.read' },
         ],
       },
       {

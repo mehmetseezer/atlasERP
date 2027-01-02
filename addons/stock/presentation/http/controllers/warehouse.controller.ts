@@ -6,6 +6,7 @@ import {
   DeleteWarehouse,
   GetStockSettings,
   GetWarehouse,
+  ListStockAlertUsers,
   ListWarehouses,
   UpdateWarehouse,
   type WarehouseDto,
@@ -53,6 +54,7 @@ interface Values {
   name: string
   type: string
   address: string
+  managerUserId: string
   deliverySteps: string
   receiptSteps: string
   isActive: string
@@ -65,7 +67,7 @@ async function form(
   extra: { failure?: FormFailure; saved?: string },
   status?: number
 ): Promise<HttpResponse> {
-  const canManage = await ctx.can(MANAGE)
+  const [canManage, users] = await Promise.all([ctx.can(MANAGE), ctx.can('stock.move.read').then((ok) => (ok ? ctx.queries.ask(ListStockAlertUsers, {}) : []))])
   return respond.view(
     'stock::warehouses/form',
     {
@@ -74,6 +76,7 @@ async function form(
       number: record ? record.code : '',
       values,
       typeOptions: typeOptions(),
+      userOptions: [{ value: '', label: __('Atanmadı') }, ...users.map((u) => ({ value: u.id, label: u.name }))],
       stepOptions: STEP_OPTIONS,
       editable: canManage,
       deletable: !!record && canManage,
@@ -83,6 +86,7 @@ async function form(
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
         locations: record ? `${ctx.url('locations.index')}?warehouseId=${record.id}` : '',
+        grid: record && canManage ? `${ctx.url('locations.grid')}?warehouseId=${record.id}` : '',
         newLocation: record && canManage ? `${ctx.url('locations.new')}?warehouseId=${record.id}` : '',
       },
     },
@@ -95,6 +99,7 @@ const valuesOf = (d: WarehouseDto): Values => ({
   name: d.name,
   type: d.type,
   address: d.address,
+  managerUserId: d.managerUserId ?? '',
   deliverySteps: String(d.deliverySteps),
   receiptSteps: String(d.receiptSteps),
   isActive: d.isActive ? 'true' : '',
@@ -105,6 +110,7 @@ const read = (ctx: HttpRequestContext): Values => ({
   name: str(ctx.body.name),
   type: str(ctx.body.type),
   address: str(ctx.body.address),
+  managerUserId: str(ctx.body.managerUserId),
   deliverySteps: str(ctx.body.deliverySteps) || '1',
   receiptSteps: str(ctx.body.receiptSteps) || '1',
   isActive: flag(ctx.body.isActive) ? 'true' : '',
@@ -117,6 +123,7 @@ const inputOf = (v: Values) =>
     name: v.name,
     type: v.type,
     address: v.address,
+    managerUserId: v.managerUserId,
     deliverySteps: Number(v.deliverySteps),
     receiptSteps: Number(v.receiptSteps),
     isActive: v.isActive === 'true',

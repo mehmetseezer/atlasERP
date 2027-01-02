@@ -2,9 +2,10 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Lokasyonlar', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni lokasyon', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(filter ? [{ caption: 'Süzgeç', items: [{ text: 'Tüm depolar', icon: 'ti ti-filter-off', href: links.all }] }] : [])]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni lokasyon', icon: 'ti ti-plus', variant: 'primary', href: links.create }, { text: 'Raf düzeni oluştur', icon: 'ti ti-layout-grid', href: links.grid }] }] : []), { caption: 'Çıktı', items: [{ text: 'Raf etiketleri', icon: 'ti ti-barcode', href: links.labels }] }, ...(filter ? [{ caption: 'Süzgeç', items: [{ text: 'Tüm depolar', icon: 'ti ti-filter-off', href: links.all }] }] : [])]
   })
   @!component('ui::components/page_header', { title: 'Lokasyonlar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Kurulum' }, { label: 'Lokasyonlar' }], meta: [{ text: rows.length + ' kayıt' }, ...(filter ? [{ text: filter }] : [])] })
+  @include('stock::partials/_messages')
   @if(rows.length)
     @component('ui::components/data_table', {})
       @slot('header')

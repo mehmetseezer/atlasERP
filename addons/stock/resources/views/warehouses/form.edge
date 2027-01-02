@@ -6,7 +6,7 @@
     tabs: [{ label: record ? 'Depo' : 'Yeni depo', active: true }],
     groups: [
       ...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []),
-      ...(record ? [{ caption: 'Lokasyonlar', items: [{ text: 'Lokasyonlar', icon: 'ti ti-map-pin', href: links.locations }, ...(links.newLocation ? [{ text: 'Yeni lokasyon', icon: 'ti ti-plus', href: links.newLocation }] : [])] }] : [])
+      ...(record ? [{ caption: 'Lokasyonlar', items: [{ text: 'Lokasyonlar', icon: 'ti ti-map-pin', href: links.locations }, ...(links.newLocation ? [{ text: 'Yeni lokasyon', icon: 'ti ti-plus', href: links.newLocation }] : []), ...(links.grid ? [{ text: 'Raf düzeni oluştur', icon: 'ti ti-layout-grid', href: links.grid }] : [])] }] : [])
     ]
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Depolar', url: links.index }, { label: record ? (number || title) : 'Yeni' }], meta: record ? [{ text: record.locationCount + ' lokasyon' }, { text: record.isActive ? 'Etkin' : 'Pasif' }] : [] })
@@ -22,11 +22,12 @@
           @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: record ? 'Depo kodu lokasyon yollarının başıdır; değiştirilemez.' : 'En çok 10 karakter: büyük harf, rakam, - ve _', readonly: !editable || !!record })
           @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
           @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, options: typeOptions, required: true, disabled: !editable, error: err('type') })
+          @!component('ui::components/select', { name: 'managerUserId', label: 'Depo sorumlusu', value: values.managerUserId || '', options: userOptions, searchable: true, disabled: !editable, error: err('managerUserId'), hint: 'Yola çıkan mal, geciken emir ve onay bekleyen fişler bu kişiye bildirilir.' })
           @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
         @end
         @component('ui::components/field_group', { title: 'Akış' })
           @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: values.receiptSteps, options: stepOptions.receipt, disabled: !editable, error: err('receiptSteps') })
-          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: values.deliverySteps, options: stepOptions.delivery, disabled: !editable, error: err('deliverySteps'), hint: 'Toplama → paketleme → sevk akışı sonraki sürümde.' })
+          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: values.deliverySteps, options: stepOptions.delivery, disabled: !editable, error: err('deliverySteps') })
         @end
         @component('ui::components/field_group', { title: 'Adres' })
           @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, error: err('address'), rows: 3, readonly: !editable, hint: 'İrsaliyede sevk eden adresi olarak kullanılır.' })

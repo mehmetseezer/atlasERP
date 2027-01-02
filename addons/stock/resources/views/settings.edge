@@ -35,6 +35,7 @@
         @component('ui::components/field_group', { title: 'Rezervasyon ve okutma' })
           @!component('ui::components/select', { name: 'autoReserve', label: 'Otomatik rezervasyon', value: v.autoReserve, options: [{ value: 'on_confirm', label: 'Sipariş onayında' }, { value: 'on_delivery', label: 'Sevk emri oluşunca' }, { value: 'manual', label: 'Elle' }], disabled: locked, error: err('autoReserve') })
           @!component('ui::components/switch', { name: 'barcodeRequired', value: 'true', checked: !!v.barcodeRequired, label: 'Transferde barkod okutma zorunlu', disabled: locked, description: 'Açıkken toplama, kabul ve sevkte her satırın ürün barkodu okutulmadan doğrulama yapılmaz.' })
+          @!component('ui::components/switch', { name: 'transitReceipt', value: 'true', checked: !!v.transitReceipt, label: 'Depolar arası transferi karşı depo teslim alır', disabled: locked, description: 'Açıkken çıkan mal yolda görünür ve karşı depo sayıp teslim alana kadar satılamaz. Kapalıyken mal tek adımda yer değiştirir.' })
           @!component('ui::components/switch', { name: 'countFreeze', value: 'true', checked: !!v.countFreeze, label: 'Yeni sayımda hareketleri dondur (varsayılan)', disabled: locked })
         @end
       </div>
@@ -43,6 +44,7 @@
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Eşikler' })
           @!component('ui::components/input', { name: 'expiryAlertDays', label: 'SKT uyarısı (gün)', type: 'number', value: v.expiryAlertDays, disabled: locked, error: err('expiryAlertDays'), hint: 'Son kullanma tarihine bu kadar gün kalan lotlar her sabah bildirilir.' })
+          @!component('ui::components/input', { name: 'adjustmentLimit', label: 'Düzeltme fişinde ikinci onay (tutar)', value: decimalText(v.adjustmentLimit || ''), disabled: locked, error: err('adjustmentLimit'), hint: 'Değeri bu tutarı aşan fişi, açan kişi onaylayamaz. Boş bırakılırsa sınır yok.', attributes: { inputmode: 'decimal' } })
           @!component('ui::components/input', { name: 'countAlertValue', label: 'Sayım farkı eşiği (tutar)', value: v.countAlertValue, disabled: locked, error: err('countAlertValue'), hint: 'Onaylanan sayımın toplam fark değeri bu tutarı aşarsa bildirilir. Boş bırakılırsa kapalı.' })
         @end
         @component('ui::components/field_group', { title: 'Alıcılar' })
