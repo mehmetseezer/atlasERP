@@ -1,4 +1,4 @@
-/** Stok yönetimi · Stok · Stok durumu (ürün bazında) ve stok kartı: depolar, bekleyen çıkışlar, gelecek mal, ekstre (ADR-0077). */
+/** Stok yönetimi · Stok · Stok durumu (ürün bazında) ve stok kartı: depolar, bekleyen çıkışlar, gelecek mal, ekstre (ADR-0079). */
 import { __, translated } from '@atlas/kernel'
 import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetStockCard, ListStockSummary, ListWarehouses, type StockState } from '../../../contracts/index.ts'

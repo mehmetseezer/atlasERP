@@ -37,7 +37,7 @@ Zorunlu: `base`, `product`. Opsiyonel: `contacts` (sevk adresi ve cari bilgisi g
 | `stock_lots` | Lot / seri | `variant_id`, `code`, `expiry_date`, `production_date`, `supplier_lot`, `is_serial` |
 | `stock_reservations` | Rezervasyon | `variant_id`, `warehouse_id`, `location_id`, `lot_id`, `qty`, `source_type`, `source_line_id`, `status` |
 | **`stock_counts`** | Sayım | `warehouse_id`, `location_ids`, `type` (`full`, `cycle`, `product`), `count_date`, `freeze` (sayım sırasında hareket engeli) |
-| **`stock_adjustments`** | Fire ve düzeltme fişi (ADR-0077) | `number`, `warehouse_id`, `reason` (`damaged`, `expired`, `sample`, `lost`, `found`), `date`, `status` (`draft`, `submitted`, `done`, `cancelled`), `return_note`, `created_by`, `approved_by` |
+| **`stock_adjustments`** | Fire ve düzeltme fişi (ADR-0079) | `number`, `warehouse_id`, `reason` (`damaged`, `expired`, `sample`, `lost`, `found`), `date`, `status` (`draft`, `submitted`, `done`, `cancelled`), `return_note`, `created_by`, `approved_by` |
 | `stock_adjustment_lines` | Fiş satırı | `adjustment_id`, `variant_id`, `location_id`, `lot_id`, `owner_id`, `qty`, `value` |
 | `stock_count_lines` | Sayım satırı | `count_id`, `variant_id`, `location_id`, `lot_id`, `qty_expected`, `qty_counted`, `counted_by` |
 | `stock_reorder_rules` | Yeniden sipariş kuralı | `variant_id`, `warehouse_id`, `min_qty`, `max_qty`, `multiple`, `route` (`buy`, `manufacture`), `lead_days` |
@@ -58,7 +58,7 @@ Transfer emri:
 | `done` | Tamamlandı; hareketler oluştu | `ReturnTransfer` ile iade belgesi üretilir (geri alma değil) |
 | `cancelled` | İptal; rezervasyon çözüldü | yok |
 
-Depolar arası transfer (ADR-0077): çıkış doğrulanınca mal karşı deponun `YOLDA` lokasyonuna girer ve o depoda `transit` aşamalı teslim alma emri açılır. Gelmeyen mal gönderen depoya geri yazılır ya da kayıp olarak kapanır. Ayar kapalıysa transfer tek adımdır.
+Depolar arası transfer (ADR-0079): çıkış doğrulanınca mal karşı deponun `YOLDA` lokasyonuna girer ve o depoda `transit` aşamalı teslim alma emri açılır. Gelmeyen mal gönderen depoya geri yazılır ya da kayıp olarak kapanır. Ayar kapalıysa transfer tek adımdır.
 
 Fire ve düzeltme fişi: `draft` → `submitted` (mal fişe ayrılır) → `done` (hareket ve değerleme) · `cancelled`. Onaylayan gerekçesiyle taslağa geri gönderebilir.
 
@@ -107,7 +107,7 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Komut | `PickTransfer(id, lines?)`, `UndoPick(id)`, `AddPackage(transferId, lines?, weight?)`, `RemovePackage(id)` | Adımlı sevk (ADR-0043) |
 | Komut | `UpdateTransport(id, …)` | Taşıyıcı, araç ve sürücü; tamamlanmış çıkışta da değişir, e-İrsaliye bu bilgiyle düzenlenir |
 | Sorgu | `GetWarehouseWork(warehouseId?)`, `GetPickList(ids)` | Gelecek, toplanacak, paketlenecek, yola çıkacak ve yerleştirilecek işler; seçilen emirlerin raf sırasıyla listesi |
-| Komut | `ReturnFromTransit(id)`, `WriteOffTransit(id)`, `SetTransferDocument(id, …)` | Yolda kalan malın sonucu; gelen irsaliye no ve tarihi (ADR-0077) |
+| Komut | `ReturnFromTransit(id)`, `WriteOffTransit(id)`, `SetTransferDocument(id, …)` | Yolda kalan malın sonucu; gelen irsaliye no ve tarihi (ADR-0079) |
 | Sorgu | `GetTransferInsights(id)` | Satırın rafı, eksiği, başka depodaki ve gelecek mal |
 | Komut | `CreateAdjustment`, `UpdateAdjustment`, `SubmitAdjustment`, `ReturnAdjustment`, `ApproveAdjustment`, `CancelAdjustment` | Fire ve düzeltme fişi |
 | Sorgu | `ListStockSummary(warehouseId?)`, `GetStockCard(variantId, warehouseId?, from, to)` | Ürün bazında stok; kart ve ekstre |

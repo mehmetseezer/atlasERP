@@ -39,7 +39,7 @@ import {
   type TripInput,
 } from '../contracts/index.ts'
 import { tripTotals, tripProblems } from '../domain/trip.ts'
-import {
+import { assertPaidBy,
   findTripLines,
   readTripLines,
   saveTripLines,
@@ -78,6 +78,7 @@ export type TripRow = {
   notes: string
   status: string
   amount_total: string | null
+  carrier_extra: string
   version: number
   created_at: string
   updated_at: string
@@ -127,6 +128,7 @@ export function toTrip(r: TripRow): TripDto {
     notes: r.notes,
     status: r.status as TripStatus,
     amountTotal: r.amount_total ?? '0',
+    carrierExtra: r.carrier_extra,
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -238,7 +240,7 @@ function assertComplete(items: Parameters<typeof tripProblems>[0]) {
 /** Belge toplamları; hesap kuralı domain/trip.ts içindedir. */
 const totalColumns = (input: TripDocumentInput) => {
   const totals = tripTotals(input.lines)
-  return { amount_total: totals.amountTotal }
+  return { amount_total: totals.amountTotal, carrier_extra: totals.carrierExtra }
 }
 
 /** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
@@ -406,6 +408,7 @@ export function tripCommandHandlers(table: ScopedTable<TripRow>, lines: ScopedTa
     validate(input) {
       const r = new InputReader(input)
       const value = { ...readTripInput(r), lines: readTripLines(input, r) }
+      assertPaidBy(r, value.source, value.lines)
       r.done()
       return value
     },
@@ -420,6 +423,7 @@ export function tripCommandHandlers(table: ScopedTable<TripRow>, lines: ScopedTa
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const value = { ...readTripInput(r), lines: readTripLines(input, r) }
+      assertPaidBy(r, value.source, value.lines)
       r.done()
       return { ...value, id, version }
     },

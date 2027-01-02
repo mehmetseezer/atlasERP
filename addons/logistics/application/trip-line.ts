@@ -4,7 +4,7 @@
  */
 import { __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
-import { type TripLineKind, type TripLineDto, type TripLineInput } from '../contracts/index.ts'
+import { type TripLineKind, type TripLinePaidBy, type TripLineDto, type TripLineInput } from '../contracts/index.ts'
 import { tripTotals } from '../domain/trip.ts'
 
 export type TripLineRow = {
@@ -15,6 +15,7 @@ export type TripLineRow = {
   kind: string
   description: string
   amount: string
+  paid_by: string
 }
 
 const MAX_LINES = 500
@@ -27,6 +28,7 @@ function toTripLine(r: TripLineRow): TripLineDto {
     kind: r.kind as TripLineKind,
     description: r.description,
     amount: r.amount,
+    paidBy: r.paid_by as TripLinePaidBy,
   }
   return line
 }
@@ -69,17 +71,27 @@ export function readTripLines(input: unknown, r: InputReader): TripLineInput[] {
   })
 }
 
+/** Şoför avansı yalnızca kendi aracımızda, nakliyeci faturası yalnızca piyasadan araçta olur. */
+export function assertPaidBy(r: InputReader, source: string, lines: readonly TripLineInput[]): void {
+  for (const [i, l] of lines.entries()) {
+    if (l.paidBy === 'driver' && source !== 'own') r.issues.push({ path: `lines.${i}.paidBy`, message: __('yalnızca kendi aracımızın şoföründe seçilir') })
+    if (l.paidBy === 'carrier' && source !== 'carrier') r.issues.push({ path: `lines.${i}.paidBy`, message: __('yalnızca piyasadan araçta seçilir') })
+  }
+}
+
 function readTripLine(r: InputReader): TripLineInput {
   const id = r.text('id', { pattern: ID }) || undefined
   const kind = r.text('kind', { required: true, pattern: /^(fuel|toll|allowance|handling|waiting|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const description = r.text('description', { max: 200 }) ?? ''
   const amount = r.text('amount', { required: true, max: 20, pattern: DECIMAL, patternMessage: __('en çok 4 ondalıklı sayı') })?.replace(',', '.') || undefined
   r.range('amount', amount, { min: '0' })
+  const paidBy = (r.text('paidBy', { pattern: /^(company|driver|carrier)$/, patternMessage: __('listeden bir değer seçin') }) || 'company') as TripLinePaidBy
   return {
     ...(id ? { id } : {}),
     kind: kind as TripLineKind,
     description,
     amount: amount as string,
+    paidBy,
   }
 }
 
@@ -87,6 +99,7 @@ const columnsOf = (input: TripLineInput) => ({
   kind: input.kind,
   description: input.description ?? '',
   amount: input.amount,
+  paid_by: input.paidBy ?? 'company',
 })
 
 /** Belgenin satırlarını verilen listeye eşitler: kayıtlı satır kimliğini korur, listede olmayan silinir. */

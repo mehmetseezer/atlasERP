@@ -1,5 +1,5 @@
 /**
- * Fire ve düzeltme fişi (ADR-0077). Onaya gönderilince mal fişe ayrılır ve satılamaz; başka emre ayrılmışsa o emir başka
+ * Fire ve düzeltme fişi (ADR-0079). Onaya gönderilince mal fişe ayrılır ve satılamaz; başka emre ayrılmışsa o emir başka
  * raftan mal arar. Onayda hareket yazılır: kırık, süresi geçmiş ve numune fireye, kayıp ve bulunan sayım farkına gider.
  */
 import { AuthorizationError, ConflictError, NotFoundError, ValidationError, __, sourceText, translated } from '@atlas/kernel'

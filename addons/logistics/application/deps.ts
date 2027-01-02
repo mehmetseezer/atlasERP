@@ -1,5 +1,5 @@
 /** Nakliye kurallarının gördüğü tablolar, başka modüllerden okunanlar ve açılan faturalar. */
-import type { Choice, DepotChoicesDto, DepotRecordDto, OrderGoodsLine } from '../contracts/index.ts'
+import type { TripAdvanceState, Choice, DepotChoicesDto, DepotRecordDto, OrderGoodsLine } from '../contracts/index.ts'
 import type { TripRefs } from './trip.ts'
 import type { LogisticsTables } from './tables.ts'
 
@@ -19,13 +19,30 @@ export interface InvoiceDraft {
   readonly idempotencyKey: string
   readonly partnerId: string
   readonly date: string
+  readonly vatRate: number
+  readonly lines: readonly InvoiceDraftLine[]
+  readonly notes: string
+}
+export interface InvoiceDraftLine {
+  /** Satırın karşıladığı işin ya da seferin kimliği */
+  readonly workId: string
   readonly description: string
   /** KDV hariç, TL */
   readonly net: string
-  readonly vatRate: number
   /** Boşsa tevkifat yazılmaz */
   readonly withholdingCode: string
-  readonly notes: string
+}
+
+/** Sefer avansının finanstaki ödemesi */
+export interface AdvanceService {
+  /** Nakliyecinin avans ödemesi taslağı; ödemenin kimliği */
+  payCarrier(input: { readonly partnerId: string; readonly amount: string; readonly date: string; readonly accountId: string; readonly reference: string }): Promise<string>
+  /** Şoför için ödeme talebi */
+  payDriver(input: { readonly advanceId: string; readonly tripNo: string; readonly name: string; readonly amount: string; readonly date: string }): Promise<void>
+  /** Ödenmemiş avansı geri çeker; ödendiyse false */
+  withdraw(advance: { readonly id: string; readonly paymentId: string | null }): Promise<boolean>
+  states(advances: ReadonlyArray<{ readonly id: string; readonly paymentId: string | null }>): Promise<ReadonlyMap<string, TripAdvanceState>>
+  accounts(): Promise<readonly Choice[]>
 }
 
 /** Depoda açılacak kayıt; işin kimliğiyle açılır, aynı iş için tek açık kayıt olur. */
@@ -87,5 +104,6 @@ export interface LogisticsDeps {
   readonly t: LogisticsTables
   readonly s: LogisticsServices
   readonly depot: DepotService
+  readonly advances: AdvanceService
   readonly tripRefs: TripRefs
 }

@@ -1,4 +1,4 @@
-/** Emrin "sırada ne var" listesi; kayıt sayfası ile çalışma alanı aynı biçimi kullanır (ADR-0077). */
+/** Emrin "sırada ne var" listesi; kayıt sayfası ile çalışma alanı aynı biçimi kullanır (ADR-0079). */
 import { __, amountText } from '@atlas/kernel'
 import type { TransferDto, TransferLineInsightDto, TransferSummaryDto } from '../../contracts/index.ts'
 

@@ -1,4 +1,4 @@
-/** Stok yönetimi · Stok · Fire ve düzeltme: kırılan, süresi geçen, kaybolan ya da bulunan malın gerekçeli fişi (ADR-0077). */
+/** Stok yönetimi · Stok · Fire ve düzeltme: kırılan, süresi geçen, kaybolan ya da bulunan malın gerekçeli fişi (ADR-0079). */
 import { Quantity, __, translated } from '@atlas/kernel'
 import { gridPage, localDate, openRows, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {

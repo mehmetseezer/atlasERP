@@ -41,6 +41,7 @@ import {
   type OrderBox,
   type OrderLegKind,
   type DeliveryResult,
+  type OrderCharge,
   type OrderDto,
   type OrderStopDto,
   type OrderDepot,
@@ -58,6 +59,8 @@ export type OrderRow = {
   customer_id: string
   customer_ref: string
   sale_amount: string | null
+  charges: string
+  charges_total: string
   owner_id: string
   load_place: string
   load_address: string
@@ -96,6 +99,7 @@ export type OrderRow = {
   delivered_to: string
   delivery_result: string | null
   delivery_note: string
+  pod_on: string | null
   invoice_id: string | null
   cancel_reason: string
   notes: string
@@ -127,6 +131,8 @@ export function toOrder(r: OrderRow): OrderDto {
     customerId: r.customer_id,
     customerRef: r.customer_ref,
     saleAmount: r.sale_amount,
+    charges: JSON.parse(r.charges) as OrderCharge[],
+    chargesTotal: r.charges_total,
     ownerId: r.owner_id,
     loadPlace: r.load_place,
     loadAddress: r.load_address,
@@ -163,6 +169,7 @@ export function toOrder(r: OrderRow): OrderDto {
     deliveredTo: r.delivered_to,
     deliveryResult: r.delivery_result as DeliveryResult | null,
     deliveryNote: r.delivery_note,
+    podOn: r.pod_on,
     invoiceId: r.invoice_id,
     cancelReason: r.cancel_reason,
     notes: r.notes,
@@ -329,7 +336,7 @@ async function assertRefs(refs: OrderRefs, input: OrderInput, before?: OrderRow,
 
 /** Geçmişte görünen alan farkı */
 export const orderChanges = (before: OrderRow, after: OrderRow) =>
-  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'box', 'hasLegs', 'deliveryResult', 'deliveryNote', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
+  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'charges', 'chargesTotal', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'box', 'hasLegs', 'deliveryResult', 'deliveryNote', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'podOn', 'invoiceId', 'cancelReason', 'notes', 'status'])
 
 /** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
 const CHECKS: ReadonlyArray<RecordRule<keyof OrderRow>> = translated([
@@ -482,6 +489,8 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
         ...columnsOf(input),
         depot_transfer_id: null,
         depot_transfer_no: '',
+        charges: '[]',
+        charges_total: '0',
         trip_id: null,
         cost: null,
         profit: null,
@@ -493,6 +502,7 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
         leg_no: 0,
         leg_kind: null,
         has_legs: 0,
+        pod_on: null,
         invoice_id: null,
         cancel_reason: '',
         status: OrderMachine.initial,

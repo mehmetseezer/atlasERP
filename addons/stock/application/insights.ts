@@ -1,4 +1,4 @@
-/** Çıkış emrinin satırında toplayanın ve sorumlunun bilmesi gerekenler: mal hangi rafta, ne eksik, nereden tamamlanır (ADR-0077). */
+/** Çıkış emrinin satırında toplayanın ve sorumlunun bilmesi gerekenler: mal hangi rafta, ne eksik, nereden tamamlanır (ADR-0079). */
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetTransferInsights, type TransferLineInsightDto } from '../contracts/index.ts'
 import { QTY, format, parse } from '../domain/decimal.ts'

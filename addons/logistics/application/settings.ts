@@ -21,6 +21,9 @@ export type SettingsRow = {
   withhold_sale: number
   withhold_purchase: number
   map_key: string
+  storage_price: string
+  storage_free_days: number
+  require_pod: number
   version: number
   updated_at: string
 }
@@ -36,6 +39,9 @@ export const SETTINGS_DEFAULTS: LogisticsSettingsDto = {
   withholdSale: false,
   withholdPurchase: true,
   mapKey: '',
+  storagePrice: '0',
+  storageFreeDays: 0,
+  requirePod: false,
   version: 0,
 }
 
@@ -50,6 +56,9 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Log
     withholdSale: row.withhold_sale === 1,
     withholdPurchase: row.withhold_purchase === 1,
     mapKey: row.map_key,
+    storagePrice: row.storage_price,
+    storageFreeDays: row.storage_free_days,
+    requirePod: row.require_pod === 1,
     version: row.version,
   }
 }
@@ -63,7 +72,12 @@ export function readSettingsInput(r: InputReader) {
   const withholdSale = r.bool('withholdSale') ?? false
   const withholdPurchase = r.bool('withholdPurchase') ?? true
   const mapKey = r.text('mapKey', { pattern: /^[\w-]{20,100}$/, patternMessage: __('Google\'ın verdiği anahtarı olduğu gibi yapıştırın') }) ?? ''
+  const storagePrice = (r.text('storagePrice', { max: 20, pattern: /^\d{1,13}([.,]\d{1,2})?$/, patternMessage: __('en çok 2 ondalıklı sayı') }) || '0').replace(',', '.')
+  const storageFreeDays = r.int('storageFreeDays', { min: 0, max: 365 }) ?? 0
   return {
+    storagePrice,
+    storageFreeDays,
+    requirePod: r.bool('requirePod') ?? false,
     blockExpired,
     vatRate: vatRate as number,
     withholdingCode,
@@ -104,6 +118,9 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         withhold_sale: input.withholdSale ? 1 : 0,
         withhold_purchase: input.withholdPurchase ? 1 : 0,
         map_key: input.mapKey,
+        storage_price: input.storagePrice,
+        storage_free_days: input.storageFreeDays,
+        require_pod: input.requirePod ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

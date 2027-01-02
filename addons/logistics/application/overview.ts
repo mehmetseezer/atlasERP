@@ -3,6 +3,9 @@ import { localDate, sumDecimals, type QueryHandlerRegistration } from '@atlas/sd
 import { DeliveryResultOptions, GetLogisticsOverview, type LogisticsOverviewDto, type OverviewRowDto } from '../contracts/index.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { documentLabel } from './document-owner.ts'
+import { invoiceable } from './order-invoicing.ts'
+import { podMissing } from './billing.ts'
+import { loadSettings } from './settings.ts'
 import { toOrder, type OrderRow } from './order.ts'
 
 const DAY = 86_400_000
@@ -37,11 +40,13 @@ export function overviewQueryHandlers(deps: LogisticsDeps) {
       const tripRow = (x: (typeof active)[number]): OverviewRowDto => ({ id: x.id, title: [x.number, x.plate].filter(Boolean).join(' · '), detail: carriers.get(x.carrier_id ?? '') ?? '', date: x.returns_on ?? x.departs_on })
       const limit = new Date(Date.parse(today) + DOCUMENT_DAYS * DAY).toISOString().slice(0, 10)
       const expiring = documents ? (await t.documents.find({ status: 'current' }, { orderBy: [['valid_to', 'asc']] })).filter((d) => d.valid_to && d.valid_to <= limit) : []
+      const { requirePod } = await loadSettings(t.settings)
       return {
         waiting: orders ? await list(open.filter((o) => o.status === 'requested' && !o.has_legs), (o) => o.load_on) : null,
         late: orders ? await list(open.filter((o) => !o.has_legs && isLate(o)), (o) => (o.status === 'in_transit' ? o.unload_on : o.load_on)) : null,
         problems: orders ? await list(open.filter((o) => !o.has_legs && problemOf(o) !== ''), (o) => o.delivered_on ?? o.load_on, problemOf) : null,
-        toInvoice: orders ? await list(open.filter((o) => o.status === 'delivered' && !o.parent_id), (o) => o.delivered_on) : null,
+        toInvoice: orders ? await list([...open, ...(await t.orders.find({ status: 'cancelled', parent_id: null }))].filter(invoiceable), (o) => o.delivered_on) : null,
+        missingPod: orders && requirePod ? await list(open.filter(podMissing), (o) => o.delivered_on) : null,
         onRoad: trips ? active.filter((x) => x.status === 'on_road').map(tripRow) : null,
         toBill: trips ? active.filter((x) => x.status === 'completed' && x.source === 'carrier' && !x.bill_id).map(tripRow) : null,
         documents: documents ? await Promise.all(expiring.map(async (d) => {

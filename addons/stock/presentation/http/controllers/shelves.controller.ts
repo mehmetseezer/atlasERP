@@ -1,4 +1,4 @@
-/** Stok yönetimi · Kurulum · Raf düzeni (koridor, raf ve gözleri tek seferde açar) ve raf etiketleri (ADR-0077). */
+/** Stok yönetimi · Kurulum · Raf düzeni (koridor, raf ve gözleri tek seferde açar) ve raf etiketleri (ADR-0079). */
 import { __, code128 } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CreateShelfGrid, ListLocations, ListWarehouses } from '../../../contracts/index.ts'

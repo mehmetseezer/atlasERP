@@ -1,4 +1,4 @@
-/** Yoldaki malın teslim alınmayan kısmı (ADR-0077): gönderen depoya geri yazılır ya da kayıp olarak stoktan düşer. */
+/** Yoldaki malın teslim alınmayan kısmı (ADR-0079): gönderen depoya geri yazılır ya da kayıp olarak stoktan düşer. */
 import { ConflictError, __, sourceText } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { ReturnFromTransit, ValuationPostedV1, WriteOffTransit, type TransferDto } from '../contracts/index.ts'

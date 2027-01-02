@@ -58,7 +58,7 @@ export type SettingsRow = {
   expiry_alert_days: number
   /** Ölçek 2; boş = sayım farkı bildirimi kapalı */
   count_alert_value: string
-  /** 1 ise depolar arası transferde mal karşı depo teslim alana kadar yoldadır (ADR-0077) */
+  /** 1 ise depolar arası transferde mal karşı depo teslim alana kadar yoldadır (ADR-0079) */
   transit_receipt: number
   /** Ölçek 2; boş değilse bu tutarı aşan düzeltme fişini açan kişi onaylayamaz */
   adjustment_limit: string

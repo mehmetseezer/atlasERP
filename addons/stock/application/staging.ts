@@ -17,7 +17,7 @@ const STAGING = translated({
   output: { code: 'SEVK', name: 'Sevk alanı' },
   input: { code: 'KABUL', name: 'Mal kabul alanı' },
   inspection: { code: 'KONTROL', name: 'Kontrol alanı' },
-  /** Başka depodan yola çıkmış, bu depo teslim alana kadar satılamayan mal (ADR-0077) */
+  /** Başka depodan yola çıkmış, bu depo teslim alana kadar satılamayan mal (ADR-0079) */
   in_transit: { code: 'YOLDA', name: 'Yoldaki mal' },
 } as const)
 export type StagingKey = keyof typeof STAGING

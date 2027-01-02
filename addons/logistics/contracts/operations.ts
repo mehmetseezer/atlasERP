@@ -118,6 +118,8 @@ export interface LogisticsOverviewDto {
   /** Eksik, hasarlı ya da kabul edilmeyen teslimi olan, faturalanmamış işler */
   readonly problems: readonly OverviewRowDto[] | null
   readonly toInvoice: readonly OverviewRowDto[] | null
+  /** Yalnızca irsaliye şartı açıkken */
+  readonly missingPod: readonly OverviewRowDto[] | null
   readonly onRoad: readonly OverviewRowDto[] | null
   readonly toBill: readonly OverviewRowDto[] | null
   readonly documents: readonly OverviewRowDto[] | null

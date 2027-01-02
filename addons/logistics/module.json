@@ -70,6 +70,18 @@
       {
         "name": "logistics_trip_bills",
         "scope": "company"
+      },
+      {
+        "name": "logistics_trip_advances",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_rates",
+        "scope": "company"
+      },
+      {
+        "name": "logistics_schedules",
+        "scope": "company"
       }
     ]
   },
@@ -133,6 +145,15 @@
     "logistics.document.replace",
     "logistics.document.export",
     "logistics.settings.manage",
-    "logistics.trip.bill"
+    "logistics.trip.bill",
+    "logistics.trip.advance",
+    "logistics.rate.read",
+    "logistics.rate.create",
+    "logistics.rate.update",
+    "logistics.rate.delete",
+    "logistics.schedule.read",
+    "logistics.schedule.create",
+    "logistics.schedule.update",
+    "logistics.schedule.delete"
   ]
 }

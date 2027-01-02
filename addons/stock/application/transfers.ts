@@ -471,7 +471,7 @@ async function assertOwner(deps: StockDeps, ownerId: string | undefined) {
   if (ownerId && (await deps.partners.list([ownerId]))?.length === 0) throw invalid([{ path: 'ownerId', message: __('cari bulunamadı') }])
 }
 
-/** Başka depoya giden malı karşı depo teslim alır (ADR-0077); ayar kapalıysa mal tek adımda yer değiştirir. */
+/** Başka depoya giden malı karşı depo teslim alır (ADR-0079); ayar kapalıysa mal tek adımda yer değiştirir. */
 const internalSteps = async (deps: StockDeps, to: LocationRow, warehouseId: string) => (to.warehouse_id !== warehouseId && (await loadSettings(deps)).transit_receipt === 1 ? 2 : 1)
 
 /** Taslak emri açar; numara türün serisinden verilir. */

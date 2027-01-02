@@ -68,6 +68,10 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   const { invoiceId } = await w.step(logistics.InvoiceOrder, logistics.GetOrder, own.id, {}, BY)
   await settle(d, 'in', await postInvoice(d, invoiceId!))
 
+  // Depoda bekleyen paletin günlük ücreti; ilk iki gün ücretsiz (ADR-0077)
+  const settings = await w.ask(logistics.GetLogisticsSettings, {})
+  await w.run(logistics.UpdateLogisticsSettings, { ...settings, storagePrice: '25', storageFreeDays: 2 })
+
   // Piyasadan araç: iki parsiyel yük tek seferde; nakliyecinin faturası geldi
   await w.at(-21, '10:00')
   const first = await plan(await order('delta', 'Tuzla, İstanbul', 'Kemalpaşa, İzmir', '18 palet kuru gıda', '32000', -20, { weightKg: '11500', pallets: 18, loadType: 'partial', body: 'semi', customerRef: 'DG-4471', stops: [{ kind: 'unload', place: 'Susurluk, Balıkesir', address: 'Organize Sanayi Bölgesi 2. Cadde 8', contact: 'Hale Koç, +90 266 555 10 10' }] }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '36000', plate: '41 DMO 410', carrierDriverId: selim })
@@ -79,6 +83,10 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await w.at(-19, '14:05')
   await deliver(second.id, 'Barış Tekin')
   await w.at(-18, '09:30')
+  // Alıcı geç boşalttı: bekleme hem müşteriye yansıtılır hem nakliyecinin faturasına eklenir
+  await w.step(logistics.SaveOrderCharges, logistics.GetOrder, second.id, { charges: [{ kind: 'waiting', description: 'Boşaltmada 5 saat', amount: '2000' }, { kind: 'handling', amount: '900' }] }, BY)
+  const waited = await w.ask(logistics.GetTrip, { id: first.tripId! })
+  await w.run(logistics.UpdateTrip, { id: waited.id, version: waited.version, source: waited.source, carrierId: waited.carrierId!, purchaseAmount: waited.purchaseAmount!, ...(waited.carrierVehicleId ? { carrierVehicleId: waited.carrierVehicleId } : {}), ...(waited.carrierDriverId ? { carrierDriverId: waited.carrierDriverId } : {}), departsOn: waited.departsOn, managerId: waited.managerId, notes: waited.notes, lines: [{ kind: 'waiting', description: 'Boşaltmada 5 saat', amount: '1500', paidBy: 'carrier' }] }, BY)
   const { billId } = await w.step(logistics.CreateTripBill, logistics.GetTrip, first.tripId!, {}, BY)
   await postBill(d, billId)
   await postInvoice(d, (await w.step(logistics.InvoiceOrder, logistics.GetOrder, first.id, {}, BY)).invoiceId!)
@@ -106,6 +114,7 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await w.at(-1, '09:00')
   const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { stops: [{ kind: 'load', place: 'İnegöl, Bursa', contact: 'Mobilya atölyesi' }, { kind: 'unload', place: 'Sivrihisar, Eskişehir' }], weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
   await depart(moving.tripId!)
+  await w.run(logistics.GiveTripAdvance, { id: moving.tripId!, amount: '5000', note: 'Yakıt için', accountId: `cashbox:${d.company.cashbox}` }, 'finans')
   // Nakliyeci faturayı kendisi kesti: taslak finansta, sefere bağlanmayı bekliyor
   const { partnerId } = await w.ask(logistics.GetCarrier, { id: carrierOf('Körfez Taşımacılık') })
   await w.run(finance.CreateVendorBill, { partnerId, invoiceDate: w.day(-1), supplierInvoiceNo: 'KRF2026000000412', lines: [{ description: 'Navlun, Bursa - Ankara', qty: '1', unitPrice: '21750', taxIds: [d.company.vat20], accountRole: 'service_cost' }] }, 'finans')
@@ -129,7 +138,15 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   const open = await order('delta', 'Tuzla, İstanbul', 'Seyhan, Adana', '24 palet içecek', '46000', 1, { weightKg: '22000', pallets: 24, body: 'semi', customerRef: 'DG-4498' })
   await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Körfez Taşımacılık'), amount: '38500', availableOn: w.day(1), notes: 'Dönüş yükü ararsa 2.000 TL düşecek' }, BY)
   await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Kadir Uçar'), amount: '41000', availableOn: w.day(2) }, BY)
-  await order('marmara', 'Dilovası, Kocaeli', 'Çorlu, Tekirdağ', '4 kasa makine parçası', '11800', 2, { weightKg: '2600', body: 'pickup' })
+  const daily = await order('marmara', 'Dilovası, Kocaeli', 'Çorlu, Tekirdağ', '4 kasa makine parçası', '11800', 2, { weightKg: '2600', body: 'pickup' })
+
+  // Anlaşılan hat fiyatları ve her gün tekrarlanan iş: yeni işler hat fiyatıyla açılır (ADR-0078)
+  const rate = (customer: CustomerKey, loadPlace: string, unloadPlace: string, basis: logistics.RateBasis, price: string, more: Partial<logistics.RateInput> = {}) => w.run(logistics.CreateRate, { customerId: partners[customer], loadPlace, unloadPlace, basis, price, validFrom: w.day(-30), ...more }, BY)
+  await rate('marmara', 'Kocaeli', 'Tekirdağ', 'trip', '12400')
+  await rate('delta', 'İstanbul', 'Adana', 'pallet', '1950', { body: 'semi' })
+  await rate('delta', 'İstanbul', 'İzmir', 'ton', '2600')
+  const schedule = await w.run(logistics.CreateSchedule, { name: 'Marmara, Çorlu günlük sevkiyatı', orderId: daily.id, mon: true, tue: true, wed: true, thu: true, fri: true, sat: true, sun: true, leadDays: 4, startsOn: w.day(3) }, BY)
+  await w.run(logistics.OpenScheduledOrders, { id: schedule.id }, BY)
 
   // Yarın depomuzdan çıkacak yük: sevk emri depoda hazır bekliyor
   await plan(await order('delta', 'Tuzla, İstanbul', 'İzmit, Kocaeli', '120 koli kuru gıda, depomuzdan', '6900', 1, { weightKg: '2400', body: 'truck', ...depot('out', '120') }), { ...carry, purchaseAmount: '4700' })

@@ -1,5 +1,5 @@
 /**
- * Fire ve düzeltme fişi (ADR-0077): kırılan, süresi geçen, kaybolan ya da bulunan mal gerekçesiyle yazılır, onayla stoktan
+ * Fire ve düzeltme fişi (ADR-0079): kırılan, süresi geçen, kaybolan ya da bulunan mal gerekçesiyle yazılır, onayla stoktan
  * düşer. `draft` → `submitted` (mal fişe ayrılır) → `done` (hareket ve değerleme) · `cancelled`.
  */
 import { defineCommand, defineQuery } from '@atlas/sdk'

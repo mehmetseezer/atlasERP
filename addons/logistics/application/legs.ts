@@ -44,6 +44,8 @@ async function toParent(deps: LogisticsDeps, ctx: HandlerContext, row: OrderRow)
     leg_no: 1,
     leg_kind: 'main',
     notes: '',
+    charges: '[]',
+    charges_total: '0',
     ...(kept ? { depot: null, warehouse_id: null, goods: '[]' } : {}),
     depot_transfer_id: null,
     depot_transfer_no: '',

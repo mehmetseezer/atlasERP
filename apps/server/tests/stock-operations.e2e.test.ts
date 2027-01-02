@@ -1,4 +1,4 @@
-/** stock modülü · gerçek depo işi (ADR-0077): yoldaki mal, fire fişi, stok kartı, raf düzeni, toplu toplama, yeniden sayım. */
+/** stock modülü · gerçek depo işi (ADR-0079): yoldaki mal, fire fişi, stok kartı, raf düzeni, toplu toplama, yeniden sayım. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CookieClient, startHttpApp, type HttpHarness } from './http-harness.ts'
 

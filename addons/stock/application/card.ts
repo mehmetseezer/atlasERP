@@ -1,4 +1,4 @@
-/** Ürün bazında stok özeti, stok kartı ve ekstre (ADR-0077). Carinin emanet malı hesaba girmez. */
+/** Ürün bazında stok özeti, stok kartı ve ekstre (ADR-0079). Carinin emanet malı hesaba girmez. */
 import { NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetStockCard, ListStockSummary, type StockCardDto, type StockDemandDto, type StockLedgerRowDto, type StockState, type StockSummaryDto } from '../contracts/index.ts'

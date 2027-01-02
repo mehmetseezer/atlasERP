@@ -12,12 +12,21 @@ export const TripLineKindOptions = translated([
 ] as const)
 export type TripLineKind = (typeof TripLineKindOptions)[number]['value']
 
+/** Gideri kimin ödediği */
+export const TripLinePaidByOptions = translated([
+  { value: 'company', label: 'Şirket ödedi' },
+  { value: 'driver', label: 'Şoför, avansından' },
+  { value: 'carrier', label: 'Nakliyecinin faturasında' },
+] as const)
+export type TripLinePaidBy = (typeof TripLinePaidByOptions)[number]['value']
+
 export interface TripLineDto {
   readonly id: string
   readonly sequence: number
   readonly kind: TripLineKind
   readonly description: string
   readonly amount: string
+  readonly paidBy: TripLinePaidBy
 }
 
 export interface TripLineInput {
@@ -26,4 +35,6 @@ export interface TripLineInput {
   readonly kind: TripLineKind
   readonly description?: string
   readonly amount: string
+  /** Verilmezse şirket ödemiştir */
+  readonly paidBy?: TripLinePaidBy
 }

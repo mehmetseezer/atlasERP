@@ -3,10 +3,11 @@ import { ConflictError, __ } from '@atlas/kernel'
 import { localDate } from '@atlas/sdk'
 import type { CarrierVehicleInput, DocumentInput, OfferInput, OrderInput } from '../contracts/index.ts'
 import { normalizePlate } from '../domain/plate.ts'
-import { invoiceOrder } from './billing.ts'
+import { invoiceOrders } from './billing.ts'
 import type { CarrierVehicleRow } from './carrier-vehicle.ts'
 import { carrierProblem } from './checks.ts'
 import { releaseDepot, syncDepot, syncTripDepot } from './depot.ts'
+import { findRate } from './recurring.ts'
 import type { LogisticsDeps } from './deps.ts'
 import type { DocumentRow } from './document.ts'
 import { carrierVehicle, completeWhenDelivered, recalculate, requireValidDocuments, rollUp } from './flow.ts'
@@ -25,9 +26,13 @@ export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRo
   }
   return {
     async write(input, _ctx, before) {
-      if (!before) return {}
+      // Satışı hiç yazılmamış işe müşterinin hat fiyatı yazılır; bilerek boşaltılan tutar boş kalır.
+      const priced = !input.saleAmount && !before?.parent_id && !before?.sale_amount
+      const rate = priced ? await findRate(t, input.customerId, { ...input, body: input.body ?? null, weightKg: input.weightKg ?? null, pallets: input.pallets ?? null }) : null
+      const sale = rate?.amount ? { sale_amount: rate.amount } : {}
+      if (!before) return sale
       assertLegFields(before, input)
-      return { stops: keepDoneStops(before, input) }
+      return { ...sale, stops: keepDoneStops(before, input) }
     },
     async saved(row, _ctx, before) {
       if (row.has_legs) {
@@ -57,6 +62,8 @@ export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRo
         if ((await t.orders.find({ parent_id: row.id })).some((l) => l.status !== 'requested')) throw new ConflictError(__('Araç verilmiş ayak var; önce o ayağı araçtan çıkarın.'))
         await t.orders.update({ parent_id: row.id }, { status: 'cancelled', cancel_reason: asked.cancel_reason ?? '' })
       }
+      // İptal edilen işin geliri yalnızca ek ücrettir.
+      if (id === 'cancel') return { profit: Number(row.charges_total) > 0 ? row.charges_total : null }
       if (id === 'release') return { trip_id: null, cost: null, profit: null, ...(await releaseDepot(deps, row)) }
       if (id === 'load') await requireValidDocuments(deps, ctx, (await t.trips.findOne({ id: row.trip_id! }))!)
       if (id === 'deliver') {
@@ -64,7 +71,7 @@ export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRo
         if (on > localDate(ctx.now())) throw invalid('deliveredOn', __('gelecekte olamaz'))
         if (on < row.load_on) throw invalid('deliveredOn', __('yükleme gününden önce olamaz'))
       }
-      if (id === 'invoice') return { invoice_id: await invoiceOrder(deps, row, localDate(ctx.now())) }
+      if (id === 'invoice') return { invoice_id: await invoiceOrders(deps, [row], localDate(ctx.now())) }
       if (id === 'uninvoice') {
         if (row.invoice_id && (await s.invoiceExists('sale', row.invoice_id))) throw new ConflictError(__('Fatura duruyor; önce finansta silin ya da iptal edin.'))
         return { invoice_id: null }

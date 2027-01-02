@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "rate",
+  "plural": "rates",
+  "label": "Hat fiyatı",
+  "pluralLabel": "Hat fiyatları",
+  "icon": "ti ti-coins",
+  "menu": "Taşıma",
+  "fields": [
+    {
+      "name": "customerId",
+      "type": "relation",
+      "required": true,
+      "label": "Müşteri",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "loadPlace",
+      "type": "text",
+      "required": true,
+      "label": "Nereden",
+      "help": "İl ya da ilçe ve il: Kocaeli ya da Gebze, Kocaeli"
+    },
+    {
+      "name": "unloadPlace",
+      "type": "text",
+      "required": true,
+      "label": "Nereye",
+      "help": "İl ya da ilçe ve il"
+    },
+    {
+      "name": "body",
+      "type": "select",
+      "label": "Araç",
+      "options": [
+        {
+          "value": "van",
+          "label": "Panelvan"
+        },
+        {
+          "value": "pickup",
+          "label": "Kamyonet"
+        },
+        {
+          "value": "truck",
+          "label": "Kamyon (6, 10 teker)"
+        },
+        {
+          "value": "long_truck",
+          "label": "Kırkayak"
+        },
+        {
+          "value": "semi",
+          "label": "Tır (çekici ve dorse)"
+        },
+        {
+          "value": "lowbed",
+          "label": "Lowbed"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ],
+      "help": "Boşsa bütün araçlarda geçerlidir"
+    },
+    {
+      "name": "basis",
+      "type": "select",
+      "required": true,
+      "label": "Fiyat neye göre",
+      "default": "trip",
+      "options": [
+        {
+          "value": "trip",
+          "label": "Sefer başına"
+        },
+        {
+          "value": "ton",
+          "label": "Ton başına"
+        },
+        {
+          "value": "pallet",
+          "label": "Palet başına"
+        }
+      ]
+    },
+    {
+      "name": "price",
+      "type": "money",
+      "required": true,
+      "label": "Fiyat (KDV hariç, TL)",
+      "min": "0"
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "required": true,
+      "label": "Başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Bitiş",
+      "help": "Boşsa yeni fiyat girilene kadar geçerlidir"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ]
+}

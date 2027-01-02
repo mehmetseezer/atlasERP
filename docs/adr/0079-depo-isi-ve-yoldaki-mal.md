@@ -1,4 +1,4 @@
-# ADR-0077: Depolar arası mal yoldayken yolda görünür; fire fişi onayla düşer, emir ve çalışma alanı sıradaki işi söyler
+# ADR-0079: Depolar arası mal yoldayken yolda görünür; fire fişi onayla düşer, emir ve çalışma alanı sıradaki işi söyler
 
 - **Durum:** Öneri
 - **Tarih:** 2027-01-02

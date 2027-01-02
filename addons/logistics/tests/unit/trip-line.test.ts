@@ -23,7 +23,7 @@ describe('logistics · Sefer satırları', () => {
   })
 
   it('tutar ve toplamlar', () => {
-    expect(tripTotals([LINE, LINE])).toEqual({ amountTotal: '4.0000' })
+    expect(tripTotals([LINE, { ...LINE, paidBy: 'carrier' }])).toEqual({ amountTotal: '4.0000', carrierExtra: '2.0000' })
   })
 
   it('satırsız belge tam değildir', () => {

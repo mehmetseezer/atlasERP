@@ -215,7 +215,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
     name: 'Nakliye sorumlusu',
     description: 'Taşıma işleri, araç atama, nakliyeciler, belgeler ve fatura taslakları.',
     modules: ['logistics'],
-    allow: [...COMMON, USERS, ...PARTNER_ALL, 'contacts.partner.create', 'product.product.read', 'fleet.vehicle.read', 'fleet.vehicle.read-all', 'fleet.driver.read', 'fleet.compliance.read', 'finance.invoice.read', 'finance.invoice.create', 'finance.vendor-bill.read', 'finance.vendor-bill.create', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'logistics.*.*'],
+    allow: [...COMMON, USERS, ...PARTNER_ALL, 'contacts.partner.create', 'product.product.read', 'fleet.vehicle.read', 'fleet.vehicle.read-all', 'fleet.driver.read', 'fleet.compliance.read', 'finance.invoice.read', 'finance.invoice.create', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'finance.payment-request.read', 'finance.payment-request.create', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'logistics.*.*'],
   },
   {
     name: 'Sürücü',
@@ -315,6 +315,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
       'contacts.partner.risk',
       APPROVAL,
       ...FREIGHT_READ,
+      'logistics.trip.advance',
       'finance.*.*',
       'edocument.*.*',
     ],

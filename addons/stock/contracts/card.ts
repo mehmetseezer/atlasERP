@@ -1,4 +1,4 @@
-/** Ürün bazında stok: özet liste, stok kartı ve stok ekstresi (ADR-0077). Yalnızca şirketin malı. */
+/** Ürün bazında stok: özet liste, stok kartı ve stok ekstresi (ADR-0079). Yalnızca şirketin malı. */
 import { defineQuery } from '@atlas/sdk'
 
 export type StockState = 'ok' | 'low' | 'out' | 'negative'

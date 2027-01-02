@@ -15,13 +15,17 @@ Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yük
 - Müşteri faturası ve nakliyeci faturası taslakları.
 - Ayaklar: bir iş birden çok araçla taşınabilir; depoya çekip sonra sevk, yolda araç değiştirme, yükü iki araca bölme, dönüş yükü (ADR-0076).
 - Nokta nokta teslim: her durağın tam, eksik, hasarlı ya da kabul edilmeyen sonucu.
+- Ek ücretler: bekleme, hamaliye, uğrama, depoda bekleme ve iptal ücreti; müşteriye ayrı, nakliyeciye ayrı (ADR-0077).
+- Toplu fatura: aynı müşterinin işleri tek taslakta.
+- Avans: şoföre ve nakliyeciye; parayı finans öder.
+- Hat fiyatları, düzenli işler ve imzalı irsaliye takibi (ADR-0078).
 - Kendi depomuz: depoya giren ya da depodan çıkan yük için stokta mal kabul ya da sevk emri (ADR-0074).
 
 ## Kapsam dışı
 
 - Yurt dışı taşıma (TIR karnesi, CMR, gümrük).
-- Depolama ücreti: sonraki dilim.
-- Hat ve müşteri bazında fiyat tarifesi, U-ETDS bildirimi, müşteriye açık takip bağlantısı: sonraki dilim.
+- Ayağa bölünmeden, doğrudan depomuzda uzun süre duran malın depolama ücreti.
+- Nakliyecinin alış tarifesi, U-ETDS bildirimi, müşteriye açık takip bağlantısı: sonraki dilim.
 - Aracın canlı konumu (GPS), mesafe hesabı ve en kısa yola göre durak sıralama.
 
 ## Bağımlılıklar
@@ -33,6 +37,9 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
 | `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura, kasa (`box`), ana iş (`parent_id`), ayak türü (`leg_kind`), teslim sonucu, depo yönü (`depot`), depo, malın sahibi, mallar (`goods`), depo kaydı |
+| `logistics_rates` | Hat fiyatları | müşteri, nereden, nereye, araç, temel (`trip`, `ton`, `pallet`), fiyat, geçerlilik |
+| `logistics_schedules` | Düzenli işler | örnek iş, haftanın günleri, kaç gün önceden, aralık, açılan son gün |
+| `logistics_trip_advances` | Sefer avansları | sefer, kime (`driver`, `carrier`), gün, tutar, finanstaki ödeme |
 | `logistics_trip_bills` | Seferin nakliyeci faturaları | sefer, fatura, tür (alış, iade), durum, numara, sefere düşen tutar, elle bağlandı mı |
 | `logistics_trips`, `logistics_trip_lines` | Sefer (SF-) ve giderleri | araç kaynağı (`own`, `carrier`), araç, şoför, nakliyeci, anlaşılan tutar, satış, maliyet, kâr, nakliyeci faturası |
 | `logistics_carriers` | Nakliyeci | cari, türü (firma ya da kendi aracıyla çalışan şoför), yetki belgesi türü |
@@ -70,6 +77,14 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 19. Yoldaki iş aktarılınca yapılmış duraklar ilk araçta kalır, yapılmamışlar yeni araca geçer. Araç verilmiş ayak varken ayaklar kaldırılamaz ve iş iptal edilemez.
 20. Yoldaki işin her durağı ayrı tamamlanır. Eksik, hasarlı ya da kabul edilmeyen teslimde açıklama zorunludur; işin sorumlusuna bildirilir ve çalışma alanında "Sorunlu teslimler" altında görünür. Tamamlanan durak silinmez ve yeri değişmez.
 21. Yoldaki sefere iş eklenebilir (dönüş yükü gibi). Şoför yeni yükü aldığını bağlantısından bildirir.
+22. Ek ücret ana işe ya da tek parça işe yazılır, işin gelirine eklenir ve faturada ayrı satır olur. Faturası açılan işte değişmez. İptal edilen işin yalnızca ek ücreti faturalanır; iş iptal kalır.
+23. Sefer giderinde ödeyen seçilir: şirket, şoförün avansı ya da nakliyecinin faturası. Nakliyecinin faturasında seçilen gider taslağa ayrı satır olarak eklenir, fark hesabında anlaşılan tutara katılır.
+24. Depoda bekleme ücreti: depoya giriş ayağının teslimi ile çıkış ayağının yola çıkışı arasındaki günden ücretsiz gün düşülür, palet sayısı ve ayarlardaki günlük fiyatla çarpılır. Yük hâlâ depodaysa bugüne kadar hesaplanır; yeniden hesaplanınca eski satırın yerine geçer.
+25. Toplu faturada yalnızca aynı müşterinin teslim edilmiş işleri olur. Fatura hizmetin bitişinden sonra en geç 7 gün içinde düzenlenir (VUK 231/5); süresi geçen iş ekranda işaretlenir. Depoda bekleme ve iptal ücretine tevkifat yazılmaz; taslağı finans kontrol eder.
+26. Nakliyeciye avans finansta avans ödemesi taslağı, şoföre avans ödeme talebi açar. Ödenmemiş avans geri çekilebilir; avansı olan sefer iptal edilemez ve silinemez. Şoförün avanstan harcadığı düşülünce kalan seferde görünür.
+27. Satışı hiç yazılmamış işe müşterinin hat fiyatı yazılır. İşin yeri fiyatın yerini kapsamalıdır ("Kocaeli" fiyatı "Gebze, Kocaeli" işine uyar). Önce yeri en ayrıntılı, sonra aracı belirtilmiş, sonra en yeni başlayan fiyat seçilir. Ton ve palet fiyatında ağırlık ya da palet yoksa tutar yazılmaz. Elle yazılan tutar değişmez.
+28. Düzenli iş, günü gelen işleri örnek işten açar: her gün 05.00'te (`ATLAS_LOGISTICS_SCHEDULES_CRON`) ve kaydedilince. Açılan gün yeniden açılmaz; iş silinse de. Fiyat hat fiyatından, yoksa örnek işten gelir. Müşteri referansı, ek ücretler ve ayaklar taşınmaz. Resmî tatil atlanmaz.
+29. İmzalı irsaliyenin döndüğü gün ana işe ya da tek parça işe yazılır. Ayar açıksa irsaliyesi dönmeyen iş faturalanmaz; varsayılan kapalıdır, çünkü fatura süresi yedi gündür.
 
 ## Şoför bağlantısı
 
@@ -80,7 +95,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 | Menü grubu | Sayfa |
 |---|---|
 | (yok) | Nakliye çalışma alanı |
-| Taşıma | Taşıma işleri (liste, pano, yükleme takvimi), Seferler (liste, takvim), Sefer kârlılığı, Müşteri kârlılığı |
+| Taşıma | Taşıma işleri (liste, pano, yükleme takvimi, faturalanacak işler), düzenli işler, hat fiyatları, Seferler (liste, takvim), Sefer kârlılığı, Müşteri kârlılığı |
 | Nakliyeciler | Nakliyeciler, Dış araçlar, Dış şoförler, Nakliyeci teklifleri |
 | Belgeler | Belgeler, Belge takvimi |
 
@@ -90,8 +105,8 @@ Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusun
 
 ## Ayarlar
 
-Süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu (624), satış ve alış faturasında tevkifat, Google Haritalar anahtarı (Maps Embed API).
+İmzalı irsaliye şartı, paletin günlük depo ücreti ve ücretsiz gün, süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu (624), satış ve alış faturasında tevkifat, Google Haritalar anahtarı (Maps Embed API).
 
 ## Kabul kriterleri
 
-`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler. `apps/server/tests/logistics-legs.e2e.test.ts`: depoya çekip sevk, yolda aktarma, iki araca bölme, dönüş, nokta nokta teslim ve yoldaki araca yük ekleme.
+`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler. `apps/server/tests/logistics-legs.e2e.test.ts`: depoya çekip sevk, yolda aktarma, iki araca bölme, dönüş, nokta nokta teslim ve yoldaki araca yük ekleme. `apps/server/tests/logistics-money.e2e.test.ts`: ek ücretler, depoda bekleme, toplu fatura, iptal ücreti ve avanslar. `apps/server/tests/logistics-recurring.e2e.test.ts`: hat fiyatı, düzenli işler, irsaliye şartı.

@@ -1,4 +1,4 @@
-/** Stok yönetimi · Depo çalışma alanı: depocunun gün başında baktığı sayfa; önce ilgilenilecek işler, sonra gidişat (ADR-0077). */
+/** Stok yönetimi · Depo çalışma alanı: depocunun gün başında baktığı sayfa; önce ilgilenilecek işler, sonra gidişat (ADR-0079). */
 import { __ } from '@atlas/kernel'
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetExpiryReport, ListAdjustments, ListCounts, ListReplenishment, ListStockSummary, ListTransfers, type TransferSummaryDto } from '../../../contracts/index.ts'

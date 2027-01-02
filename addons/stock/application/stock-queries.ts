@@ -37,7 +37,7 @@ export function subtree(all: Iterable<LocationRow>, root: LocationRow): Location
 /** Rezerve edilemez/satılamaz: karantina ya da bloke lokasyon (kural 4). */
 export const isHeld = (l: LocationRow) => l.usage === 'quarantine' || l.is_blocked === 1 || l.partner_id !== null || inTransit(l)
 
-/** Başka depodan yola çıkmış mal: değeri bu depodadır, ama eldeki değil gelecek miktar sayılır (ADR-0077). */
+/** Başka depodan yola çıkmış mal: değeri bu depodadır, ama eldeki değil gelecek miktar sayılır (ADR-0079). */
 export const inTransit = (l: Pick<LocationRow, 'system_key'>) => l.system_key === 'in_transit'
 
 /** Şirketin kendi malı. Carinin malı (`owner_id` dolu) depoda durur ama satılamaz, değerlenmez, planlamaya girmez (ADR-0074). */

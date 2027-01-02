@@ -1,4 +1,4 @@
--- stock · Yoldaki mal, irsaliye bilgisi, depo sorumlusu, yeniden sayım ve düzeltme fişi (elle yazıldı, ADR-0077).
+-- stock · Yoldaki mal, irsaliye bilgisi, depo sorumlusu, yeniden sayım ve düzeltme fişi (elle yazıldı, ADR-0079).
 -- Mal kabulde tedarikçinin irsaliyesi
 ALTER TABLE stock_transfers ADD COLUMN document_no TEXT NOT NULL DEFAULT '';
 ALTER TABLE stock_transfers ADD COLUMN document_date TEXT;
