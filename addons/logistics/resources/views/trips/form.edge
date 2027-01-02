@@ -40,6 +40,9 @@
   @if(bill)
     @include('logistics::trips/_bill')
   @end
+  @if(advances)
+    @include('logistics::trips/_advances')
+  @end
   @if(record)
     @include('logistics::trips/_checks')
   @end

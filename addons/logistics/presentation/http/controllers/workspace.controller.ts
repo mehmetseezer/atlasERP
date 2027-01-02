@@ -17,6 +17,9 @@ const MAX_ROWS = 20
 const LINKS = translated([
   ['order', 'orders.index', 'Taşıma işleri'],
   ['order', 'orders.board', 'Taşıma işleri panosu'],
+  ['order', 'orders.invoicing', 'Faturalanacak işler'],
+  ['schedule', 'schedules.index', 'Düzenli işler'],
+  ['rate', 'rates.index', 'Hat fiyatları'],
   ['trip', 'trips.index', 'Seferler'],
   ['offer', 'offers.index', 'Nakliyeci teklifleri'],
   ['carrier', 'carriers.index', 'Nakliyeciler'],
@@ -29,7 +32,7 @@ const LINKS = translated([
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [data, allowed, canCreate, canReport] = await Promise.all([
     ctx.queries.ask(GetLogisticsOverview, {}),
-    Promise.all(LINKS.map(([entity]) => ctx.can(`logistics.${entity}.read`))),
+    Promise.all(LINKS.map(([entity, route]) => ctx.can(route === 'orders.invoicing' ? 'logistics.order.invoice' : `logistics.${entity}.read`))),
     ctx.can('logistics.order.create'),
     ctx.can('logistics.trip.report'),
   ])
@@ -60,6 +63,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       section(__('Yoldaki seferler'), __('Tahmini bitiş'), data.onRoad, 'trips.show'),
       section(__('Süresi yaklaşan ve dolan belgeler'), __('Bitiş'), data.documents, 'documents.show'),
       section(__('Sorunlu teslimler'), __('Gün'), data.problems, 'orders.show', false),
+      section(__('İmzalı irsaliyesi bekleyen işler'), __('Teslim'), data.missingPod, 'orders.show', false),
       section(__('Müşteriye faturalanacak işler'), __('Teslim'), data.toInvoice, 'orders.show', false),
       section(__('Nakliyeci faturası bekleyen seferler'), __('Gün'), data.toBill, 'trips.show', false),
     ].filter((s) => s.rows.length),

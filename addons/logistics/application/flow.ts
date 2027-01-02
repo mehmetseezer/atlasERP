@@ -20,7 +20,7 @@ export async function rollUp(t: LogisticsDeps['t'], legs: ReadonlyArray<Pick<Ord
     const all = (await t.orders.find({ parent_id: id }, { orderBy: [['leg_no', 'asc']] })).filter((l) => l.id !== except)
     const costs = all.filter((l) => l.cost !== null)
     const cost = costs.length ? sumDecimals(costs.map((l) => l.cost)) : null
-    const total = tripResult([parent.sale_amount], cost, null)
+    const total = tripResult([parent.sale_amount], cost, null, [], [parent.charges_total])
     const money = cost === null ? { cost, profit: null } : { cost: total.cost, profit: total.profit }
     if (parent.status === 'invoiced' || parent.status === 'cancelled') {
       await t.orders.update({ id }, money)
@@ -35,11 +35,17 @@ export async function rollUp(t: LogisticsDeps['t'], legs: ReadonlyArray<Pick<Ord
   }
 }
 
-/** Kesinleşen nakliyeci faturası varsa maliyet anlaşılandan değil faturadan gelir. Satış, maliyet ve kârı seferde ve işlerinde yeniden yazar; seferin yeni değerlerini döner. */
+/** Kesinleşen nakliyeci faturası varsa maliyet anlaşılandan ve nakliyecinin faturasına eklenecek giderlerden değil, faturadan gelir. Satış, maliyet ve kârı seferde ve işlerinde yeniden yazar; seferin yeni değerlerini döner. */
 export async function recalculate({ t }: LogisticsDeps, tripId: string): Promise<Pick<TripRow, 'revenue' | 'cost' | 'profit'>> {
   const trip = (await t.trips.findOne({ id: tripId }))!
   const orders = await t.orders.find({ trip_id: tripId }, { orderBy: [['number', 'asc']] })
-  const { revenue, cost, profit, shares } = tripResult(orders.map((o) => o.sale_amount), trip.billed_amount ?? trip.purchase_amount, trip.amount_total, orders.map((o) => o.weight_kg))
+  const { revenue, cost, profit, shares } = tripResult(
+    orders.map((o) => o.sale_amount),
+    trip.billed_amount ?? sumDecimals([trip.purchase_amount, trip.carrier_extra]),
+    sumDecimals([trip.amount_total, `-${trip.carrier_extra}`]),
+    orders.map((o) => o.weight_kg),
+    orders.map((o) => o.charges_total)
+  )
   for (const [i, order] of orders.entries()) await t.orders.update({ id: order.id }, shares[i]!)
   const result = { revenue, cost, profit }
   await t.trips.update({ id: tripId }, result)

@@ -1,0 +1,55 @@
+{{-- Nakliye · Müşteriye toplu fatura: aynı müşterinin işleri tek taslakta --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Faturalanacak işler', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Faturalanacak işler', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Taşıma işleri', url: links.index }, { label: 'Faturalanacak işler' }] })
+  @include('logistics::partials/_messages')
+  @if(late)
+    @!component('ui::components/alert', { variant: 'warning', message: late })
+  @end
+  @each(c in customers)
+    @component('ui::components/accordion', { title: c.name, open: true, summary: [{ label: 'İş', value: String(c.rows.length) }, { label: 'Toplam (TL)', value: c.total }] })
+      <form method="POST" action="{{ links.submit }}" data-customer="{{ c.id }}">
+        {{ csrfField() }}
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col"><span class="sr-only">Seç</span></th>
+            <th scope="col">İş no</th>
+            <th scope="col">Güzergâh</th>
+            <th scope="col">Referans</th>
+            <th scope="col">Teslim</th>
+            <th scope="col">Son fatura günü</th>
+            <th scope="col" class="ax-num">Tutar (KDV hariç, TL)</th>
+          @end
+          @each(r in c.rows)
+            <tr>
+              <td><input type="checkbox" name="ids" value="{{ r.id }}" aria-label="{{ r.number }}" {{ r.checked ? 'checked' : '' }} {{ r.podMissing ? 'disabled' : '' }} /></td>
+              <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+              <td>
+                {{ r.route }}
+                @if(r.podMissing)
+                  @!component('ui::components/badge', { text: 'İmzalı irsaliye bekleniyor', variant: 'warning' })
+                @end
+              </td>
+              <td>{{ r.ref }}</td>
+              <td style="white-space: nowrap">{{ r.date }}</td>
+              <td style="white-space: nowrap">
+                @if(r.late)
+                  @!component('ui::components/badge', { text: r.dueOn, variant: 'danger' })
+                @else
+                  {{ r.dueOn }}
+                @end
+              </td>
+              <td class="ax-num">{{ r.amount }}</td>
+            </tr>
+          @end
+        @end
+        <div style="margin-top: 12px">
+          @!component('ui::components/button', { text: 'Seçilenleri tek faturada topla', variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  @end
+  @if(!customers.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Faturalanacak iş yok', description: 'Teslim edilen işler burada birikir.' })
+  @end
+@end

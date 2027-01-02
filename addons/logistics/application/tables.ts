@@ -10,6 +10,9 @@ import type { OfferRow } from './offer.ts'
 import type { DocumentRow } from './document.ts'
 import type { SettingsRow } from './settings.ts'
 import type { TripBillRow } from './trip-bill-row.ts'
+import type { TripAdvanceRow } from './trip-advance-row.ts'
+import type { RateRow } from './rate.ts'
+import type { ScheduleRow } from './schedule.ts'
 // atlas:row-imports
 
 export interface LogisticsTables {
@@ -23,5 +26,8 @@ export interface LogisticsTables {
   documents: ScopedTable<DocumentRow>
   settings: ScopedTable<SettingsRow>
   tripBills: ScopedTable<TripBillRow>
+  tripAdvances: ScopedTable<TripAdvanceRow>
+  rates: ScopedTable<RateRow>
+  schedules: ScopedTable<ScheduleRow>
   // atlas:table-types
 }

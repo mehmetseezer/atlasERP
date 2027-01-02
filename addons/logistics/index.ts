@@ -70,9 +70,20 @@ import { planningCommandHandlers, planningQueryHandlers } from './application/pl
 import { carrierVehicleRules, documentRules, offerRules, orderRules } from './application/record-rules.ts'
 import { tripRules } from './application/trip-rules.ts'
 import { legCommandHandlers, legQueryHandlers } from './application/legs.ts'
+import { chargeCommandHandlers } from './application/charges.ts'
+import { orderInvoicingCommandHandlers, orderInvoicingQueryHandlers } from './application/order-invoicing.ts'
+import { tripAdvanceCommandHandlers, tripAdvanceQueryHandlers } from './application/trip-advances.ts'
+import { advanceService } from './infrastructure/adapters/advances.ts'
 import { depotQueryHandlers } from './application/depot.ts'
 import { depotService } from './infrastructure/adapters/depot.ts'
 import { logisticsServices, type Buses } from './infrastructure/adapters/services.ts'
+import { rateCommandHandlers, rateQueryHandlers } from './application/rate.ts'
+import { rateRefs } from './infrastructure/adapters/rate-refs.ts'
+import { rateLinkQueryHandlers } from './application/rate-links.ts'
+import { rateLinks } from './infrastructure/adapters/rate-links.ts'
+import { scheduleCommandHandlers, scheduleQueryHandlers } from './application/schedule.ts'
+import { scheduleRefs } from './infrastructure/adapters/schedule-refs.ts'
+import { recurringCommandHandlers, recurringQueryHandlers, scheduledOrders } from './application/recurring.ts'
 // atlas:imports
 
 let buses: Buses | undefined
@@ -87,7 +98,7 @@ export default defineModule({
     }
     const bus = () => ready().queries
     const t = logisticsTables(ctx.data)
-    const deps = { t, s: logisticsServices(ready), depot: depotService(ready, () => stockReady()), tripRefs: tripRefs(t, bus) }
+    const deps = { t, s: logisticsServices(ready), depot: depotService(ready, () => stockReady()), advances: advanceService(ready), tripRefs: tripRefs(t, bus) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       ...carrierCommandHandlers(t.carriers, carrierRefs(bus)),
@@ -104,6 +115,12 @@ export default defineModule({
       ...driverLinkCommandHandlers(deps, () => ready().commands, bus),
       ...tripBillCommandHandlers(deps, bus),
       ...legCommandHandlers(deps),
+      ...chargeCommandHandlers(deps),
+      ...orderInvoicingCommandHandlers(deps),
+      ...tripAdvanceCommandHandlers(deps),
+      ...rateCommandHandlers(t.rates, rateRefs(bus)),
+      ...scheduleCommandHandlers(t.schedules, scheduleRefs(t)),
+      ...recurringCommandHandlers(deps, () => ready().commands),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -143,6 +160,12 @@ export default defineModule({
       ...depotQueryHandlers(deps),
       ...tripBillQueryHandlers(deps),
       ...legQueryHandlers(deps),
+      ...orderInvoicingQueryHandlers(deps),
+      ...tripAdvanceQueryHandlers(deps),
+      ...rateQueryHandlers(t.rates),
+      ...rateLinkQueryHandlers(rateLinks(bus)),
+      ...scheduleQueryHandlers(t.schedules),
+      ...recurringQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -165,6 +188,8 @@ export default defineModule({
     registerDocumentPanels(ctx.extensions)
     ctx.jobs.register(documentReminders.job as never)
     ctx.jobs.schedule(documentReminders.schedule(process.env.ATLAS_LOGISTICS_DOCUMENT_REMINDERS_CRON || '0 8 * * *'))
+    ctx.jobs.register(scheduledOrders.job as never)
+    ctx.jobs.schedule(scheduledOrders.schedule(process.env.ATLAS_LOGISTICS_SCHEDULES_CRON || '0 5 * * *'))
     registerInvoiceWorkPanel(ctx.extensions)
     registerSubscribers(ctx.events.subscribe)
     registerRoutes(ctx.http)

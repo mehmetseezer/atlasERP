@@ -19,6 +19,14 @@
           @!component('ui::components/switch', { name: 'withholdSale', value: 'true', checked: values.withholdSale === 'true', label: 'Kendi aracımızla taşımada satış faturasına tevkifat yazılsın', disabled: !editable })
           @!component('ui::components/switch', { name: 'withholdPurchase', value: 'true', checked: values.withholdPurchase === 'true', label: 'Nakliyeci faturasına tevkifat yazılsın', disabled: !editable })
         @end
+        @component('ui::components/field_group', { title: 'Müşteri faturası' })
+          @!component('ui::components/switch', { name: 'requirePod', value: 'true', checked: values.requirePod === 'true', label: 'İmzalı irsaliyesi dönmeyen iş faturalanmasın', disabled: !editable })
+          <p class="ax-field__hint">Fatura, teslimden sonra en geç 7 gün içinde düzenlenir. İrsaliyeler daha geç dönüyorsa bu şartı açmayın.</p>
+        @end
+        @component('ui::components/field_group', { title: 'Depoda bekleme' })
+          @!component('ui::components/input', { name: 'storagePrice', label: 'Paletin günlük ücreti (KDV hariç, TL)', value: values.storagePrice, error: err('storagePrice'), inputmode: 'decimal', hint: 'Boşsa ücret hesaplanmaz', readonly: !editable })
+          @!component('ui::components/input', { name: 'storageFreeDays', label: 'Ücretsiz gün', value: values.storageFreeDays, error: err('storageFreeDays'), type: 'number', step: '1', min: '0', max: '365', readonly: !editable })
+        @end
         @component('ui::components/field_group', { title: 'Harita' })
           @!component('ui::components/input', { name: 'mapKey', label: 'Google Haritalar anahtarı', value: values.mapKey, error: err('mapKey'), hint: 'Girilince rota sefer ekranında haritada çizilir ve sefer açıldığında adresler Google’a gider. Google Cloud’da Maps Embed API için anahtar açın ve yalnızca bu sitenin adresine izin verin.', autocomplete: 'off', readonly: !editable })
         @end

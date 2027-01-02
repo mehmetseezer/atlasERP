@@ -1,6 +1,6 @@
 /** Nakliye · Seferler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, __, dateText, numberLocale, translated } from '@atlas/kernel'
-import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, sumDecimals, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTrip,
   DeleteTrip,
@@ -14,6 +14,10 @@ import {
   GetTripChecks,
   GetTripRoute,
   LinkTripBill,
+  GetTripAdvances,
+  GiveTripAdvance,
+  ListAdvanceAccounts,
+  WithdrawTripAdvance,
   ListTripBillChoices,
   UnlinkTripBill,
   RenewTripLink,
@@ -198,17 +202,72 @@ async function billOf(ctx: HttpRequestContext, d: TripDetailDto, linking: BillVa
   if (d.source !== 'carrier' || d.status === 'cancelled') return null
   const canBill = await ctx.can('logistics.trip.bill')
   const choices = !d.billId && canBill ? await ctx.queries.ask(ListTripBillChoices, { id: d.id }) : []
-  const differs = d.billedAmount !== null && d.purchaseAmount !== null && Number(d.billedAmount) !== Number(d.purchaseAmount)
+  const agreed = sumDecimals([d.purchaseAmount, d.carrierExtra])
+  const differs = d.billedAmount !== null && d.purchaseAmount !== null && Number(d.billedAmount) !== Number(agreed)
   return {
     facts: [
       { label: __('Anlaşılan (TL)'), value: money(d.purchaseAmount) || __('Girilmedi') },
+      ...(Number(d.carrierExtra) ? [{ label: __('Faturaya eklenecek giderler (TL)'), value: money(d.carrierExtra) }] : []),
       { label: __('Fatura'), value: !d.billId ? __('Bekleniyor') : d.billedAmount === null ? __('Taslak') : d.billNo || __('Kesinleşti') },
       ...(d.billedAmount === null ? [] : [{ label: __('Faturalanan (TL)'), value: money(d.billedAmount) }]),
     ],
-    difference: differs ? __('Fatura anlaşılandan {amount} TL farklı; maliyet ve kâr fatura tutarından hesaplandı.', { amount: money(String(Math.abs(Number(d.billedAmount) - Number(d.purchaseAmount)).toFixed(2))) }) : '',
+    difference: differs ? __('Fatura anlaşılandan {amount} TL farklı; maliyet ve kâr fatura tutarından hesaplandı.', { amount: money(String(Math.abs(Number(d.billedAmount) - Number(agreed)).toFixed(2))) }) : '',
     choices: choices.map((c) => ({ value: c.id, label: c.label })),
     values: linking ?? { billId: '', amount: '' },
     canUnlink: d.billLinked && canBill,
+  }
+}
+
+interface AdvanceValues {
+  amount: string
+  date: string
+  accountId: string
+  note: string
+}
+const ADVANCE_STATES = translated({ open: ['Ödenecek', 'warning'], paid: ['Ödendi', 'success'], cancelled: ['İptal', 'danger'], unknown: ['Görülemiyor', 'neutral'] } as const)
+
+/** Seferin avansları, hesabı ve avans verme formu */
+async function advanceScreen(ctx: HttpRequestContext, d: TripDetailDto | undefined, given: AdvanceValues | undefined) {
+  if (!d) return null
+  const [data, canAdvance, canOpen] = await Promise.all([ctx.queries.ask(GetTripAdvances, { id: d.id }), ctx.can('logistics.trip.advance'), ctx.can('finance.payment.read')])
+  const carrier = d.source === 'carrier'
+  const wanted = canAdvance && d.status !== 'cancelled'
+  const accounts = carrier && wanted ? await ctx.queries.ask(ListAdvanceAccounts, {}) : []
+  const canGive = wanted && (!carrier || accounts.length > 0)
+  if (!data.rows.length && !wanted) return null
+  const balance = Number(data.balance)
+  const left = money(String(Math.abs(balance)))
+  return {
+    carrier,
+    canGive,
+    failed: !!given,
+    total: money(data.total),
+    rows: data.rows.map((a) => ({
+      id: a.id,
+      date: dmy(a.date),
+      note: a.note,
+      amount: money(a.amount),
+      badge: { text: ADVANCE_STATES[a.state][0], variant: ADVANCE_STATES[a.state][1] },
+      href: a.paymentId && canOpen && a.state !== 'cancelled' && a.state !== 'unknown' ? `/finance/payments/${a.paymentId}` : '',
+      canWithdraw: canAdvance && a.state !== 'paid',
+    })),
+    facts: carrier
+      ? [
+          { label: __('Nakliyeciye ödenecek (KDV hariç, TL)'), value: money(data.against) },
+          { label: balance > 0 ? __('Fazla ödenen (TL)') : __('Avans düşülünce kalan (TL)'), value: left },
+        ]
+      : [
+          { label: __('Şoförün avanstan harcadığı (TL)'), value: money(data.against) },
+          { label: balance < 0 ? __('Şoföre ödenecek (TL)') : __('Şoförün iade edeceği (TL)'), value: left },
+        ],
+    hint: carrier
+      ? __('Finansta nakliyeci adına avans ödemesi taslağı açılır; finans kesinleştirince ödenmiş olur. Fatura gelince avans finansta faturadan düşülür.')
+      : __('Finansta şoför adına ödeme talebi açılır. Şoförün avanstan yaptığı harcamayı giderlerde "Şoför, avansından" seçerek yazın; kalan burada görünür. İadeyi finansta kasa fişiyle, karşılığını "Personel avansı" seçerek girin.'),
+    accounts,
+    noAccount: wanted && !canGive,
+    values: given ?? { amount: '', date: localDate(new Date()), accountId: '', note: '' },
+    giveUrl: ctx.url(`${PREFIX}.advance`, { id: d.id }),
+    withdrawUrl: ctx.url(`${PREFIX}.withdraw-advance`, { id: d.id }),
   }
 }
 
@@ -245,7 +304,7 @@ async function form(
   ctx: HttpRequestContext,
   record: TripDetailDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> }; linking?: BillValues },
+  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> }; linking?: BillValues; advance?: AdvanceValues },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
@@ -279,6 +338,7 @@ async function form(
       deletable: !!record && canDelete && record.status === TripMachine.initial,
       ...flow,
       ...(await extras(ctx, record, extra.linking)),
+      advances: await advanceScreen(ctx, record, extra.advance),
       panels,
       ...extra,
       links: {
@@ -435,6 +495,28 @@ export async function linkBill(ctx: HttpRequestContext): Promise<HttpResponse> {
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
   } catch (error) {
     return form(ctx, record, valuesOf(record), { failure: formFailure(error), linking }, 422)
+  }
+}
+
+/** Şoföre ya da nakliyeciye avans: finansta talep ya da ödeme taslağı açılır. */
+export async function giveAdvance(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  const advance = { amount: str(ctx.body.amount).trim(), date: str(ctx.body.date), accountId: str(ctx.body.accountId), note: str(ctx.body.note) }
+  try {
+    await ctx.commands.dispatch(GiveTripAdvance, { id: record.id, amount: advance.amount, note: advance.note, ...(advance.date ? { date: advance.date } : {}), ...(advance.accountId ? { accountId: advance.accountId } : {}) })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error), advance }, 422)
+  }
+}
+
+export async function withdrawAdvance(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetTrip, { id: ctx.params.id! })
+  try {
+    await ctx.commands.dispatch(WithdrawTripAdvance, { id: record.id, advanceId: str(ctx.body.advanceId) })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }
 

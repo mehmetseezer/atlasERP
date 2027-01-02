@@ -1,7 +1,7 @@
 /** Nakliye · Sefer kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
 import { numberLocale } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
-import { TripLineKindOptions, type TripLineDto, type TripLineInput } from '../../../contracts/index.ts'
+import { TripLineKindOptions, TripLinePaidByOptions, type TripLineDto, type TripLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
 
 export interface LineValues {
@@ -9,6 +9,7 @@ export interface LineValues {
   kind: string
   description: string
   amount: string
+  paidBy: string
 }
 
 const money = (v: string | null) =>
@@ -26,6 +27,7 @@ const blankLine = (): LineValues => ({
   kind: 'fuel',
   description: '',
   amount: '',
+  paidBy: 'company',
 })
 
 /** Formdaki en büyük satır sırası; silinen satırların yeri boş kalır. */
@@ -44,6 +46,7 @@ export function readLines(ctx: HttpRequestContext): LineValues[] {
       kind: str(at('kind')),
       description: str(at('description')),
       amount: str(at('amount')),
+      paidBy: str(at('paidBy')),
     }
   }).filter((l) => !untouched(l))
 }
@@ -55,6 +58,7 @@ export const lineInputs = (lines: readonly LineValues[]) =>
     ...(l.kind ? { kind: l.kind } : {}),
     description: l.description,
     ...(l.amount ? { amount: l.amount } : {}),
+    ...(l.paidBy ? { paidBy: l.paidBy } : {}),
   })) as TripLineInput[]
 
 export const lineValues = (lines: readonly TripLineDto[]): LineValues[] =>
@@ -63,6 +67,7 @@ export const lineValues = (lines: readonly TripLineDto[]): LineValues[] =>
     kind: l.kind,
     description: l.description,
     amount: l.amount,
+    paidBy: l.paidBy,
   }))
 
 /** Satır tablosunun ekran verisi: düzenlenebilir belgede form satırları, değilse metin hücreleri. */
@@ -78,9 +83,10 @@ export async function lineScreen(
   return {
     blank,
     rows: rows.map((l) => ({ ...l, amountText: '' })),
-    cells: saved.map((l) => [optionLabel(TripLineKindOptions, l.kind), l.description, money(l.amount)]),
+    cells: saved.map((l) => [optionLabel(TripLineKindOptions, l.kind), l.description, optionLabel(TripLinePaidByOptions, l.paidBy), money(l.amount)]),
     options: {
       kind: TripLineKindOptions,
+      paidBy: TripLinePaidByOptions,
     },
   }
 }

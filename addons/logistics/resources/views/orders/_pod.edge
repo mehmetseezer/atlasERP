@@ -1,0 +1,20 @@
+{{-- Nakliye · İmzalı irsaliye: döndüğü gün (ADR-0078) --}}
+@if(pod.show)
+  @component('ui::components/accordion', { title: 'İmzalı irsaliye', open: !pod.date || !!err('receivedOn'), summary: [{ label: 'Döndüğü gün', value: pod.date || 'Bekleniyor' }] })
+    <div data-testid="order-pod">
+      <p class="ax-field__hint" style="margin: 0 0 12px">İmzalı irsaliyenin taranmış halini Ekler sekmesine yükleyin. Yanlış kaydı geri almak için günü silip kaydedin.</p>
+      @if(pod.editable)
+        <form method="POST" action="{{ links.act('pod') }}">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ record.version }}" />
+          <div class="ax-form-grid" style="align-items: end">
+            @!component('ui::components/datepicker', { name: 'receivedOn', label: 'Döndüğü gün', value: pod.value, error: err('receivedOn') })
+            <div>
+              @!component('ui::components/button', { text: 'İrsaliyeyi kaydet', variant: 'secondary', type: 'submit' })
+            </div>
+          </div>
+        </form>
+      @end
+    </div>
+  @end
+@end

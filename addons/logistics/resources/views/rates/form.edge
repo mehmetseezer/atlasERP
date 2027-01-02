@@ -1,0 +1,34 @@
+{{-- Nakliye · Hat fiyatı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Hat fiyatı' : 'Yeni hat fiyatı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Nakliye' }, { label: 'Hat fiyatları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('logistics::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Hat fiyatı' })
+          @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), required: true, options: options.customerId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'loadPlace', label: 'Nereden', value: values.loadPlace, error: err('loadPlace'), required: true, hint: 'İl ya da ilçe ve il: Kocaeli ya da Gebze, Kocaeli', readonly: !editable })
+          @!component('ui::components/input', { name: 'unloadPlace', label: 'Nereye', value: values.unloadPlace, error: err('unloadPlace'), required: true, hint: 'İl ya da ilçe ve il', readonly: !editable })
+          @!component('ui::components/select', { name: 'body', label: 'Araç', value: values.body, error: err('body'), hint: 'Boşsa bütün araçlarda geçerlidir', options: options.body, disabled: !editable })
+          @!component('ui::components/select', { name: 'basis', label: 'Fiyat neye göre', value: values.basis, error: err('basis'), required: true, options: options.basis, disabled: !editable })
+          @!component('ui::components/input', { name: 'price', label: 'Fiyat (KDV hariç, TL)', value: values.price, error: err('price'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, error: err('validFrom'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, error: err('validTo'), hint: 'Boşsa yeni fiyat girilene kadar geçerlidir', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

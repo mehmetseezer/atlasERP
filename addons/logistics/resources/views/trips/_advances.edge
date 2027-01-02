@@ -1,0 +1,62 @@
+{{-- Nakliye · Sefer avansı: şoföre ya da nakliyeciye (ADR-0077) --}}
+@component('ui::components/accordion', { title: 'Avans', open: advances.rows.length > 0 || advances.failed, summary: [{ label: 'Verilen (TL)', value: advances.total }] })
+  <div data-testid="trip-advances">
+    @if(advances.rows.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Gün</th>
+          <th scope="col">Açıklama</th>
+          <th scope="col" class="ax-num">Tutar (TL)</th>
+          <th scope="col">Durum</th>
+          <th scope="col"><span class="sr-only">İşlemler</span></th>
+        @end
+        @each(a in advances.rows)
+          <tr>
+            <td style="white-space: nowrap">{{ a.date }}</td>
+            <td>{{ a.note }}</td>
+            <td class="ax-num">{{ a.amount }}</td>
+            <td>
+              @if(a.href)
+                <a href="{{ a.href }}">{{ a.badge.text }}</a>
+              @else
+                @!component('ui::components/badge', { text: a.badge.text, variant: a.badge.variant })
+              @end
+            </td>
+            <td style="text-align: right">
+              @if(a.canWithdraw)
+                <form method="POST" action="{{ advances.withdrawUrl }}">
+                  {{ csrfField() }}
+                  <input type="hidden" name="advanceId" value="{{ a.id }}" />
+                  @!component('ui::components/button', { text: 'Geri çek', variant: 'subtle', size: 'sm', type: 'submit' })
+                </form>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+      <div style="margin-top: 12px">
+        @!component('ui::components/kv_list', { items: advances.facts })
+      </div>
+    @end
+    @if(advances.noAccount)
+      <p class="ax-field__hint" style="margin: 12px 0 0">Nakliyeciye avansı, kasa ve banka hesaplarını görebilen finans yetkilisi bu ekrandan verir.</p>
+    @end
+    @if(advances.canGive)
+      <form method="POST" action="{{ advances.giveUrl }}" style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px">
+        {{ csrfField() }}
+        <p class="ax-field__hint" style="margin: 0">{{ advances.hint }}</p>
+        <div class="ax-form-grid">
+          @!component('ui::components/input', { id: 'advance-amount', name: 'amount', label: 'Avans tutarı (TL)', value: advances.values.amount, error: advances.failed && err('amount'), inputmode: 'decimal', required: true })
+          @!component('ui::components/datepicker', { id: 'advance-date', name: 'date', label: 'Ödeme günü', value: advances.values.date, error: advances.failed && err('date') })
+          @if(advances.carrier)
+            @!component('ui::components/select', { id: 'advance-account', name: 'accountId', label: 'Kasa ya da banka', value: advances.values.accountId, error: advances.failed && err('accountId'), options: advances.accounts, required: true })
+          @end
+          @!component('ui::components/input', { id: 'advance-note', name: 'note', label: 'Açıklama', value: advances.values.note, error: advances.failed && err('note') })
+        </div>
+        <div>
+          @!component('ui::components/button', { text: 'Avans ver', variant: 'secondary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  </div>
+@end

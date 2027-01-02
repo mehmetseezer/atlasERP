@@ -17,6 +17,10 @@ import {
   OrderLoadTypeOptions,
   OrderBodyOptions,
   OrderBoxOptions,
+  ChargeStorage,
+  OrderChargeKindOptions,
+  SaveOrderCharges,
+  type OrderCharge,
   OrderLegKindOptions,
   DeliveryResultOptions,
   ListOrderLegs,
@@ -29,6 +33,9 @@ import {
   ListOrderDepotRecords,
   ListTrips,
   ListOrderLinkChoices,
+  GetOrderRate,
+  ReceiveOrderPod,
+  RateBasisOptions,
   OrderPanel,
   type OrderDto,
   type OrderInput,
@@ -127,7 +134,9 @@ async function process(ctx: HttpRequestContext, record: OrderDto) {
 /** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
 async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('logistics.order.report'), ctx.can('logistics.order.export')])
+  const canInvoice = await ctx.can('logistics.order.invoice')
   return [
+    ...(canInvoice ? [{ text: __('Faturalanacak işler'), icon: 'ti ti-file-invoice', href: ctx.url(`${PREFIX}.invoicing`) }] : []),
     ...(canReport ? [{ text: __('Müşteri kârlılığı'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-customers`) }] : []),
     ...(canExport
       ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
@@ -257,6 +266,34 @@ interface Values {
 
 const resultBadge = (result: string | null | undefined) => (result ? { text: optionLabel(DeliveryResultOptions, result), variant: result === 'ok' ? 'success' : 'danger' } : null)
 
+interface ChargeValues {
+  kind: string
+  description: string
+  amount: string
+}
+/** Ücret satırlarının alan adları c<sıra>_<alan> biçimindedir. El değmemiş satır kaydedilmez. */
+const readCharges = (ctx: HttpRequestContext): ChargeValues[] =>
+  Array.from({ length: Math.min(Number(str(ctx.body.chargeCount)) || 0, MAX_STOP_INDEX) }, (_v, i) => ({ kind: str(ctx.body[`c${i}_kind`]), description: str(ctx.body[`c${i}_description`]), amount: str(ctx.body[`c${i}_amount`]).trim() })).filter((c) => c.description || c.amount)
+
+/** Ek ücretler; ayakta gösterilmez, faturası açılan işte yalnızca okunur */
+async function chargeScreen(ctx: HttpRequestContext, d: OrderDto | undefined, given: ChargeValues[] | undefined) {
+  if (!d || d.parentId) return { show: false }
+  const [canUpdate, canInvoice] = await Promise.all([ctx.can('logistics.order.update'), ctx.can('logistics.order.invoice')])
+  const editable = canUpdate && !d.invoiceId && d.status !== 'invoiced'
+  return {
+    show: editable || d.charges.length > 0,
+    editable,
+    failed: !!given,
+    kinds: OrderChargeKindOptions,
+    rows: given ?? d.charges,
+    total: money(d.chargesTotal),
+    facts: d.charges.map((c) => ({ label: [optionLabel(OrderChargeKindOptions, c.kind), c.description].filter(Boolean).join(': '), value: money(c.amount) })),
+    canStore: d.hasLegs,
+    canInvoice: canInvoice && d.status === 'cancelled' && d.charges.length > 0,
+    invoiceUrl: ctx.url('orders.invoicing-save'),
+  }
+}
+
 /** Ana işin ayakları ve ayağın ana işi */
 async function legRows(ctx: HttpRequestContext, d: OrderDto, trips: readonly Option[]) {
   const legs = d.hasLegs ? await ctx.queries.ask(ListOrderLegs, { id: d.id }) : []
@@ -292,11 +329,20 @@ async function related(ctx: HttpRequestContext, d: OrderDto) {
   ]
 }
 
+/** Satış alanının altında müşterinin hat fiyatı */
+async function rateHint(ctx: HttpRequestContext, d?: OrderDto): Promise<string> {
+  if (!d) return __('Boş bırakırsanız müşterinin hat fiyatı yazılır')
+  const rate = d.parentId ? null : await ctx.queries.ask(GetOrderRate, { id: d.id })
+  if (!rate) return ''
+  const basis = optionLabel(RateBasisOptions, rate.basis)
+  return rate.amount === null ? __('Hat fiyatı: {basis} {price} TL; tutar için ağırlığı ya da paleti yazın', { basis, price: money(rate.price) }) : rate.basis === 'trip' ? __('Hat fiyatı: {amount} TL', { amount: money(rate.amount) }) : __('Hat fiyatı: {amount} TL ({basis} {price} TL)', { amount: money(rate.amount), basis, price: money(rate.price) })
+}
+
 async function form(
   ctx: HttpRequestContext,
   record: OrderDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string; stopValues?: Record<string, string>; asking?: { id: TransitionId; values: Record<string, string> } },
+  extra: { failure?: FormFailure; saved?: string; stopValues?: Record<string, string>; chargeValues?: ChargeValues[]; podValue?: string; asking?: { id: TransitionId; values: Record<string, string> } },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
@@ -339,10 +385,19 @@ async function form(
       deliveries: record ? deliveries(record) : [],
       canDeliver: !!record && (await ctx.can('logistics.order.deliver')),
       stopValues: {},
+      charges: await chargeScreen(ctx, record, extra.chargeValues),
+      rateHint: await rateHint(ctx, record),
+      pod: {
+        show: !!record && !record.parentId && (record.status === 'delivered' || record.status === 'invoiced'),
+        editable: await ctx.can('logistics.order.deliver'),
+        date: dmy(record?.podOn ?? null),
+        value: extra.podValue ?? record?.podOn ?? localDate(new Date()),
+      },
       related: record ? await related(ctx, record) : [],
       figs: record
         ? [
             { label: __('Satış (TL)'), value: money(record.saleAmount) || '–' },
+            ...(record.charges.length ? [{ label: __('Ek ücretler (TL)'), value: money(record.chargesTotal) }] : []),
             ...(record.cost === null ? [] : [{ label: __('Maliyet payı (TL)'), value: money(record.cost) }, { label: __('Kâr (TL)'), value: money(record.profit) }]),
           ]
         : [],
@@ -538,6 +593,41 @@ export async function deliverStop(ctx: HttpRequestContext): Promise<HttpResponse
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
   } catch (error) {
     return form(ctx, record, valuesOf(record), { failure: formFailure(error), stopValues: given }, 422)
+  }
+}
+
+/** Müşteriye yansıtılan ek ücretleri kaydeder. */
+export async function saveCharges(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
+  const chargeValues = readCharges(ctx)
+  try {
+    await ctx.commands.dispatch(SaveOrderCharges, { id: record.id, version: Number(ctx.body.version) || record.version, charges: chargeValues as OrderCharge[] })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error), chargeValues }, 422)
+  }
+}
+
+/** Depoda bekleme ücretini hesaplayıp ek ücretlere yazar. */
+export async function chargeStorage(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
+  try {
+    await ctx.commands.dispatch(ChargeStorage, { id: record.id, version: Number(ctx.body.version) || record.version })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}
+
+/** İmzalı irsaliyenin döndüğü günü yazar; gün boşsa kaydı geri alır. */
+export async function receivePod(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
+  const podValue = str(ctx.body.receivedOn)
+  try {
+    await ctx.commands.dispatch(ReceiveOrderPod, { id: record.id, version: Number(ctx.body.version) || record.version, ...(podValue ? { receivedOn: podValue } : {}) })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error), podValue }, 422)
   }
 }
 

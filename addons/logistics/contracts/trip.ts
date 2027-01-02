@@ -42,6 +42,8 @@ export interface TripDto {
   readonly status: TripStatus
   /** Giderler */
   readonly amountTotal: string
+  /** Giderlerin nakliyecinin faturasına eklenecek kısmı (bekleme, hamaliye) */
+  readonly carrierExtra: string
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
