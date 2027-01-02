@@ -107,7 +107,7 @@ export function readDocumentInput(r: InputReader): DocumentInput {
   const carrierDriverId = r.text('carrierDriverId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const vehicleId = r.text('vehicleId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const driverId = r.text('driverId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
-  const type = r.text('type', { required: true, pattern: /^(licence|vehicle_card|registration|inspection|traffic_insurance|casco|cargo_insurance|driving_licence|src|psychotechnic|lease|tax_plate|contract|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const type = r.text('type', { required: true, pattern: /^(licence|vehicle_card|registration|inspection|traffic_insurance|casco|cargo_insurance|driving_licence|src|psychotechnic|src5|adr_vehicle|adr_insurance|lease|tax_plate|contract|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const title = r.text('title', { max: 200 }) ?? ''
   const documentNo = r.text('documentNo', { max: 200 }) ?? ''
   const validFrom = r.text('validFrom', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined

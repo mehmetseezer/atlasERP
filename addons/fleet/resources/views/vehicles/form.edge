@@ -30,6 +30,7 @@
           @!component('ui::components/input', { name: 'plate', label: 'Plaka', value: values.plate, error: err('plate'), required: true, hint: 'Boşluklu yazılabilir; 34ABC123 olarak saklanır', readonly: !editable })
           @!component('ui::components/select', { name: 'modelId', label: 'Marka ve model', value: values.modelId, error: err('modelId'), required: true, options: options.modelId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'year', label: 'Model yılı', value: values.year, error: err('year'), hint: 'En az 1950, en çok 2100', type: 'number', step: '1', min: '1950', max: '2100', readonly: !editable })
+          @!component('ui::components/input', { name: 'capacityKg', label: 'Taşıma kapasitesi (kg)', value: values.capacityKg, error: err('capacityKg'), hint: 'Ruhsattaki istiap haddi; nakliyede fazla yük uyarısı verir. En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/select', { name: 'fuelType', label: 'Yakıt türü', value: values.fuelType, error: err('fuelType'), required: true, options: options.fuelType, disabled: !editable })
           @!component('ui::components/select', { name: 'usage', label: 'Kullanım amacı', value: values.usage, error: err('usage'), required: true, options: options.usage, disabled: !editable })
           @!component('ui::components/input', { name: 'vin', label: 'Şasi no', value: values.vin, error: err('vin'), readonly: !editable })

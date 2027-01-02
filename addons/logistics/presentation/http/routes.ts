@@ -32,6 +32,10 @@ import { GetRate } from '../../contracts/rate.ts'
 import * as rate from './controllers/rate.controller.ts'
 import { GetSchedule } from '../../contracts/schedule.ts'
 import * as schedule from './controllers/schedule.controller.ts'
+import { GetClaim, GetClaimTimeline } from '../../contracts/claim.ts'
+import * as claim from './controllers/claim.controller.ts'
+import * as claimReports from './controllers/claim-reports.controller.ts'
+import * as fieldWork from './controllers/field-work.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -45,6 +49,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'documents.index': { mine: true, open: true },
   'rates.index': { mine: true },
   'schedules.index': { mine: true },
+  'claims.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -59,6 +64,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'documents.show': { type: 'logistics.document', read: GetDocument, edit: 'logistics.document.update', timeline: GetDocumentTimeline },
   'rates.show': { type: 'logistics.rate', read: GetRate, edit: 'logistics.rate.update' },
   'schedules.show': { type: 'logistics.schedule', read: GetSchedule, edit: 'logistics.schedule.update' },
+  'claims.show': { type: 'logistics.claim', read: GetClaim, edit: 'logistics.claim.update', timeline: GetClaimTimeline },
   // atlas:records
 }
 
@@ -71,6 +77,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/workspace', 'workspace.index', p('logistics.workspace.read'), workspace.index],
     ['GET', '/carriers', 'carriers.index', p('logistics.carrier.read'), carrier.index],
     ['GET', '/carriers/new', 'carriers.new', p('logistics.carrier.create'), carrier.create],
+    ['GET', '/carriers/scorecard', 'carriers.scorecard', p('logistics.carrier.read'), fieldWork.scorecard],
     ['GET', '/carriers/export', 'carriers.export', p('logistics.carrier.export'), carrierReports.exportAll],
     ['POST', '/carriers', 'carriers.store', p('logistics.carrier.create'), carrier.store],
     ['GET', '/carriers/:id', 'carriers.show', p('logistics.carrier.read'), carrier.show],
@@ -111,6 +118,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/trips/:id/withdraw-advance', 'trips.withdraw-advance', p('logistics.trip.advance'), trip.withdrawAdvance],
     ['POST', '/trips/:id/link-bill', 'trips.link-bill', p('logistics.trip.bill'), trip.linkBill],
     ['POST', '/trips/:id/unlink-bill', 'trips.unlink-bill', p('logistics.trip.bill'), trip.unlinkBill],
+    ['GET', '/trips/:id/instruction', 'trips.instruction', p('logistics.trip.read'), fieldWork.instruction],
+    ['POST', '/trips/:id/uetds', 'trips.uetds', p('logistics.trip.update'), fieldWork.uetds],
     ['POST', '/trips/:id/renew-link', 'trips.renew-link', p('logistics.trip.update'), trip.renewLink],
     ['POST', '/trips/:id/cancel', 'trips.cancel', p('logistics.trip.cancel'), trip.act('cancel')],
     ['GET', '/orders', 'orders.index', p('logistics.order.read'), order.index],
@@ -164,6 +173,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/documents/:id/replace', 'documents.replace', p('logistics.document.replace'), document.act('replace')],
     ['GET', '/settings', 'settings.show', p('logistics.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('logistics.settings.manage'), settings.update],
+    ['GET', '/orders/:id/delivery-note', 'orders.delivery-note', p('logistics.order.read'), fieldWork.deliveryNote],
+    ['POST', '/orders/:id/track', 'orders.track', p('logistics.order.update'), fieldWork.setTracking(true)],
+    ['POST', '/orders/:id/untrack', 'orders.untrack', p('logistics.order.update'), fieldWork.setTracking(false)],
+    ['GET', '/track/:token', 'tracking.show', { publicLink: 'logistics.order' }, fieldWork.track],
     ['GET', '/driver/:token', 'driver.show', { publicLink: 'logistics.trip' }, driverPage.show],
     ['POST', '/driver/:token', 'driver.report', { publicLink: 'logistics.trip' }, driverPage.report],
     ['GET', '/rates', 'rates.index', p('logistics.rate.read'), rate.index],
@@ -180,6 +193,20 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/schedules/:id', 'schedules.update', p('logistics.schedule.update'), schedule.update],
     ['GET', '/schedules/:id/delete', 'schedules.delete', p('logistics.schedule.delete'), schedule.confirmDelete],
     ['POST', '/schedules/:id/delete', 'schedules.destroy', p('logistics.schedule.delete'), schedule.destroy],
+    ['GET', '/claims', 'claims.index', p('logistics.claim.read'), claim.index],
+    ['GET', '/claims/new', 'claims.new', p('logistics.claim.create'), claim.create],
+    ['GET', '/claims/export', 'claims.export', p('logistics.claim.export'), claimReports.exportAll],
+    ['GET', '/claims/reports/losses', 'claims.report-losses', p('logistics.claim.report'), claimReports.report('losses')],
+    ['GET', '/claims/reports/losses/export', 'claims.report-losses-export', p('logistics.claim.export'), claimReports.exportReport('losses')],
+    ['POST', '/claims', 'claims.store', p('logistics.claim.create'), claim.store],
+    ['GET', '/claims/:id', 'claims.show', p('logistics.claim.read'), claim.show],
+    ['POST', '/claims/:id', 'claims.update', p('logistics.claim.update'), claim.update],
+    ['GET', '/claims/:id/delete', 'claims.delete', p('logistics.claim.delete'), claim.confirmDelete],
+    ['POST', '/claims/:id/delete', 'claims.destroy', p('logistics.claim.delete'), claim.destroy],
+    ['POST', '/claims/:id/recharge', 'claims.recharge', p('logistics.claim.recharge'), fieldWork.recharge],
+    ['POST', '/claims/:id/accept', 'claims.accept', p('logistics.claim.accept'), claim.act('accept')],
+    ['POST', '/claims/:id/settle', 'claims.settle', p('logistics.claim.settle'), claim.act('settle')],
+    ['POST', '/claims/:id/reject', 'claims.reject', p('logistics.claim.reject'), claim.act('reject')],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

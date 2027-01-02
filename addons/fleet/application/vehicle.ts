@@ -47,6 +47,7 @@ export type VehicleRow = {
   plate: string
   model_id: string
   year: number | null
+  capacity_kg: number | null
   fuel_type: string
   usage: string
   vin: string
@@ -88,6 +89,7 @@ export function toVehicle(r: VehicleRow): VehicleDto {
     plate: r.plate,
     modelId: r.model_id,
     year: r.year,
+    capacityKg: r.capacity_kg,
     fuelType: r.fuel_type as VehicleFuelType,
     usage: r.usage as VehicleUsage,
     vin: r.vin,
@@ -121,6 +123,7 @@ export function readVehicleInput(r: InputReader): VehicleInput {
   if (r.text('plate') && !CODE.test(plate)) r.issues.push({ path: 'plate', message: __('harf ve rakam içermeli') })
   const modelId = r.text('modelId', { required: true, pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const year = r.int('year', { min: 1950, max: 2100 })
+  const capacityKg = r.int('capacityKg', { min: 0 })
   const fuelType = r.text('fuelType', { required: true, pattern: /^(diesel|gasoline|lpg|hybrid|electric)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const usage = r.text('usage', { required: true, pattern: /^(private|commercial)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const vin = r.text('vin', { max: 200 }) ?? ''
@@ -150,6 +153,7 @@ export function readVehicleInput(r: InputReader): VehicleInput {
     plate,
     modelId: modelId as string,
     ...(year !== undefined ? { year } : {}),
+    ...(capacityKg !== undefined ? { capacityKg } : {}),
     fuelType: fuelType as VehicleFuelType,
     usage: usage as VehicleUsage,
     vin,
@@ -172,6 +176,7 @@ const columnsOf = (input: VehicleInput) => ({
     plate: input.plate,
     model_id: input.modelId,
     year: input.year ?? null,
+    capacity_kg: input.capacityKg ?? null,
     fuel_type: input.fuelType,
     usage: input.usage,
     vin: input.vin ?? '',
@@ -248,7 +253,7 @@ export async function visibleVehicle(ctx: Pick<HandlerContext, 'principal' | 'ca
 
 /** Geçmişte görünen alan farkı */
 export const vehicleChanges = (before: VehicleRow, after: VehicleRow) =>
-  auditDiff({ ...toVehicle(before) }, { ...toVehicle(after) }, ['plate', 'modelId', 'year', 'fuelType', 'usage', 'vin', 'engineNo', 'registrationNo', 'registeredOn', 'ownership', 'lessorId', 'contractStart', 'contractEnd', 'monthlyRent', 'assetId', 'departmentId', 'managerId', 'driverId', 'driverUserId', 'odometer', 'totalKm', 'soldOn', 'notes', 'status'])
+  auditDiff({ ...toVehicle(before) }, { ...toVehicle(after) }, ['plate', 'modelId', 'year', 'capacityKg', 'fuelType', 'usage', 'vin', 'engineNo', 'registrationNo', 'registeredOn', 'ownership', 'lessorId', 'contractStart', 'contractEnd', 'monthlyRent', 'assetId', 'departmentId', 'managerId', 'driverId', 'driverUserId', 'odometer', 'totalKm', 'soldOn', 'notes', 'status'])
 
 const statusLabel = (id: string) => VehicleMachine.states.find((st) => st.id === id)?.label ?? id
 

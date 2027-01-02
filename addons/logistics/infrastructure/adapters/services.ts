@@ -1,7 +1,7 @@
 /** Nakliye kurallarının filo, cari, temel veri ve finanstan okuduğu bilgiler; açtığı faturalar. */
 import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import { withInputLabels, type CommandBus, type QueryBus } from '@atlas/sdk'
-import { GetWithholdingLimit, ListTaxes } from '@atlas/addon-base/contracts'
+import { GetCompany, GetCompanyLogo, GetWithholdingLimit, ListTaxes } from '@atlas/addon-base/contracts'
 import { GetPartner } from '@atlas/addon-contacts/contracts'
 import { CreateInvoiceDraft, CreateVendorBillDraft, GetInvoice, GetVendorBill, ListVendorBills } from '@atlas/addon-finance/contracts'
 import { GetDriver, GetVehicle, ListActiveVehicles, ListCompliances, ListDrivers } from '@atlas/addon-fleet/contracts'
@@ -59,7 +59,7 @@ async function draft({ queries, commands }: Buses, kind: 'sale' | 'purchase', in
 export const logisticsServices = (bus: () => Buses): LogisticsServices => ({
   async vehicle(id) {
     const v = await readable(() => bus().queries.ask(GetVehicle, { id }))
-    return v && { plate: v.plate, active: v.status === 'active' }
+    return v && { plate: v.plate, capacityKg: v.capacityKg, active: v.status === 'active' }
   },
   async driver(id) {
     const d = await readable(() => bus().queries.ask(GetDriver, { id }))
@@ -69,6 +69,8 @@ export const logisticsServices = (bus: () => Buses): LogisticsServices => ({
   activeVehicles: async () => ((await readable(() => bus().queries.ask(ListActiveVehicles, {}))) ?? []).map((v) => ({ value: v.id, label: v.plate })),
   activeDrivers: async () => ((await readable(() => bus().queries.ask(ListDrivers, {}))) ?? []).filter((d) => d.active).map((d) => ({ value: d.id, label: d.name })),
   partnerName: async (id) => (await readable(() => bus().queries.ask(GetPartner, { id })))?.name ?? '',
+  company: () => bus().queries.ask(GetCompany, {}),
+  companyLogo: async () => (await bus().queries.ask(GetCompanyLogo, {})) ?? undefined,
   withholdingLimit: async (date) => (await bus().queries.ask(GetWithholdingLimit, { date }))?.amount ?? null,
   draftInvoice: (kind, input) => draft(bus(), kind, input),
   async incomingBills(partnerId) {

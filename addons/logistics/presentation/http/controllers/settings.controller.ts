@@ -18,6 +18,7 @@ interface Values {
   storagePrice: string
   storageFreeDays: string
   requirePod: string
+  instructionTerms: string
 }
 
 const valuesOf = (s: LogisticsSettingsDto): Values => ({
@@ -30,6 +31,7 @@ const valuesOf = (s: LogisticsSettingsDto): Values => ({
   storagePrice: Number(s.storagePrice) ? s.storagePrice : '',
   storageFreeDays: String(s.storageFreeDays),
   requirePod: s.requirePod ? 'true' : '',
+  instructionTerms: s.instructionTerms,
 })
 
 async function page(
@@ -65,6 +67,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     storagePrice: str(ctx.body.storagePrice).trim(),
     storageFreeDays: str(ctx.body.storageFreeDays).trim(),
     requirePod: flag(ctx.body.requirePod) ? 'true' : '',
+    instructionTerms: str(ctx.body.instructionTerms).trim(),
   }
   const version = Number(ctx.body.version)
   try {
@@ -76,6 +79,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       withholdPurchase: v.withholdPurchase === 'true',
       mapKey: v.mapKey,
       requirePod: v.requirePod === 'true',
+      instructionTerms: v.instructionTerms,
       storagePrice: v.storagePrice,
       ...(v.storageFreeDays ? { storageFreeDays: Number(v.storageFreeDays) } : {}),
       version,

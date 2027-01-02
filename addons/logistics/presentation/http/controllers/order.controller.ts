@@ -33,6 +33,7 @@ import {
   ListOrderDepotRecords,
   ListTrips,
   ListOrderLinkChoices,
+  GetOrderClaimLoss,
   GetOrderRate,
   ReceiveOrderPod,
   RateBasisOptions,
@@ -261,6 +262,7 @@ interface Values {
   pallets: string
   body: string
   box: string
+  unNo: string
   notes: string
 }
 
@@ -325,6 +327,8 @@ async function related(ctx: HttpRequestContext, d: OrderDto) {
     ...(d.parentId ? [{ text: __('Ana işi aç'), icon: 'ti ti-arrow-up', href: ctx.url(`${PREFIX}.show`, { id: d.parentId }) }] : []),
     ...(canPlan ? [{ text: __('Ayaklara böl'), icon: 'ti ti-arrows-exchange', href: ctx.url(`${PREFIX}.split`, { id: d.id }) }] : []),
     ...(trip ? [{ text: __('Seferi aç'), icon: 'ti ti-truck-delivery', href: ctx.url('trips.show', { id: d.tripId! }) }] : []),
+    ...(d.hasLegs || d.status === 'requested' || d.status === 'cancelled' ? [] : [{ text: __('Teslim tutanağı'), icon: 'ti ti-printer', href: ctx.url(`${PREFIX}.delivery-note`, { id: d.id }), attributes: { 'data-turbo': 'false', download: '' } }]),
+    ...(['in_transit', 'delivered', 'invoiced'].includes(d.status) && !d.hasLegs && (await ctx.can('logistics.claim.create')) ? [{ text: __('Hasar kaydı aç'), icon: 'ti ti-alert-triangle', href: `${ctx.url('claims.new')}?order=${d.id}` }] : []),
     ...(invoice ? [{ text: __('Faturayı aç'), icon: 'ti ti-file-invoice', href: `/finance/invoices/${d.invoiceId}` }] : []),
   ]
 }
@@ -336,6 +340,13 @@ async function rateHint(ctx: HttpRequestContext, d?: OrderDto): Promise<string> 
   if (!rate) return ''
   const basis = optionLabel(RateBasisOptions, rate.basis)
   return rate.amount === null ? __('Hat fiyatı: {basis} {price} TL; tutar için ağırlığı ya da paleti yazın', { basis, price: money(rate.price) }) : rate.basis === 'trip' ? __('Hat fiyatı: {amount} TL', { amount: money(rate.amount) }) : __('Hat fiyatı: {amount} TL ({basis} {price} TL)', { amount: money(rate.amount), basis, price: money(rate.price) })
+}
+
+/** Müşteriye verilen takip adresi; ayakta ve değiştirme izni olmayanda gösterilmez */
+async function trackingScreen(ctx: HttpRequestContext, d: OrderDto | undefined) {
+  if (!d || d.parentId || d.status === 'cancelled' || !(await ctx.can('logistics.order.update'))) return null
+  const url = d.trackingToken ? ctx.fullUrl('tracking.show', { token: d.trackingToken }) : ''
+  return { url, share: url ? `https://wa.me/?text=${encodeURIComponent(__('{number} numaralı yükünüzü buradan takip edebilirsiniz: {url}', { number: d.number, url }))}` : '' }
 }
 
 async function form(
@@ -350,6 +361,7 @@ async function form(
   const [depotChoices, depotRows] = await Promise.all([ctx.queries.ask(GetDepotChoices, {}), record ? depotRecords(ctx, record.id) : []])
   const open = !record || (OrderMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
+  const claimLoss = record && (await ctx.can('logistics.claim.read')) ? await ctx.queries.ask(GetOrderClaimLoss, { id: record.id }) : null
   const panels = record ? await ctx.panels(OrderPanel, { orderId: record.id, status: record.status }) : []
   return respond.view(
     'logistics::orders/form',
@@ -393,11 +405,13 @@ async function form(
         date: dmy(record?.podOn ?? null),
         value: extra.podValue ?? record?.podOn ?? localDate(new Date()),
       },
+      tracking: await trackingScreen(ctx, record),
       related: record ? await related(ctx, record) : [],
       figs: record
         ? [
             { label: __('Satış (TL)'), value: money(record.saleAmount) || '–' },
             ...(record.charges.length ? [{ label: __('Ek ücretler (TL)'), value: money(record.chargesTotal) }] : []),
+            ...(claimLoss === null ? [] : [{ label: __('Hasar zararı (TL)'), value: money(claimLoss) }]),
             ...(record.cost === null ? [] : [{ label: __('Maliyet payı (TL)'), value: money(record.cost) }, { label: __('Kâr (TL)'), value: money(record.profit) }]),
           ]
         : [],
@@ -446,6 +460,7 @@ const valuesOf = (d: OrderDto): Values => ({
   pallets: d.pallets === null ? '' : String(d.pallets),
   body: d.body ?? '',
   box: d.box ?? '',
+  unNo: d.unNo,
   notes: d.notes,
 })
 
@@ -474,6 +489,7 @@ const read = (ctx: HttpRequestContext, record?: OrderDto): Values => ({
   pallets: str(ctx.body.pallets),
   body: str(ctx.body.body),
   box: str(ctx.body.box),
+  unNo: str(ctx.body.unNo),
   notes: str(ctx.body.notes),
 })
 
@@ -505,6 +521,7 @@ const inputOf = (v: Values) =>
     ...(v.pallets ? { pallets: Number(v.pallets) } : {}),
     ...(v.body ? { body: v.body } : {}),
     ...(v.box ? { box: v.box } : {}),
+    unNo: v.unNo,
     ...(v.depot ? { depot: v.depot, warehouseId: v.warehouseId, goodsOwner: v.goodsOwner, goods: v.goods } : {}),
     notes: v.notes,
   }) as OrderInput
@@ -565,6 +582,9 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
     },
   })
 }
+
+/** Kayıt sayfası, yapılamayan işlemin hatasıyla */
+export const failed = (ctx: HttpRequestContext, record: OrderDto, failure: FormFailure) => form(ctx, record, valuesOf(record), { failure }, 422)
 
 /** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
 export function act(transition: TransitionId) {

@@ -21,4 +21,7 @@ export * from './order-charge.ts'
 export * from './rate.ts'
 export * from './recurring.ts'
 export * from './schedule.ts'
+export * from './claim.ts'
+export * from './claim-reports.ts'
+export * from './field-work.ts'
 // atlas:exports

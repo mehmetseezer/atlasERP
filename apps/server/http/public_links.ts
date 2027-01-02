@@ -25,5 +25,7 @@ export async function openPublicLink(ctx: HttpContext, route: RegisteredRoute, r
   // Adres gizli olmayan ama paylaşılması kişiye bağlı bir anahtardır: arama motoruna ve başka siteye taşınmaz.
   ctx.response.header('X-Robots-Tag', 'noindex')
   ctx.response.header('Referrer-Policy', 'no-referrer')
+  // Nakliye şoför sayfası konumu sorar (ADR-0079); tarayıcı kişiden ayrıca izin ister. Kamera bu sayfalarda kapalıdır.
+  ctx.response.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()')
   return link
 }

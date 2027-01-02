@@ -1,0 +1,24 @@
+{{-- Nakliye · Müşterinin takip bağlantısı (ADR-0079) --}}
+@if(tracking)
+  @component('ui::components/accordion', { title: 'Müşteri takip bağlantısı', open: false, summary: [{ label: 'Durum', value: tracking.url ? 'Açık' : 'Kapalı' }] })
+    <div class="ax-form-group" data-testid="order-tracking">
+      <p class="ax-field__hint">Müşteri bu adreste yükün nerede olduğunu, plakayı ve teslimleri görür. Tutar, nakliyeci ve şoför adı görünmez. Teslimden 30 gün sonra kapanır.</p>
+      @if(tracking.url)
+        @!component('ui::components/input', { name: '', id: 'tracking-link', label: 'Adres', value: tracking.url, readonly: true })
+      @end
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        @if(tracking.url)
+          @!component('ui::components/button', { text: 'WhatsApp ile gönder', variant: 'secondary', icon: 'ti ti-send', href: tracking.share, attributes: { target: '_blank', rel: 'noopener' } })
+          <form method="POST" action="{{ links.act('untrack') }}">
+            {{ csrfField() }}
+            @!component('ui::components/button', { text: 'Bağlantıyı kapat', variant: 'secondary', type: 'submit' })
+          </form>
+        @end
+        <form method="POST" action="{{ links.act('track') }}">
+          {{ csrfField() }}
+          @!component('ui::components/button', { text: tracking.url ? 'Bağlantıyı yenile' : 'Bağlantı aç', variant: 'secondary', icon: 'ti ti-link', type: 'submit' })
+        </form>
+      </div>
+    </div>
+  @end
+@end

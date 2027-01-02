@@ -1,0 +1,19 @@
+{{-- Nakliye · Tehlikeli madde seferinin U-ETDS bildirimi (ADR-0079) --}}
+@component('ui::components/accordion', { title: 'U-ETDS bildirimi', open: !hazard.number, summary: [{ label: 'Bildirim no', value: hazard.number || 'Bekleniyor' }] })
+  <div class="ax-form-group" data-testid="trip-uetds">
+    <p class="ax-field__hint">Tehlikeli madde taşımasında sefer ve yük, araç hareket ettikten sonra en geç 6 saat içinde U-ETDS'ye bildirilir. Bildirimi taşımayı yapan yetki belgesi sahibi yapar; işi nakliyeciye verdiyseniz kimin yapacağını netleştirin. Sistem bildirimi göndermez, numarasını saklar.</p>
+    @!component('ui::components/kv_list', { items: hazard.facts })
+    @if(hazard.editable)
+      <form method="POST" action="{{ links.act('uetds') }}">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <div class="ax-form-grid" style="align-items: end">
+          @!component('ui::components/input', { name: 'number', id: 'uetds-number', label: 'Bildirim no', value: hazard.number })
+          <div>
+            @!component('ui::components/button', { text: 'Numarayı kaydet', variant: 'secondary', type: 'submit' })
+          </div>
+        </div>
+      </form>
+    @end
+  </div>
+@end

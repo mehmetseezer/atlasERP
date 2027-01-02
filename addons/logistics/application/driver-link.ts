@@ -10,6 +10,7 @@ import type { LogisticsDeps } from './deps.ts'
 import { stopsOf } from './leg-rules.ts'
 import { routeOf } from './route.ts'
 import { carrierVehicle, TRIP } from './flow.ts'
+import { positionPatch } from './position.ts'
 import type { TripRow } from './trip.ts'
 
 const isOpen = (trip: TripRow) => trip.status === 'planned' || trip.status === 'on_road'
@@ -58,7 +59,7 @@ export function driverLinkCommandHandlers(deps: LogisticsDeps, commands: () => C
     validate(input) {
       const r = new InputReader(input)
       const tripId = r.text('tripId', { required: true, pattern: ID }) ?? ''
-      const action = (r.text('action', { required: true, pattern: /^(details|depart|load|stop|deliver|problem)$/ }) ?? '') as DriverReport['action']
+      const action = (r.text('action', { required: true, pattern: /^(details|depart|load|stop|deliver|problem|position)$/ }) ?? '') as DriverReport['action']
       const orderId = r.text('orderId', { required: action === 'deliver' || action === 'load' || action === 'stop', pattern: ID })
       const stop = r.int('stop', { required: action === 'stop', min: 0 })
       const result = r.text('result', { pattern: /^(ok|short|damaged|rejected)$/, patternMessage: __('listeden bir değer seçin') })
@@ -69,8 +70,11 @@ export function driverLinkCommandHandlers(deps: LogisticsDeps, commands: () => C
       const driverPhone = r.text('driverPhone', { max: 40 })
       const nationalId = r.text('nationalId', { pattern: /^\d{11}$/, patternMessage: __('11 haneli TCKN yazın') })
       const note = r.text('note', { required: action === 'problem' || (!!result && result !== 'ok'), max: 500 })
+      const degrees = { required: action === 'position', pattern: /^-?\d{1,3}(\.\d{1,10})?$/, patternMessage: __('geçerli bir konum değil') }
+      const lat = r.text('lat', degrees)
+      const lng = r.text('lng', degrees)
       r.done()
-      const given = { orderId, result, deliveredTo, plate, trailerPlate, driverName, driverPhone, nationalId, note }
+      const given = { lat, lng, orderId, result, deliveredTo, plate, trailerPlate, driverName, driverPhone, nationalId, note }
       return { tripId, action, ...(stop === undefined ? {} : { stop }), ...Object.fromEntries(Object.entries(given).filter(([, v]) => v)) }
     },
     async handle(input, ctx) {
@@ -108,6 +112,10 @@ export function driverLinkCommandHandlers(deps: LogisticsDeps, commands: () => C
       if (input.action === 'deliver' && order) {
         await commands().dispatch(DeliverOrder, { id: order.id, version: order.version, deliveredOn: localDate(ctx.now()), deliveredTo: input.deliveredTo!, ...(input.result ? { deliveryResult: input.result } : {}), ...(input.note ? { deliveryNote: input.note } : {}) })
         await tell(deps, ctx, trip, sourceText('Yük teslim edildi'), sourceText('{number} · {place} · Teslim alan: {name}', { number: order.number, place: order.unload_place, name: input.deliveredTo! }))
+      }
+      if (input.action === 'position') {
+        const now = ctx.now().toISOString()
+        await t.trips.update({ id: trip.id }, { ...positionPatch(trip, input.lat!, input.lng!, now), updated_at: now })
       }
       if (input.action === 'problem') await tell(deps, ctx, trip, sourceText('Şoför sorun bildirdi'), `${where}: ${input.note!}`)
       ctx.audit.resource(TRIP, trip.id)
@@ -158,6 +166,7 @@ export function driverLinkQueryHandlers({ t, s }: LogisticsDeps) {
         plate: trip.plate,
         driverName: driver?.name ?? '',
         departsOn: dateText(trip.departs_on),
+        positionAt: trip.position_at,
         route: routeOf(orders),
         orders: orders.map((o) => ({
           id: o.id,

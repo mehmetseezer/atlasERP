@@ -1,0 +1,17 @@
+{{-- Nakliye · Müşteri takip sayfası (ADR-0079): oturumsuz açılır, betik taşımaz; tutar ve nakliyeci adı yoktur --}}
+@component('ui::components/guest_layout', { title: title })
+  <h1 class="ax-guest__title">{{ title }}</h1>
+  <section class="ax-guest__form" aria-label="Yük bilgileri ve güzergâh">
+    <div>
+      @!component('ui::components/badge', badge)
+    </div>
+    @!component('ui::components/kv_list', { items: facts })
+    @if(mapUrl)
+      <div>
+        @!component('ui::components/button', { text: 'Aracın son konumunu haritada aç', variant: 'secondary', icon: 'ti ti-map-pin', href: mapUrl, attributes: { target: '_blank', rel: 'noopener noreferrer' } })
+      </div>
+    @end
+    <h2 class="ax-guest__title">Güzergâh</h2>
+    @!component('ui::components/timeline', { items: points })
+  </section>
+@end

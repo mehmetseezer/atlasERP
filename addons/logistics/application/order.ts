@@ -81,6 +81,8 @@ export type OrderRow = {
   pallets: number | null
   body: string | null
   box: string | null
+  un_no: string
+  tracking_token: string
   parent_id: string | null
   leg_no: number
   leg_kind: string | null
@@ -152,6 +154,8 @@ export function toOrder(r: OrderRow): OrderDto {
     pallets: r.pallets,
     body: r.body as OrderBody | null,
     box: r.box as OrderBox | null,
+    unNo: r.un_no,
+    trackingToken: r.tracking_token,
     parentId: r.parent_id,
     legNo: r.leg_no,
     legKind: r.leg_kind as OrderLegKind | null,
@@ -246,6 +250,7 @@ export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
   const pallets = r.int('pallets', { min: 0 })
   const body = r.text('body', { pattern: /^(van|pickup|truck|long_truck|semi|lowbed|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const box = (r.text('box', { pattern: /^(closed|curtain|open|reefer|tipper|tanker)$/, patternMessage: __('listeden bir değer seçin') }) || undefined) as OrderBox | undefined
+  const unNo = r.text('unNo', { max: 4, pattern: /^\d{4}$/, patternMessage: __('dört haneli UN numarası') }) ?? ''
   const depot = (r.text('depot', { pattern: /^(in|out)$/, patternMessage: __('listeden bir değer seçin') }) || undefined) as OrderDepot | undefined
   const warehouseId = r.text('warehouseId', { required: !!depot, pattern: ID, patternMessage: __('listeden bir kayıt seçin') })
   const goodsOwner = (r.text('goodsOwner', { pattern: /^(customer|own)$/, patternMessage: __('listeden bir değer seçin') }) || 'customer') as OrderGoodsOwner
@@ -275,6 +280,7 @@ export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
     ...(pallets !== undefined ? { pallets } : {}),
     ...(body !== undefined ? { body: body as OrderBody } : {}),
     ...(box ? { box } : {}),
+    unNo,
     ...(depot && warehouseId ? { depot, warehouseId, goodsOwner, goods } : {}),
     notes,
   }
@@ -303,6 +309,7 @@ const columnsOf = (input: OrderInput) => ({
     pallets: input.pallets ?? null,
     body: input.body ?? null,
     box: input.box ?? null,
+    un_no: input.unNo ?? '',
     depot: input.depot ?? null,
     warehouse_id: input.warehouseId ?? null,
     goods_owner: input.goodsOwner ?? 'customer',
@@ -336,7 +343,7 @@ async function assertRefs(refs: OrderRefs, input: OrderInput, before?: OrderRow,
 
 /** Geçmişte görünen alan farkı */
 export const orderChanges = (before: OrderRow, after: OrderRow) =>
-  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'charges', 'chargesTotal', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'box', 'hasLegs', 'deliveryResult', 'deliveryNote', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'podOn', 'invoiceId', 'cancelReason', 'notes', 'status'])
+  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'charges', 'chargesTotal', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'box', 'unNo', 'hasLegs', 'deliveryResult', 'deliveryNote', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'podOn', 'invoiceId', 'cancelReason', 'notes', 'status'])
 
 /** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
 const CHECKS: ReadonlyArray<RecordRule<keyof OrderRow>> = translated([
@@ -503,6 +510,7 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
         leg_kind: null,
         has_legs: 0,
         pod_on: null,
+        tracking_token: '',
         invoice_id: null,
         cancel_reason: '',
         status: OrderMachine.initial,

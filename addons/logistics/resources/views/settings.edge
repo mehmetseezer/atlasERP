@@ -27,6 +27,9 @@
           @!component('ui::components/input', { name: 'storagePrice', label: 'Paletin günlük ücreti (KDV hariç, TL)', value: values.storagePrice, error: err('storagePrice'), inputmode: 'decimal', hint: 'Boşsa ücret hesaplanmaz', readonly: !editable })
           @!component('ui::components/input', { name: 'storageFreeDays', label: 'Ücretsiz gün', value: values.storageFreeDays, error: err('storageFreeDays'), type: 'number', step: '1', min: '0', max: '365', readonly: !editable })
         @end
+        @component('ui::components/field_group', { title: 'Taşıma talimatı' })
+          @!component('ui::components/textarea', { name: 'instructionTerms', label: 'Talimatın altına yazılacak şartlar', value: values.instructionTerms, error: err('instructionTerms'), rows: 5, hint: 'Ödeme vadesi, irsaliyenin nasıl döneceği, bekleme ücreti gibi. Boşsa bölüm basılmaz.', readonly: !editable })
+        @end
         @component('ui::components/field_group', { title: 'Harita' })
           @!component('ui::components/input', { name: 'mapKey', label: 'Google Haritalar anahtarı', value: values.mapKey, error: err('mapKey'), hint: 'Girilince rota sefer ekranında haritada çizilir ve sefer açıldığında adresler Google’a gider. Google Cloud’da Maps Embed API için anahtar açın ve yalnızca bu sitenin adresine izin verin.', autocomplete: 'off', readonly: !editable })
         @end

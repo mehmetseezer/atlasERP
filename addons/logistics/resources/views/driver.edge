@@ -1,4 +1,4 @@
-{{-- Nakliye · Şoför sayfası (ADR-0042): oturumsuz açılır, betik taşımaz --}}
+{{-- Nakliye · Şoför sayfası (ADR-0042): oturumsuz açılır, tek betiği konum paylaşmadır --}}
 @let(err = (action, k) => failure && values.action === action && failure.fields[k])
 @let(val = (action, k) => (values.action === action ? values[k] : ''))
 @component('ui::components/guest_layout', { title: title })
@@ -103,6 +103,38 @@
         </div>
       </form>
     </details>
+  @end
+  @if(shareText)
+    <section class="ax-guest__form" aria-label="Konum" data-testid="share-position">
+      <h2 class="ax-guest__title">Konum</h2>
+      <p class="ax-guest__text">Düğmeye bastığınızda o anki konumunuz firmaya gider; yükün sahibi de takip sayfasında görebilir. Yalnızca son konum saklanır ve sefer kapanınca silinir. Arka planda izlenmezsiniz.</p>
+      <p class="ax-guest__text">{{ shareText }}</p>
+      <form method="POST" action="{{ action }}" id="position-form" data-denied="{{ shareTexts.denied }}" data-waiting="{{ shareTexts.waiting }}">
+        <input type="hidden" name="action" value="position" />
+        <input type="hidden" name="lat" value="" />
+        <input type="hidden" name="lng" value="" />
+        @!component('ui::components/button', { text: 'Konumumu gönder', variant: 'secondary', icon: 'ti ti-map-pin', type: 'submit' })
+        <p class="ax-guest__text" role="status" data-status></p>
+      </form>
+      {{-- Sayfanın tek betiği: konumu sorar, formu doldurur --}}
+      <script nonce="{{ cspNonce || '' }}">
+        (function () {
+          var form = document.getElementById('position-form');
+          var status = form.querySelector('[data-status]');
+          form.addEventListener('submit', function (event) {
+            if (form.elements.lat.value) return;
+            event.preventDefault();
+            if (!navigator.geolocation) { status.textContent = form.dataset.denied; return; }
+            status.textContent = form.dataset.waiting;
+            navigator.geolocation.getCurrentPosition(function (found) {
+              form.elements.lat.value = found.coords.latitude.toFixed(6);
+              form.elements.lng.value = found.coords.longitude.toFixed(6);
+              form.submit();
+            }, function () { status.textContent = form.dataset.denied; }, { enableHighAccuracy: true, timeout: 20000 });
+          });
+        })();
+      </script>
+    </section>
   @end
   @if(open)
     <details class="ax-guest__privacy" {{ values.action === 'problem' ? 'open' : '' }}>

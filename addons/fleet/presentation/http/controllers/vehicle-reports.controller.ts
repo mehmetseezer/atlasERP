@@ -72,6 +72,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: __('Plaka'), listed: true, text: (d) => d.plate },
   { label: __('Marka ve model'), listed: true, text: (d) => labelOf(o.modelId, d.modelId) },
   { label: __('Model yılı'), listed: true, digits: 0, text: (d) => String(d.year ?? '') },
+  { label: __('Taşıma kapasitesi (kg)'), listed: false, digits: 0, text: (d) => String(d.capacityKg ?? '') },
   { label: __('Yakıt türü'), listed: true, text: (d) => labelOf(o.fuelType, d.fuelType) },
   { label: __('Kullanım amacı'), listed: true, text: (d) => labelOf(o.usage, d.usage) },
   { label: __('Şasi no'), listed: true, text: (d) => d.vin },

@@ -1,5 +1,5 @@
 /** Nakliye · Seferler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, dateText, numberLocale, translated } from '@atlas/kernel'
+import { AuthorizationError, __, amountText, dateText, dateTimeText, numberLocale, translated } from '@atlas/kernel'
 import { localDate, sumDecimals, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTrip,
@@ -24,6 +24,7 @@ import {
   TripMachine,
   TripSourceOptions,
   ListCarriers,
+  ListOrders,
   ListCarrierVehicles,
   ListCarrierDrivers,
   ListTripLinkChoices,
@@ -33,7 +34,7 @@ import {
 } from '../../../contracts/index.ts'
 import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './trip-line.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
-import { routeScreen } from '../route-screen.ts'
+import { positionUrl, routeScreen } from '../route-screen.ts'
 
 const PREFIX = 'trips'
 const can = (ctx: HttpRequestContext) =>
@@ -195,7 +196,7 @@ interface BillValues {
   billId: string
   amount: string
 }
-const CHECKS = translated({ ok: ['Tamam', 'success'], soon: ['Yaklaşıyor', 'warning'], missing: ['Eksik', 'warning'], expired: ['Süresi doldu', 'danger'], unknown: ['Görülemiyor', 'neutral'] } as const)
+const CHECKS = translated({ ok: ['Tamam', 'success'], soon: ['Yaklaşıyor', 'warning'], warn: ['Dikkat', 'warning'], missing: ['Eksik', 'warning'], expired: ['Süresi doldu', 'danger'], unknown: ['Görülemiyor', 'neutral'] } as const)
 
 /** Nakliyeci faturasının durumu; faturası olmayan seferde bağlanabilecek gelen faturalar */
 async function billOf(ctx: HttpRequestContext, d: TripDetailDto, linking: BillValues | undefined) {
@@ -300,6 +301,21 @@ async function extras(ctx: HttpRequestContext, d: TripDetailDto | undefined, lin
   }
 }
 
+/** Tehlikeli madde taşıyan seferin U-ETDS'ye yazılacak bilgileri; tehlikeli madde yoksa null */
+async function hazardScreen(ctx: HttpRequestContext, d: TripDetailDto | undefined) {
+  if (!d || d.status === 'cancelled' || !(await ctx.can('logistics.order.read'))) return null
+  const orders = (await ctx.queries.ask(ListOrders, {})).filter((o) => o.tripId === d.id && o.unNo)
+  if (!orders.length) return null
+  return {
+    number: d.uetdsNo,
+    editable: await ctx.can('logistics.trip.update'),
+    facts: [
+      { label: __('Plaka'), value: d.plate || __('Girilmedi') },
+      ...orders.map((o) => ({ label: o.number, value: [`UN ${o.unNo}`, o.cargo, o.weightKg ? `${amountText(o.weightKg, { min: 0 })} kg` : '', `${o.loadPlace} - ${o.unloadPlace}`, o.receiver].filter(Boolean).join(' · ') })),
+    ],
+  }
+}
+
 async function form(
   ctx: HttpRequestContext,
   record: TripDetailDto | undefined,
@@ -338,6 +354,9 @@ async function form(
       deletable: !!record && canDelete && record.status === TripMachine.initial,
       ...flow,
       ...(await extras(ctx, record, extra.linking)),
+      hazard: await hazardScreen(ctx, record),
+      position: record?.position ? { at: dateTimeText(record.position.at), href: positionUrl(record.position) } : null,
+      instructionUrl: record && record.status !== 'cancelled' ? ctx.url(`${PREFIX}.instruction`, { id: record.id }) : '',
       advances: await advanceScreen(ctx, record, extra.advance),
       panels,
       ...extra,
@@ -456,6 +475,9 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
     },
   })
 }
+
+/** Kayıt sayfası, yapılamayan işlemin hatasıyla */
+export const failed = (ctx: HttpRequestContext, record: TripDetailDto, failure: FormFailure) => form(ctx, record, valuesOf(record), { failure }, 422)
 
 /** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
 export function act(transition: TransitionId) {

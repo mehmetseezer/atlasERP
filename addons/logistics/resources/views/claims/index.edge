@@ -1,0 +1,40 @@
+{{-- Nakliye · Hasar ve eksik mal (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Hasar ve eksik mal', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni hasar kaydı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Hasar ve eksik mal', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Hasar ve eksik mal' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Hasar no</th>
+        <th scope="col">Taşıma işi</th>
+        <th scope="col">Ne oldu</th>
+        <th scope="col">Öğrenildiği gün</th>
+        <th scope="col">Kim karşılayacak</th>
+        <th scope="col" class="ax-num">Müşterinin istediği (TL)</th>
+        <th scope="col" class="ax-num">Müşteriye ödenecek (TL)</th>
+        <th scope="col" class="ax-num">Karşılanacak tutar (TL)</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+          <td class="ax-num">{{ r.cells[6] }}</td>
+          <td class="ax-num">{{ r.cells[7] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[8], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-alert-triangle', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni hasar kaydı" düğmesiyle açın.' })
+  @end
+@end

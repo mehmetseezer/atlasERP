@@ -31,7 +31,7 @@ const RECORDS: Readonly<Record<(typeof DEMO_MODULES)[number], Readonly<Record<st
   project: { project_projects: 5, project_tasks: 12, project_timesheets: 15 },
   helpdesk: { helpdesk_tickets: 6 },
   fleet: { fleet_vehicles: 3, fleet_fuel_logs: 10 },
-  logistics: { logistics_orders: 15, logistics_trips: 9, logistics_offers: 2, logistics_documents: 10 },
+  logistics: { logistics_orders: 16, logistics_trips: 10, logistics_claims: 1, logistics_offers: 2, logistics_documents: 10 },
   pos: { pos_receipts: 20, pos_shifts: 9 },
 }
 

@@ -7,6 +7,7 @@ import { invoiceable } from './order-invoicing.ts'
 import { podMissing } from './billing.ts'
 import { loadSettings } from './settings.ts'
 import { toOrder, type OrderRow } from './order.ts'
+import type { TripRow } from './trip.ts'
 
 const DAY = 86_400_000
 const DOCUMENT_DAYS = 30
@@ -20,12 +21,19 @@ function problemOf(o: OrderRow): string {
 
 export function overviewQueryHandlers(deps: LogisticsDeps) {
   const { t, s } = deps
+  /** Yola çıkmış, U-ETDS numarası yazılmamış tehlikeli madde seferleri */
+  async function unreported(trips: readonly TripRow[]): Promise<OverviewRowDto[]> {
+    const missing = trips.filter((x) => (x.status === 'on_road' || x.status === 'completed') && !x.uetds_no)
+    const hazardous = new Set((await t.orders.select({ where: { trip_id: { in: missing.map((x) => x.id) } } })).filter((o) => o.un_no).map((o) => o.trip_id))
+    return missing.filter((x) => hazardous.has(x.id)).map((x) => ({ id: x.id, title: [x.number, x.plate].filter(Boolean).join(' · '), detail: '', date: x.departed_on }))
+  }
   const overview: QueryHandlerRegistration<Record<string, never>, LogisticsOverviewDto> = {
     query: GetLogisticsOverview,
     access: { permission: 'logistics.workspace.read' },
     async handle(_input, ctx) {
       const today = localDate(ctx.now())
-      const [orders, trips, documents] = await Promise.all([ctx.can('logistics.order.read'), ctx.can('logistics.trip.read'), ctx.can('logistics.document.read')])
+      const [orders, trips, documents, claims] = await Promise.all([ctx.can('logistics.order.read'), ctx.can('logistics.trip.read'), ctx.can('logistics.document.read'), ctx.can('logistics.claim.read')])
+      const openClaims = claims ? await t.claims.select({ where: { status: { in: ['open', 'accepted'] } }, orderBy: [['found_on', 'asc']] }) : []
       const names = new Map<string, string>()
       const orderRow = async (o: OrderRow, date: string | null): Promise<OverviewRowDto> => {
         if (!names.has(o.customer_id)) names.set(o.customer_id, await s.partnerName(o.customer_id))
@@ -53,6 +61,8 @@ export function overviewQueryHandlers(deps: LogisticsDeps) {
               const { owner, type } = await documentLabel(deps, d)
               return { id: d.id, title: owner, detail: type, date: d.valid_to }
             })) : null,
+        claims: claims ? openClaims.map((c) => ({ id: c.id, title: c.number, detail: c.description, date: c.found_on })) : null,
+        uetds: trips ? await unreported(active) : null,
         profitThisMonth: trips ? sumDecimals(active.filter((x) => x.departs_on.slice(0, 7) === today.slice(0, 7)).map((x) => x.profit)) : null,
       }
     },

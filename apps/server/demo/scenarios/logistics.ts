@@ -91,6 +91,9 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await postBill(d, billId)
   await postInvoice(d, (await w.step(logistics.InvoiceOrder, logistics.GetOrder, first.id, {}, BY)).invoiceId!)
   // İkinci iş teslim edildi ama faturası unutuldu: çalışma alanında görünür
+  // Ofis ekipmanından biri ezik çıktı; bedelin çoğunu nakliyeci karşılayacak
+  const claim = await w.run(logistics.CreateClaim, { orderId: second.id, kind: 'damaged', foundOn: w.day(-18), description: 'Bir çalışma masasının tablası ezik', claimAmount: '6500', liable: 'carrier', recoverAmount: '4500', ownerId: w.user(BY) }, BY)
+  await w.act(logistics.AcceptClaim, claim, { agreedAmount: '5500' }, BY)
 
   // Müşterinin malı depomuza girdi, bir kısmı sonra çıktı: stokta sahibiyle durur, değerimize girmez (ADR-0074)
   await w.at(-12, '09:00')
@@ -110,10 +113,20 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await w.at(-6, '16:10')
   await deliver(leaving.id, 'Market deposu')
 
+  // Tehlikeli madde: U-ETDS bildirimi yazıldı, eksik belgeler seferde görünür (ADR-0079)
+  await w.at(-5, '09:00')
+  const paint = await plan(await order('anka', 'Dilovası, Kocaeli', 'Nilüfer, Bursa', '40 varil solvent bazlı boya', '16500', -5, { weightKg: '8000', body: 'truck', box: 'closed', unNo: '1263' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '12000', plate: '41 DMO 410', carrierDriverId: selim })
+  await depart(paint.tripId!)
+  await w.step(logistics.RecordTripUetds, logistics.GetTrip, paint.tripId!, { number: 'DEMO-UETDS-1' }, BY)
+  await w.at(-4, '12:20')
+  await deliver(paint.id, 'Boya deposu')
+
   // Yolda: nakliyecinin faturası bekleniyor
   await w.at(-1, '09:00')
   const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { stops: [{ kind: 'load', place: 'İnegöl, Bursa', contact: 'Mobilya atölyesi' }, { kind: 'unload', place: 'Sivrihisar, Eskişehir' }], weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
   await depart(moving.tripId!)
+  // Müşteri yükünü takip sayfasından izler; yük tehlikeli madde olmadığı için U-ETDS istenmez (ADR-0079)
+  await w.run(logistics.OpenOrderTracking, { id: moving.id }, BY)
   await w.run(logistics.GiveTripAdvance, { id: moving.tripId!, amount: '5000', note: 'Yakıt için', accountId: `cashbox:${d.company.cashbox}` }, 'finans')
   // Nakliyeci faturayı kendisi kesti: taslak finansta, sefere bağlanmayı bekliyor
   const { partnerId } = await w.ask(logistics.GetCarrier, { id: carrierOf('Körfez Taşımacılık') })

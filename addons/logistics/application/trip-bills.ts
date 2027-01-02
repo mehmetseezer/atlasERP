@@ -199,6 +199,7 @@ export function tripBillCommandHandlers(deps: LogisticsDeps, queries: () => Quer
           resource: { type: 'logistics.order', id: o.id },
         })
       }
+      for (const c of await t.claims.find({ invoice_id: invoiceId })) await t.claims.updateVersioned({ id: c.id }, c.version, { invoice_id: null, updated_at })
       const [first] = trips
       if (first) ctx.audit.resource(TRIP, first)
     },

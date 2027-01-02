@@ -84,6 +84,19 @@ import { rateLinks } from './infrastructure/adapters/rate-links.ts'
 import { scheduleCommandHandlers, scheduleQueryHandlers } from './application/schedule.ts'
 import { scheduleRefs } from './infrastructure/adapters/schedule-refs.ts'
 import { recurringCommandHandlers, recurringQueryHandlers, scheduledOrders } from './application/recurring.ts'
+import { ClaimSequence, claimCommandHandlers, claimQueryHandlers } from './application/claim.ts'
+import { claimRefs } from './infrastructure/adapters/claim-refs.ts'
+import { claimLinkQueryHandlers } from './application/claim-links.ts'
+import { claimLinks } from './infrastructure/adapters/claim-links.ts'
+import { claimPanelQueryHandlers } from './application/claim-panels.ts'
+import { registerClaimPanels } from './infrastructure/adapters/claim-panels.ts'
+import { claimReportQueryHandlers } from './application/claim-reports.ts'
+import { claimExtraQueryHandlers } from './application/claim-extras.ts'
+import { claimLossQueryHandlers, claimRechargeCommandHandlers } from './application/claim-recharge.ts'
+import { hazardCommandHandlers } from './application/hazard.ts'
+import { printQueryHandlers } from './application/print.ts'
+import { scorecardQueryHandlers } from './application/scorecard.ts'
+import { trackingCommandHandlers, trackingQueryHandlers } from './application/tracking.ts'
 // atlas:imports
 
 let buses: Buses | undefined
@@ -121,6 +134,10 @@ export default defineModule({
       ...rateCommandHandlers(t.rates, rateRefs(bus)),
       ...scheduleCommandHandlers(t.schedules, scheduleRefs(t)),
       ...recurringCommandHandlers(deps, () => ready().commands),
+      ...claimCommandHandlers(t.claims, claimRefs(t, bus)),
+      ...claimRechargeCommandHandlers(deps),
+      ...hazardCommandHandlers(deps, bus),
+      ...trackingCommandHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -166,6 +183,15 @@ export default defineModule({
       ...rateLinkQueryHandlers(rateLinks(bus)),
       ...scheduleQueryHandlers(t.schedules),
       ...recurringQueryHandlers(deps),
+      ...claimQueryHandlers(t.claims),
+      ...claimLinkQueryHandlers(claimLinks(bus)),
+      ...claimPanelQueryHandlers(t.claims),
+      ...claimReportQueryHandlers(t.claims),
+      ...claimExtraQueryHandlers(t.claims),
+      ...claimLossQueryHandlers(deps),
+      ...printQueryHandlers(deps),
+      ...scorecardQueryHandlers(deps),
+      ...trackingQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -192,6 +218,8 @@ export default defineModule({
     ctx.jobs.schedule(scheduledOrders.schedule(process.env.ATLAS_LOGISTICS_SCHEDULES_CRON || '0 5 * * *'))
     registerInvoiceWorkPanel(ctx.extensions)
     registerSubscribers(ctx.events.subscribe)
+    ctx.sequences.define(ClaimSequence)
+    registerClaimPanels(ctx.extensions)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)
