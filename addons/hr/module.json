@@ -107,6 +107,10 @@
       {
         "name": "hr_expense_lines",
         "scope": "company"
+      },
+      {
+        "name": "hr_sgk_filings",
+        "scope": "company"
       }
     ]
   },
@@ -257,6 +261,9 @@
     "hr.expense.export",
     "hr.expense.report",
     "hr.expense.read-all",
-    "hr.self-service.use"
+    "hr.self-service.use",
+    "hr.sgk-filing.manage",
+    "hr.employee.import",
+    "hr.leave-request.bulk"
   ]
 }

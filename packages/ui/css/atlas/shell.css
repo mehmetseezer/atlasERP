@@ -950,6 +950,7 @@ html.sidebar-collapsed .ax-side [data-collapse-show] {
   .ax-header,
   .ax-side,
   .ax-apane,
+  .ax-no-print,
   .ax-skip-link {
     display: none !important;
   }

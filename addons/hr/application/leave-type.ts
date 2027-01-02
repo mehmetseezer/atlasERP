@@ -32,6 +32,7 @@ export type LeaveTypeRow = {
   requires_document: number
   calendar_days: number
   max_days: number | null
+  sgk_report: number
   is_active: number
   version: number
   created_at: string
@@ -55,6 +56,7 @@ export function toLeaveType(r: LeaveTypeRow): LeaveTypeDto {
     requiresDocument: r.requires_document === 1,
     calendarDays: r.calendar_days === 1,
     maxDays: r.max_days,
+    sgkReport: r.sgk_report === 1,
     isActive: r.is_active === 1,
     version: r.version,
     createdAt: r.created_at,
@@ -72,6 +74,7 @@ export function readLeaveTypeInput(r: InputReader): LeaveTypeInput {
   const requiresDocument = r.bool('requiresDocument') ?? false
   const calendarDays = r.bool('calendarDays') ?? false
   const maxDays = r.int('maxDays', { min: 0 })
+  const sgkReport = r.bool('sgkReport') ?? false
   const isActive = r.bool('isActive') ?? true
   return {
     code,
@@ -81,6 +84,7 @@ export function readLeaveTypeInput(r: InputReader): LeaveTypeInput {
     requiresDocument,
     calendarDays,
     ...(maxDays !== undefined ? { maxDays } : {}),
+    sgkReport,
     isActive,
   }
 }
@@ -93,6 +97,7 @@ const columnsOf = (input: LeaveTypeInput) => ({
     requires_document: input.requiresDocument ? 1 : 0,
     calendar_days: input.calendarDays ? 1 : 0,
     max_days: input.maxDays ?? null,
+    sgk_report: input.sgkReport ? 1 : 0,
     is_active: input.isActive ? 1 : 0,
 })
 

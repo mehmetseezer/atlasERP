@@ -107,5 +107,8 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('hr.expense.report', { label: 'Masraf talepleri raporlarını görüntüle' })
   permissions.define('hr.expense.read-all', { label: 'Masraf talepleri: başkalarının kayıtlarını da gör' })
   permissions.define('hr.self-service.use', { label: 'Bilgilerim: kendi personel kaydını gör, iletişim bilgisini değiştir' })
+  permissions.define('hr.sgk-filing.manage', { label: 'SGK bildirimleri: bekleyenleri gör, bildirildi olarak kaydet' })
+  permissions.define('hr.employee.import', { label: 'Personel: Excel listesinden toplu aktar' })
+  permissions.define('hr.leave-request.bulk', { label: 'İzin: onay beklemeden toplu izin yaz' })
   // atlas:permissions
 }

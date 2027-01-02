@@ -1,7 +1,7 @@
-/** İnsan kaynakları · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
-import { __ } from '@atlas/kernel'
+/** İnsan kaynakları · Çalışma alanı: bugün yapılacaklar, kim yok, yaklaşan günler (ADR-0083). */
+import { __, dateText } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListAssetIssues, ListDepartments, ListDocumentRequirements, ListDocumentTypes, ListEmployeeDocuments, ListEmployees, ListEmployments, ListExpenseCategories, ListExpenses, ListHolidays, ListLeaveEntitlements, ListLeaveRequests, ListLeaveTypes, ListPositions, ListShiftAssignments, ListShifts, ListTerminationCodes } from '../../../contracts/index.ts'
+import { GetHrAgenda } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -9,122 +9,44 @@ interface Tile {
   value: string
   icon: string
   href: string
+  color?: string
+  trendLabel?: string
 }
+const MAX_TODOS = 12
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const a = await ctx.queries.ask(GetHrAgenda, {})
+  const can = (p: string) => ctx.can(`hr.${p}`)
+  const [hire, jobs, leave, bulk, importing, self, departments, positions, documents, assets, shifts, expenses, entitlements, settings, report] = await Promise.all(
+    ['employee.create', 'employment.read', 'leave-request.read', 'leave-request.bulk', 'employee.import', 'self-service.use', 'department.read', 'position.read', 'employee-document.read', 'asset-issue.read', 'shift-assignment.read', 'expense.read', 'leave-entitlement.read', 'settings.manage', 'employee.report'].map(can)
+  )
   const tiles: Tile[] = []
+  if (a.headcount !== null) tiles.push({ title: __('Çalışan'), value: String(a.headcount), icon: 'ti ti-users', href: ctx.url('employees.index') })
+  if (a.away) tiles.push({ title: __('Bugün izinde'), value: String(a.away.length), icon: 'ti ti-calendar-event', href: ctx.url('leave-requests.calendar') })
+  if (leave) tiles.push({ title: __('Kararınızı bekleyen'), value: String(a.waiting), icon: 'ti ti-hourglass', href: `${ctx.url('leave-requests.index')}?status=submitted` })
+  if (a.sgk) tiles.push({ title: __('SGK bildirimi'), value: String(a.sgk.late + a.sgk.due), icon: 'ti ti-building-bank', href: ctx.url('sgk-filings.index'), ...(a.sgk.late ? { color: 'rose', trendLabel: __('{count} gecikti', { count: a.sgk.late }) } : {}) })
+
+  const link = (show: boolean | undefined, label: string, route: string) => (show ? [{ label, href: ctx.url(route) }] : [])
+  const people = a.headcount !== null
+  /** Üretilen modül sayfalarının bağlantıları buraya eklenir */
   const links: Array<{ label: string; href: string }> = []
-  if (await ctx.can('hr.department.read')) {
-    const href = ctx.url('departments.index')
-    const count = (await ctx.queries.ask(ListDepartments, {})).length
-    tiles.push({ title: __('Departmanlar'), value: String(count), icon: 'ti ti-hierarchy', href })
-    links.push({ label: __('Departmanlar'), href })
-  }
-  if (await ctx.can('hr.position.read')) {
-    const href = ctx.url('positions.index')
-    const count = (await ctx.queries.ask(ListPositions, {})).length
-    tiles.push({ title: __('Pozisyonlar'), value: String(count), icon: 'ti ti-id-badge-2', href })
-    links.push({ label: __('Pozisyonlar'), href })
-  }
-  if (await ctx.can('hr.employee.read')) {
-    const href = ctx.url('employees.index')
-    const count = (await ctx.queries.ask(ListEmployees, {})).length
-    tiles.push({ title: __('Personeller'), value: String(count), icon: 'ti ti-users', href })
-    links.push({ label: __('Personeller'), href })
-  }
-  if (await ctx.can('hr.termination-code.read')) {
-    const href = ctx.url('termination-codes.index')
-    const count = (await ctx.queries.ask(ListTerminationCodes, {})).length
-    tiles.push({ title: __('Çıkış nedenleri (SGK)'), value: String(count), icon: 'ti ti-logout', href })
-    links.push({ label: __('Çıkış nedenleri (SGK)'), href })
-  }
-  if (await ctx.can('hr.employment.read')) {
-    const href = ctx.url('employments.index')
-    const count = (await ctx.queries.ask(ListEmployments, {})).length
-    tiles.push({ title: __('İstihdam dönemleri'), value: String(count), icon: 'ti ti-file-text', href })
-    links.push({ label: __('İstihdam dönemleri'), href })
-  }
-  if (await ctx.can('hr.leave-type.read')) {
-    const href = ctx.url('leave-types.index')
-    const count = (await ctx.queries.ask(ListLeaveTypes, {})).length
-    tiles.push({ title: __('İzin türleri'), value: String(count), icon: 'ti ti-category', href })
-    links.push({ label: __('İzin türleri'), href })
-  }
-  if (await ctx.can('hr.leave-entitlement.read')) {
-    const href = ctx.url('leave-entitlements.index')
-    const count = (await ctx.queries.ask(ListLeaveEntitlements, {})).length
-    tiles.push({ title: __('İzin hak edişleri'), value: String(count), icon: 'ti ti-calendar-stats', href })
-    links.push({ label: __('İzin hak edişleri'), href })
-  }
-  if (await ctx.can('hr.leave-request.read')) {
-    const href = ctx.url('leave-requests.index')
-    const count = (await ctx.queries.ask(ListLeaveRequests, {})).length
-    tiles.push({ title: __('İzin talepleri'), value: String(count), icon: 'ti ti-calendar-event', href })
-    links.push({ label: __('İzin talepleri'), href })
-  }
-  if (await ctx.can('hr.holiday.read')) {
-    const href = ctx.url('holidays.index')
-    const count = (await ctx.queries.ask(ListHolidays, {})).length
-    tiles.push({ title: __('Resmî tatiller'), value: String(count), icon: 'ti ti-calendar', href })
-    links.push({ label: __('Resmî tatiller'), href })
-  }
-  if (await ctx.can('hr.overview-page.read')) links.push({ label: __('İK panosu'), href: ctx.url('pages.overview') })
-  if (await ctx.can('hr.asset-issue.read')) {
-    const href = ctx.url('asset-issues.index')
-    const count = (await ctx.queries.ask(ListAssetIssues, {})).length
-    tiles.push({ title: __('Zimmetler'), value: String(count), icon: 'ti ti-device-laptop', href })
-    links.push({ label: __('Zimmetler'), href })
-  }
-  if (await ctx.can('hr.document-type.read')) {
-    const href = ctx.url('document-types.index')
-    const count = (await ctx.queries.ask(ListDocumentTypes, {})).length
-    tiles.push({ title: __('Belge türleri'), value: String(count), icon: 'ti ti-file-certificate', href })
-    links.push({ label: __('Belge türleri'), href })
-  }
-  if (await ctx.can('hr.document-requirement.read')) {
-    const href = ctx.url('document-requirements.index')
-    const count = (await ctx.queries.ask(ListDocumentRequirements, {})).length
-    tiles.push({ title: __('Belge zorunlulukları'), value: String(count), icon: 'ti ti-file-alert', href })
-    links.push({ label: __('Belge zorunlulukları'), href })
-  }
-  if (await ctx.can('hr.employee-document.read')) {
-    const href = ctx.url('employee-documents.index')
-    const count = (await ctx.queries.ask(ListEmployeeDocuments, {})).length
-    tiles.push({ title: __('Personel belgeleri'), value: String(count), icon: 'ti ti-files', href })
-    links.push({ label: __('Personel belgeleri'), href })
-  }
-  if (await ctx.can('hr.shift.read')) {
-    const href = ctx.url('shifts.index')
-    const count = (await ctx.queries.ask(ListShifts, {})).length
-    tiles.push({ title: __('Vardiyalar'), value: String(count), icon: 'ti ti-clock-hour-8', href })
-    links.push({ label: __('Vardiyalar'), href })
-  }
-  if (await ctx.can('hr.shift-assignment.read')) {
-    const href = ctx.url('shift-assignments.index')
-    const count = (await ctx.queries.ask(ListShiftAssignments, {})).length
-    tiles.push({ title: __('Vardiya atamaları'), value: String(count), icon: 'ti ti-calendar-user', href })
-    links.push({ label: __('Vardiya atamaları'), href })
-  }
-  if (await ctx.can('hr.expense-category.read')) {
-    const href = ctx.url('expense-categories.index')
-    const count = (await ctx.queries.ask(ListExpenseCategories, {})).length
-    tiles.push({ title: __('Masraf türleri'), value: String(count), icon: 'ti ti-category-2', href })
-    links.push({ label: __('Masraf türleri'), href })
-  }
-  if (await ctx.can('hr.expense.read')) {
-    const href = ctx.url('expenses.index')
-    const count = (await ctx.queries.ask(ListExpenses, {})).length
-    tiles.push({ title: __('Masraf talepleri'), value: String(count), icon: 'ti ti-receipt-2', href })
-    links.push({ label: __('Masraf talepleri'), href })
-  }
-  if (await ctx.can('hr.self-service.use')) links.unshift({ label: __('Bilgilerim'), href: ctx.url('me.show') })
-  if (await ctx.can('hr.employee-document.read')) links.push({ label: __('Belge takibi'), href: ctx.url('document-gaps.index') })
-  if (await ctx.can('hr.shift-assignment.read')) links.push({ label: __('Vardiya planı'), href: ctx.url('shift-plan.index') })
-  if (await ctx.can('hr.department.read')) links.push({ label: __('Organizasyon şeması'), href: ctx.url('organization.index') })
+  const groups = [
+    { title: __('Personel'), links: [...link(self, __('Bilgilerim'), 'me.show'), ...link(people, __('Personeller'), 'employees.index'), ...link(jobs, __('İstihdam dönemleri'), 'employments.index'), ...link(!!a.sgk, __('SGK bildirimleri'), 'sgk-filings.index'), ...link(departments, __('Organizasyon şeması'), 'organization.index')] },
+    { title: __('İzin ve vardiya'), links: [...link(leave, __('İzin talepleri'), 'leave-requests.index'), ...link(leave, __('İzin takvimi'), 'leave-requests.calendar'), ...link(leave, __('İzin bakiyeleri'), 'leave-balances.index'), ...link(entitlements, __('İzin hak edişleri'), 'leave-entitlements.index'), ...link(shifts, __('Vardiya planı'), 'shift-plan.index')] },
+    { title: __('Zimmet, belge ve masraf'), links: [...link(assets, __('Zimmetler'), 'asset-issues.index'), ...link(documents, __('Belge takibi'), 'document-gaps.index'), ...link(expenses, __('Masraf talepleri'), 'expenses.index')] },
+    { title: __('Kurulum'), links: [...link(importing, __('Personel aktar'), 'people-import.new'), ...link(departments, __('Departmanlar'), 'departments.index'), ...link(positions, __('Pozisyonlar'), 'positions.index'), ...link(settings, __('Ayarlar'), 'settings.show')] },
+    ...(links.length ? [{ title: __('Kayıtlar'), links }] : []),
+  ].filter((g) => g.links.length)
   // atlas:tiles
   return respond.view('hr::workspace', {
-    charts: (await ctx.can('hr.employee.report')) ? ctx.url('employees.report-headcount') : '',
+    charts: report && people && a.headcount ? ctx.url('employees.report-headcount') : '',
     tiles,
-    sideLinks: links.length ? [{ title: __('Kayıtlar'), links }] : [],
+    todos: a.todos.slice(0, MAX_TODOS).map((t) => ({ ...t, action: t.href ? { text: t.action, href: t.href } : null })),
+    moreTodos: Math.max(0, a.todos.length - MAX_TODOS),
+    empty: a.headcount === 0 && hire,
+    away: a.away && a.away.map((x) => ({ name: x.name, note: x.halfDay ? __('Yarım gün') : __('{endDate} dahil', { endDate: dateText(x.until) }), href: ctx.url('employees.show', { id: x.employeeId }) })),
+    celebrations: a.celebrations.map((x) => ({ name: x.name, note: `${dateText(x.date)} · ${x.kind === 'birthday' ? __('doğum günü') : __('işyerinde {years}. yılı doluyor', { years: x.years })}`, href: ctx.url('employees.show', { id: x.employeeId }) })),
+    actions: { hire: hire && jobs ? ctx.url('hiring.new') : '', bulkLeave: bulk ? ctx.url('bulk-leave.new') : '', importing: importing ? ctx.url('people-import.new') : '' },
+    groups,
   })
 }

@@ -1,0 +1,33 @@
+{{-- İnsan kaynakları · Çıkış planı (ADR-0083) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Çıkış planı', active: true }],
+    groups: editable ? [{ caption: 'Plan', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'exit-form' }, { text: 'Süreleri hesapla', icon: 'ti ti-calculator', type: 'submit', form: 'exit-form', attributes: { name: 'intent', value: 'preview', formnovalidate: '' } }, ...(planned ? [{ text: 'Çıkıştan vazgeçildi', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'exit-form', attributes: { name: 'intent', value: 'cancel', formnovalidate: '' } }] : [])] }] : []
+  })
+  @!component('ui::components/page_header', { title: name, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İstihdam dönemleri', url: links.index }, { label: record.number, url: links.show }, { label: 'Çıkış planı' }] })
+  @include('hr::partials/_messages')
+  @if(shortNotice)
+    @!component('ui::components/alert', { variant: 'warning', message: shortNotice, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="exit-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ record.version }}" />
+    @component('ui::components/accordion', { title: 'Çıkış', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Plan' })
+          @!component('ui::components/datepicker', { name: 'noticeOn', label: 'Bildirim tarihi (istifa ya da fesih)', value: values.noticeOn, error: err('noticeOn'), disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'endDate', label: 'Son çalışma günü', value: values.endDate, error: err('endDate'), required: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'terminationCodeId', label: 'Çıkış nedeni (SGK kodu)', value: values.terminationCodeId, error: err('terminationCodeId'), options: options.terminationCodeId, searchable: true, disabled: !editable })
+          @!component('ui::components/textarea', { name: 'terminationReason', label: 'Açıklama', value: values.terminationReason, error: err('terminationReason'), rows: 3, readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Süreler' })
+          @!component('ui::components/kv_list', { items: facts })
+          <p class="ax-muted" style="margin: 12px 0 0">İhbar süresi içinde çalışana günde en az iki saat iş arama izni verilir. Kıdem ve ihbar tutarı çıkış tamamlanınca bordroda hesaplanır.</p>
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -51,6 +51,7 @@ interface Values {
   requiresDocument: string
   calendarDays: string
   maxDays: string
+  sgkReport: string
   isActive: string
 }
 
@@ -90,6 +91,7 @@ const valuesOf = (d: LeaveTypeDto): Values => ({
   requiresDocument: d.requiresDocument ? 'true' : '',
   calendarDays: d.calendarDays ? 'true' : '',
   maxDays: d.maxDays === null ? '' : String(d.maxDays),
+  sgkReport: d.sgkReport ? 'true' : '',
   isActive: d.isActive ? 'true' : '',
 })
 
@@ -101,6 +103,7 @@ const read = (ctx: HttpRequestContext): Values => ({
   requiresDocument: flag(ctx.body.requiresDocument) ? 'true' : '',
   calendarDays: flag(ctx.body.calendarDays) ? 'true' : '',
   maxDays: str(ctx.body.maxDays),
+  sgkReport: flag(ctx.body.sgkReport) ? 'true' : '',
   isActive: flag(ctx.body.isActive) ? 'true' : '',
 })
 
@@ -117,6 +120,7 @@ const inputOf = (v: Values) =>
     requiresDocument: v.requiresDocument === 'true',
     calendarDays: v.calendarDays === 'true',
     ...(v.maxDays ? { maxDays: Number(v.maxDays) } : {}),
+    sgkReport: v.sgkReport === 'true',
     isActive: v.isActive === 'true',
   }) as LeaveTypeInput
 

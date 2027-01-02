@@ -546,7 +546,9 @@
         ]
       },
       "5": {
-        "pending": "Zimmet kayıtları v1.1 diliminde; açık zimmet uyarısı onunla gelir. Çıkışta onay bekleyen ve son günü aşan izinler şimdiden denetlenir."
+        "tests": [
+          "apps/server/tests/hr-staff.e2e.test.ts::kabul 5: açık zimmeti"
+        ]
       },
       "6": {
         "tests": [

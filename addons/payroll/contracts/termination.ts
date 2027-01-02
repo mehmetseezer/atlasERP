@@ -1,6 +1,7 @@
 /** Kıdem ve ihbar hesabı sözleşmeleri (üreten: atlas make:entity). */
 import { translated } from '@atlas/kernel'
 import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
+import type { PayrollLetterheadDto } from './slip.ts'
 
 export interface TerminationDto {
   readonly id: string
@@ -108,3 +109,24 @@ export interface TerminationTimelineItem {
 }
 /** İzin: payroll.termination.read. Kaydın geçmişi, en yeni önce. */
 export const GetTerminationTimeline = defineQuery<{ readonly id: string }, TerminationTimelineItem[]>('payroll.get-termination-timeline.v1')
+
+export interface TerminationReleaseDto {
+  readonly company: PayrollLetterheadDto
+  readonly employeeName: string
+  readonly number: string
+  readonly hiredOn: string
+  readonly lastDay: string
+  readonly severance: string
+  readonly noticePay: string
+  readonly leavePay: string
+  readonly unusedLeaveDays: string
+  readonly sgk: string
+  readonly incomeTax: string
+  readonly stampTax: string
+  readonly net: string
+  /** İbranamenin imzalanabileceği ilk gün (6098 md. 420) */
+  readonly releaseFrom: string
+  readonly isApproved: boolean
+}
+/** İzin: payroll.termination.read. Türü ve tutarı yazılı alacaklarla ibraname. */
+export const GetTerminationRelease = defineQuery<{ readonly id: string }, TerminationReleaseDto>('payroll.get-termination-release.v1')

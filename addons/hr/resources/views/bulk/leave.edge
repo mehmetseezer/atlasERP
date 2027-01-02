@@ -1,0 +1,59 @@
+{{-- İnsan kaynakları · Toplu izin (ADR-0083) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Toplu izin', active: true }],
+    groups: [{ caption: 'İzin', items: [{ text: 'Personeli listele', icon: 'ti ti-list-check', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'bulk-form', attributes: { name: 'intent', value: 'preview' } }, ...(ready ? [{ text: 'Seçilenlere izin yaz', icon: 'ti ti-calendar-plus', variant: 'primary', type: 'submit', form: 'bulk-form', attributes: { name: 'intent', value: 'create' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Toplu izin', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin talepleri', url: links.index }, { label: 'Toplu izin' }] })
+  @include('hr::partials/_messages')
+  @each(s in skipped)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      Yazılmadı: {{ s }}
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="bulk-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'İzin', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İzin' })
+          @!component('ui::components/select', { name: 'typeId', label: 'İzin türü', value: values.typeId, error: err('typeId'), required: true, options: options.typeId })
+          @!component('ui::components/datepicker', { name: 'startDate', label: 'Başlangıç', value: values.startDate, error: err('startDate'), required: true })
+          @!component('ui::components/datepicker', { name: 'endDate', label: 'Bitiş (dahil)', value: values.endDate, error: err('endDate'), required: true })
+          @!component('ui::components/switch', { name: 'halfDay', value: 'true', checked: values.halfDay, label: 'Yarım gün' })
+        @end
+        @component('ui::components/field_group', { title: 'Kimler' })
+          @!component('ui::components/select', { name: 'departmentId', label: 'Departman', value: values.departmentId, options: options.departmentId, searchable: true, hint: 'Boş bırakılırsa bütün çalışanlar' })
+          @!component('ui::components/textarea', { name: 'reason', label: 'Açıklama', value: values.reason, rows: 2, error: err('reason') })
+          <p class="ax-muted" style="margin: 0">İzin onaylı olarak yazılır ve sistem hesabı olan personele bildirilir. Yıllık izin seçilirse bakiyeden düşer.</p>
+        @end
+      </div>
+    @end
+    @if(rows)
+      @component('ui::components/accordion', { title: 'Personel', open: true, flush: true, summary: [{ label: 'Kişi', value: String(rows.length) }] })
+        @component('ui::components/data_table', { columnFilters: false, emptyText: rows.length ? '' : 'Çalışan personel yok.' })
+          @slot('header')
+            <th scope="col">Seç</th>
+            <th scope="col">Sicil no</th>
+            <th scope="col">Ad soyad</th>
+            <th scope="col">Departman</th>
+            <th scope="col" class="ax-num">İzin günü</th>
+            <th scope="col">Engel</th>
+          @end
+          @each(r in rows)
+            <tr>
+              <td><input type="checkbox" name="employeeIds[]" value="{{ r.employeeId }}" aria-label="{{ r.name }}" {{ r.chosen ? 'checked' : '' }} {{ r.problem ? 'disabled' : '' }} /></td>
+              <td>{{ r.number }}</td>
+              <td>{{ r.name }}</td>
+              <td>{{ r.department }}</td>
+              <td class="ax-num">{{ r.days }}</td>
+              <td style="color: var(--ax-danger)">{{ r.problem }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  </form>
+@end

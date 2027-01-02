@@ -72,6 +72,8 @@ import { SEVERANCE_PROVISION, SeveranceProvisionSequence, severanceProvisionComm
 import { RETRO_RUN, RetroRunSequence, retroRunCommandHandlers, retroRunQueryHandlers } from './application/retro-run.ts'
 import { SeveranceProvisionPostedV1, parseSeveranceProvisionPostedV1 } from './contracts/events/severance-provision-posted.v1.ts'
 import { SeveranceProvisionReversedV1, parseSeveranceProvisionReversedV1 } from './contracts/events/severance-provision-reversed.v1.ts'
+import { registerEmploymentSteps } from './infrastructure/adapters/employment-steps.ts'
+import { terminationReleaseHandler } from './application/termination-release.ts'
 // atlas:imports
 
 let buses: Buses | undefined
@@ -148,12 +150,14 @@ export default defineModule({
       overviewHandler(deps),
       ...severanceProvisionQueryHandlers(deps),
       ...retroRunQueryHandlers(deps),
+      terminationReleaseHandler(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
     for (const handler of queries) ctx.queries.register(handler as never)
     ctx.sequences.define(ContractSequence)
     registerContractPanels(ctx.extensions)
+    registerEmploymentSteps(ctx.extensions)
     ctx.extensions.declare(CanPostPayrollOnDate)
     ctx.extensions.declare(PayrollPeriodPanel)
     ctx.extensions.declare(TerminationPanel)

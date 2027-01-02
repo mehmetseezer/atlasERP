@@ -90,6 +90,18 @@
     },
     "settings.show": {
       "text": "İnsan kaynaklarının genel tercihleri."
+    },
+    "sgk-filings.index": {
+      "text": "SGK'ya verilecek giriş, çıkış ve rapor bildirimleri son günüyle sıralanır. SGK ekranından verdikten sonra burada işaretleyin."
+    },
+    "hiring.new": {
+      "text": "Kişi, kimlik ve iş bilgisi tek ekranda girilir. Kayıttan sonra işe giriş listesi açılır."
+    },
+    "people-import.new": {
+      "text": "Çalışan listenizi Excel'den kopyalayıp yapıştırın. Kalan izinler de birlikte gelir."
+    },
+    "bulk-leave.new": {
+      "text": "Bayram köprüsü gibi günlerde birçok kişiye tek seferde onaylı izin yazar."
     }
   }
 }

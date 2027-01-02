@@ -20,6 +20,11 @@
           @!component('ui::components/datepicker', { name: 'accrualFrom', label: 'Kıdem hak edişinin hesaplanacağı ilk tarih', value: values.accrualFrom, error: err('accrualFrom'), disabled: !editable })
           @!component('ui::components/input', { name: 'expensePaymentDays', label: 'Masrafın ödeneceği gün (onaydan sonra)', value: values.expensePaymentDays, error: err('expensePaymentDays'), required: true, hint: 'En az 0, en çok 90', type: 'number', step: '1', min: '0', max: '90', readonly: !editable })
         @end
+        @component('ui::components/field_group', { title: 'SGK bildirimleri ve hatırlatma' })
+          @!component('ui::components/datepicker', { name: 'sgkTrackingFrom', label: 'SGK bildirimlerini izlemeye başla', value: values.sgkTrackingFrom, error: err('sgkTrackingFrom'), hint: 'Bu tarihten sonraki giriş, çıkış ve raporlar son günüyle izlenir. Boş bırakılırsa izlenmez.', disabled: !editable })
+          @!component('ui::components/switch', { name: 'sgkSameDay', value: 'true', checked: values.sgkSameDay === 'true', label: 'İnşaat, balıkçılık ya da tarım işyeri (giriş aynı gün bildirilebilir)', disabled: !editable })
+          @!component('ui::components/select', { name: 'responsibleUserId', label: 'Hatırlatmaları alacak kişi', value: values.responsibleUserId, error: err('responsibleUserId'), options: options.responsibleUserId, searchable: true, disabled: !editable })
+        @end
       </div>
     @end
   </form>

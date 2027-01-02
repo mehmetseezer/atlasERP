@@ -107,6 +107,17 @@ import { staffQueryHandlers } from './application/staff-queries.ts'
 import { ExpenseApprovedV1, parseExpenseApprovedV1 } from './contracts/events/expense-approved.v1.ts'
 import { ExpenseCancelledV1, parseExpenseCancelledV1 } from './contracts/events/expense-cancelled.v1.ts'
 import { handoverSource } from './infrastructure/adapters/handover.ts'
+import { EmploymentSteps } from './contracts/daily-work.ts'
+import { agendaHandler } from './application/agenda.ts'
+import { bulkLeaveHandlers } from './application/bulk-leave.ts'
+import { hireHandler } from './application/hiring.ts'
+import { NOTICE_RULES_PARAMETER, journeyQueryHandlers } from './application/journey.ts'
+import { peopleImportHandlers } from './application/people-import.ts'
+import { printoutQueryHandlers } from './application/printouts.ts'
+import { hrReminderHandler, hrReminders } from './application/reminders.ts'
+import { sgkFilingHandlers } from './application/sgk-filings.ts'
+import { DEFAULT_NOTICE_RULES } from './domain/sgk.ts'
+import { accountSource } from './infrastructure/adapters/accounts.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -129,6 +140,10 @@ export default defineModule({
     registerPermissions(ctx.permissions)
     const identity = identityHandlers(t)
     const selfService = selfServiceHandlers(t)
+    const filings = sgkFilingHandlers(t)
+    const bulkLeave = bulkLeaveHandlers(t)
+    const peopleImport = peopleImportHandlers(t, commandsBus)
+    const accounts = accountSource(bus)
     const financePays = () => financeReady?.() ?? false
     const commands: unknown[] = [
       ...departmentCommandHandlers(t.departments, departmentRefs(t)),
@@ -157,6 +172,11 @@ export default defineModule({
       ...expenseEventCommandHandlers(t, t.expenses, t.expenseLines, expenseActions(commandsBus, financePays)),
       ...expensePaymentHandlers(t),
       ...selfService.commands,
+      ...filings.commands,
+      ...bulkLeave.commands,
+      ...peopleImport.commands,
+      hireHandler(commandsBus),
+      hrReminderHandler(t),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -213,6 +233,12 @@ export default defineModule({
       expenseCheckHandler(t, financePays),
       ...staffQueryHandlers(t, handoverSource(bus)),
       ...selfService.queries,
+      ...filings.queries,
+      ...bulkLeave.queries,
+      ...peopleImport.queries,
+      agendaHandler(t, accounts),
+      ...journeyQueryHandlers(t, accounts),
+      ...printoutQueryHandlers(t, handoverSource(bus)),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -257,6 +283,10 @@ export default defineModule({
     registerExpensePayments(ctx.events.subscribe, financePays)
     ctx.events.publish.register({ event: ExpenseApprovedV1, validate: parseExpenseApprovedV1 })
     ctx.events.publish.register({ event: ExpenseCancelledV1, validate: parseExpenseCancelledV1 })
+    ctx.extensions.declare(EmploymentSteps)
+    ctx.parameters.define({ key: NOTICE_RULES_PARAMETER, type: 'json', label: 'İhbar süreleri (çıkış planı)', defaults: [{ from: '1900-01-01', value: DEFAULT_NOTICE_RULES }] })
+    ctx.jobs.register(hrReminders.job as never)
+    ctx.jobs.schedule(hrReminders.schedule(process.env.ATLAS_HR_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

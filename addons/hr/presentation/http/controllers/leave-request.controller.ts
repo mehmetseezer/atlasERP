@@ -226,6 +226,7 @@ async function form(
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
         shorten: record ? ctx.url(`${PREFIX}.shorten`, { id: record.id }) : '',
+        print: record && record.status !== 'draft' ? ctx.url(`${PREFIX}.print`, { id: record.id }) : '',
         act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
     },

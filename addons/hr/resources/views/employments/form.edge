@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'İstihdam dönemi' : 'Yeni istihdam dönemi', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(links.employee ? [{ caption: 'Belge ve çıkış', items: [...(links.exit ? [{ text: 'Çıkışı planla', icon: 'ti ti-logout', href: links.exit }] : []), ...(links.certificate ? [{ text: record.status === 'ended' ? 'Çalışma belgesi' : 'Çalışma yazısı', icon: 'ti ti-printer', href: links.certificate }] : []), { text: 'Personel kartı', icon: 'ti ti-user', href: links.employee }] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
   })
   @if(record)
     @each(a in actions)
@@ -25,6 +25,16 @@
     @end
     <div style="height: 12px"></div>
   @end
+  @if(journey && journey.phase !== 'none')
+    @component('ui::components/accordion', { title: journey.phase === 'entry' ? 'İşe giriş listesi' : 'Çıkış listesi', open: true, flush: true, summary: [{ label: 'Kalan iş', value: String(journey.waiting) }] })
+      @if(journey.todos.length)
+        @include('hr::partials/_todos')
+      @end
+      @if(journey.done.length)
+        <p class="ax-muted" style="margin: 0; padding: 12px 16px; border-top: 1px solid var(--ax-border)"><i class="ti ti-check" aria-hidden="true"></i> Tamam: {{ journey.done.join(', ') }}</p>
+      @end
+    @end
+  @end
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
@@ -40,15 +50,17 @@
           @!component('ui::components/select', { name: 'positionId', label: 'Pozisyon', value: values.positionId, error: err('positionId'), required: true, options: options.positionId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'managerId', label: 'Yönetici', value: values.managerId, error: err('managerId'), options: options.managerId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'contractType', label: 'Sözleşme türü', value: values.contractType, error: err('contractType'), required: true, options: options.contractType, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'contractEnd', label: 'Sözleşme bitişi', value: values.contractEnd, error: err('contractEnd'), hint: 'Yalnızca belirli süreli sözleşmede', disabled: !editable })
           @!component('ui::components/select', { name: 'workType', label: 'Çalışma şekli', value: values.workType, error: err('workType'), required: true, options: options.workType, disabled: !editable })
           @!component('ui::components/datepicker', { name: 'probationEnd', label: 'Deneme süresi bitişi', value: values.probationEnd, error: err('probationEnd'), disabled: !editable })
           @!component('ui::components/input', { name: 'sgkWorkplace', label: 'SGK işyeri sicil no', value: values.sgkWorkplace, error: err('sgkWorkplace'), readonly: !editable })
           @!component('ui::components/input', { name: 'sgkNo', label: 'SGK sicil no', value: values.sgkNo, error: err('sgkNo'), readonly: !editable })
-          @!component('ui::components/datepicker', { name: 'endDate', label: 'Son çalışma günü', value: values.endDate, error: err('endDate'), disabled: !editable })
-          @!component('ui::components/select', { name: 'terminationCodeId', label: 'Çıkış nedeni', value: values.terminationCodeId, error: err('terminationCodeId'), options: options.terminationCodeId, searchable: true, disabled: !editable })
         @end
         @if(record)
         @component('ui::components/field_group', { title: 'Çıkış' })
+          @!component('ui::components/datepicker', { name: 'noticeOn', label: 'Bildirim tarihi (istifa ya da fesih)', value: values.noticeOn, error: err('noticeOn'), disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'endDate', label: 'Son çalışma günü', value: values.endDate, error: err('endDate'), disabled: !editable })
+          @!component('ui::components/select', { name: 'terminationCodeId', label: 'Çıkış nedeni', value: values.terminationCodeId, error: err('terminationCodeId'), options: options.terminationCodeId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'remainingLeave', label: 'Çıkışta kalan izin (gün)', value: values.remainingLeave, inputmode: 'decimal', readonly: true })
         @end
         @end

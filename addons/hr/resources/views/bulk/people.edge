@@ -1,0 +1,90 @@
+{{-- İnsan kaynakları · Personel aktar (ADR-0083) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Personel aktar', active: true }],
+    groups: [{ caption: 'Aktarım', items: [{ text: 'Denetle', icon: 'ti ti-checklist', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'import-form', attributes: { name: 'intent', value: 'preview' } }, ...(ready ? [{ text: 'Personeli aktar', icon: 'ti ti-user-plus', variant: 'primary', type: 'submit', form: 'import-form', attributes: { name: 'intent', value: 'import' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Personel aktar', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personeller', url: links.index }, { label: 'Personel aktar' }] })
+  @include('hr::partials/_messages')
+  <form id="import-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Çalışan listesi', open: !preview || !!preview.problem || preview.problemCount > 0 })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tablo' })
+          @!component('ui::components/textarea', { name: 'content', label: 'Excel’den yapıştırın', value: values.content, rows: 8, error: err('content'), placeholder: 'Ad soyad	TCKN	Doğum tarihi	İşe giriş	Departman	Pozisyon	Kalan izin' })
+          <div class="ax-field">
+            <div class="ax-field__top"><label for="file" class="ax-field__label">ya da CSV dosyası yükleyin</label></div>
+            <input id="file" name="file" type="file" accept=".csv,.txt" class="ax-file" />
+            @if(err('file'))
+              <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ err('file') }}</span></p>
+            @end
+          </div>
+          @!component('ui::components/datepicker', { name: 'balanceDate', label: 'Kalan izinlerin geçerli olduğu gün', value: values.balanceDate, required: true, error: err('balanceDate') })
+          @!component('ui::components/switch', { name: 'createMissing', value: 'true', checked: values.createMissing, label: 'Kayıtlı olmayan departman ve pozisyonları aç' })
+        @end
+        @component('ui::components/field_group', { title: 'Nasıl çalışır' })
+          <ul class="ax-muted" style="margin: 0; padding-left: 18px; line-height: 1.7">
+            <li>Listeyi başlık satırıyla birlikte kopyalayın. Ad soyad, doğum tarihi, işe giriş, departman ve pozisyon sütunları gerekir.</li>
+            <li>İsteğe bağlı sütunlar: TCKN, IBAN, SGK sicil no, kalan izin, yönetici, telefon, e-posta, adres, cinsiyet, medeni durum, çocuk sayısı, çalışma şekli.</li>
+            <li>Yönetici sütununa kişinin adı yazılır; aynı listede ya da sistemde kayıtlı olmalı.</li>
+            <li>Kalan izin yazılırsa bakiye o güne o sayıyla başlar. Sonraki kıdem yılları kendiliğinden eklenir.</li>
+            <li>Sözleşme belirsiz süreli açılır; belirli süreli olanları sonra düzeltin.</li>
+            <li>Önce denetlenir. Sorunlu satır varken hiçbir kayıt oluşmaz.</li>
+          </ul>
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(preview && preview.problem)
+    @!component('ui::components/alert', { variant: 'danger', message: preview.problem, layout: 'singleline' })
+  @elseif(preview)
+    @if(preview.problemCount)
+      @!component('ui::components/alert', { variant: 'danger', message: preview.problemCount + ' satırda sorun var. Tabloda düzeltip yeniden denetleyin.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @if(preview.newDepartments.length)
+      @!component('ui::components/alert', { variant: 'info', message: 'Açılacak departmanlar: ' + preview.newDepartments.join(', '), layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @if(preview.newPositions.length)
+      @!component('ui::components/alert', { variant: 'info', message: 'Açılacak pozisyonlar: ' + preview.newPositions.join(', '), layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/accordion', { title: 'Aktarılacak personel', open: true, flush: true, summary: [{ label: 'Kişi', value: String(preview.rows.length) }] })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Satır</th>
+          <th scope="col">Ad soyad</th>
+          <th scope="col">TCKN</th>
+          <th scope="col">Doğum tarihi</th>
+          <th scope="col">İşe giriş</th>
+          <th scope="col">Departman</th>
+          <th scope="col">Pozisyon</th>
+          <th scope="col">Yönetici</th>
+          <th scope="col" class="ax-num">Kalan izin</th>
+        @end
+        @each(r in preview.rows)
+          <tr>
+            <td>{{ r.line }}</td>
+            <td>
+              {{ r.name }}
+              @if(r.problem)
+                <div style="color: var(--ax-danger)">{{ r.problem }}</div>
+              @end
+            </td>
+            <td>{{ r.nationalId }}</td>
+            <td>{{ r.birthDate }}</td>
+            <td>{{ r.startDate }}</td>
+            <td>{{ r.department }}</td>
+            <td>{{ r.position }}</td>
+            <td>{{ r.manager }}</td>
+            <td class="ax-num">{{ r.leave }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

@@ -14,6 +14,12 @@ export interface HrSettingsDto {
   readonly accrualFrom: string | null
   /** Masrafın ödeneceği gün (onaydan sonra) */
   readonly expensePaymentDays: number
+  /** Bu tarihten sonraki giriş, çıkış ve raporların SGK bildirimi izlenir; boşsa izlenmez */
+  readonly sgkTrackingFrom: string | null
+  /** İnşaat, balıkçılık ve tarım: giriş aynı gün bildirilebilir */
+  readonly sgkSameDay: boolean
+  /** Sabah hatırlatmalarını alan kullanıcı */
+  readonly responsibleUserId: string | null
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

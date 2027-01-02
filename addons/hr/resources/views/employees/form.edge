@@ -56,6 +56,11 @@
       @include('hr::partials/_balance')
     @end
   @end
+  @if(links.register)
+    <div style="margin: 12px 0">
+      @!component('ui::components/button', { text: 'Yıllık izin kayıt belgesi', icon: 'ti ti-printer', href: links.register })
+    </div>
+  @end
   @if(identity)
     @component('ui::components/accordion', { title: 'Kimlik bilgileri', open: true })
       <div class="ax-form-grid">

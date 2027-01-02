@@ -270,6 +270,7 @@
   "Yeni web formu": "New web form",
   "Yeni web formu kaydı aç": "Create web forms",
   "Zamanlama uymadı": "The timing did not fit",
+  "atlas make:entity ile bu modüle ilk kayıt türünü ekleyin.": "Add the first record type to this module with atlas make:entity.",
   "aynı {reasons}": "same {reasons}",
   "bu durumda yapılamadı": "not possible in this status",
   "göndermek için aydınlatma metnini okuduğunuzu işaretleyin": "tick that you have read the privacy notice before submitting",

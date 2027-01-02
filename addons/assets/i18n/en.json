@@ -265,6 +265,7 @@
   "Yerler kayıtlarını görüntüle": "View locations",
   "amortismanı bitmiş kıymette zorunlu": "required for a fully depreciated asset",
   "amortismanı kesinleşmiş kıymette değiştirilemez": "cannot be changed on an asset with posted depreciation",
+  "atlas make:entity ile bu modüle ilk kayıt türünü ekleyin.": "Add the first record type to this module with atlas make:entity.",
   "bu dönemin çalıştırması var: {number} ({status})": "this period already has a run: {number} ({status})",
   "bu etiket {code} kartında": "this tag is on card {code}",
   "bu kıymet zaten elden çıkarılmış": "this asset has already been disposed of",

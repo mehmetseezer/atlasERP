@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Personeller', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni personel', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [...(links.hire ? [{ text: 'İşe al', icon: 'ti ti-user-plus', variant: 'primary', href: links.hire }] : []), { text: 'Yalnızca kart aç', icon: 'ti ti-plus', variant: links.hire ? 'secondary' : 'primary', href: links.create }, ...(links.importing ? [{ text: 'Excel\'den aktar', icon: 'ti ti-file-import', href: links.importing }] : [])] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
   @!component('ui::components/page_header', { title: 'Personeller', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personeller' }], meta: [{ text: grid.total + ' kayıt' }] })
   @if(grid.shown)
@@ -27,6 +27,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni personel" düğmesiyle açın.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Henüz kayıt yok', description: 'İlk kaydı "İşe al" düğmesiyle açın.' })
   @end
 @end

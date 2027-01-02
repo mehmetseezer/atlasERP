@@ -10,7 +10,7 @@ import type { LeaveEntitlementRow } from '../application/leave-entitlement.ts'
 import type { LeaveRequestRow } from '../application/leave-request.ts'
 import type { HolidayRow } from '../application/holiday.ts'
 import type { SettingsRow } from '../application/settings.ts'
-import type { EmployeeIdentityRow } from '../application/rows.ts'
+import type { EmployeeIdentityRow, SgkFilingRow } from '../application/rows.ts'
 import type { AssetIssueRow } from '../application/asset-issue.ts'
 import type { DocumentTypeRow } from '../application/document-type.ts'
 import type { DocumentRequirementRow } from '../application/document-requirement.ts'
@@ -44,6 +44,7 @@ export function hrTables(data: RegisterContext['data']): HrTables {
     expenseCategories: data.table<ExpenseCategoryRow>('hr_expense_categories'),
     expenses: data.table<ExpenseRow>('hr_expenses'),
     expenseLines: data.table<ExpenseLineRow>('hr_expense_lines'),
+    sgkFilings: data.table<SgkFilingRow>('hr_sgk_filings'),
     // atlas:tables
   }
 }

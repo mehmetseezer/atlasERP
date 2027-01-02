@@ -1,0 +1,64 @@
+{{-- İnsan kaynakları · İşe alış (ADR-0083) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'İşe alış', active: true }],
+    groups: [{ caption: 'Kayıt', items: [...(canJob && !missing.length ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'hire-form' }] : []), { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  @!component('ui::components/page_header', { title: 'İşe alış', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personeller', url: links.index }, { label: 'İşe alış' }] })
+  @include('hr::partials/_messages')
+  @each(m in missing)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      {{ m.text }}
+      @slot('actions')
+        @!component('ui::components/button', { text: 'Aç', variant: 'subtle', size: 'sm', href: m.href })
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="hire-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Kişi', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik' })
+          @!component('ui::components/input', { name: 'firstName', label: 'Ad', value: values.firstName, error: err('firstName'), required: true })
+          @!component('ui::components/input', { name: 'lastName', label: 'Soyad', value: values.lastName, error: err('lastName'), required: true })
+          @!component('ui::components/datepicker', { name: 'birthDate', label: 'Doğum tarihi', value: values.birthDate, error: err('birthDate'), required: true })
+          @if(canIdentity)
+            @!component('ui::components/input', { name: 'nationalId', label: 'TCKN ya da yabancı kimlik no', value: values.nationalId, error: err('nationalId'), inputmode: 'numeric', hint: 'SGK işe giriş bildirgesi için gerekir' })
+            @!component('ui::components/input', { name: 'iban', label: 'IBAN', value: values.iban, error: err('iban'), hint: 'Maaş ödemesi için; sonra da girilebilir' })
+          @end
+          @!component('ui::components/select', { name: 'gender', label: 'Cinsiyet', value: values.gender, error: err('gender'), options: options.gender })
+          @!component('ui::components/select', { name: 'maritalStatus', label: 'Medeni durum', value: values.maritalStatus, error: err('maritalStatus'), options: options.maritalStatus })
+          @!component('ui::components/input', { name: 'childrenCount', label: 'Çocuk sayısı', value: values.childrenCount, error: err('childrenCount'), type: 'number', step: '1', min: '0' })
+        @end
+        @component('ui::components/field_group', { title: 'İletişim' })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone') })
+          @!component('ui::components/input', { name: 'email', label: 'E-posta', value: values.email, error: err('email') })
+          @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, error: err('address'), rows: 2 })
+          @!component('ui::components/input', { name: 'emergencyName', label: 'Acil durumda aranacak kişi', value: values.emergencyName, error: err('emergencyName') })
+          @!component('ui::components/input', { name: 'emergencyPhone', label: 'Acil durum telefonu', value: values.emergencyPhone, error: err('emergencyPhone') })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'İş', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Görev' })
+          @!component('ui::components/datepicker', { name: 'startDate', label: 'İşe giriş tarihi', value: values.startDate, error: err('startDate'), required: true })
+          @!component('ui::components/select', { name: 'departmentId', label: 'Departman', value: values.departmentId, error: err('departmentId'), required: true, options: options.departmentId, searchable: true })
+          @!component('ui::components/select', { name: 'positionId', label: 'Pozisyon', value: values.positionId, error: err('positionId'), required: true, options: options.positionId, searchable: true })
+          @!component('ui::components/select', { name: 'managerId', label: 'Yönetici', value: values.managerId, error: err('managerId'), options: options.managerId, searchable: true })
+        @end
+        @component('ui::components/field_group', { title: 'Sözleşme ve SGK' })
+          @!component('ui::components/select', { name: 'contractType', label: 'Sözleşme türü', value: values.contractType, error: err('contractType'), required: true, options: options.contractType })
+          @!component('ui::components/datepicker', { name: 'contractEnd', label: 'Sözleşme bitişi', value: values.contractEnd, error: err('contractEnd'), hint: 'Yalnızca belirli süreli sözleşmede' })
+          @!component('ui::components/select', { name: 'workType', label: 'Çalışma şekli', value: values.workType, error: err('workType'), required: true, options: options.workType })
+          @!component('ui::components/datepicker', { name: 'probationEnd', label: 'Deneme süresi bitişi', value: values.probationEnd, error: err('probationEnd'), hint: 'Boş bırakılırsa ayarlardaki süreye göre yazılır' })
+          @!component('ui::components/input', { name: 'sgkWorkplace', label: 'SGK işyeri sicil no', value: values.sgkWorkplace, error: err('sgkWorkplace') })
+          @!component('ui::components/input', { name: 'sgkNo', label: 'SGK sicil no', value: values.sgkNo, error: err('sgkNo') })
+        @end
+      </div>
+    @end
+  </form>
+@end
