@@ -23,5 +23,6 @@ export * from './severance-provision.ts'
 export * from './retro-run.ts'
 export * from './events/severance-provision-posted.v1.ts'
 export * from './events/severance-provision-reversed.v1.ts'
+export * from './monthly-work.ts'
 // atlas:exports
 export {}

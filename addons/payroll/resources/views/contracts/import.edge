@@ -1,0 +1,73 @@
+{{-- Bordro · Ücret listesi aktar (ADR-0085) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Ücret aktar', active: true }],
+    groups: [{ caption: 'Aktarım', items: [{ text: 'Denetle', icon: 'ti ti-checklist', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'import-form', attributes: { name: 'intent', value: 'preview' } }, ...(ready ? [{ text: 'Ücretleri aktar', icon: 'ti ti-file-import', variant: 'primary', type: 'submit', form: 'import-form', attributes: { name: 'intent', value: 'import' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Ücret aktar', breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret tanımları', url: links.index }, { label: 'Ücret aktar' }] })
+  @include('payroll::partials/_messages')
+  <form id="import-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Ücret listesi', open: !preview || !!preview.problem || preview.problemCount > 0 })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tablo' })
+          @!component('ui::components/textarea', { name: 'content', label: 'Excel’den yapıştırın', value: values.content, rows: 8, error: err('content'), placeholder: 'Personel no	Ad soyad	Ücret	Tür	Devreden matrah' })
+          @include('payroll::partials/_file')
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Ücretlerin başlangıcı', value: values.validFrom, error: err('validFrom'), required: true, hint: 'Listede "Başlangıç" sütunu varsa o geçerlidir' })
+        @end
+        @component('ui::components/field_group', { title: 'Nasıl çalışır' })
+          <ul class="ax-muted" style="margin: 0; padding-left: 18px; line-height: 1.7">
+            <li>Listeyi başlık satırıyla birlikte kopyalayın. Personel no ya da ad soyad ile ücret sütunu gerekir.</li>
+            <li>Asgari ücretlide ücret hücresine "asgari" yazın; yeni asgari ücrete kendiliğinden geçer.</li>
+            <li>İsteğe bağlı sütunlar: Tür (brüt, net), Dönem (aylık, günlük, saatlik), Başlangıç, SGK durumu (normal, emekli, stajyer), Engellilik derecesi, BES oranı, Teşvik kodu.</li>
+            <li>Yıl ortasında geçiyorsanız "Devreden matrah" sütununa kişinin bu yılki toplam gelir vergisi matrahını yazın. Yazılmazsa vergi düşük hesaplanır.</li>
+            <li>Önce denetlenir. Sorunlu satır varken hiçbir ücret yazılmaz.</li>
+          </ul>
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  <div style="height: 12px"></div>
+  @if(preview && preview.problem)
+    @!component('ui::components/alert', { variant: 'danger', message: preview.problem, layout: 'singleline' })
+  @elseif(preview)
+    @if(preview.problemCount)
+      @!component('ui::components/alert', { variant: 'danger', message: preview.problemCount + ' satırda sorun var. Tabloda düzeltip yeniden denetleyin.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @if(preview.ignored.length)
+      @!component('ui::components/alert', { variant: 'warning', message: 'Tanınmadığı için okunmayan sütunlar: ' + preview.ignored.join(', '), layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/accordion', { title: 'Açılacak ücret tanımları', open: true, flush: true, summary: [{ label: 'Kişi', value: String(preview.rows.length) }] })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Satır</th>
+          <th scope="col">Personel</th>
+          <th scope="col">Başlangıç</th>
+          <th scope="col" class="ax-num">Ücret (TL)</th>
+          <th scope="col">Tür</th>
+          <th scope="col" class="ax-num">Devreden matrah</th>
+        @end
+        @each(r in preview.rows)
+          <tr>
+            <td>{{ r.line }}</td>
+            <td>
+              {{ r.name }}
+              @if(r.problem)
+                <div style="color: var(--ax-danger)">{{ r.problem }}</div>
+              @end
+            </td>
+            <td>{{ r.validFrom }}</td>
+            <td class="ax-num">{{ r.amount }}</td>
+            <td>{{ r.unit }}</td>
+            <td class="ax-num">{{ r.openingTaxBase }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

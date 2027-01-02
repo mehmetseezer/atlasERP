@@ -1,0 +1,17 @@
+{{-- Ayın bordro adımları: `journey` (ADR-0085) --}}
+<ol style="list-style: none; margin: 0; padding: 0">
+  @each((s, i) in journey)
+    <li style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 16px{{ i ? '; border-top: 1px solid var(--ax-border)' : '' }}">
+      <i class="{{ s.state === 'done' ? 'ti ti-circle-check' : s.state === 'late' ? 'ti ti-alert-circle' : s.state === 'info' ? 'ti ti-info-circle' : 'ti ti-circle' }}" role="img" aria-label="{{ s.state === 'done' ? 'Bitti' : s.state === 'late' ? 'Gecikti' : s.state === 'info' ? 'Bilgi' : 'Yapılacak' }}" style="font-size: 20px; color: {{ s.state === 'done' ? 'var(--ax-success)' : s.state === 'late' ? 'var(--ax-danger)' : s.state === 'info' ? 'var(--ax-brand-fg)' : 'var(--ax-fg-2)' }}"></i>
+      <div style="flex: 1 1 220px; min-width: 0">
+        <span style="display: block; font-weight: {{ s.state === 'done' ? '400' : '600' }}; color: {{ s.state === 'done' ? 'var(--ax-fg-2)' : 'inherit' }}">{{ s.title }}</span>
+        @if(s.detail)
+          <span style="color: var(--ax-fg-2)">{{ s.detail }}</span>
+        @end
+      </div>
+      @if(s.href)
+        @!component('ui::components/button', { text: s.action, href: s.href, variant: 'secondary', size: 'sm' })
+      @end
+    </li>
+  @end
+</ol>

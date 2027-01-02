@@ -1,0 +1,41 @@
+{{-- Bordro · Sürekli ödeme ve kesintiler (ADR-0085) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Sürekli ödeme ve kesintiler', active: true }],
+    groups: [...(links.create ? [{ caption: 'Kayıt', items: [{ text: 'Yeni sürekli ödeme', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Göster', items: [ended ? { text: 'Sürenler', icon: 'ti ti-repeat', href: links.index } : { text: 'Bitenler (' + endedCount + ')', icon: 'ti ti-history', href: links.index + '?show=ended' }] }]
+  })
+  @!component('ui::components/page_header', { title: ended ? 'Biten sürekli ödeme ve kesintiler' : 'Sürekli ödeme ve kesintiler', breadcrumbs: [{ label: 'Bordro' }, { label: 'Sürekli ödeme ve kesintiler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @include('payroll::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Personel</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Yönü</th>
+        <th scope="col" class="ax-num">Tutar (TL)</th>
+        <th scope="col">Hesabı</th>
+        <th scope="col">Süresi</th>
+        <th scope="col">Not</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.name }}</a>
+            @else
+              {{ r.name }}
+            @end
+          </td>
+          <td>{{ r.item }}</td>
+          <td>{{ r.kind }}</td>
+          <td class="ax-num">{{ r.amount }}</td>
+          <td>{{ r.basis }}</td>
+          <td>{{ r.span }}</td>
+          <td>{{ r.note }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-repeat', title: ended ? 'Biten kayıt yok' : 'Sürekli ödeme yok', description: 'Yol, yemek ve sendika aidatı gibi her ay yinelenen kalemleri bir kez girin; bordro kendiliğinden ekler.' })
+  @end
+@end

@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Ücret tanımları', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ücret tanımı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ücret tanımı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(bulk.length ? [{ caption: 'Toplu', items: bulk }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
   @!component('ui::components/page_header', { title: 'Ücret tanımları', breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret tanımları' }], meta: [{ text: grid.total + ' kayıt' }] })
   @if(grid.shown)

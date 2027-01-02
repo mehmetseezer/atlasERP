@@ -1,9 +1,9 @@
 /** Bordronun başka modüllerden okuduğu bilgiler ve verdiği işler. finance isteğe bağlıdır. */
 import { AuthorizationError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
-import { GetCompany } from '@atlas/addon-base/contracts'
-import { CancelPaymentRequest, CreatePaymentRequest } from '@atlas/addon-finance/contracts'
-import { GetEmployee, GetEmployeeIdentity, GetLeaves, GetWorkCalendar, ListDepartments, ListEmployees, ListEmployments, RecordIdentityView, RevealEmployeeIdentity } from '@atlas/addon-hr/contracts'
+import { GetCompany, ListUsers } from '@atlas/addon-base/contracts'
+import { CancelPaymentRequest, CreatePaymentRequest, ListPaymentRequests } from '@atlas/addon-finance/contracts'
+import { GetEmployee, GetEmployeeIdentity, GetLeaves, GetMyStaff, GetWorkCalendar, ListDepartments, ListEmployees, ListEmployments, RecordIdentityView, RevealEmployeeIdentity } from '@atlas/addon-hr/contracts'
 import type { PayrollServices } from '../../application/deps.ts'
 
 export interface Buses {
@@ -48,6 +48,8 @@ export const payrollServices = (bus: () => Buses): PayrollServices => ({
             costCenter: holder?.costCenter ?? '',
             sgkWorkplace: last.sgkWorkplace,
             sgkNo: last.sgkNo,
+            email: e.email,
+            userId: e.userId,
             // Belirli süreli sözleşmenin planlanan bitişi, personel ayrılana kadar sayılmaz.
             employments: own.map((x) => ({ startDate: x.startDate, endDate: x.status === 'ended' ? x.endDate : null })),
             unusedLeaveDays: last.remainingLeave,
@@ -71,6 +73,24 @@ export const payrollServices = (bus: () => Buses): PayrollServices => ({
   maskedIban: async (employeeId) => (await bus().queries.ask(GetEmployeeIdentity, { employeeId })).iban,
   recordIbanView: (employeeId) => bus().commands.dispatch(RecordIdentityView, { employeeId }),
   iban: async (employeeId) => (await bus().queries.ask(RevealEmployeeIdentity, { employeeId })).iban,
+  async unpaidSources() {
+    if (!bus().ready('finance')) return null
+    try {
+      return new Set((await bus().queries.ask(ListPaymentRequests, { status: 'open' })).filter((r) => r.sourceType.startsWith('payroll.')).map((r) => r.sourceId))
+    } catch (error) {
+      if (error instanceof AuthorizationError) return null
+      throw error
+    }
+  },
+  async users() {
+    try {
+      return (await bus().queries.ask(ListUsers, {})).filter((u) => u.isActive).map((u) => ({ value: u.id, label: u.name }))
+    } catch (error) {
+      if (error instanceof AuthorizationError) return []
+      throw error
+    }
+  },
+  myEmployeeId: async () => (await bus().queries.ask(GetMyStaff, {}))?.employee.id,
   payments: () =>
     bus().ready('finance')
       ? {

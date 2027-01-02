@@ -61,5 +61,10 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('payroll.retro-run.read', { label: 'Fark bordrolarını görüntüle' })
   permissions.define('payroll.retro-run.manage', { label: 'Fark bordrosu aç, düzenle ve sil' })
   permissions.define('payroll.retro-run.approve', { label: 'Fark bordrosu: Onayla ve onayı geri al' })
+  permissions.define('payroll.recurring-item.read', { label: 'Sürekli ödeme ve kesintileri görüntüle' })
+  permissions.define('payroll.recurring-item.manage', { label: 'Sürekli ödeme ve kesinti ekle, değiştir ve bitir' })
+  permissions.define('payroll.contract.bulk', { label: 'Toplu zam yap ve ücret listesi aktar' })
+  permissions.define('payroll.slip.send', { label: 'Ücret pusulalarını dağıt' })
+  permissions.define('payroll.my-slip.read', { label: 'Kendi ücret pusulalarını görüntüle' })
   // atlas:permissions
 }

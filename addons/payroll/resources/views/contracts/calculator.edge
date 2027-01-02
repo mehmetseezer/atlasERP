@@ -1,0 +1,58 @@
+{{-- Bordro · Ücret hesaplayıcı: kayıt açmadan brüt, net ve maliyet (ADR-0085) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Ücret hesaplayıcı', active: true }],
+    groups: [{ caption: 'Hesap', items: [{ text: 'Hesapla', icon: 'ti ti-calculator', variant: 'primary', type: 'submit', form: 'calculator-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Ücret hesaplayıcı', breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret hesaplayıcı' }], meta: [{ text: 'Kayıt açmaz' }] })
+  @include('payroll::partials/_messages')
+  <form id="calculator-form" method="GET" action="{{ links.action }}">
+    @component('ui::components/accordion', { title: 'Ücret', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ücret' })
+          @!component('ui::components/select', { name: 'wageType', label: 'Ücret türü', value: values.wageType, error: err('wageType'), options: options.wageType, required: true })
+          @!component('ui::components/input', { name: 'amount', label: 'Aylık ücret (TL)', value: values.amount, error: err('amount'), required: true, attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/input', { name: 'month', label: 'Başladığı ay (YYYY-AA)', value: values.month, error: err('month'), required: true })
+          @!component('ui::components/input', { name: 'openingTaxBase', label: 'Yıl içinde önceki vergi matrahı (TL)', value: values.openingTaxBase, error: err('openingTaxBase'), attributes: { inputmode: 'decimal' } })
+        @end
+        @component('ui::components/field_group', { title: 'Personel' })
+          @!component('ui::components/select', { name: 'sgkStatus', label: 'SGK durumu', value: values.sgkStatus, error: err('sgkStatus'), options: options.sgkStatus, required: true })
+          @!component('ui::components/select', { name: 'incentiveId', label: 'SGK teşviki', value: values.incentiveId, error: err('incentiveId'), options: options.incentiveId })
+          @!component('ui::components/select', { name: 'disabilityDegree', label: 'Engellilik derecesi', value: values.disabilityDegree, error: err('disabilityDegree'), options: options.disabilityDegree })
+        @end
+      </div>
+    @end
+  </form>
+  @if(rows.length)
+    <div style="height: 12px"></div>
+    <div class="ax-tiles">
+      @!component('ui::components/stat_card', { title: 'İlk ay brüt (TL)', value: first.gross, icon: 'ti ti-coin' })
+      @!component('ui::components/stat_card', { title: 'İlk ay net (TL)', value: first.net, icon: 'ti ti-cash' })
+      @!component('ui::components/stat_card', { title: 'İlk ay işveren maliyeti (TL)', value: first.cost, icon: 'ti ti-building' })
+    </div>
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Yıl sonuna kadar', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Ay</th>
+          <th scope="col" class="ax-num">Brüt</th>
+          <th scope="col" class="ax-num">SGK ve işsizlik</th>
+          <th scope="col" class="ax-num">Gelir vergisi</th>
+          <th scope="col" class="ax-num">Damga vergisi</th>
+          <th scope="col" class="ax-num">Net</th>
+          <th scope="col" class="ax-num">İşveren maliyeti</th>
+        @end
+        @each(r in rows)
+          <tr>
+            @each((c, i) in r)
+              <td class="{{ i ? 'ax-num' : '' }}">{{ c }}</td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Ay boyunca tam çalışıldığı, mesai ve ek ödeme olmadığı varsayılır. Bugün kayıtlı yasal parametreler kullanılır.</p>
+  @end
+@end

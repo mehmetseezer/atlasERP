@@ -121,7 +121,7 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Olay | `accounting.entry-posted.v1` | fiş, kaynak |
 | Olay | `accounting.period-locked.v1`, `accounting.period-reopened.v1` | dönem, modül listesi |
 | Olay | `accounting.fiscal-year-closed.v1` | |
-| Genişleme noktası | `finance.can-post-on-date` (sağlar), `payroll.can-post-on-date` (sağlar), `finance.invoice-panel` ve `payroll.period-panel` (sağlar: belge ekranında muhasebe kaydı) | |
+| Genişleme noktası | `finance.can-post-on-date` (sağlar), `payroll.can-post-on-date` ve `payroll.period-steps` (sağlar), `finance.invoice-panel` ve `payroll.period-panel` (sağlar: belge ekranında muhasebe kaydı) | |
 
 ## İzinler
 

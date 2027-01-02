@@ -98,6 +98,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('payroll::contracts/index', {
     canCreate,
     reports,
+    bulk: (await ctx.can('payroll.contract.bulk')) ? [{ text: __('Toplu zam'), icon: 'ti ti-trending-up', href: ctx.url(`${PREFIX}.raise`) }, { text: __('Excel’den ücret aktar'), icon: 'ti ti-file-import', href: ctx.url(`${PREFIX}.import`) }] : [],
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
       cells: [d.number, optionLabel(hrEmployeeChoices, d.employeeId), dmy(d.validFrom), d.isMinimumWage ? __('Evet') : __('Hayır'), optionLabel(ContractWageTypeOptions, d.wageType), optionLabel(ContractWagePeriodOptions, d.wagePeriod)],

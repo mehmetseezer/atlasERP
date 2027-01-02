@@ -18,10 +18,16 @@ export interface PayrollSettingsDto {
   readonly monthlyHours: number
   /** Ödeme günü (izleyen ayın günü; 0 ayın son günü) */
   readonly paymentDay: number
+  /** Sabah hatırlatmalarını alan kullanıcı */
+  readonly responsibleUserId: string | null
+  /** BES kesintisinin ödeneceği emeklilik şirketi; boşsa ödeme talebi açılmaz */
+  readonly pensionProvider: string
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }
 
+/** İzin: payroll.settings.manage. Hatırlatmaları alabilecek kullanıcılar. */
+export const ListPayrollUsers = defineQuery<Record<string, never>, ReadonlyArray<{ readonly value: string; readonly label: string }>>('payroll.list-users.v1')
 export const GetPayrollSettings = defineQuery<Record<string, never>, PayrollSettingsDto>('payroll.get-settings.v1')
 /** Bütün alanlar birlikte yazılır; eşzamanlı düzenlemeye karşı version zorunludur. */
 export const UpdatePayrollSettings = defineCommand<

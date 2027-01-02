@@ -1,6 +1,7 @@
 /** Bordro ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
 import { ConflictError, __ } from '@atlas/kernel'
 import {
+  ID,
   InputReader,
   type CommandHandlerRegistration,
   type QueryHandlerRegistration,
@@ -8,6 +9,7 @@ import {
 } from '@atlas/sdk'
 import {
   GetPayrollSettings,
+  ListPayrollUsers,
   UpdatePayrollSettings,
   type PayrollSettingsDayBasis,
   type PayrollSettingsDto,
@@ -20,6 +22,8 @@ export type SettingsRow = {
   pay_sick_days: number
   monthly_hours: number
   payment_day: number
+  responsible_user_id: string | null
+  pension_provider: string
   version: number
   updated_at: string
 }
@@ -33,6 +37,8 @@ export const SETTINGS_DEFAULTS: PayrollSettingsDto = {
   paySickDays: false,
   monthlyHours: 225,
   paymentDay: 0,
+  responsibleUserId: null,
+  pensionProvider: '',
   version: 0,
 }
 
@@ -45,6 +51,8 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Pay
     paySickDays: row.pay_sick_days === 1,
     monthlyHours: row.monthly_hours,
     paymentDay: row.payment_day,
+    responsibleUserId: row.responsible_user_id,
+    pensionProvider: row.pension_provider,
     version: row.version,
   }
 }
@@ -56,13 +64,19 @@ export function readSettingsInput(r: InputReader) {
   const paySickDays = r.bool('paySickDays') ?? false
   const monthlyHours = r.int('monthlyHours', { required: true, min: 1, max: 300 })
   const paymentDay = r.int('paymentDay', { required: true, min: 0, max: 28 })
+  const responsibleUserId = r.text('responsibleUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
+  const pensionProvider = r.text('pensionProvider', { max: 200 }) ?? ''
   return {
     dayBasis: dayBasis as PayrollSettingsDayBasis,
     paySickDays,
     monthlyHours: monthlyHours as number,
     paymentDay: paymentDay as number,
+    ...(responsibleUserId !== undefined ? { responsibleUserId } : {}),
+    pensionProvider,
   }
 }
+
+export const listUsers = (users: () => Promise<Array<{ value: string; label: string }>>): QueryHandlerRegistration<Record<string, never>, ReadonlyArray<{ value: string; label: string }>> => ({ query: ListPayrollUsers, access: MANAGE, handle: users })
 
 export const getSettings = (
   table: ScopedTable<SettingsRow>
@@ -93,6 +107,8 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         pay_sick_days: input.paySickDays ? 1 : 0,
         monthly_hours: input.monthlyHours,
         payment_day: input.paymentDay,
+        responsible_user_id: input.responsibleUserId ?? null,
+        pension_provider: input.pensionProvider,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

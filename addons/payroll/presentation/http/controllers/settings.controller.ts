@@ -3,6 +3,7 @@ import { __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPayrollSettings,
+  ListPayrollUsers,
   UpdatePayrollSettings,
   PayrollSettingsDayBasisOptions,
   type PayrollSettingsDayBasis,
@@ -15,6 +16,8 @@ interface Values {
   paySickDays: string
   monthlyHours: string
   paymentDay: string
+  responsibleUserId: string
+  pensionProvider: string
 }
 
 const valuesOf = (s: PayrollSettingsDto): Values => ({
@@ -22,6 +25,8 @@ const valuesOf = (s: PayrollSettingsDto): Values => ({
   paySickDays: s.paySickDays ? 'true' : '',
   monthlyHours: s.monthlyHours === null ? '' : String(s.monthlyHours),
   paymentDay: s.paymentDay === null ? '' : String(s.paymentDay),
+  responsibleUserId: s.responsibleUserId ?? '',
+  pensionProvider: s.pensionProvider,
 })
 
 async function page(
@@ -30,13 +35,15 @@ async function page(
   status?: number
 ): Promise<HttpResponse> {
   const settings = await ctx.queries.ask(GetPayrollSettings, {})
+  const users = await ctx.queries.ask(ListPayrollUsers, {})
   return respond.view(
     'payroll::settings',
     {
       values: valuesOf(settings),
       version: settings.version,
       editable: true,
-      options: { dayBasis: PayrollSettingsDayBasisOptions, },
+      // Kullanıcı listesini göremeyen kendini seçebilir.
+      options: { dayBasis: PayrollSettingsDayBasisOptions, responsibleUserId: users.length || !ctx.userId ? users : [{ value: ctx.userId, label: __('Ben') }] },
       links: { action: ctx.url('settings.update') },
       ...extra,
     },
@@ -52,6 +59,8 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     paySickDays: flag(ctx.body.paySickDays) ? 'true' : '',
     monthlyHours: str(ctx.body.monthlyHours).trim(),
     paymentDay: str(ctx.body.paymentDay).trim(),
+    responsibleUserId: str(ctx.body.responsibleUserId),
+    pensionProvider: str(ctx.body.pensionProvider).trim(),
   }
   const version = Number(ctx.body.version)
   try {
@@ -60,6 +69,8 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       paySickDays: v.paySickDays === 'true',
       ...(v.monthlyHours ? { monthlyHours: Number(v.monthlyHours) } : {}),
       ...(v.paymentDay ? { paymentDay: Number(v.paymentDay) } : {}),
+      ...(v.responsibleUserId ? { responsibleUserId: v.responsibleUserId } : {}),
+      pensionProvider: v.pensionProvider,
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

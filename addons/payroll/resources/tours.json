@@ -45,6 +45,15 @@
     },
     "settings.show": {
       "text": "Bordro modülünün genel tercihleri."
+    },
+    "recurring-items.index": {
+      "text": "Yol, yemek, sendika aidatı gibi her ay yinelenen kalemler. Bir kez girilir, bordro kendiliğinden ekler."
+    },
+    "calculator.show": {
+      "text": "Bir ücretin brütünü, netini ve işveren maliyetini kayıt açmadan gösterir."
+    },
+    "my-slips.index": {
+      "text": "Size dağıtılan ücret pusulaları."
     }
   }
 }

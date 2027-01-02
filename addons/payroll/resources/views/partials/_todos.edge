@@ -1,0 +1,15 @@
+{{-- Sırada ne var: `todos` (ADR-0085) --}}
+<ul style="list-style: none; margin: 0; padding: 0">
+  @each((t, i) in todos)
+    <li style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px{{ i ? '; border-top: 1px solid var(--ax-border)' : '' }}">
+      <i class="{{ t.tone === 'danger' ? 'ti ti-alert-circle' : t.tone === 'warning' ? 'ti ti-alert-triangle' : 'ti ti-info-circle' }}" aria-hidden="true" style="font-size: 20px; color: {{ t.tone === 'danger' ? 'var(--ax-danger)' : t.tone === 'warning' ? 'var(--ax-warning)' : 'var(--ax-brand-fg)' }}"></i>
+      <div style="flex: 1 1 220px; min-width: 0">
+        <b style="display: block; font-weight: 600">{{ t.title }}</b>
+        <span style="color: var(--ax-fg-2)">{{ t.detail }}</span>
+      </div>
+      @if(t.href)
+        @!component('ui::components/button', { text: t.action, href: t.href, variant: 'secondary', size: 'sm' })
+      @end
+    </li>
+  @end
+</ul>

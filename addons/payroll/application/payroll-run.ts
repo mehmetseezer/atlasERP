@@ -20,6 +20,9 @@ import { monthlyWage } from './monthly-wage.ts'
 import type { PeriodRow, PeriodSteps } from './period.ts'
 import { periodRetro, retroRunsOver } from './retro-run.ts'
 import { loadSettings } from './settings.ts'
+import { recurringAmount, runsIn, type Basis } from '../domain/monthly-work.ts'
+import { requestDeductions, withdrawDeductions } from './deduction-payments.ts'
+import type { RecurringItemRow } from './recurring-rows.ts'
 import type { SlipRow } from './slip.ts'
 import type { TimesheetRow } from './timesheet.ts'
 import { fillPeriod, monthPeople, requireAllPeople } from './timesheet-fill.ts'
@@ -73,6 +76,7 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
   const incentives = new Map((await t.incentives.find()).map((r) => [r.id, r]))
   const adjustments = await t.adjustments.find({ period_id: period.id })
   const adjusted = groupBy(adjustments)
+  const recurring = groupBy((await t.recurringItems.find({}, { orderBy: [['from_month', 'asc']] })).filter((r) => runsIn(r, month)))
   const advances = groupBy((await t.advances.find({}, { orderBy: [['paid_on', 'asc']] })).filter((a) => a.paid_on <= to && !tl(a.remaining).isZero()))
   const garnishments = groupBy((await t.garnishments.find({ is_active: 1 })).filter((g) => g.received_on <= to && (g.kind === 'alimony' || !tl(g.remaining).isZero())))
 
@@ -98,7 +102,7 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
 
   const missing = new Set<string>()
   for (const { person, contract, timesheet } of ready) {
-    const own = adjusted(person.employeeId).map((a) => items.get(a.item_id)!)
+    const own = [...adjusted(person.employeeId), ...recurring(person.employeeId)].map((a) => items.get(a.item_id)!)
     const codes = requiredParameters({
       status: contract.sgk_status as SgkStatus,
       disability: contract.disability_degree,
@@ -134,7 +138,7 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
         overtimeHours: timesheet.overtime_hours,
         excessHours: timesheet.excess_hours,
         holidayWorkDays: timesheet.holiday_work_days,
-        ...entries(adjusted(id), items),
+        ...entries(adjusted(id), recurring(id), timesheet, items),
         besRate: contract.bes_rate,
         advances: advances(id).map(({ id, number, amount, installments, remaining }: AdvanceRow) => ({ id, number, installment: min(installmentOf(amount, installments), tl(remaining)) })),
         garnishments: garnishments(id).map((g: GarnishmentRow) => ({ id: g.id, kind: g.kind as 'execution' | 'alimony', fileNo: g.file_no, priority: g.priority, due: tl(g.kind === 'alimony' ? g.monthly_amount : g.remaining), rate: g.rate })),
@@ -152,14 +156,18 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
   return { check, slips }
 }
 
-function entries(rows: readonly AdjustmentRow[], items: ReadonlyMap<string, ItemRow>): { earnings: Earning[]; deductions: Deduction[] } {
+function entries(once: readonly AdjustmentRow[], monthly: readonly RecurringItemRow[], sheet: TimesheetRow, items: ReadonlyMap<string, ItemRow>): { earnings: Earning[]; deductions: Deduction[] } {
   const earnings: Earning[] = []
   const deductions: Deduction[] = []
-  for (const row of rows) {
-    const item = items.get(row.item_id)!
-    const common = { code: item.code, name: item.name, itemId: item.id, sourceId: null, amount: tl(row.amount) }
+  const days = { sgk: sheet.sgk_days ?? 0, worked: sheet.worked_days ?? 0 }
+  const rows = [
+    ...once.map((r) => ({ item: items.get(r.item_id)!, sourceId: null as string | null, quantity: null as string | null, amount: tl(r.amount) })),
+    ...monthly.map((r) => ({ item: items.get(r.item_id)!, sourceId: r.id, quantity: r.basis === 'fixed' ? null : String(r.basis === 'worked' ? days.worked : days.sgk), amount: recurringAmount(r.amount, r.basis as Basis, days) })),
+  ].filter((r) => !r.amount.isZero())
+  for (const { item, sourceId, quantity, amount } of rows) {
+    const common = { code: item.code, name: item.name, itemId: item.id, sourceId, amount }
     if (item.kind === 'earning')
-      earnings.push({ ...common, quantity: null, sgk: item.sgk_subject === 1, income: item.gv_subject === 1, stamp: item.dv_subject === 1, meal: item.is_meal === 1 })
+      earnings.push({ ...common, quantity, sgk: item.sgk_subject === 1, income: item.gv_subject === 1, stamp: item.dv_subject === 1, meal: item.is_meal === 1 })
     else deductions.push({ ...common, relief: item.tax_relief as Deduction['relief'] })
   }
   return { earnings, deductions }
@@ -211,6 +219,8 @@ async function writeSlips(deps: PayrollDeps, ctx: HandlerContext, period: Period
       incentive_document: incentive?.document_type ?? '',
       incentive_amount: text(s.incentiveAmount),
       employer_cost: text(s.employerCost),
+      emailed_to: '',
+      viewed_at: null,
       created_at: ctx.now().toISOString(),
     }
     await deps.t.slips.insert(row)
@@ -334,6 +344,7 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
               dueDate: row.payment_date ?? monthEnd(row.month),
               description: sourceText('{month} net ücret · {employee_no}', { month: row.month, employee_no: s.employee_no }),
             })
+      await requestDeductions(deps, row, slips)
       const deductions = await deductionLines(deps, slips)
       ctx.publish(PayrollPostedV1, {
         periodId: row.id,
@@ -354,9 +365,12 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
       const slips = await slipsOf(deps, row)
       const payments = deps.s.payments()
       if (payments) for (const s of slips) if (!tl(s.payable).isZero()) await payments.cancel(s.id)
+      await withdrawDeductions(deps, row, slips)
       await settleSources(deps, ctx, slips, -1)
       ctx.publish(PayrollReversedV1, { periodId: row.id, number: row.number, month: row.month, date, reason: row.reverse_reason })
-      return { posted_on: null }
+      // Düzeltilen pusula yeniden dağıtılır.
+      for (const s of slips) if (s.emailed_to || s.viewed_at) await t.slips.update({ id: s.id }, { emailed_to: '', viewed_at: null })
+      return { posted_on: null, slips_sent_at: null }
     },
   }
   return {

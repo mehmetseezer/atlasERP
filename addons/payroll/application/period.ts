@@ -47,6 +47,7 @@ export type PeriodRow = {
   net_total: string | null
   cost_total: string | null
   posted_on: string | null
+  slips_sent_at: string | null
   reverse_reason: string
   notes: string
   status: string
@@ -292,6 +293,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
         net_total: null,
         cost_total: null,
         posted_on: null,
+        slips_sent_at: null,
         reverse_reason: '',
         ...derived,
         status: PeriodMachine.initial,

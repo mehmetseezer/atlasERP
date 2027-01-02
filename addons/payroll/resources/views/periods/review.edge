@@ -1,0 +1,67 @@
+{{-- Bordro · Geçen ayla karşılaştırma (ADR-0085) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.period,
+    tabs: [{ label: 'Geçen ayla karşılaştır', active: true }],
+    groups: [{ caption: 'Dönem', items: [{ text: 'Döneme dön', icon: 'ti ti-arrow-left', href: links.period }] }]
+  })
+  @!component('ui::components/page_header', { title: month + ' karşılaştırması', breadcrumbs: [{ label: 'Bordro' }, { label: 'Bordro dönemi', url: links.period }, { label: 'Geçen ayla karşılaştır' }], meta: [{ text: 'Tutarlar TL' }] })
+  @if(!rows.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-arrows-diff', title: 'Hesaplanmış bordro yok', description: 'Karşılaştırma, dönem hesaplanınca dolar.' })
+  @else
+    @if(!previous)
+      @!component('ui::components/alert', { variant: 'info', message: 'Önceki ayın bordrosu yok; yalnızca sıfır ödemeler işaretlenir.', layout: 'singleline' })
+    @elseif(look)
+      @!component('ui::components/alert', { variant: 'warning', message: look + ' kişinin ödemesine bakın: nedeni bulunamayan fark ya da sıfır ödeme var.', layout: 'singleline' })
+    @else
+      @!component('ui::components/alert', { variant: 'success', message: 'Belirgin farkların hepsinin nedeni biliniyor.', layout: 'singleline' })
+    @end
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Toplamlar', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Toplam</th>
+          <th scope="col" class="ax-num">{{ previous || 'Önceki ay' }}</th>
+          <th scope="col" class="ax-num">{{ month }}</th>
+        @end
+        @each(t in totals)
+          <tr><td>{{ t.label }}</td><td class="ax-num">{{ previous ? t.previous : '' }}</td><td class="ax-num">{{ t.current }}</td></tr>
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Kişi kişi ödenecek tutar', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Personel</th>
+          <th scope="col" class="ax-num">{{ previous || 'Önceki ay' }}</th>
+          <th scope="col" class="ax-num">{{ month }}</th>
+          <th scope="col" class="ax-num">Fark</th>
+          <th scope="col">Nedeni</th>
+        @end
+        @each(r in rows)
+          <tr>
+            <td>
+              @if(r.href)
+                <a href="{{ r.href }}">{{ r.name }}</a>
+              @else
+                {{ r.name }}
+              @end
+              <span class="ax-muted">{{ r.number }}</span>
+            </td>
+            <td class="ax-num">{{ r.previous }}</td>
+            <td class="ax-num">{{ r.current }}</td>
+            <td class="ax-num">{{ previous ? r.difference : '' }}</td>
+            <td>
+              @if(r.needsLook)
+                @!component('ui::components/badge', { text: 'Bakın', variant: 'warning' })
+              @end
+              @each(x in r.reasons)
+                <div>{{ x }}</div>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

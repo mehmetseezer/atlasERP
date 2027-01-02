@@ -5,7 +5,7 @@ import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
-import { getSettings, updateSettings } from './application/settings.ts'
+import { getSettings, listUsers, updateSettings } from './application/settings.ts'
 import { parameterCommandHandlers, parameterQueryHandlers } from './application/parameter.ts'
 import { parameterExtraQueryHandlers } from './application/parameter-extras.ts'
 import { itemCommandHandlers, itemQueryHandlers } from './application/item.ts'
@@ -58,7 +58,15 @@ import { timesheetFillHandlers } from './application/timesheet-fill.ts'
 import { openTerminationHandler, terminationSteps, terminationRules } from './application/termination-calc.ts'
 import { prepareBankFileHandler, slipQueryHandlers } from './application/slip-queries.ts'
 import { payrollReportHandler } from './application/payroll-reports.ts'
-import { overviewHandler } from './application/overview.ts'
+import { agendaHandler } from './application/agenda.ts'
+import { simulateWageHandler } from './application/calculator.ts'
+import { periodEntryHandlers } from './application/period-entries.ts'
+import { periodJourneyHandler } from './application/period-journey.ts'
+import { periodReviewHandler } from './application/period-review.ts'
+import { recurringHandlers } from './application/recurring.ts'
+import { payrollReminderHandler, payrollReminders } from './application/reminders.ts'
+import { slipDeliveryHandlers } from './application/slip-delivery.ts'
+import { wageBulkHandlers } from './application/wage-bulk.ts'
 import { loadParameterPack } from './application/parameter-pack.ts'
 import { parameterPack } from './infrastructure/parameter-pack.ts'
 import { payrollServices, type Buses } from './infrastructure/adapters/services.ts'
@@ -66,6 +74,7 @@ import { registerPeopleEvents } from './infrastructure/adapters/people-events.ts
 import { PayrollPostedV1, parsePayrollPostedV1 } from './contracts/events/payroll-posted.v1.ts'
 import { PayrollReversedV1, parsePayrollReversedV1 } from './contracts/events/payroll-reversed.v1.ts'
 import { CanPostPayrollOnDate, PayrollPeriodPanel, SeveranceProvisionPanel, TerminationPanel } from './contracts/extensions.ts'
+import { PeriodSteps } from './contracts/monthly-work.ts'
 import { TerminationCalculatedV1, parseTerminationCalculatedV1 } from './contracts/events/termination-calculated.v1.ts'
 import { TerminationReversedV1, parseTerminationReversedV1 } from './contracts/events/termination-reversed.v1.ts'
 import { SEVERANCE_PROVISION, SeveranceProvisionSequence, severanceProvisionCommandHandlers, severanceProvisionQueryHandlers } from './application/severance-provision.ts'
@@ -91,6 +100,7 @@ export default defineModule({
     const t = payrollTables(ctx.data)
     const deps = { t, s: payrollServices(ready) }
     const steps = periodSteps(deps)
+    const monthly = [recurringHandlers(deps), periodEntryHandlers(deps, commandsBus), wageBulkHandlers(deps, commandsBus), slipDeliveryHandlers(deps)]
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
@@ -111,10 +121,13 @@ export default defineModule({
       loadParameterPack(t, parameterPack),
       ...severanceProvisionCommandHandlers(deps),
       ...retroRunCommandHandlers(deps),
+      ...monthly.flatMap((x): unknown[] => x.commands),
+      payrollReminderHandler(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
       getSettings(t.settings),
+      listUsers(deps.s.users),
       ...parameterQueryHandlers(t.parameters),
       ...parameterExtraQueryHandlers(t.parameters),
       ...itemQueryHandlers(t.items),
@@ -147,7 +160,11 @@ export default defineModule({
       ...slipQueryHandlers(deps),
       checkPeriodHandler(deps),
       payrollReportHandler(deps),
-      overviewHandler(deps),
+      agendaHandler(deps),
+      periodJourneyHandler(deps),
+      periodReviewHandler(deps),
+      simulateWageHandler(deps),
+      ...monthly.flatMap((x): unknown[] => x.queries),
       ...severanceProvisionQueryHandlers(deps),
       ...retroRunQueryHandlers(deps),
       terminationReleaseHandler(deps),
@@ -159,6 +176,7 @@ export default defineModule({
     registerContractPanels(ctx.extensions)
     registerEmploymentSteps(ctx.extensions)
     ctx.extensions.declare(CanPostPayrollOnDate)
+    ctx.extensions.declare(PeriodSteps)
     ctx.extensions.declare(PayrollPeriodPanel)
     ctx.extensions.declare(TerminationPanel)
     ctx.extensions.declare(SeveranceProvisionPanel)
@@ -178,6 +196,8 @@ export default defineModule({
     ctx.sequences.define(RetroRunSequence)
     ctx.customFields.target({ type: SEVERANCE_PROVISION, label: 'Kıdem karşılığı' })
     ctx.customFields.target({ type: RETRO_RUN, label: 'Fark bordrosu' })
+    ctx.jobs.register(payrollReminders.job as never)
+    ctx.jobs.schedule(payrollReminders.schedule(process.env.ATLAS_PAYROLL_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

@@ -1,48 +1,73 @@
-/** Bordro · Çalışma alanı: sıradaki dönem, engeller, onay, bu ay giren ve çıkanlar, yenilenecek parametreler. */
-import { __, translated } from '@atlas/kernel'
+/** Bordro · Çalışma alanı: yapılacaklar ve ayın adımları (ADR-0085). */
+import { __, dateText, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetPayrollOverview, PeriodMachine } from '../../../contracts/index.ts'
-import { dmy } from '../form-errors.ts'
+import { GetPayrollAgenda, PeriodMachine } from '../../../contracts/index.ts'
+import { dmy, trMoney } from '../form-errors.ts'
 // atlas:imports
 
-const LINKS: ReadonlyArray<readonly [string, string, string]> = translated([
-  ['Bordro dönemleri', 'periods.index', 'payroll.period.read'],
-  ['Puantajlar', 'timesheets.index', 'payroll.timesheet.read'],
-  ['Değişken girişler', 'adjustments.index', 'payroll.adjustment.read'],
-  ['Ücret tanımları', 'contracts.index', 'payroll.contract.read'],
-  ['Avanslar', 'advances.index', 'payroll.advance.read'],
-  ['İcralar', 'garnishments.index', 'payroll.garnishment.read'],
-  ['Kıdem ve ihbar hesabı', 'terminations.index', 'payroll.termination.read'],
-  ['Raporlar ve yasal listeler', 'reports.index', 'payroll.report.read'],
-  ['Yasal parametreler', 'parameters.index', 'payroll.parameter.read'],
-])
+type Link = readonly [label: string, route: string, permission: string]
+const GROUPS: ReadonlyArray<readonly Link[]> = [
+  translated([
+    ['Bordro dönemleri', 'periods.index', 'payroll.period.read'],
+    ['Değişken girişler', 'adjustments.index', 'payroll.adjustment.read'],
+    ['Puantajlar', 'timesheets.index', 'payroll.timesheet.read'],
+    ['Fark bordroları', 'retro-runs.index', 'payroll.retro-run.read'],
+  ]),
+  translated([
+    ['Ücret tanımları', 'contracts.index', 'payroll.contract.read'],
+    ['Sürekli ödeme ve kesintiler', 'recurring-items.index', 'payroll.recurring-item.read'],
+    ['Avanslar', 'advances.index', 'payroll.advance.read'],
+    ['İcralar', 'garnishments.index', 'payroll.garnishment.read'],
+    ['Kıdem ve ihbar hesabı', 'terminations.index', 'payroll.termination.read'],
+  ]),
+  translated([
+    ['Raporlar ve yasal listeler', 'reports.index', 'payroll.report.read'],
+    ['Yasal parametreler', 'parameters.index', 'payroll.parameter.read'],
+    ['Ödeme ve kesinti türleri', 'items.index', 'payroll.item.read'],
+    ['Ayarlar', 'settings.show', 'payroll.settings.manage'],
+    ['Ücret pusulalarım', 'my-slips.index', 'payroll.my-slip.read'],
+  ]),
+]
 const ROWS = 10
-const alarm = (n: number, color: string) => (n ? { color } : {})
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const o = await ctx.queries.ask(GetPayrollOverview, {})
-  const status = PeriodMachine.states.find((s) => s.id === o.period?.status)?.label ?? ''
-  const href = o.period ? ctx.url('periods.show', { id: o.period.id }) : ctx.url('periods.index')
+  const see = await ctx.can('payroll.period.read')
+  // Yalnızca kendi pusulasını görebilen çalışanın burada işi yoktur.
+  if (!see && (await ctx.can('payroll.my-slip.read')) && !(await ctx.can('payroll.contract.read'))) return respond.redirect(ctx.url('my-slips.index'))
+  const a = await ctx.queries.ask(GetPayrollAgenda, {})
+  const p = a.period
+  const href = p ? ctx.url('periods.show', { id: p.id }) : ctx.url('periods.index')
   const tiles = [
-    { title: o.period ? __('{month} dönemi', { month: o.period.month }) : __('Açık dönem'), value: status || __('Yok'), icon: 'ti ti-calendar-dollar', href },
-    ...(o.check ? [{ title: __('Hesaplamayı engelleyen'), value: String(o.check.blockers.length), icon: 'ti ti-alert-octagon', href, ...alarm(o.check.blockers.length, 'rose') }] : []),
-    { title: __('Onay bekleyen bordro'), value: String(o.pendingApprovals), icon: 'ti ti-checklist', href, ...alarm(o.pendingApprovals, 'amber') },
-    { title: __('Bu ay işe giren / çıkan'), value: `${o.hired.length} / ${o.left.length}`, icon: 'ti ti-users', href: ctx.url('terminations.index') },
+    { title: p ? __('{month} bordrosu', { month: dateText(p.month) }) : __('Bordro dönemi'), value: PeriodMachine.states.find((s) => s.id === p?.status)?.label ?? __('Yok'), icon: 'ti ti-calendar-dollar', href },
+    ...(p?.netTotal ? [{ title: __('Ödenecek (TL)'), value: trMoney(p.netTotal), icon: 'ti ti-cash', href }] : []),
+    ...(p?.costTotal ? [{ title: __('İşveren maliyeti (TL)'), value: trMoney(p.costTotal), icon: 'ti ti-building', href }] : []),
+    ...(p?.employeeCount ? [{ title: __('Personel'), value: String(p.employeeCount), icon: 'ti ti-users', href }] : []),
   ]
   const links: Array<{ label: string; href: string }> = []
-  for (const [label, route, permission] of LINKS) if (await ctx.can(permission)) links.push({ label, href: ctx.url(route) })
+  const groups: Array<{ title: string; links: Array<{ label: string; href: string }> }> = []
+  for (const [i, g] of GROUPS.entries()) {
+    const own: Array<{ label: string; href: string }> = []
+    for (const [label, route, permission] of g) if (await ctx.can(permission)) own.push({ label, href: ctx.url(route) })
+    if (own.length) groups.push({ title: [__('Ay'), __('Personel'), __('Rapor ve kurulum')][i]!, links: own })
+  }
   // atlas:tiles
+  if (links.length) groups.push({ title: __('Kayıtlar'), links })
   const texts = (title: string, items: readonly string[]) => (items.length ? [{ title, items: items.slice(0, ROWS), more: Math.max(items.length - ROWS, 0) }] : [])
   return respond.view('payroll::workspace', {
-    tiles: (await ctx.can('payroll.period.read')) ? tiles : [],
-    create: !o.period && (await ctx.can('payroll.period.create')) ? ctx.url('periods.new') : '',
+    tiles: see ? tiles : [],
+    todos: a.todos,
+    journey: a.steps,
+    stepsTitle: p ? __('{month} adımları', { month: dateText(p.month) }) : '',
     sections: [
-      ...texts(__('Hesaplamayı engelleyenler'), o.check?.blockers ?? []),
-      ...texts(__('Süresi dolan yasal parametreler (gelecek ay geçerli değeri yok)'), o.expiring),
-      ...texts(__('Uyarılar'), o.check?.warnings ?? []),
-      ...texts(__('Bu ay işe girenler'), o.hired.map((p) => `${p.name} · ${dmy(p.date)}`)),
-      ...texts(__('Bu ay ayrılanlar'), o.left.map((p) => `${p.name} · ${dmy(p.date)}`)),
+      ...texts(__('Hesaplamayı engelleyenler'), a.blockers),
+      ...texts(__('Uyarılar'), a.warnings),
+      ...texts(__('Bu ay işe girenler'), a.hired.map((x) => `${x.name} · ${dmy(x.date)}`)),
+      ...texts(__('Bu ay ayrılanlar'), a.left.map((x) => `${x.name} · ${dmy(x.date)}`)),
     ],
-    sideLinks: links.length ? [{ title: __('Kayıtlar'), links }] : [],
+    actions: {
+      create: a.nextMonth && (await ctx.can('payroll.period.create')) ? `${ctx.url('periods.new')}?month=${a.nextMonth}` : '',
+      calculator: (await ctx.can('payroll.contract.read')) ? ctx.url('calculator.show') : '',
+    },
+    groups,
   })
 }

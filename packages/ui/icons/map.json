@@ -285,5 +285,8 @@
   "file-type-pdf": "document_pdf",
   "flame": "fire",
   "mail-forward": "mail_arrow_forward",
-  "target": "target"
+  "target": "target",
+  "circle": "circle",
+  "repeat": "arrow_repeat_all",
+  "arrows-diff": "arrow_swap"
 }

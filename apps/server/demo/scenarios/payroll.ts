@@ -27,6 +27,13 @@ export async function payrollSetup(d: Demo): Promise<void> {
   // Avans finansta ödeme talebidir; ödenince 196'ya yazılır, bordro kesintisi kapatır
   const advances = (await w.ask(finance.ListPaymentRequests, { status: 'open' })).filter((r) => r.sourceType === 'payroll.advance')
   await w.run(finance.PayPaymentRequests, { ids: advances.map((r) => r.id), bankAccountId: d.company.bank }, 'finans')
+  // Her ay yinelenen kalemler bir kez girilir, bordro kendiliğinden ekler
+  const items = new Map((await w.ask(payroll.ListItems, {})).map((i) => [i.code, i.id]))
+  const everyone = PEOPLE.map((p) => of(p.key))
+  await w.run(payroll.AddRecurringItems, { employeeIds: everyone, itemId: items.get('YOL')!, amount: '2400', basis: 'days', fromMonth: first.month, note: 'Yol yardımı' }, 'ik')
+  await w.run(payroll.AddRecurringItems, { employeeIds: [of('teknisyen'), of('surucu')], itemId: items.get('SENDIKA')!, amount: '450', basis: 'fixed', fromMonth: first.month }, 'ik')
+  const settings = await w.ask(payroll.GetPayrollSettings, {})
+  await w.run(payroll.UpdatePayrollSettings, { dayBasis: settings.dayBasis, paySickDays: settings.paySickDays, monthlyHours: settings.monthlyHours, paymentDay: 5, pensionProvider: 'Örnek Emeklilik A.Ş.', version: settings.version })
   await w.run(payroll.CreateGarnishment, { employeeId: of('teknisyen'), kind: 'execution', fileNo: 'DEMO-2417', office: 'Örnek İcra Dairesi', receivedOn: w.day(-119), total: '42000', priority: 1, isActive: true }, 'ik')
 }
 
@@ -63,6 +70,8 @@ export async function payrollMonths(d: Demo): Promise<void> {
     await w.at(end + 5, '10:15')
     const due = (await w.ask(finance.ListPaymentRequests, { status: 'open' })).filter((r) => r.sourceType.startsWith('payroll'))
     if (due.length) await w.run(finance.PayPaymentRequests, { ids: due.map((r) => r.id), bankAccountId: company.bank }, 'finans')
+    const posted = await w.ask(payroll.GetPeriod, { id })
+    await w.run(payroll.SendSlips, { periodId: id, version: posted.version, email: true }, 'ik')
   }
   await w.at(0, '08:10')
   await prepare(w.day().slice(0, 7))

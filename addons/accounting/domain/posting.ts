@@ -201,6 +201,8 @@ const PAID_DEBTS: Readonly<Record<string, AccountRole>> = {
   'payroll.slip': 'payroll_net',
   'payroll.termination': 'payroll_net',
   'payroll.advance': 'cash_employee_advance',
+  'payroll.garnishment': 'payroll_garnishment',
+  'payroll.pension': 'payroll_pension',
   'logistics.advance': 'cash_employee_advance',
   hr: 'expense_payable',
   'hr.expense': 'expense_payable',

@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'Bordro dönemi' : 'Yeni bordro dönemi', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : []), ...(detail && (detail.fill || detail.print || detail.reports) ? [{ caption: 'Dönem', items: [...(detail.fill ? [{ text: 'Puantajı yenile', icon: 'ti ti-refresh', type: 'submit', form: 'fill-form' }] : []), ...(detail.print ? [{ text: 'Pusulalar', icon: 'ti ti-printer', href: detail.print }] : []), ...(detail.reports ? [{ text: 'Raporlar', icon: 'ti ti-report-analytics', href: detail.reports }] : [])] }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : []), ...(detail && (detail.entries || detail.fill || detail.print || detail.reports) ? [{ caption: 'Dönem', items: [...(detail.entries ? [{ text: 'Ay girişleri', icon: 'ti ti-table', href: detail.entries }] : []), ...(detail.review ? [{ text: 'Geçen ayla karşılaştır', icon: 'ti ti-arrows-diff', href: detail.review }] : []), ...(detail.delivery ? [{ text: 'Pusula dağıtımı', icon: 'ti ti-send', href: detail.delivery }] : []), ...(detail.fill ? [{ text: 'Puantajı yenile', icon: 'ti ti-refresh', type: 'submit', form: 'fill-form' }] : []), ...(detail.print ? [{ text: 'Pusulalar', icon: 'ti ti-printer', href: detail.print }] : []), ...(detail.reports ? [{ text: 'Raporlar', icon: 'ti ti-report-analytics', href: detail.reports }] : [])] }] : [])]
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
@@ -29,6 +29,11 @@
       @end
     @end
     <div style="height: 12px"></div>
+  @end
+  @if(journey.length)
+    @component('ui::components/accordion', { title: 'Ayın adımları', open: true, flush: true })
+      @include('payroll::partials/_steps')
+    @end
   @end
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}

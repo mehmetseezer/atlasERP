@@ -13,6 +13,7 @@ import {
   PostPeriod,
   ReversePeriod,
   PeriodMachine,
+  GetPeriodJourney,
   PayrollPeriodPanel,
   type PeriodDto,
   type PeriodInput,
@@ -129,6 +130,7 @@ async function form(
       ...flow,
       approval: record ? approvalState(record) : null,
       detail: record ? await periodDetail(ctx, record) : null,
+      journey: record ? await ctx.queries.ask(GetPeriodJourney, { periodId: record.id }) : [],
       panels: record ? await ctx.panels(PayrollPeriodPanel, { periodId: record.id, status: record.status }) : [],
       ...extra,
       links: {
@@ -165,7 +167,8 @@ const inputOf = (v: Values) =>
     notes: v.notes,
   }) as PeriodInput
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+/** Çalışma alanı açılacak ayı adreste verir. */
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, { month: str(ctx.query.month).slice(0, 7) }, {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)

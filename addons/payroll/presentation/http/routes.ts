@@ -30,6 +30,10 @@ import { GetSeveranceProvision } from '../../contracts/severance-provision.ts'
 import * as provisions from './controllers/severance-provisions.controller.ts'
 import { GetRetroRun } from '../../contracts/retro-run.ts'
 import * as retroRuns from './controllers/retro-runs.controller.ts'
+import * as monthly from './controllers/monthly.controller.ts'
+import * as wages from './controllers/wages.controller.ts'
+import * as recurring from './controllers/recurring.controller.ts'
+import * as mySlips from './controllers/my-slips.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -101,6 +105,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/contracts', 'contracts.index', p('payroll.contract.read'), contract.index],
     ['GET', '/contracts/new', 'contracts.new', p('payroll.contract.create'), contract.create],
     ['GET', '/contracts/export', 'contracts.export', p('payroll.contract.export'), contractReports.exportAll],
+    ['GET', '/contracts/raise', 'contracts.raise', p('payroll.contract.bulk'), wages.raise],
+    ['POST', '/contracts/raise', 'contracts.apply-raise', p('payroll.contract.bulk'), wages.applyRaise],
+    ['GET', '/contracts/import', 'contracts.import', p('payroll.contract.bulk'), wages.importForm],
+    ['POST', '/contracts/import', 'contracts.run-import', p('payroll.contract.bulk'), wages.runImport],
     ['POST', '/contracts', 'contracts.store', p('payroll.contract.create'), contract.store],
     ['GET', '/contracts/:id', 'contracts.show', p('payroll.contract.read'), contract.show],
     ['POST', '/contracts/:id', 'contracts.update', p('payroll.contract.update'), contract.update],
@@ -182,6 +190,22 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/retro-runs/:id/people/:employeeId/delete', 'retro-runs.remove-person', p('payroll.retro-run.manage'), retroRuns.removePerson],
     ['POST', '/retro-runs/:id/approve', 'retro-runs.approve', p('payroll.retro-run.approve'), retroRuns.act('approve')],
     ['POST', '/retro-runs/:id/reopen', 'retro-runs.reopen', p('payroll.retro-run.approve'), retroRuns.act('reopen')],
+    ['GET', '/calculator', 'calculator.show', p('payroll.contract.read'), wages.calculator],
+    ['GET', '/periods/:id/entries', 'periods.entries', p('payroll.timesheet.read'), monthly.entries],
+    ['POST', '/periods/:id/entries', 'periods.save-entries', p('payroll.timesheet.update'), monthly.saveEntries],
+    ['GET', '/periods/:id/entries/import', 'periods.import-entries', p('payroll.adjustment.create'), monthly.importForm],
+    ['POST', '/periods/:id/entries/import', 'periods.run-import', p('payroll.adjustment.create'), monthly.runImport],
+    ['GET', '/periods/:id/review', 'periods.review', p('payroll.period.read'), monthly.review],
+    ['GET', '/periods/:id/delivery', 'periods.delivery', p('payroll.slip.send'), monthly.delivery],
+    ['POST', '/periods/:id/delivery', 'periods.send-slips', p('payroll.slip.send'), monthly.sendSlips],
+    ['GET', '/recurring-items', 'recurring-items.index', p('payroll.recurring-item.read'), recurring.index],
+    ['GET', '/recurring-items/new', 'recurring-items.new', p('payroll.recurring-item.manage'), recurring.create],
+    ['POST', '/recurring-items', 'recurring-items.store', p('payroll.recurring-item.manage'), recurring.store],
+    ['GET', '/recurring-items/:id', 'recurring-items.edit', p('payroll.recurring-item.manage'), recurring.edit],
+    ['POST', '/recurring-items/:id', 'recurring-items.update', p('payroll.recurring-item.manage'), recurring.update],
+    ['POST', '/recurring-items/:id/delete', 'recurring-items.destroy', p('payroll.recurring-item.manage'), recurring.destroy],
+    ['GET', '/my-slips', 'my-slips.index', p('payroll.my-slip.read'), mySlips.index],
+    ['GET', '/my-slips/:id', 'my-slips.open', p('payroll.my-slip.read'), mySlips.open],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

@@ -1,0 +1,67 @@
+{{-- Bordro · Ayın girişleri: bütün personel tek tabloda (ADR-0085) --}}
+@let(bad = (f, id) => failure && failure.fields[f + '.' + id])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.period,
+    tabs: [{ label: 'Ay girişleri', active: true }],
+    groups: [{ caption: 'Girişler', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entries-form' }] : []), ...(links.importing ? [{ text: 'Excel’den aktar', icon: 'ti ti-file-import', href: links.importing }] : []), ...(links.adjustment ? [{ text: 'Ödeme ya da kesinti ekle', icon: 'ti ti-plus', href: links.adjustment }] : []), { text: 'Döneme dön', icon: 'ti ti-x', href: links.period }] }]
+  })
+  @!component('ui::components/page_header', { title: month + ' girişleri', breadcrumbs: [{ label: 'Bordro' }, { label: 'Bordro dönemleri', url: links.period }, { label: 'Ay girişleri' }], meta: [{ text: rows.length + ' personel' }] })
+  @include('payroll::partials/_messages')
+  @if(!rows.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Puantaj yok', description: 'Dönem sayfasındaki "Puantajı yenile" düğmesi çalışan personeli getirir.' })
+  @else
+    <p class="ax-muted" style="margin: 0 0 12px">Eksik günü değiştirirseniz not yazın; çalışılan gün kendiliğinden bulunur. Onaylı izin ve raporlar puantaja kendiliğinden işlenir.</p>
+    <form id="entries-form" method="POST" action="{{ links.action }}">
+      {{ csrfField() }}
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Personel</th>
+          <th scope="col" class="ax-num">Ücret günü</th>
+          <th scope="col" style="white-space: normal">Ücretsiz izin</th>
+          <th scope="col">Rapor</th>
+          <th scope="col" style="white-space: normal">Eksik gün nedeni</th>
+          <th scope="col" style="white-space: normal">Fazla mesai (saat)</th>
+          <th scope="col" style="white-space: normal">Fazla süre (saat)</th>
+          <th scope="col" style="white-space: normal">Tatilde çalışma (gün)</th>
+          <th scope="col">Not</th>
+          <th scope="col">Ödeme ve kesintiler</th>
+        @end
+        @each(r in rows)
+          <tr>
+            <td style="min-width: 190px">
+              <input type="hidden" name="version_{{ r.timesheetId }}" value="{{ r.version }}" {{ editable ? '' : 'disabled' }} />
+              <a href="/payroll/timesheets/{{ r.timesheetId }}">{{ r.name }}</a>
+              <div class="ax-muted">{{ r.number }}{{ r.department ? ' · ' + r.department : '' }}</div>
+            </td>
+            <td class="ax-num">{{ r.sgkDays }}</td>
+            @each(f in [['unpaidLeaveDays', 'ücretsiz izin günü', 'numeric'], ['sickDays', 'rapor günü', 'numeric']])
+              <td><input class="ax-input ax-input--sm {{ bad(f[0], r.timesheetId) ? 'ax-input--invalid' : '' }}" name="{{ f[0] }}_{{ r.timesheetId }}" value="{{ r.values[f[0]] }}" inputmode="{{ f[2] }}" autocomplete="off" aria-label="{{ r.name }} {{ f[1] }}" title="{{ bad(f[0], r.timesheetId) || '' }}" style="width: 64px; text-align: right" {{ editable ? '' : 'readonly' }} /></td>
+            @end
+            <td>
+              <select class="ax-input ax-input--sm {{ bad('missingDayCode', r.timesheetId) ? 'ax-input--invalid' : '' }}" name="missingDayCode_{{ r.timesheetId }}" aria-label="{{ r.name }} eksik gün nedeni" style="width: 150px" {{ editable ? '' : 'disabled' }}>
+                @each(c in codes)
+                  <option value="{{ c.value }}" {{ c.value === r.values.missingDayCode ? 'selected' : '' }}>{{ c.label }}</option>
+                @end
+              </select>
+            </td>
+            @each(f in [['overtimeHours', 'fazla mesai saati'], ['excessHours', 'fazla süre saati'], ['holidayWorkDays', 'tatilde çalışılan gün']])
+              <td><input class="ax-input ax-input--sm {{ bad(f[0], r.timesheetId) ? 'ax-input--invalid' : '' }}" name="{{ f[0] }}_{{ r.timesheetId }}" value="{{ r.values[f[0]] }}" inputmode="decimal" autocomplete="off" aria-label="{{ r.name }} {{ f[1] }}" title="{{ bad(f[0], r.timesheetId) || '' }}" style="width: 60px; text-align: right" {{ editable ? '' : 'readonly' }} /></td>
+            @end
+            <td><input class="ax-input ax-input--sm {{ bad('note', r.timesheetId) ? 'ax-input--invalid' : '' }}" name="note_{{ r.timesheetId }}" value="{{ r.values.note }}" maxlength="200" aria-label="{{ r.name }} notu" title="{{ bad('note', r.timesheetId) || '' }}" style="width: 120px" {{ editable ? '' : 'readonly' }} /></td>
+            <td>
+              @each(i in r.items)
+                <div style="max-width: 190px; white-space: normal">
+                  {{ i.text }}
+                  @if(i.isRecurring)
+                    <span class="ax-muted">sürekli</span>
+                  @end
+                </div>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    </form>
+  @end
+@end

@@ -581,7 +581,6 @@
   "en az bir satırda yapılan miktar girin": "enter a quantity done on at least one line",
   "en az bir sayım girişi": "at least one count entry",
   "en az miktardan küçük olamaz": "cannot be lower than the minimum quantity",
-  "en çok 2 ondalıklı sayı": "a number with at most 2 decimals",
   "en çok 200 satır": "at most 200 lines",
   "en çok 4 ondalık": "at most 4 decimals",
   "en çok 4 ondalık, eksi olamaz": "at most 4 decimals, cannot be negative",

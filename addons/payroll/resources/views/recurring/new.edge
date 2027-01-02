@@ -1,0 +1,58 @@
+{{-- Bordro · Yeni sürekli ödeme ya da kesinti, seçilen herkese (ADR-0085) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Yeni sürekli ödeme', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Seçilenlere ekle', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Yeni sürekli ödeme', breadcrumbs: [{ label: 'Bordro' }, { label: 'Sürekli ödeme ve kesintiler', url: links.index }, { label: 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  @each(s in skipped)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      Eklenmedi: {{ s }}
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Ödeme ya da kesinti', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ne kadar' })
+          @!component('ui::components/select', { name: 'itemId', label: 'Tür', value: values.itemId, error: err('itemId'), options: options.itemId, searchable: true, required: true })
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar (TL)', value: values.amount, error: err('amount'), required: true, attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/select', { name: 'basis', label: 'Hesabı', value: values.basis, error: err('basis'), options: options.basis, required: true })
+        @end
+        @component('ui::components/field_group', { title: 'Ne zaman' })
+          @!component('ui::components/input', { name: 'fromMonth', label: 'İlk ay (YYYY-AA)', value: values.fromMonth, error: err('fromMonth'), required: true })
+          @!component('ui::components/input', { name: 'toMonth', label: 'Son ay (YYYY-AA)', value: values.toMonth, error: err('toMonth'), hint: 'Boş bırakılırsa siz bitirene kadar sürer' })
+          @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: err('note') })
+        @end
+      </div>
+    @end
+    @if(err('employeeIds'))
+      @!component('ui::components/alert', { variant: 'danger', message: 'Personel: ' + err('employeeIds'), layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    <div x-data="{ all(on) { this.$root.querySelectorAll('input[name=\'employeeIds[]\']').forEach((x) => (x.checked = on)) } }">
+      @component('ui::components/accordion', { title: 'Kimlere', open: true, flush: true, summary: [{ label: 'Personel', value: String(people.length) }] })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col"><input type="checkbox" aria-label="Hepsini seç" x-on:change="all($event.target.checked)" /></th>
+            <th scope="col">No</th>
+            <th scope="col">Personel</th>
+            <th scope="col">Departman</th>
+          @end
+          @each(p in people)
+            <tr>
+              <td><input type="checkbox" name="employeeIds[]" value="{{ p.employeeId }}" aria-label="{{ p.name }}" {{ p.chosen ? 'checked' : '' }} /></td>
+              <td>{{ p.number }}</td>
+              <td>{{ p.name }}</td>
+              <td>{{ p.department }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    </div>
+  </form>
+@end
