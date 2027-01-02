@@ -108,3 +108,48 @@ export async function closings({ w, company }: Demo): Promise<void> {
   await count()
   if (offset + 1 >= 0) await w.at(0, '08:00').then(() => w.run(finance.PostFxRevaluation, { date: w.day(offset) }, 'finans'))
 }
+
+/** Tahsilat takibi: tutulmayan söz, günü beklenen söz, itiraz ve yanıtsız hatırlatma; Bilim Koleji henüz aranmamıştır */
+export async function collections({ w, partners }: Demo): Promise<void> {
+  const note = (partnerId: string, more: Omit<finance.CollectionNoteInput, 'partnerId' | 'channel'> & { channel?: finance.CollectionChannelDto }) =>
+    w.run(finance.AddCollectionNote, { channel: 'call', ...more, partnerId }, 'finans')
+  await w.at(-19, '11:20')
+  await note(partners.marmara, { result: 'unreachable', followUpOn: w.day(-12), note: 'Santral bağladı, muhasebe açmadı' })
+  await w.at(-12, '14:10')
+  await note(partners.marmara, { result: 'promised', promiseDate: w.day(-4), promiseAmount: '400000', contactName: 'Sibel Aras', note: 'Hakedişleri yatınca yarısını ödeyecekler' })
+  await w.at(-7, '09:30')
+  const draft = await w.ask(finance.GetReminderDraft, { partnerId: partners.akdeniz })
+  await w.run(finance.SendPaymentReminder, { partnerId: partners.akdeniz, recipient: draft.recipient, subject: draft.subject, body: draft.body }, 'finans')
+  await w.at(-2, '10:40')
+  await note(partners.delta, { result: 'disputed', followUpOn: w.day(4), contactName: 'Ali Demir', note: 'İki masa çizik gelmiş, değişene kadar ödemiyorlar' })
+  await note(partners.ege, { result: 'promised', promiseDate: w.day(5), promiseAmount: '300000', contactName: 'Barış Tekin', channel: 'visit' })
+}
+
+/** Ödemesi durdurulan fatura: lambaların bir kısmı kırık geldi */
+export async function heldBill({ w, partners }: Demo): Promise<void> {
+  await w.at(-3, '11:45')
+  const bill = (await w.ask(finance.ListVendorBills, { status: 'posted' })).find((b) => b.partnerId === partners.aydinlatma && Number(b.residual) > 0)
+  if (bill) await w.act(finance.HoldVendorBill, bill, { reason: 'Altı lamba kırık geldi, iade faturası bekleniyor' }, 'finans')
+}
+
+/** Düzenli ödemeler: araç kredisi, SGK, vergi, kira ve elektrik; kredinin geçen taksitleri ödenmiştir */
+export async function plannedPayments({ w, partners, company }: Demo): Promise<void> {
+  const plan = (input: finance.PlannedPaymentInput) => w.run(finance.CreatePlannedPayment, input, 'finans')
+  await w.at(-95, '10:00')
+  const loan = await w.run(finance.CreateBankAccount, { code: 'KRD-ARAC', name: 'Araç kredisi', currencyCode: 'TRY', type: 'loan' }, 'finans')
+  const use = await w.run(finance.CreateCashEntry, { type: 'transfer', date: w.day(-95), amount: '900000', description: 'Araç kredisi kullanımı', bankAccountId: loan.id, targetBankAccountId: company.bank }, 'finans')
+  await w.act(finance.PostCashEntry, use, {}, 'finans')
+  let credit = await plan({ name: 'Araç kredisi taksiti', kind: 'loan', loanAccountId: loan.id, amount: '48500', frequency: 'monthly', nextDate: w.day(-90), endDate: w.day(600), bankAccountId: company.bank })
+  for (const interest of ['26100', '25350', '24580']) {
+    await w.at(w.time.offset(credit.dueDate), '11:00')
+    await w.act(finance.PayPlannedPayment, credit, { amount: credit.amount, interest, bankAccountId: company.bank }, 'finans')
+    credit = await w.ask(finance.GetPlannedPayment, { id: credit.id })
+  }
+  await w.at(-1, '16:00')
+  // Biten ayın beyannameleri izleyen ayın 26'sına kadar ödenir; ödenmiş aylar atlanır.
+  const declared = w.time.finishedMonths(-60).map((m) => m.end + 25).find((offset) => offset >= 0) ?? 20
+  await plan({ name: 'KDV ve muhtasar', kind: 'entry', purpose: 'tax', amount: '240000', frequency: 'monthly', nextDate: w.day(declared), bankAccountId: company.bank })
+  await plan({ name: 'SGK primi', kind: 'entry', purpose: 'social_security', amount: '310000', frequency: 'monthly', nextDate: w.day(declared), bankAccountId: company.bank })
+  await plan({ name: 'Fabrika ve ofis kirası', kind: 'partner', partnerId: partners.plaza, amount: '114000', frequency: 'monthly', nextDate: w.day(8) })
+  await plan({ name: 'Elektrik', kind: 'partner', partnerId: partners.enerji, amount: '52000', frequency: 'monthly', nextDate: w.day(14) })
+}

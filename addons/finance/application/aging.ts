@@ -109,13 +109,13 @@ export const overdueOf = (slices: readonly OpenSlice[], date: string): Money =>
 
 // --- Yaşlandırma raporu -------------------------------------------------------------------------
 
-type Side = 'receivable' | 'payable'
+export type Side = 'receivable' | 'payable'
 
 /**
  * Kalemin rapordaki yeri: satış ve satış iadesi alacak, alış ve alış iadesi borç raporundadır. İade
  * ve dağıtılmamış tahsilat/ödeme vade dilimine girmez, düşülecek tutar olarak ayrı gösterilir.
  */
-function placeOf(s: OpenSlice, types: ReadonlyMap<string, InvoiceType>): { side: Side; unapplied: boolean } {
+export function placeOf(s: OpenSlice, types: ReadonlyMap<string, InvoiceType>): { side: Side; unapplied: boolean } {
   const debit = isDebit(s.entry)
   if (isSettling(s.entry.doc_type)) return { side: debit ? 'payable' : 'receivable', unapplied: true }
   const type = types.get(s.entry.doc_id)
@@ -133,7 +133,7 @@ const emptySums = (): Sums => ({
   unapplied: zero(),
 })
 
-function amounts(s: Sums): AgingAmountsDto {
+export function agingAmounts(s: Sums): AgingAmountsDto {
   const overdue = s.d30.add(s.d60).add(s.d90).add(s.over90)
   const total = overdue.add(s.notDue)
   const text = (m: Money) => m.toDecimalString()
@@ -148,6 +148,38 @@ function amounts(s: Sums): AgingAmountsDto {
     unapplied: text(s.unapplied),
     net: text(total.subtract(s.unapplied)),
   }
+}
+
+/** Rapor satırları: carinin seçilen yöndeki açık kalemleri, vade dilimine göre */
+export async function agingRows(
+  deps: FinanceDeps,
+  entries: readonly LedgerRow[],
+  side: Side,
+  asOf: string,
+  partnerId?: string
+): Promise<{ totals: Sums; partners: ReadonlyMap<string, { sums: Sums; oldest: number }> }> {
+  const slices = await openSlicesAt(deps, entries, asOf, partnerId)
+  const types = await invoiceTypes(
+    deps,
+    slices.map((s) => s.entry)
+  )
+  const totals = emptySums()
+  const partners = new Map<string, { sums: Sums; oldest: number }>()
+  for (const s of slices) {
+    const place = placeOf(s, types)
+    if (place.side !== side) continue
+    const id = s.entry.partner_id
+    const row = partners.get(id) ?? { sums: emptySums(), oldest: 0 }
+    partners.set(id, row)
+    const key = place.unapplied ? 'unapplied' : bucketOf(s.dueDate, asOf)
+    // Raporun kendi yönü pozitiftir; düşülecek tutar ters yöndedir ve o da pozitif yazılır.
+    const natural = side === 'receivable' ? s.local : s.local.negate()
+    const value = place.unapplied ? natural.negate() : natural
+    row.sums[key] = row.sums[key].add(value)
+    totals[key] = totals[key].add(value)
+    if (!place.unapplied) row.oldest = Math.max(row.oldest, daysBetween(s.dueDate, asOf))
+  }
+  return { totals, partners }
 }
 
 export function agingQueryHandlers(deps: FinanceDeps) {
@@ -168,36 +200,16 @@ export function agingQueryHandlers(deps: FinanceDeps) {
         deps.t.ledger.find(input.partnerId ? { partner_id: input.partnerId } : {}),
         partnerNames(deps),
       ])
-      const slices = await openSlicesAt(deps, entries, asOf, input.partnerId)
-      const types = await invoiceTypes(
-        deps,
-        slices.map((s) => s.entry)
-      )
-      const totals = emptySums()
-      const partners = new Map<string, { sums: Sums; oldest: number }>()
-      for (const s of slices) {
-        const place = placeOf(s, types)
-        if (place.side !== input.side) continue
-        const id = s.entry.partner_id
-        const row = partners.get(id) ?? { sums: emptySums(), oldest: 0 }
-        partners.set(id, row)
-        const key = place.unapplied ? 'unapplied' : bucketOf(s.dueDate, asOf)
-        // Raporun kendi yönü pozitiftir; düşülecek tutar ters yöndedir ve o da pozitif yazılır.
-        const natural = input.side === 'receivable' ? s.local : s.local.negate()
-        const value = place.unapplied ? natural.negate() : natural
-        row.sums[key] = row.sums[key].add(value)
-        totals[key] = totals[key].add(value)
-        if (!place.unapplied) row.oldest = Math.max(row.oldest, daysBetween(s.dueDate, asOf))
-      }
+      const { totals, partners } = await agingRows(deps, entries, input.side, asOf, input.partnerId)
       const rows: AgingRowDto[] = [...partners.entries()].map(([partnerId, p]) => ({
         partnerId,
         partnerCode: names.get(partnerId)?.code ?? '',
         partnerName: names.get(partnerId)?.name ?? '',
         oldestDays: p.oldest,
-        ...amounts(p.sums),
+        ...agingAmounts(p.sums),
       }))
       rows.sort((a, b) => a.partnerName.localeCompare(b.partnerName, 'tr'))
-      return { side: input.side, asOf, rows, totals: amounts(totals) }
+      return { side: input.side, asOf, rows, totals: agingAmounts(totals) }
     },
   }
   return [report]

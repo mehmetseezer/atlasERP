@@ -20,13 +20,16 @@ import {
   GetInvoice,
   GetInvoiceLookups,
   GetVendorBillLookups,
+  GetPartnerAccount,
   GetPartnerBalance,
   GetVendorBill,
+  HoldVendorBill,
   InvoicePanel,
   ListInvoices,
   ListVendorBills,
   PostInvoice,
   PostVendorBill,
+  ReleaseVendorBill,
   SaveInvoiceLines,
   SaveReturnLines,
   SaveVendorBillLines,
@@ -46,6 +49,7 @@ import {
 } from '../../../contracts/index.ts'
 import { costKindOptions, sourceLabel } from '../accounts.ts'
 import { settlementRows } from '../settlements.ts'
+import { invoiceView } from '../signals.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
 export const INVOICE_STATUS: Record<string, { text: string; variant: string }> = translated({
@@ -235,7 +239,7 @@ function screenOf(k: Kind, returning: boolean, type?: string) {
 
 const badges = (d: InvoiceDto) => ({
   badge: INVOICE_STATUS[d.status] ?? { text: d.status, variant: 'neutral' },
-  payment: d.paymentState ? PAYMENT[d.paymentState] : null,
+  payment: d.holdReason ? { text: __('Ödemesi durduruldu'), variant: 'warning' } : d.paymentState ? PAYMENT[d.paymentState] : null,
 })
 const listStatus = (ctx: HttpRequestContext) => {
   const status = str(ctx.query.status)
@@ -342,7 +346,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
     extra: FormExtra,
     status?: number
   ): Promise<HttpResponse> {
-    const [lookups, canCreate, canUpdate, canDelete, canPost, canCancel, canLedger, canPay] = await Promise.all([
+    const [lookups, canCreate, canUpdate, canDelete, canPost, canCancel, canLedger, canPay, canHold, canSettle] = await Promise.all([
       ctx.queries.ask(k.lookups, {}),
       ctx.can(k.perm.create),
       ctx.can(k.perm.update),
@@ -351,6 +355,8 @@ export function invoiceController(side: 'sales' | 'purchase') {
       ctx.can(k.perm.cancel),
       ctx.can('finance.ledger.read'),
       ctx.can('finance.payment.create'),
+      ctx.can('finance.vendor-bill.hold'),
+      ctx.can('finance.payment.post'),
     ])
     let balance: PartnerBalanceDto | undefined
     if (doc && canLedger) balance = await ctx.queries.ask(GetPartnerBalance, { partnerId: doc.partnerId })
@@ -359,16 +365,29 @@ export function invoiceController(side: 'sales' | 'purchase') {
     const screen = screenOf(k, returning, doc?.type ?? values.document)
     const { direction } = screen
     const editable = (doc ? canUpdate : canCreate) && s === 'draft'
+    const open = !!doc && s === 'posted' && Number(doc.residual) > 0
+    const payHref = open && canPay && !doc.holdReason ? `${ctx.url(direction === 'out' ? 'receipts.new' : 'payments.new')}?invoice=${doc.id}&side=${side}` : ''
+    const holdable = open && direction === 'in' && side === 'purchase' && canHold
+    const account = open && canLedger && !returning ? await ctx.queries.ask(GetPartnerAccount, { id: doc.partnerId }) : null
+    const view = doc
+      ? invoiceView({
+          doc,
+          collects: direction === 'out',
+          numberMissing: !!screen.numberLabel && !returning && !doc.supplierInvoiceNo,
+          unapplied: account ? (direction === 'out' ? account.receivable : account.payable).unapplied : '',
+          canPost,
+          canSettle,
+          canRelease: holdable,
+          payHref,
+          partnerHref: ctx.url('partners.show', { id: doc.partnerId }),
+        })
+      : { steps: [], todos: [] }
     const actions: Array<{ text: string; icon: string; form?: string; href?: string }> = []
     if (doc) {
       if (s === 'draft' && canPost && doc.lines.length)
         actions.push({ text: __('Kesinleştir'), icon: 'ti ti-circle-check', form: 'act-post' })
-      if (s === 'posted' && canPay && Number(doc.residual) > 0)
-        actions.push({
-          text: direction === 'out' ? __('Tahsil et') : __('Öde'),
-          icon: 'ti ti-cash',
-          href: `${ctx.url(direction === 'out' ? 'receipts.new' : 'payments.new')}?invoice=${doc.id}&side=${side}`,
-        })
+      if (payHref) actions.push({ text: direction === 'out' ? __('Tahsil et') : __('Öde'), icon: 'ti ti-cash', href: payHref })
+      if (holdable) actions.push(doc.holdReason ? { text: __('Ödemeye aç'), icon: 'ti ti-player-play', form: 'act-release' } : { text: __('Ödemeyi durdur'), icon: 'ti ti-player-pause', href: '#hold' })
       if (s === 'posted' && doc.type === k.type && canCreate)
         actions.push({ text: __('İade faturası aç'), icon: 'ti ti-arrow-back-up', form: 'act-return' })
       if (s === 'posted' && canCancel) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', href: '#cancel' })
@@ -414,6 +433,8 @@ export function invoiceController(side: 'sales' | 'purchase') {
         ...extra,
         deletable: !!doc && canDelete && s === 'draft',
         actions,
+        steps: view.steps,
+        todos: view.todos,
         badge: doc ? (INVOICE_STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
         payment: doc?.paymentState ? PAYMENT[doc.paymentState] : null,
         partner: lookups.partners.find((p) => p.id === (doc?.partnerId ?? values.partnerId)) ?? null,
@@ -559,6 +580,8 @@ export function invoiceController(side: 'sales' | 'purchase') {
     header: __('Fatura kaydedildi.'),
     lines: __('Satırlar güncellendi; vergi dökümü yeniden hesaplandı.'),
     cancel: __('Fatura iptal edildi; cari hesaba ters kayıt yazıldı.'),
+    hold: __('Faturanın ödemesi durduruldu; ödeme önerisine ve otomatik kapatmaya girmez.'),
+    release: __('Fatura yeniden ödemeye açıldı.'),
     return: __('İade taslağı açıldı. İade miktarlarını kontrol edip kesinleştirin.'),
     quantities: __('İade miktarları güncellendi; vergi dökümü yeniden hesaplandı.'),
   }
@@ -658,7 +681,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
     }
   }
 
-  /** Süreç düğmeleri: kesinleştir, iptal et, iade aç. */
+  /** Süreç düğmeleri: kesinleştir, iptal et, iade aç, ödemeyi durdur ve aç. */
   async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
     const doc = await load(ctx)
     const action = ctx.params.action ?? ''
@@ -666,13 +689,18 @@ export function invoiceController(side: 'sales' | 'purchase') {
     try {
       if (action === 'post') await ctx.commands.dispatch(k.post, ref)
       else if (action === 'cancel') await ctx.commands.dispatch(k.cancel, { ...ref, reason: str(ctx.body.reason) })
+      else if (action === 'hold' && side === 'purchase') await ctx.commands.dispatch(HoldVendorBill, { ...ref, reason: str(ctx.body.holdReason) })
+      else if (action === 'release' && side === 'purchase') await ctx.commands.dispatch(ReleaseVendorBill, ref)
       else if (action === 'return') {
         const created = await ctx.commands.dispatch(k.createReturn, { invoiceId: doc.id })
         return show(ctx, created.id, 'return')
       } else return show(ctx, doc.id)
       return show(ctx, doc.id, action)
     } catch (error) {
-      return form(ctx, doc, valuesOf(doc), { failure: formFailure(error) }, 422)
+      const failure = formFailure(error)
+      // Durdurma nedeni ile iptal gerekçesi aynı sayfada ayrı alanlardır.
+      if (action === 'hold' && failure.fields.reason) return form(ctx, doc, valuesOf(doc), { failure: { ...failure, fields: { holdReason: failure.fields.reason } } }, 422)
+      return form(ctx, doc, valuesOf(doc), { failure }, 422)
     }
   }
 

@@ -396,6 +396,9 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
       instrumentOwnerUserId: str(ctx.body.instrumentOwnerUserId),
       ...(str(ctx.body.bankMatchDays) ? { bankMatchDays: Number(ctx.body.bankMatchDays) } : {}),
       ...(str(ctx.body.bankMatchTolerance) ? { bankMatchTolerance: str(ctx.body.bankMatchTolerance) } : {}),
+      ...(str(ctx.body.collectionFollowDays) ? { collectionFollowDays: Number(ctx.body.collectionFollowDays) } : {}),
+      ...(str(ctx.body.plannedNoticeDays) ? { plannedNoticeDays: Number(ctx.body.plannedNoticeDays) } : {}),
+      collectionOwnerUserId: str(ctx.body.collectionOwnerUserId),
       version: Number(ctx.body.version) || 0,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

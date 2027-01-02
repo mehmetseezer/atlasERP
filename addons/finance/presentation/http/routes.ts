@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetBalanceLetter, GetBankAccount, GetBankStatement, GetCashEntry, GetCashbox, GetFxRevaluation, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetPaymentRun, GetVendorBill } from '../../contracts/index.ts'
+import { GetBalanceLetter, GetBankAccount, GetBankStatement, GetCashEntry, GetCashbox, GetFxRevaluation, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetPartnerAccount, GetPaymentRun, GetPlannedPayment, GetVendorBill } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
@@ -12,6 +12,8 @@ import * as letters from './controllers/balance-letters.controller.ts'
 import * as bank from './controllers/bank.controller.ts'
 import * as paymentRuns from './controllers/payment-runs.controller.ts'
 import * as fx from './controllers/fx.controller.ts'
+import * as collections from './controllers/collections.controller.ts'
+import * as payables from './controllers/payables.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -50,6 +52,8 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'bank-statements.show': { type: 'finance.bank-statement', read: GetBankStatement, edit: 'finance.bank.reconcile' },
   'fx-revaluations.show': { type: 'finance.fx-revaluation', read: GetFxRevaluation, edit: 'finance.fx.manage' },
   'payment-runs.show': { type: 'finance.payment-run', read: GetPaymentRun, edit: 'finance.payment.create' },
+  'partners.show': { type: 'finance.partner', read: GetPartnerAccount, edit: 'finance.collection.manage', messages: { permission: 'finance.collection.manage', email: 'email' } },
+  'planned-payments.show': { type: 'finance.planned-payment', read: GetPlannedPayment, edit: 'finance.planned-payment.manage' },
   // atlas:records
 }
 
@@ -143,6 +147,17 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/partners', 'partners.index', p('finance.ledger.read'), ledger.index],
     ['GET', '/partners/:id', 'partners.show', p('finance.ledger.read'), ledger.show],
     ['GET', '/partners/:id/export', 'partners.statement-export', p('finance.ledger.read'), ledger.statementExport],
+    ['GET', '/partners/:id/open-items-pdf', 'partners.open-items-pdf', p('finance.ledger.read'), ledger.openItemsPdf],
+    ['POST', '/partners/:id/notes', 'partners.note', p('finance.collection.manage'), ledger.addNote],
+    ['POST', '/partners/:id/reminder', 'partners.reminder', p('finance.collection.manage'), ledger.sendReminder],
+    ['GET', '/collections', 'collections.index', p('finance.ledger.read'), collections.index],
+    ['GET', '/payables', 'payables.index', p('finance.payment.read'), payables.index],
+    ['GET', '/planned-payments', 'planned-payments.index', p('finance.payment.read'), payables.plannedIndex],
+    ['GET', '/planned-payments/new', 'planned-payments.new', p('finance.planned-payment.manage'), payables.plannedNew],
+    ['POST', '/planned-payments', 'planned-payments.store', p('finance.planned-payment.manage'), payables.plannedStore],
+    ['GET', '/planned-payments/:id', 'planned-payments.show', p('finance.payment.read'), payables.plannedShow],
+    ['POST', '/planned-payments/:id', 'planned-payments.update', p('finance.planned-payment.manage'), payables.plannedUpdate],
+    ['POST', '/planned-payments/:id/actions/:action', 'planned-payments.act', p('finance.planned-payment.manage'), payables.plannedAct],
     ['POST', '/partners/:id/settle', 'partners.settle', p('finance.payment.post'), ledger.settle],
     ['POST', '/partners/:id/match', 'partners.match', p('finance.payment.post'), ledger.match],
     ['POST', '/partners/:id/settlements/:settlementId/undo', 'partners.undo', p('finance.payment.post'), ledger.undo],

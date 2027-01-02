@@ -1,0 +1,41 @@
+{{-- Finans · Düzenli ödemeler: kira, vergi, SGK, kredi taksiti (ADR-0081) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Düzenli ödemeler', active: true }],
+    groups: [
+      ...(canManage ? [{ caption: 'Yeni', items: create.map((c, i) => ({ text: c.text, icon: 'ti ti-plus', href: c.href })) }] : []),
+      { caption: 'Görünüm', items: [{ text: 'Ödenecekler', icon: 'ti ti-calendar-due', href: links.payables }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Düzenli ödemeler', breadcrumbs: [{ label: 'Finans' }, { label: 'Tahsilat ve ödeme' }, { label: 'Düzenli ödemeler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Ödeme</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Karşılığı</th>
+        <th scope="col">Sıklık</th>
+        <th scope="col">Sıradaki gün</th>
+        <th scope="col" class="ax-num">Tutar (TRY)</th>
+        <th scope="col">Ödenen hesap</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td>{{ r.kind }}</td>
+          <td>{{ r.about }}</td>
+          <td>{{ r.frequency }}</td>
+          <td style="white-space: nowrap">{{ r.due }}</td>
+          <td class="ax-num">{{ r.amount }}</td>
+          <td>{{ r.account }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-repeat', title: 'Henüz düzenli ödeme yok', description: 'Kira, vergi, SGK ve kredi taksitlerini bir kez yazın; her ay ödeneceklerde ve nakit akışta kendiliğinden görünür.' })
+  @end
+@end

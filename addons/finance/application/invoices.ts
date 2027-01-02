@@ -262,6 +262,7 @@ export function toInvoice(r: InvoiceRow, names: Names): InvoiceDto {
     source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
     approvalRequestId: r.approval_request_id,
     cancelReason: r.cancel_reason,
+    holdReason: r.hold_reason,
     edocumentPolicy: r.edocument_policy,
     notes: r.notes,
     postedAt: r.posted_at,
@@ -365,6 +366,7 @@ async function returnableLines(
   }))
 }
 
+export const vendorBillDetail = (deps: FinanceDeps, id: string) => invoiceDetail(deps, SIDES.purchase, id)
 async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): Promise<InvoiceDetailDto> {
   const r = await loadInvoice(deps, side, id)
   const [lines, taxes, installments, partners, variants, settlements] = await Promise.all([
@@ -681,6 +683,9 @@ export async function createInvoice(
     posted_at: '',
     posted_by: null,
     cancelled_at: '',
+    hold_reason: '',
+    hold_at: '',
+    hold_by: null,
     version: 1,
     created_at: now,
     updated_at: now,

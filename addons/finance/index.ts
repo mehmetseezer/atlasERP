@@ -51,6 +51,11 @@ import { fxRevaluationCommandHandlers, fxRevaluationQueryHandlers } from './appl
 import { paymentRunCommandHandlers, paymentRunQueryHandlers } from './application/payment-runs.ts'
 import { cashFlowQueryHandlers } from './application/cash-flow.ts'
 import { balanceLetterCommandHandlers, balanceLetterQueryHandlers } from './application/balance-letters.ts'
+import { collectionCommandHandlers, collectionQueryHandlers } from './application/collections.ts'
+import { paymentReminderCommandHandlers, paymentReminderQueryHandlers } from './application/payment-reminder.ts'
+import { payableCommandHandlers, payableQueryHandlers } from './application/payables.ts'
+import { plannedPaymentCommandHandlers, plannedPaymentQueryHandlers } from './application/planned-payments.ts'
+import { financeReminderHandlers, financeReminders } from './application/daily-reminders.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -104,6 +109,11 @@ export default defineModule({
       ...fxRevaluationCommandHandlers(deps),
       ...paymentRunCommandHandlers(deps),
       ...balanceLetterCommandHandlers(deps),
+      ...collectionCommandHandlers(deps),
+      ...paymentReminderCommandHandlers(deps),
+      ...payableCommandHandlers(deps),
+      ...plannedPaymentCommandHandlers(deps, { create: createEntry, post: postEntry }),
+      ...financeReminderHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -127,12 +137,18 @@ export default defineModule({
       ...paymentRunQueryHandlers(deps),
       ...cashFlowQueryHandlers(deps),
       ...balanceLetterQueryHandlers(deps),
+      ...collectionQueryHandlers(deps),
+      ...paymentReminderQueryHandlers(deps),
+      ...payableQueryHandlers(deps),
+      ...plannedPaymentQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)
     for (const handler of queryHandlers) ctx.queries.register(handler as never)
     ctx.jobs.register(instrumentReminders.job as never)
     ctx.jobs.schedule(instrumentReminders.schedule(process.env.ATLAS_FINANCE_INSTRUMENT_REMINDERS_CRON || '0 8 * * *'))
+    ctx.jobs.register(financeReminders.job as never)
+    ctx.jobs.schedule(financeReminders.schedule(process.env.ATLAS_FINANCE_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

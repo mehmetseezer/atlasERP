@@ -3,6 +3,8 @@
  * infrastructure/adapters/ içindedir: cariler (contacts), ürün (product, opsiyonel), vergi, kur,
  * ödeme koşulu ve onay motoru (base).
  */
+import type { PrintDocument } from '@atlas/sdk'
+
 type Rate = { readonly numerator: number; readonly denominator: number }
 
 export interface PartnerRef {
@@ -18,6 +20,12 @@ export interface PartnerRef {
   readonly salesRepUserId: string | null
   readonly riskStatus: string
   readonly email: string
+  readonly phone: string
+  /** Tanımsızsa null */
+  readonly creditLimit: string | null
+  readonly creditLimitCurrency: string | null
+  /** Borç konuşulacak kişi: muhasebe, yoksa birincil ilgili */
+  readonly accountant: { readonly name: string; readonly email: string; readonly phone: string } | null
   readonly taxProfile: Readonly<Record<string, unknown>>
   /** Kartta türü "fatura" olan adres var mı */
   readonly hasInvoiceAddress: boolean
@@ -37,6 +45,8 @@ export interface Partners {
   list(role?: 'customer' | 'supplier'): Promise<Array<{ id: string; code: string; name: string }>>
   names(filter: NameFilter): Promise<Array<{ id: string; code: string; name: string }>>
   /** Carilerin banka hesapları; görme yetkisi olmayan cariler gelmez */
+  /** Telefonlar (kart bilgisi); görme yetkisi olmayan cariler gelmez */
+  phones(): Promise<ReadonlyMap<string, string>>
   bankAccounts(ids?: readonly string[]): Promise<Array<{ partnerId: string; iban: string; currencyCode: string; isDefault: boolean }>>
   /** Cariyi bloke eder (karşılıksız evrak ayarı); izin cariler modülünde denetlenir. */
   block(id: string, reason: string): Promise<void>
@@ -75,6 +85,8 @@ export interface References {
   currencies(): Promise<string[]>
   /** Belge başlığı ve ödeme talimatı için şirket kartı */
   company(): Promise<{ name: string; address: string; taxNumber: string; taxOffice: string; phone: string; email: string; logoUrl: string }>
+  /** Şirket logosu; yüklenmemişse undefined */
+  logo(): Promise<PrintDocument['issuer']['logo']>
   banks(): Promise<Array<{ id: string; name: string }>>
   /** Şirketin etkin kullanıcıları (kasa sorumlusu seçimi) */
   users(): Promise<Array<{ id: string; name: string }>>

@@ -71,7 +71,7 @@
       "text": "Ba ve Bs bildirimi için cari bazında alış ve satış toplamları."
     },
     "reports.cash-flow": {
-      "text": "Vadelere göre beklenen giriş ve çıkışları gösterir."
+      "text": "Vadelere, ödeme sözlerine ve düzenli ödemelere göre beklenen giriş ve çıkışları gösterir."
     },
     "reports.cash": {
       "text": "Kasanın günlük hareketleri ve gün sonu bakiyesi."
@@ -90,6 +90,21 @@
     },
     "bank-rules.index": {
       "text": "Banka ekstresindeki satırları kendiliğinden eşleştiren kurallar."
+    },
+    "workspace.index": {
+      "text": "Günün finans işleri: eldeki para, aranacak müşteriler, geciken ödemeler ve yarım kalan belgeler."
+    },
+    "collections.index": {
+      "text": "Vadesi geçmiş borcu olan müşteriler. Görüşmeyi ve ödeme sözünü yazarsınız; söz tutulmazsa müşteri yeniden listenin başına gelir."
+    },
+    "payables.index": {
+      "text": "Ödenecek her şey vade sırasıyla: fatura, çek, maaş, vergi, kira. Yanında, ödedikçe elde kalacak para yazar."
+    },
+    "planned-payments.index": {
+      "text": "Kira, vergi, SGK ve kredi taksiti gibi her ay tekrar eden ödemeler."
+    },
+    "partners.show": {
+      "text": "Carinin bakiyesi, sıradaki iş, görüşmeler, açık faturalar ve ekstresi aynı sayfadadır."
     }
   }
 }

@@ -1,26 +1,90 @@
-{{-- Finans · Çalışma alanı (Modül Kitapçığı finance, "Ekranlar ve menü") --}}
+{{-- Finans · Çalışma alanı: eldeki para, bugünün işleri, gelecek ve gidecek para (ADR-0081) --}}
 @component('ui::components/layout')
   @!component('ui::components/realtime', { module: 'finance', events: ['finance.invoice-posted.v1', 'finance.invoice-cancelled.v1', 'finance.payment-posted.v1', 'finance.payment-cancelled.v1', 'finance.cash-entry-posted.v1', 'finance.cash-entry-cancelled.v1', 'finance.bank-transfer-posted.v1', 'finance.bank-transfer-cancelled.v1'] })
-  @!component('ui::components/action_pane', { tabs: [{ label: 'Finans', active: true }], groups: [] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Finans', active: true }],
+    groups: [{ caption: 'Kayıt', items: [
+      ...(links.receipt ? [{ text: 'Tahsilat al', icon: 'ti ti-arrow-down', variant: 'primary', href: links.receipt }] : []),
+      ...(links.payment ? [{ text: 'Ödeme yap', icon: 'ti ti-arrow-up', href: links.payment }] : []),
+      ...(links.invoice ? [{ text: 'Yeni fatura', icon: 'ti ti-file-invoice', href: links.invoice }] : [])
+    ] }]
+  })
   @!component('ui::components/page_header', { title: 'Finans', breadcrumbs: [{ label: 'Finans' }, { label: 'Çalışma alanı' }] })
-  <div class="ax-ws">
-    <div class="ax-ws__main">
-      <section>
-        <h2 class="ax-ws__title">Özet</h2>
-        @if(tiles.length)
-          <div class="ax-tiles">
-            @each(t in tiles)
-              @!component('ui::components/stat_card', t)
-            @end
-          </div>
+  <div class="ax-ws__main">
+    @if(any)
+      @if(tiles.length)
+        <div class="ax-tiles">
+          @each(t in tiles)
+            @!component('ui::components/stat_card', t)
+          @end
+        </div>
+      @end
+      @component('ui::components/card', { title: 'İlgilenmeniz gerekenler', flush: true })
+        @if(todos.length)
+          @include('finance::partials/_todos')
+          @if(moreTodos)
+            <p class="ax-muted" style="margin: 0; padding: 12px 16px; border-top: 1px solid var(--ax-border)">{{ moreTodos }} konu daha var; yukarıdakiler bitince görünür.</p>
+          @end
         @else
-          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Görüntülenecek finans kaydı yok', description: 'Rolünüzde fatura veya cari hesap izni yok.' })
+          <p class="ax-muted" style="margin: 0; padding: 12px 16px">Aranacak müşteri, geciken ödeme ya da yarım kalan belge yok.</p>
         @end
-      </section>
+      @end
+      @if(promises.length)
+        @component('ui::components/card', { title: 'Sözü verilen tahsilatlar', flush: true })
+          @slot('headerActions')
+            @!component('ui::components/button', { text: 'Tahsilat takibi', href: links.collections, variant: 'subtle', size: 'sm' })
+          @end
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Söz günü</th>
+              <th scope="col">Müşteri</th>
+              <th scope="col" class="ax-num">Tutar (TRY)</th>
+            @end
+            @each(p in promises)
+              <tr>
+                <td style="white-space: nowrap">{{ p.date }}</td>
+                <td><a href="{{ p.href }}">{{ p.name }}</a></td>
+                <td class="ax-num">{{ p.amount }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      @end
+      @if(upcoming.length)
+        @component('ui::components/card', { title: 'İki hafta içinde ödenecekler', flush: true })
+          @slot('headerActions')
+            @!component('ui::components/button', { text: 'Ödeneceklerin tümü', href: links.payables, variant: 'subtle', size: 'sm' })
+          @end
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Vade</th>
+              <th scope="col">Kime</th>
+              <th scope="col">Belge</th>
+              <th scope="col" class="ax-num">Tutar (TRY)</th>
+              @if(showRemaining)
+                <th scope="col" class="ax-num">Ödenince kalan (TRY)</th>
+              @end
+            @end
+            @each(u in upcoming)
+              <tr>
+                <td style="white-space: nowrap">{{ u.date }}</td>
+                <td>{{ u.name }}</td>
+                <td>{{ u.docNo }}</td>
+                <td class="ax-num">{{ u.amount }}</td>
+                @if(showRemaining)
+                  <td class="ax-num" style="{{ u.low ? 'color: var(--ax-danger)' : '' }}">{{ u.remaining }}</td>
+                @end
+              </tr>
+            @end
+          @end
+        @end
+      @end
       @!component('ui::components/report_charts', { charts: charts })
-    </div>
-    <aside class="ax-ws__side">
-      @!component('ui::components/link_list', { groups: sideLinks })
-    </aside>
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Görüntülenecek finans kaydı yok', description: 'Rolünüzde fatura veya cari hesap izni yok.' })
+    @end
+    @if(others.length)
+      @!component('ui::components/link_list', { groups: others })
+    @end
   </div>
 @end

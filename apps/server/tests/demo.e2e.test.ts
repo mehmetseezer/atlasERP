@@ -16,7 +16,7 @@ const RECORDS: Readonly<Record<(typeof DEMO_MODULES)[number], Readonly<Record<st
   contacts: { contacts_partners: 21 },
   product: { product_variants: 20, product_pricelists: 4 },
   stock: { stock_transfers: 60, stock_counts: 2 },
-  finance: { finance_invoices: 60, finance_payments: 30, finance_instruments: 7, finance_bank_statements: 1 },
+  finance: { finance_invoices: 60, finance_payments: 30, finance_instruments: 7, finance_bank_statements: 1, finance_collection_notes: 6, finance_planned_payments: 5 },
   sales: { sales_quotations: 4, sales_orders: 30, sales_returns: 1 },
   purchase: { purchase_orders: 16, purchase_rfqs: 2, purchase_import_files: 1 },
   crm: { crm_leads: 6, crm_opportunities: 6 },

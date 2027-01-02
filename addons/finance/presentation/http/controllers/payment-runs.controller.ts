@@ -27,7 +27,7 @@ async function list(ctx: HttpRequestContext, extra: Extra = {}, code?: number): 
     {
       canCreate,
       accounts: accounts.map((a) => ({ value: a.id, label: `${a.name} (${a.currencyCode})`, sublabel: a.code })),
-      values: { bankAccountId: accounts.length === 1 ? accounts[0]!.id : '', dueUntil: today, date: today },
+      values: { bankAccountId: accounts.length === 1 ? accounts[0]!.id : '', dueUntil: /^\d{4}-\d{2}-\d{2}$/.test(str(ctx.query.dueUntil)) ? str(ctx.query.dueUntil) : today, date: today },
       rows: rows.map((r) => ({
         number: r.number,
         date: dmy(r.date),

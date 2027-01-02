@@ -150,7 +150,7 @@ export const CloseCashDay = defineCommand<
   CashClosingDto
 >('finance.close-cash-day.v1')
 
-export type CashFlowKindDto = 'receivables' | 'instruments_in' | 'payables' | 'instruments_out' | 'requests'
+export type CashFlowKindDto = 'receivables' | 'instruments_in' | 'payables' | 'instruments_out' | 'requests' | 'planned'
 export type CashFlowAmountsDto = Readonly<Record<CashFlowKindDto, string>>
 export interface CashFlowDto {
   readonly unit: 'week' | 'month'
@@ -170,5 +170,5 @@ export interface CashFlowDto {
   /** Bugünün kuru bulunamadığı için belge kuruyla çevrilen para birimleri */
   readonly oldRates: readonly string[]
 }
-/** Nakit akış: açık faturalar, çek ve senetler, ödeme talepleri vadesine göre. İzin: finance.report.read */
+/** Nakit akış: açık faturalar, çek ve senetler, ödeme talepleri ve düzenli ödemeler vadesine göre; gecikmiş alacak, müşteri söz verdiyse o güne yazılır. İzin: finance.report.read */
 export const GetCashFlow = defineQuery<{ readonly unit?: 'week' | 'month'; readonly withOverdue?: boolean }, CashFlowDto>('finance.get-cash-flow.v1')

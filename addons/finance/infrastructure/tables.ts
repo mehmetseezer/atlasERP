@@ -10,6 +10,7 @@ import type {
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
+  CollectionNoteRow,
   FxDifferenceRow,
   FxRevaluationLineRow,
   FxRevaluationRow,
@@ -27,6 +28,7 @@ import type {
   PaymentRow,
   PaymentRunLineRow,
   PaymentRunRow,
+  PlannedPaymentRow,
   ReconciliationRow,
   SettingsRow,
 } from '../application/rows.ts'
@@ -62,6 +64,8 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     paymentRuns: data.table<PaymentRunRow>('finance_payment_runs'),
     paymentRunLines: data.table<PaymentRunLineRow>('finance_payment_run_lines'),
     balanceLetters: data.table<BalanceLetterRow>('finance_balance_letters'),
+    collectionNotes: data.table<CollectionNoteRow>('finance_collection_notes'),
+    plannedPayments: data.table<PlannedPaymentRow>('finance_planned_payments'),
     // atlas:tables
   }
 }

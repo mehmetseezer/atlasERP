@@ -86,6 +86,20 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         permission: 'finance.payment.read',
         children: [
           {
+            id: 'finance.collections',
+            label: 'Tahsilat takibi',
+            icon: 'ti ti-phone',
+            route: 'collections.index',
+            permission: 'finance.ledger.read',
+          },
+          {
+            id: 'finance.payables',
+            label: 'Ödenecekler',
+            icon: 'ti ti-calendar-due',
+            route: 'payables.index',
+            permission: 'finance.payment.read',
+          },
+          {
             id: 'finance.receipt-list',
             label: 'Tahsilatlar',
             icon: 'ti ti-arrow-down',
@@ -104,6 +118,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'Ödeme önerisi',
             icon: 'ti ti-list-check',
             route: 'payment-runs.index',
+            permission: 'finance.payment.read',
+          },
+          {
+            id: 'finance.planned-payments',
+            label: 'Düzenli ödemeler',
+            icon: 'ti ti-calendar-repeat',
+            route: 'planned-payments.index',
             permission: 'finance.payment.read',
           },
           {

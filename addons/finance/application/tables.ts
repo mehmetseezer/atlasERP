@@ -10,6 +10,7 @@ import type {
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
+  CollectionNoteRow,
   FxDifferenceRow,
   FxRevaluationLineRow,
   FxRevaluationRow,
@@ -27,6 +28,7 @@ import type {
   PaymentRow,
   PaymentRunLineRow,
   PaymentRunRow,
+  PlannedPaymentRow,
   ReconciliationRow,
   SettingsRow,
 } from './rows.ts'
@@ -61,5 +63,7 @@ export interface FinanceTables {
   paymentRuns: ScopedTable<PaymentRunRow>
   paymentRunLines: ScopedTable<PaymentRunLineRow>
   balanceLetters: ScopedTable<BalanceLetterRow>
+  collectionNotes: ScopedTable<CollectionNoteRow>
+  plannedPayments: ScopedTable<PlannedPaymentRow>
   // atlas:table-types
 }
