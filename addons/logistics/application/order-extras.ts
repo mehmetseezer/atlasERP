@@ -24,7 +24,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated(
   'logistics.charge-storage.v1': ['Depoda bekleme ücreti hesaplandı', 'ti ti-cash'],
   'logistics.invoice-orders.v1': ['Faturala', 'ti ti-arrow-right'],
   'logistics.open-order-tracking.v1': ['Takip bağlantısı açıldı', 'ti ti-link'],
-  'logistics.close-order-tracking.v1': ['Takip bağlantısı kapatıldı', 'ti ti-link-off'],
+  'logistics.close-order-tracking.v1': ['Takip bağlantısı kapatıldı', 'ti ti-ban'],
   'logistics.cancel-order.v1': ['İptal et', 'ti ti-arrow-right'],
 })
 const LABELS: Readonly<Record<string, string>> = translated({ customerId: 'Müşteri', customerRef: 'Müşterinin referansı', saleAmount: 'Müşteriye satış (KDV hariç, TL)', charges: 'Ek ücretler', chargesTotal: 'Ek ücretler (TL)', ownerId: 'Sorumlu', loadPlace: 'Yükleme yeri', loadAddress: 'Adres', loadOn: 'Yükleme günü', loadTime: 'Saat', loadContact: 'Yetkili ve telefon', stops: 'Ara duraklar', unloadPlace: 'Teslim yeri', unloadAddress: 'Adres', unloadOn: 'Teslim günü', unloadTime: 'Saat', receiver: 'Alıcı', receiverPhone: 'Alıcı telefonu', loadType: 'Yükleme şekli', cargo: 'Yük', weightKg: 'Ağırlık (kg)', pallets: 'Palet ya da kap', body: 'İstenen araç', box: 'Kasa', unNo: 'Tehlikeli madde UN no', hasLegs: 'Ayaklar', deliveryResult: 'Teslim sonucu', deliveryNote: 'Teslim açıklaması', tripId: 'Sefer', cost: 'Maliyet payı (TL)', profit: 'Kâr (TL)', deliveredOn: 'Teslim edildi', deliveredTo: 'Teslim alan', podOn: 'İmzalı irsaliye', invoiceId: 'Müşteri faturası', cancelReason: 'İptal nedeni', notes: 'Notlar' })
