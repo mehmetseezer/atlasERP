@@ -1,7 +1,8 @@
 /** "Araç ata": kendi aracımız, piyasadan araç ya da hazırlanan bir sefer; seçim listeleri araçların engelini de yazar. */
-import { ConflictError, NotFoundError, __, dateText } from '@atlas/kernel'
+import { ConflictError, NotFoundError, __, amountText, dateText } from '@atlas/kernel'
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetPlanChoices, PlanOrder, type Choice, type OrderDto, type PlanChoicesDto, type PlanOrderInput } from '../contracts/index.ts'
+import { overlaps } from '../domain/load.ts'
 import { latest } from '../domain/readiness.ts'
 import { carrierProblem } from './checks.ts'
 import { assertLeaf } from './leg-rules.ts'
@@ -10,6 +11,7 @@ import type { LogisticsDeps } from './deps.ts'
 import { carrierVehicle, recalculate } from './flow.ts'
 import { orderChanges, toOrder, type OrderRow } from './order.ts'
 import { invalid } from './rules.ts'
+import { carrierScores } from './scorecard.ts'
 import { openTripFor } from './trip-open.ts'
 
 const DECIMAL = /^\d{1,13}([.,]\d{1,4})?$/
@@ -81,14 +83,16 @@ export function planningCommandHandlers(deps: LogisticsDeps) {
 export function planningQueryHandlers(deps: LogisticsDeps) {
   const { t, s } = deps
   /** Aracın o günkü durumu: süresi dolan muayene ve sigorta, çakışan sefer */
-  async function vehicleNotes(id: string, date: string, busy: ReadonlyMap<string, string>): Promise<string> {
+  async function vehicleNotes(id: string, date: string, busy: ReadonlyMap<string, string>, weight: number): Promise<string> {
     const notes: string[] = []
+    const capacity = (await s.vehicle(id))?.capacityKg
+    if (capacity && weight > capacity) notes.push(__('kapasitesi {capacity} kg', { capacity: amountText(String(capacity), { min: 0 }) }))
     const compliances = (await s.compliances(id)) ?? []
     for (const [type, label] of [['inspection', __('muayenesi')], ['traffic_insurance', __('trafik sigortası')]] as const) {
       const last = latest(compliances.filter((c) => c.type === type))
       if (last?.validTo && last.validTo < date) notes.push(__('{label} {date} tarihinde doluyor', { label, date: dateText(last.validTo) }))
     }
-    if (busy.has(id)) notes.push(__('o gün {number} seferinde', { number: busy.get(id)! }))
+    if (busy.has(id)) notes.push(__('o günlerde {number} seferinde', { number: busy.get(id)! }))
     return notes.length ? ` (${notes.join(', ')})` : ''
   }
   const choices: QueryHandlerRegistration<{ orderId: string }, PlanChoicesDto> = {
@@ -105,17 +109,26 @@ export function planningQueryHandlers(deps: LogisticsDeps) {
       if (!order) throw new NotFoundError(__('Taşıma işi bulunamadı.'))
       const date = order.load_on > localDate(ctx.now()) ? order.load_on : localDate(ctx.now())
       const open = await t.trips.select({ where: { status: { in: ['planned', 'on_road'] } }, orderBy: [['departs_on', 'asc']] })
-      const busy = new Map(open.flatMap((x) => (x.vehicle_id && (x.status === 'on_road' || (x.departs_on <= date && (x.returns_on ?? x.departs_on) >= date)) ? [[x.vehicle_id, x.number] as const] : [])))
+      const wanted = { status: 'planned', departsOn: date, returnsOn: order.unload_on && order.unload_on > date ? order.unload_on : date }
+      const clashing = open.filter((x) => overlaps({ status: x.status, departsOn: x.departs_on, returnsOn: x.returns_on }, wanted, localDate(ctx.now())))
+      const busyOn = (column: 'vehicle_id' | 'driver_id' | 'carrier_driver_id') => new Map(clashing.flatMap((x) => (x[column] ? [[x[column], x.number] as const] : [])))
+      const [busy, busyDrivers, busyOutside] = [busyOn('vehicle_id'), busyOn('driver_id'), busyOn('carrier_driver_id')]
+      const taken = (id: string, map: ReadonlyMap<string, string>) => (map.has(id) ? ` (${__('o günlerde {number} seferinde', { number: map.get(id)! })})` : '')
+      const scores = new Map((await carrierScores(deps)).map((x) => [x.carrierId, x]))
+      const record = (id: string) => {
+        const x = scores.get(id)
+        return x ? [__('{count} sefer', { count: x.trips }), x.onTimePercent === null ? '' : __('zamanında %{percent}', { percent: x.onTimePercent }), x.problems ? __('{count} sorunlu teslim', { count: x.problems }) : ''].filter(Boolean).join(', ') : ''
+      }
       const [vehicles, carriers, drivers] = await Promise.all([s.activeVehicles(), t.carriers.find({ active: 1 }, { orderBy: [['name', 'asc']] }), t.carrierDrivers.find({ active: 1 }, { orderBy: [['name', 'asc']] })])
       const names = new Map(carriers.map((c) => [c.id, c.name]))
       const vehicleChoices: Choice[] = []
-      for (const v of vehicles) vehicleChoices.push({ value: v.value, label: `${v.label}${await vehicleNotes(v.value, date, busy)}` })
+      for (const v of vehicles) vehicleChoices.push({ value: v.value, label: `${v.label}${await vehicleNotes(v.value, date, busy, Number(order.weight_kg ?? 0))}` })
       return {
         // Engeli olmayan araç önce gelir
         vehicles: vehicleChoices.sort((a, b) => Number(a.label.endsWith(')')) - Number(b.label.endsWith(')'))),
-        drivers: [...(await s.activeDrivers())],
-        carriers: carriers.filter((c) => !carrierProblem(c)).map((c) => ({ value: c.id, label: [c.name, c.licence && c.licence !== 'none' ? c.licence : __('belge bilgisi yok'), c.regions].filter(Boolean).join(' · ') })),
-        carrierDrivers: drivers.flatMap((d) => (names.has(d.carrier_id) ? [{ value: d.id, label: `${d.name} · ${names.get(d.carrier_id)}` }] : [])),
+        drivers: (await s.activeDrivers()).map((d) => ({ value: d.value, label: `${d.label}${taken(d.value, busyDrivers)}` })),
+        carriers: carriers.filter((c) => !carrierProblem(c)).map((c) => ({ value: c.id, label: [c.name, c.licence && c.licence !== 'none' ? c.licence : __('belge bilgisi yok'), c.regions, record(c.id)].filter(Boolean).join(' · ') })),
+        carrierDrivers: drivers.flatMap((d) => (names.has(d.carrier_id) ? [{ value: d.id, label: `${d.name} · ${names.get(d.carrier_id)}${taken(d.id, busyOutside)}` }] : [])),
         trips: open.map((x) => ({ value: x.id, label: [x.number, x.status === 'on_road' ? __('yolda') : dateText(x.departs_on), x.plate || names.get(x.carrier_id ?? '')].filter(Boolean).join(' · ') })),
       }
     },

@@ -1,0 +1,41 @@
+{{-- Nakliye · Nakliyeci karnesi (ADR-0080) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Nakliyeci karnesi', active: true }],
+    groups: [{ caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'score-form', variant: 'primary' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Nakliyeci karnesi', breadcrumbs: [{ label: 'Nakliye' }, { label: 'Nakliyeciler', url: links.index }, { label: 'Nakliyeci karnesi' }] })
+  <form id="score-form" method="GET" action="{{ links.action }}">
+    <div class="ax-form-grid">
+      @!component('ui::components/datepicker', { name: 'from', label: 'Çıkış günü, başlangıç', value: values.from })
+      @!component('ui::components/datepicker', { name: 'to', label: 'Çıkış günü, bitiş', value: values.to })
+    </div>
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Nakliyeci</th>
+        <th scope="col" class="ax-num">Sefer</th>
+        <th scope="col" class="ax-num">Teslim</th>
+        <th scope="col" class="ax-num">Zamanında</th>
+        <th scope="col" class="ax-num">Sorunlu teslim</th>
+        <th scope="col" class="ax-num">Hasar kaydı</th>
+        <th scope="col" class="ax-num">Navlun (KDV hariç, TL)</th>
+        <th scope="col">Son sefer</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          @each((v, i) in r.cells)
+            <td class="{{ i < 6 ? 'ax-num' : '' }}">{{ v }}</td>
+          @end
+        </tr>
+      @end
+    @end
+    <p class="ax-field__hint">Zamanında teslim, teslim günü yazılmış işlerden hesaplanır.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu dönemde nakliyeciyle yapılmış sefer yok', description: 'Dönemi genişletip "Uygula" düğmesine basın.' })
+  @end
+@end

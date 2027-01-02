@@ -1,38 +1,94 @@
 /** Stok yönetimi · Depo işleri (toplama, paketleme, sevk, yerleştirme) ve transferde barkod okutma. */
 import { NotFoundError, __, translated } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { AddPackage, GetTransfer, GetWarehouseWork, ListWarehouses, PickTransfer, RemovePackage, ResolveScan, UndoPick } from '../../../contracts/index.ts'
-import { formFailure, str } from '../form-errors.ts'
-import { headerOf, kindOf, lineFailure, page, readLines } from './transfers.controller.ts'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { AddPackage, GetPickList, GetStockSettings, GetTransfer, GetWarehouseWork, ListWarehouses, PickTransfer, RemovePackage, ResolveScan, UndoPick } from '../../../contracts/index.ts'
+import { formFailure, list, str } from '../form-errors.ts'
+import { partnerNames } from '../owners.ts'
+import { daysLate, dmy as trDate } from '../signals.ts'
+import { TYPE_LABEL, headerOf, kindOf, lineFailure, page, readLines } from './transfers.controller.ts'
 
 const TABS = translated([
+  { id: 'receive', label: 'Gelecek mal', icon: 'ti ti-inbox' },
   { id: 'pick', label: 'Toplama', icon: 'ti ti-clipboard-list' },
   { id: 'pack', label: 'Paketleme', icon: 'ti ti-package' },
-  { id: 'ship', label: 'Sevke hazır', icon: 'ti ti-truck-delivery' },
+  { id: 'ship', label: 'Yola çıkacak', icon: 'ti ti-truck-delivery' },
   { id: 'putaway', label: 'Yerleştirme', icon: 'ti ti-stack-2' },
 ] as const)
-const trDate = (iso: string) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '')
 
-export async function work(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tab = TABS.find((t) => t.id === ctx.query.tab)?.id ?? 'pick'
+/** Tek seferde toplanan ya da listesi alınan en çok emir */
+const MAX_PICK = 100
+
+export async function work(ctx: HttpRequestContext, failures: readonly string[] = []): Promise<HttpResponse> {
   const warehouses = await ctx.queries.ask(ListWarehouses, { activeOnly: true })
   const warehouseId = warehouses.find((w) => w.id === ctx.query.warehouseId)?.id ?? ''
   const jobs = await ctx.queries.ask(GetWarehouseWork, warehouseId ? { warehouseId } : {})
+  const count = (t: (typeof TABS)[number]['id']) => (t === 'pick' ? jobs.pickOrders.length : jobs[t].length)
+  // Sekme seçilmediyse toplama, o boşsa işi olan ilk sekme açılır.
+  const tab = TABS.find((t) => t.id === ctx.query.tab)?.id ?? (count('pick') ? 'pick' : (TABS.find((t) => count(t.id))?.id ?? 'pick'))
+  const today = localDate(new Date())
+  const shown = tab === 'pick' ? jobs.pickOrders : jobs[tab]
+  const [nameOf, canPick, canPrint] = await Promise.all([partnerNames(ctx, shown.map((t) => t.partnerId)), ctx.can('stock.transfer.validate'), ctx.can('stock.move.read')])
+  const scanOnly = canPrint && (await ctx.queries.ask(GetStockSettings, {})).barcodeRequired
   const codes = new Map(warehouses.map((w) => [w.id, w.code]))
   const href = (t: string, w: string) => `${ctx.url('work.index')}?tab=${t}${w ? `&warehouseId=${w}` : ''}`
   const row = <T extends { warehouseId: string; scheduledDate: string }>(r: T, id: string) => ({
     ...r,
     warehouse: codes.get(r.warehouseId) ?? '',
     scheduled: trDate(r.scheduledDate),
+    late: Math.max(0, daysLate(r.scheduledDate, today)),
     href: ctx.url('transfers.show', { id }),
   })
   return respond.view('stock::work/index', {
     tab,
-    tabs: TABS.map((t) => ({ ...t, active: t.id === tab, count: t.id === 'pick' ? new Set(jobs.pick.map((p) => p.transferId)).size : jobs[t.id].length, href: href(t.id, warehouseId) })),
+    tabs: TABS.map((t) => ({ ...t, active: t.id === tab, count: count(t.id), href: href(t.id, warehouseId) })),
     filters: [{ label: __('Tüm depolar'), href: href(tab, ''), active: !warehouseId }, ...warehouses.map((w) => ({ label: w.name, href: href(tab, w.id), active: w.id === warehouseId }))],
     pick: jobs.pick.map((p) => row(p, p.transferId)),
-    orders: tab === 'pick' ? [] : jobs[tab].map((t) => ({ originNo: '', ...row(t, t.id), stageLabel: 'stage' in t ? (t.stage === 'inspect' ? __('Kontrol') : __('Yerleştirme')) : '' })),
-  })
+    orders: shown.map((t) => ({
+      originNo: '',
+      ...row(t, t.id),
+      partner: nameOf(t.partnerId),
+      waiting: t.status === 'waiting',
+      typeLabel: 'fromTransit' in t && t.fromTransit ? __('Başka depodan') : TYPE_LABEL[t.type],
+      stageLabel: 'stage' in t ? (t.stage === 'inspect' ? __('Kontrol') : __('Yerleştirme')) : '',
+    })),
+    failures,
+    picked: Number(ctx.query.picked) || 0,
+    canPick: canPick && !scanOnly,
+    scanOnly,
+    warehouseId,
+    links: { pick: ctx.url('work.pick'), pickList: ctx.url('work.pick-list') },
+  }, failures.length ? 422 : 200)
+}
+
+/** Seçilen emirlerin tek toplama listesi, raf sırasıyla */
+export async function pickList(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const given = ctx.query.ids
+  const ids = (Array.isArray(given) ? given.map(str) : str(given).split(',')).filter(Boolean).slice(0, MAX_PICK)
+  if (!ids.length) return respond.redirect(`${ctx.url('work.index')}?tab=pick`)
+  const tasks = await ctx.queries.ask(GetPickList, { ids })
+  return respond.view('stock::work/pick-list', { tasks: tasks.map((t) => ({ ...t, scheduled: trDate(t.scheduledDate) })), orders: [...new Set(tasks.map((t) => t.transferNo))], today: trDate(localDate(new Date())), links: { back: `${ctx.url('work.index')}?tab=pick` } })
+}
+
+/** Seçilen emirlerin ayrılmış malını toplandı sayar; eksiği olan emir atlanır ve nedeni yazılır. */
+export async function pickMany(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const ids = list(ctx.body.ids).slice(0, MAX_PICK)
+  if (ctx.body.print === '1') return respond.redirect(ids.length ? `${ctx.url('work.pick-list')}?ids=${ids.join(',')}` : `${ctx.url('work.index')}?tab=pick`)
+  const failures: string[] = []
+  let picked = 0
+  for (const id of ids) {
+    const doc = await ctx.queries.ask(GetTransfer, { id })
+    if (doc.status === 'waiting') {
+      failures.push(__('{number}: eksik malı var; emrin sayfasından toplayın.', { number: doc.number }))
+      continue
+    }
+    try {
+      await ctx.commands.dispatch(PickTransfer, { id })
+      picked++
+    } catch (error) {
+      failures.push(`${doc.number}: ${formFailure(error).message}`)
+    }
+  }
+  return failures.length ? work(ctx, failures) : respond.redirect(`${ctx.url('work.index')}?tab=${ids.length ? `pick&picked=${picked}` : 'pick'}`)
 }
 
 /** Okutulan kod: emrin satırı ya da lokasyon. Tanınmayan kod 404 ile ve okunur bir mesajla döner. */

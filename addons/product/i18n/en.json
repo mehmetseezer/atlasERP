@@ -426,7 +426,6 @@
   "Ürün yeni satış ve satın alma belgelerinde seçilemez.": "The product cannot be selected on new sales and purchase documents.",
   "Ürün {lifecycle}; yeni belgede seçilemez.": "The product is {lifecycle}; it cannot be selected on a new document.",
   "Ürüne özel çevrim yok. Aynı türdeki birimler (kg ↔ g, lt ↔ ml) kendiliğinden çevrilir; koli, paket gibi birimler için çevrim tanımlayın.": "No product-specific conversions. Units of the same type (kg ↔ g, l ↔ ml) are converted automatically; define conversions for units such as box and pack.",
-  "Ürünler": "Products",
   "Ürünleri CSV dosyasıyla topluca eklersiniz. Hatalı satırlar kaydedilmeden önce gösterilir.": "You add products in bulk with a CSV file. Rows with errors are shown before anything is saved.",
   "Ürünleri Giyim / Üst giyim gibi bir ağaçta toplayın; listeler, fiyatlar ve raporlar kategoriyle süzülür.": "Group products in a tree such as Clothing / Tops; lists, prices and reports can be filtered by category.",
   "Ürünleri ağaç halinde sınıflayan kategoriler.": "Categories that classify products in a tree.",

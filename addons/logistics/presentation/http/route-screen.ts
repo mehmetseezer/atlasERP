@@ -1,6 +1,6 @@
 /** Rotanın ekran değerleri: sefer kaydı ve şoför sayfası aynı listeyi gösterir. */
 import { __, dateText } from '@atlas/kernel'
-import type { TripRouteDto } from '../../contracts/index.ts'
+import type { TripPositionDto, TripRouteDto } from '../../contracts/index.ts'
 
 export const routeScreen = ({ points, mapUrls, embedUrl }: TripRouteDto) => ({
   embed: embedUrl,
@@ -12,3 +12,5 @@ export const routeScreen = ({ points, mapUrls, embedUrl }: TripRouteDto) => ({
   })),
   maps: mapUrls.map((href, i) => ({ href, text: mapUrls.length === 1 ? __('Rotayı haritada aç') : __('Rotayı haritada aç ({part}. bölüm)', { part: i + 1 }) })),
 })
+
+export const positionUrl = (p: TripPositionDto) => `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${p.lat},${p.lng}` })}`

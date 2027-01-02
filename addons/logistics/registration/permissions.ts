@@ -62,5 +62,15 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('logistics.schedule.create', { label: 'Yeni düzenli iş kaydı aç' })
   permissions.define('logistics.schedule.update', { label: 'Düzenli iş kaydını düzenle' })
   permissions.define('logistics.schedule.delete', { label: 'Düzenli iş kaydını sil' })
+  permissions.define('logistics.claim.read', { label: 'Hasar ve eksik mal kayıtlarını görüntüle' })
+  permissions.define('logistics.claim.create', { label: 'Yeni hasar kaydı aç' })
+  permissions.define('logistics.claim.update', { label: 'Hasar kaydını düzenle' })
+  permissions.define('logistics.claim.delete', { label: 'Hasar kaydını sil' })
+  permissions.define('logistics.claim.accept', { label: 'Hasar kaydı: Kabul et' })
+  permissions.define('logistics.claim.settle', { label: 'Hasar kaydı: Kapat' })
+  permissions.define('logistics.claim.reject', { label: 'Hasar kaydı: Reddet' })
+  permissions.define('logistics.claim.recharge', { label: 'Hasar kaydı: Nakliyeciye yansıtma faturası aç' })
+  permissions.define('logistics.claim.export', { label: 'Hasar ve eksik mal kayıtlarını dışa aktar (CSV)' })
+  permissions.define('logistics.claim.report', { label: 'Hasar ve eksik mal raporlarını görüntüle' })
   // atlas:permissions
 }

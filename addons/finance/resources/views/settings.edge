@@ -23,10 +23,10 @@
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Tahsilat takibi' })
           @!component('ui::components/input', { name: 'collectionFollowDays', label: 'Yeniden arama süresi (gün)', value: String(settings.collectionFollowDays), error: failure ? failure.fields.collectionFollowDays : undefined, hint: 'Görüşmede gün yazılmazsa müşteri bu kadar gün sonra yeniden aranacaklara girer.', attributes: { inputmode: 'numeric' } })
-          @!component('ui::components/select', { name: 'collectionOwnerUserId', label: 'Tahsilat sorumlusu', value: settings.collectionOwnerUserId || '', options: users, searchable: true, placeholder: 'Görüşmeyi yazan kişi', error: failure ? failure.fields.collectionOwnerUserId : undefined, hint: 'Sabah hatırlatmaları bu kişiye gider.' })
+          @!component('ui::components/select', { name: 'collectionOwnerUserId', label: 'Tahsilat sorumlusu', value: settings.collectionOwnerUserId || '', options: users, searchable: true, placeholder: 'Görüşmeyi yazan kişi', error: failure ? failure.fields.collectionOwnerUserId : undefined, hint: 'Tutulmayan söz ve arama günü bildirimleri bu kişiye gider.' })
         @end
         @component('ui::components/field_group', { title: 'Düzenli ödemeler' })
-          @!component('ui::components/input', { name: 'plannedNoticeDays', label: 'Gününden önce hatırlatma (gün)', value: String(settings.plannedNoticeDays), error: failure ? failure.fields.plannedNoticeDays : undefined, hint: '0 yazılırsa yalnızca ödeme günü hatırlatılır.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/input', { name: 'plannedNoticeDays', label: 'Gününden önce hatırlatma (gün)', value: String(settings.plannedNoticeDays), error: failure ? failure.fields.plannedNoticeDays : undefined, hint: '0 yazılırsa hatırlatma gönderilmez.', attributes: { inputmode: 'numeric' } })
         @end
       </div>
     @end

@@ -37,6 +37,10 @@ export interface TripDto {
   /** Nakliyeciden gelen fatura elle bağlandı */
   readonly billLinked: boolean
   readonly token: string
+  /** Şoförün paylaştığı son konum; paylaşmadıysa ya da sefer kapandıysa null */
+  readonly position: { readonly lat: string; readonly lng: string; readonly at: string } | null
+  /** Tehlikeli madde seferinin U-ETDS bildirim numarası */
+  readonly uetdsNo: string
   readonly cancelReason: string
   readonly notes: string
   readonly status: TripStatus

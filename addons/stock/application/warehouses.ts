@@ -32,6 +32,7 @@ export function toWarehouse(r: WarehouseRow, locationCount = 0): WarehouseDto {
     receiptSteps: r.receipt_steps,
     stockLocationId: r.stock_location_id,
     locationCount,
+    managerUserId: r.manager_user_id,
     isActive: r.is_active === 1,
     version: r.version,
     createdAt: r.created_at,
@@ -50,12 +51,14 @@ export function readWarehouseInput(r: InputReader): WarehouseInput {
   const address = r.text('address', { max: 2000 }) ?? ''
   const deliverySteps = r.int('deliverySteps', { min: 1, max: 3 })
   const receiptSteps = r.int('receiptSteps', { min: 1, max: 3 })
+  const managerUserId = r.has('managerUserId') ? (r.text('managerUserId', { pattern: ID }) ?? '') : undefined
   const isActive = r.bool('isActive') ?? true
-  return { code, name, type, address, ...(deliverySteps ? { deliverySteps } : {}), ...(receiptSteps ? { receiptSteps } : {}), isActive }
+  return { ...(managerUserId === undefined ? {} : { managerUserId }), code, name, type, address, ...(deliverySteps ? { deliverySteps } : {}), ...(receiptSteps ? { receiptSteps } : {}), isActive }
 }
 
 /** Adım sayısı verilmezse yeni depoda stok ayarındaki varsayılan, güncellemede depodaki değer kullanılır. */
-const columnsOf = (input: WarehouseInput, steps: Pick<WarehouseRow, 'delivery_steps' | 'receipt_steps'>) => ({
+const columnsOf = (input: WarehouseInput, steps: Pick<WarehouseRow, 'delivery_steps' | 'receipt_steps'> & { readonly manager_user_id?: string | null }) => ({
+  manager_user_id: input.managerUserId === undefined ? (steps.manager_user_id ?? null) : input.managerUserId || null,
   name: input.name,
   type: input.type,
   address: input.address ?? '',

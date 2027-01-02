@@ -31,4 +31,6 @@ export * from './flow.ts'
 export * from './barcode.ts'
 export * from './period-lock.ts'
 export * from './replenishment.ts'
+export * from './adjustment.ts'
+export * from './card.ts'
 // atlas:exports

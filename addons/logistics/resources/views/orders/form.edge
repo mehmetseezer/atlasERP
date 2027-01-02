@@ -23,6 +23,7 @@
   @include('logistics::orders/_deliveries')
   @include('logistics::orders/_pod')
   @include('logistics::orders/_charges')
+  @include('logistics::orders/_tracking')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
@@ -74,6 +75,7 @@
           @!component('ui::components/input', { name: 'pallets', label: 'Palet ya da kap', value: values.pallets, error: err('pallets'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/select', { name: 'body', label: 'İstenen araç', value: values.body, error: err('body'), options: options.body, disabled: !editable })
           @!component('ui::components/select', { name: 'box', label: 'Kasa', value: values.box, error: err('box'), options: options.box, disabled: !editable, hint: 'Soğuk zincir, tente ya da kapalı kasa isteniyorsa seçin' })
+          @!component('ui::components/input', { name: 'unNo', label: 'Tehlikeli madde UN no', value: values.unNo, error: err('unNo'), inputmode: 'numeric', hint: 'Yük tehlikeli maddeyse dört haneli numarası; araç, şoför ve U-ETDS denetimi buna göre yapılır', readonly: !editable })
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })

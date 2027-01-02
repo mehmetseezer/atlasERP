@@ -1,7 +1,7 @@
 /** Seferin bilgi ve belge denetimi. Saf TypeScript, I/O yok. */
 import { __, dateText } from '@atlas/kernel'
 
-export type CheckState = 'ok' | 'soon' | 'missing' | 'expired' | 'unknown'
+export type CheckState = 'ok' | 'soon' | 'warn' | 'missing' | 'expired' | 'unknown'
 export interface Check {
   readonly label: string
   readonly state: CheckState

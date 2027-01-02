@@ -15,7 +15,7 @@ const RECORDS: Readonly<Record<(typeof DEMO_MODULES)[number], Readonly<Record<st
   base: { base_users: 19, base_approval_requests: 2 },
   contacts: { contacts_partners: 21 },
   product: { product_variants: 20, product_pricelists: 4 },
-  stock: { stock_transfers: 60, stock_counts: 2 },
+  stock: { stock_transfers: 60, stock_counts: 2, stock_adjustments: 2 },
   finance: { finance_invoices: 60, finance_payments: 30, finance_instruments: 7, finance_bank_statements: 1, finance_collection_notes: 6, finance_planned_payments: 5 },
   sales: { sales_quotations: 4, sales_orders: 30, sales_returns: 1 },
   purchase: { purchase_orders: 16, purchase_rfqs: 2, purchase_import_files: 1 },
@@ -31,7 +31,7 @@ const RECORDS: Readonly<Record<(typeof DEMO_MODULES)[number], Readonly<Record<st
   project: { project_projects: 5, project_tasks: 12, project_timesheets: 15 },
   helpdesk: { helpdesk_tickets: 6 },
   fleet: { fleet_vehicles: 3, fleet_fuel_logs: 10 },
-  logistics: { logistics_orders: 15, logistics_trips: 9, logistics_offers: 2, logistics_documents: 10 },
+  logistics: { logistics_orders: 16, logistics_trips: 10, logistics_claims: 1, logistics_offers: 2, logistics_documents: 10 },
   pos: { pos_receipts: 20, pos_shifts: 9 },
 }
 

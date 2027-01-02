@@ -1,0 +1,148 @@
+{{-- Stok yönetimi · Stok · Fire ve düzeltme fişi (ADR-0079) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(lerr = (key) => lineFailure && lineFailure.fields[key])
+@let(h = header)
+@let(found = doc && doc.reason === 'found')
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Fire ve düzeltme fişi' : 'Yeni fiş', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: doc ? 'Kaydet' : 'Fişi aç', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form, variant: a.primary ? 'primary' : undefined })) }] : [])
+    ]
+  })
+  @each(a in actions)
+    <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>{{ csrfField() }}</form>
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', {
+      number: doc.number,
+      title: reasonText + ' · ' + warehouse,
+      variant: badge.variant,
+      badge: badge,
+      meta: [{ icon: 'ti ti-calendar', text: day }, ...(people.by ? [{ icon: 'ti ti-user', text: 'Açan ' + people.by }] : []), ...(people.approved ? [{ icon: 'ti ti-circle-check', text: 'Onaylayan ' + people.approved }] : []), ...(canValue && doc.status === 'done' ? [{ icon: 'ti ti-coins', text: amountText(doc.value) }] : [])],
+      steps: steps
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni fire ve düzeltme fişi', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Fire ve düzeltme', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('stock::partials/_messages')
+  @if(doc && doc.returnNote && doc.status === 'draft')
+    @!component('ui::components/alert', { variant: 'warning', message: 'Geri gönderildi: ' + doc.returnNote, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="header-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Fiş' })
+          @!component('ui::components/select', { name: 'reason', label: 'Sebep', value: h.reason, options: options.reasons, required: true, disabled: !!doc, error: err('reason'), hint: doc ? '' : 'Kırık, tarihi geçmiş ve numune fireye; kayıp ve bulunan mal sayım farkına yazılır.' })
+          @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: h.warehouseId, options: options.warehouses, required: true, disabled: !!doc, error: err('warehouseId') })
+          @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: h.date, required: true, disabled: !editable, error: err('date') })
+        @end
+        @component('ui::components/field_group', { title: 'Açıklama' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Ne oldu?', value: h.notes, rows: 4, readonly: !editable, error: err('notes') })
+        @end
+        @if(!doc && chosen)
+          @component('ui::components/field_group', { title: 'Ürün' })
+            <input type="hidden" name="quant" value="{{ chosen.key }}" />
+            <div class="ax-field"><span class="ax-field__label">{{ chosen.label }}</span><div>{{ chosen.place }}{{ chosen.lotCode ? ' · ' + chosen.lotCode : '' }}</div></div>
+            @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: '', required: true, error: err('qty') || err('variantId') || err('lotCode'), hint: 'Rafta boşta ' + amountText(chosen.free, { min: 0, max: 3 }), attributes: { inputmode: 'decimal' } })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+  @if(doc)
+    @component('ui::components/accordion', { title: 'Ürünler', open: true })
+      @if(lines.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Ürün</th>
+            <th scope="col">Raf</th>
+            <th scope="col">Lot / seri</th>
+            <th scope="col">Mal sahibi</th>
+            <th scope="col" class="ax-num">Miktar</th>
+            <th scope="col">Birim</th>
+            @if(canValue && doc.status === 'done')
+              <th scope="col" class="ax-num">Değer</th>
+            @end
+            @if(editable)
+              <th scope="col"></th>
+            @end
+          @end
+          @each(l in lines)
+            <tr>
+              <td>{{ l.variantCode }} · {{ l.variantName }}</td>
+              <td>{{ l.locationPath }}</td>
+              <td>{{ l.lotCode || '' }}</td>
+              <td>{{ l.ownerName }}</td>
+              <td class="ax-num">
+                @if(editable)
+                  <input class="ax-input ax-input--sm" name="line_qty_{{ l.id }}" value="{{ decimalText(l.qty) }}" form="header-form" inputmode="decimal" aria-label="{{ l.variantCode }} miktar" style="width: 100px; text-align: right" />
+                @else
+                  {{ amountText(l.qty, { min: 0, max: 3 }) }}
+                @end
+              </td>
+              <td>{{ l.uomCode }}</td>
+              @if(canValue && doc.status === 'done')
+                <td class="ax-num">{{ amountText(l.value) }}</td>
+              @end
+              @if(editable)
+                <td><button class="ax-btn ax-btn--subtle ax-btn--sm" type="submit" form="remove-{{ l.id }}" aria-label="Satırı sil"><i class="ti ti-trash"></i></button></td>
+              @end
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Henüz ürün yok.</p>
+      @end
+      @if(editable)
+        @each(l in lines)
+          <form id="remove-{{ l.id }}" method="POST" action="{{ links.removeLine(l.id) }}" hidden>{{ csrfField() }}</form>
+        @end
+        <form method="POST" action="{{ links.lines }}" style="margin-top: 16px">
+          {{ csrfField() }}
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Ürün ekle' })
+              @if(found)
+                @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: '', options: options.products, searchable: true, placeholder: 'Ürün seçin', error: lerr('variantId') })
+                @!component('ui::components/select', { name: 'locationId', label: 'Bulunduğu raf', value: '', options: options.locations, searchable: true, placeholder: 'Raf seçin', error: lerr('locationId') })
+                @!component('ui::components/input', { name: 'lotCode', label: 'Lot / seri (takipli üründe)', value: '', error: lerr('lotCode') })
+              @else
+                @!component('ui::components/select', { name: 'quant', label: 'Raftaki mal', value: quant || '', options: options.quants, searchable: true, placeholder: 'Ürün ve raf seçin', error: lerr('variantId') || lerr('locationId') || lerr('lotCode') })
+              @end
+              @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: '', error: lerr('qty'), attributes: { inputmode: 'decimal' } })
+              @!component('ui::components/button', { text: 'Ekle', icon: 'ti ti-plus', type: 'submit' })
+            @end
+          </div>
+        </form>
+        @if(expired)
+          <form method="POST" action="{{ links.lines }}" style="margin-top: 12px">
+            {{ csrfField() }}
+            <input type="hidden" name="expired" value="1" />
+            @!component('ui::components/button', { text: 'Süresi geçen lotların tümünü ekle', icon: 'ti ti-calendar-event', type: 'submit', variant: 'secondary' })
+          </form>
+        @end
+      @end
+      @if(doc.status === 'submitted' && !found)
+        <p class="ax-field__hint">Mal bu fişe ayrıldı; onaylanana kadar satılamaz.</p>
+      @end
+    @end
+    @if(returning)
+      @component('ui::components/accordion', { title: 'Geri gönder', open: !!err('note') })
+        <form method="POST" action="{{ links.act('return') }}">
+          {{ csrfField() }}
+          @!component('ui::components/textarea', { name: 'note', label: 'Neyin düzeltilmesi gerekiyor?', value: '', rows: 2, required: true, error: err('note') })
+          <div style="height: 8px"></div>
+          @!component('ui::components/button', { text: 'Açana geri gönder', icon: 'ti ti-arrow-back-up', type: 'submit' })
+        </form>
+      @end
+    @end
+  @end
+@end

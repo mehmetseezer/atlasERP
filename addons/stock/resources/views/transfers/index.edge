@@ -4,7 +4,8 @@
     tabs: [{ label: k.title, active: true }],
     groups: [
       ...(canCreate ? [{ caption: 'Kayıt', items: [{ text: k.fresh, icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []),
-      { caption: 'Durum', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }
+      { caption: 'Durum', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) },
+      ...(warehouses.length > 2 ? [{ caption: 'Depo', items: warehouses.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }] : [])
     ]
   })
   @!component('ui::components/page_header', { title: k.title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'İşlemler' }, { label: k.title }], meta: [{ text: grid.total + ' kayıt' }] })
@@ -12,12 +13,18 @@
     @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
+        @if(partners)
+          <th scope="col">Cari</th>
+        @end
         <th scope="col">Tür</th>
         <th scope="col">Kaynak</th>
         <th scope="col">Hedef</th>
         <th scope="col">Planlanan</th>
         <th scope="col">Tamamlanan</th>
         <th scope="col">Kaynak belge</th>
+        @if(receipts)
+          <th scope="col">İrsaliye no</th>
+        @end
         <th scope="col">Mal sahibi</th>
         <th scope="col" class="ax-num">Satır</th>
         <th scope="col">Durum</th>
@@ -25,15 +32,27 @@
       @each(r in rows)
         <tr>
           <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          @if(partners)
+            <td>{{ r.partnerName }}</td>
+          @end
           <td>{{ r.typeLabel }}</td>
           <td>{{ r.fromLocationPath }}</td>
           <td>{{ r.toLocationPath }}</td>
-          <td>{{ r.scheduled }}</td>
+          <td style="white-space: nowrap">{{ r.scheduled }}
+            @if(r.late)
+              @!component('ui::components/badge', { text: r.late + ' gün gecikti', variant: 'danger' })
+            @end
+          </td>
           <td>{{ r.done }}</td>
           <td>{{ r.sourceNo }}</td>
+          @if(receipts)
+            <td>{{ r.documentNo }}</td>
+          @end
           <td>{{ r.ownerName }}</td>
           <td class="ax-num">{{ r.lineCount }}</td>
-          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
         </tr>
       @end
     @end

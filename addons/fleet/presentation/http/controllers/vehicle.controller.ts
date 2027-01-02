@@ -163,6 +163,7 @@ interface Values {
   plate: string
   modelId: string
   year: string
+  capacityKg: string
   fuelType: string
   usage: string
   vin: string
@@ -235,6 +236,7 @@ const valuesOf = (d: VehicleDto): Values => ({
   plate: d.plate,
   modelId: d.modelId ?? '',
   year: d.year === null ? '' : String(d.year),
+  capacityKg: d.capacityKg === null ? '' : String(d.capacityKg),
   fuelType: d.fuelType ?? '',
   usage: d.usage ?? '',
   vin: d.vin,
@@ -256,6 +258,7 @@ const read = (ctx: HttpRequestContext): Values => ({
   plate: str(ctx.body.plate),
   modelId: str(ctx.body.modelId),
   year: str(ctx.body.year),
+  capacityKg: str(ctx.body.capacityKg),
   fuelType: str(ctx.body.fuelType),
   usage: str(ctx.body.usage),
   vin: str(ctx.body.vin),
@@ -282,6 +285,7 @@ const inputOf = (v: Values) =>
     plate: v.plate,
     ...(v.modelId ? { modelId: v.modelId } : {}),
     ...(v.year ? { year: Number(v.year) } : {}),
+    ...(v.capacityKg ? { capacityKg: Number(v.capacityKg) } : {}),
     ...(v.fuelType ? { fuelType: v.fuelType } : {}),
     ...(v.usage ? { usage: v.usage } : {}),
     vin: v.vin,

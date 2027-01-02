@@ -167,7 +167,8 @@ async function assertNotFrozen(deps: StockDeps, req: MoveRequest) {
     const root = await deps.t.locations.findOne({ id: c.location_id })
     if (!root) continue
     for (const l of [req.from, req.to])
-      if (l.id === root.id || l.path.startsWith(`${root.path}/`))
+      // Yoldaki mal sayılan depoda değildir; sayım sürerken de yola çıkabilir.
+      if (l.system_key !== 'in_transit' && (l.id === root.id || l.path.startsWith(`${root.path}/`)))
         throw new ConflictError(__('{productLabel}: {path} lokasyonunda {number} sayımı sürüyor; sayım bitene kadar hareket yapılamaz.', { productLabel: req.productLabel, path: l.path, number: c.number }))
   }
 }

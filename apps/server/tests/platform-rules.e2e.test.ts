@@ -32,7 +32,7 @@ function dependencyOrder(): string[] {
 }
 
 /** Oturumsuz ziyaretçiye açılan sayfalar (ADR-0042). Ekleme yapmak bilinçli bir karardır. */
-const PUBLIC_LINK_ROUTES: readonly string[] = ['GET /crm/forms/:token', 'GET /logistics/driver/:token', 'POST /crm/forms/:token', 'POST /logistics/driver/:token']
+const PUBLIC_LINK_ROUTES: readonly string[] = ['GET /crm/forms/:token', 'GET /logistics/driver/:token', 'GET /logistics/track/:token', 'POST /crm/forms/:token', 'POST /logistics/driver/:token']
 
 /**
  * İzin istemeden çağrılabilen komut ve sorgular (PDF 3.7: "ayrıca listelenir").
@@ -95,6 +95,7 @@ const NO_RECORD_PANEL: readonly string[] = [
   'product.attributes.show',
   'product.categories.show',
   'product.tax-groups.show',
+  'stock.products.show',
 ]
 /** Görünüm seçicisi olmayan `.index` sayfaları: çalışma alanı, ayar, hesaplama ve rapor ekranları. */
 const NO_LIST_VIEWS: readonly string[] = [

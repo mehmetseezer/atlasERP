@@ -24,11 +24,15 @@ export interface StockSettingsDto {
   readonly expiryAlertDays: number
   /** Onaylanan sayımın mutlak fark değeri bu tutarı aşarsa bildirim; boş = kapalı (ölçek 2) */
   readonly countAlertValue: string
+  /** Depolar arası transferde mal karşı depo teslim alana kadar yoldadır */
+  readonly transitReceipt: boolean
+  /** Bu tutarı aşan düzeltme fişini açan kişi onaylayamaz; boş = sınır yok (ölçek 2) */
+  readonly adjustmentLimit: string
   readonly version: number
 }
 
-type AlertFields = 'alertUserIds' | 'expiryAlertDays' | 'countAlertValue'
-/** Bildirim alanları verilmezse mevcut değerler korunur. */
+type AlertFields = 'alertUserIds' | 'expiryAlertDays' | 'countAlertValue' | 'transitReceipt' | 'adjustmentLimit'
+/** Bu alanlar verilmezse mevcut değerler korunur. */
 export type StockSettingsInput = Omit<StockSettingsDto, 'version' | AlertFields> &
   Partial<Pick<StockSettingsDto, AlertFields>> & { readonly version: number }
 

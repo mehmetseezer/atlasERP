@@ -47,6 +47,7 @@ import { assertPaidBy,
   type TripLineRow,
 } from './trip-line.ts'
 
+import { NO_POSITION, positionOf } from './position.ts'
 import type { RecordRules } from './rules.ts'
 
 export type TripRow = {
@@ -74,6 +75,10 @@ export type TripRow = {
   billed_amount: string | null
   bill_linked: number
   token: string
+  position_lat: string | null
+  position_lng: string | null
+  position_at: string | null
+  uetds_no: string
   cancel_reason: string
   notes: string
   status: string
@@ -124,6 +129,8 @@ export function toTrip(r: TripRow): TripDto {
     billedAmount: r.billed_amount,
     billLinked: r.bill_linked === 1,
     token: r.token,
+    position: positionOf(r),
+    uetdsNo: r.uetds_no,
     cancelReason: r.cancel_reason,
     notes: r.notes,
     status: r.status as TripStatus,
@@ -385,6 +392,8 @@ export async function openTrip(table: ScopedTable<TripRow>, lines: ScopedTable<T
     billed_amount: null,
     bill_linked: 0,
     token: '',
+    ...NO_POSITION,
+    uetds_no: '',
     cancel_reason: '',
     status: TripMachine.initial,
     ...totalColumns(input),

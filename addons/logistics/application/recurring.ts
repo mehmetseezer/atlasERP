@@ -44,6 +44,7 @@ function copyOf(o: OrderDto, loadOn: string) {
     ...(o.pallets === null ? {} : { pallets: o.pallets }),
     ...(o.body ? { body: o.body } : {}),
     ...(o.box ? { box: o.box } : {}),
+    unNo: o.unNo,
     ...(o.depot && o.warehouseId ? { depot: o.depot, warehouseId: o.warehouseId, goodsOwner: o.goodsOwner, goods: o.goods } : {}),
     notes: o.notes,
   }

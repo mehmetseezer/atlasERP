@@ -50,7 +50,7 @@ export function financeReminderHandlers(deps: FinanceDeps) {
         const broken = n.result === 'promised' && n.promise_date === yesterday && !promiseKept({ promiseAmount: n.promise_amount, paidSince: paidSince(entries, n) })
         const due = n.result !== 'promised' && n.follow_up_on === day
         if (!broken && !due) continue
-        await notify(n.created_by ?? owner, {
+        await notify(owner ?? n.created_by, {
           kind: broken ? 'finance.promise-broken' : 'finance.collection-due',
           title: broken ? sourceText('Müşteri söz verdiği gün ödemedi') : sourceText('Bugün aranacak müşteri'),
           body: `${name(partnerId)} · ${sourceText('vadesi geçen {amount} TL', { amount: printed.money(overdue) })}`,
@@ -81,7 +81,7 @@ export function financeReminderHandlers(deps: FinanceDeps) {
         const dates = await dueDates(deps, plans, target)
         for (const p of plans)
           if (dates.get(p.id)?.includes(target))
-            await notify(owner ?? p.created_by, {
+            await notify(p.created_by ?? owner, {
               kind: 'finance.planned-payment-due',
               title: sourceText('{days} gün sonra ödenecek: {name}', { days: settings.plannedNoticeDays, name: p.name }),
               body: `${printed.day(target)} · ${printed.money(p.amount)} ${LOCAL_CURRENCY}`,

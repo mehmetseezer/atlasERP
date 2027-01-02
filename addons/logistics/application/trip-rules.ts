@@ -6,6 +6,7 @@ import { carrierProblem } from './checks.ts'
 import { releaseDepot, syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { recalculate, requireValidDocuments, rollUp, TRIP } from './flow.ts'
+import { NO_POSITION } from './position.ts'
 import { invalid, type RecordRules } from './rules.ts'
 import type { TripRow } from './trip.ts'
 
@@ -57,7 +58,7 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
       if (id === 'complete' && orders.some((o) => o.status === 'planned' || o.status === 'in_transit')) throw new ConflictError(__('Teslim edilmemiş taşıma işi var; son iş teslim edilince sefer kendiliğinden tamamlanır.'))
       if (id === 'cancel' && (await t.tripAdvances.count({ trip_id: row.id }))) throw new ConflictError(__('Seferde avans var; önce avansı geri çekin.'))
       if (id === 'cancel' && orders.some((o) => o.status !== 'planned')) throw new ConflictError(__('Yüklenmiş işi olan sefer iptal edilemez.'))
-      return {}
+      return id === 'complete' ? NO_POSITION : {}
     },
     async stepped(id, row, ctx) {
       const updated_at = ctx.now().toISOString()

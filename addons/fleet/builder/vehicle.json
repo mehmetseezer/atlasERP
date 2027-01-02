@@ -28,6 +28,13 @@
       "max": "2100"
     },
     {
+      "name": "capacityKg",
+      "type": "int",
+      "label": "Taşıma kapasitesi (kg)",
+      "help": "Ruhsattaki istiap haddi; nakliyede fazla yük uyarısı verir",
+      "min": "0"
+    },
+    {
       "name": "fuelType",
       "type": "select",
       "required": true,
@@ -302,5 +309,15 @@
   "ownership": {
     "field": "driverUserId"
   },
-  "customFields": true
+  "customFields": true,
+  "list": {
+    "columns": [
+      "plate",
+      "modelId",
+      "year",
+      "fuelType",
+      "usage",
+      "vin"
+    ]
+  }
 }

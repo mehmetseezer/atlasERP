@@ -17,7 +17,7 @@ import { hourlyProject, officeProject, otherProjects, progressProject, projectSe
 import { purchaseAgreement, purchaseImport, purchaseRegular, purchaseRequests, purchaseRfq, purchaseSetup, supplierQuality } from './purchase.ts'
 import { customerComplaint, qualitySetup } from './quality.ts'
 import { quotations, saleComplete, saleDealer, saleExport, saleInProgress, saleOverdue, salePartial, saleReturned, salesSetup } from './sales.ts'
-import { replenishment, stockCounts, storeSupply } from './stock.ts'
+import { replenishment, stockAdjustments, stockCounts, storeSupply } from './stock.ts'
 import { STEADY_TRADE } from './trading.ts'
 
 export interface Scenario {
@@ -29,7 +29,7 @@ const all = {
   hrSetup, staffRecords, hrRequests, payrollSetup, payrollMonths, payrollYearEnd, assetLife, depreciation, fleetSetup, fleetLife, logisticsSetup, logisticsJobs,
   crmSetup, leads, opportunities, projectSetup, officeProject, progressProject, hourlyProject, otherProjects, helpdeskSetup, tickets,
   accountingSetup, monthClose, officialPayments, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings, collections, heldBill, plannedPayments,
-  storeSupply, stockCounts, replenishment, posSetup, posDays,
+  storeSupply, stockAdjustments, stockCounts, replenishment, posSetup, posDays,
   edocuments, opening, salesSetup, saleComplete, salePartial, saleReturned, saleOverdue, saleDealer, quotations, saleInProgress, saleExport,
   qualitySetup, customerComplaint, maintenanceSetup, preventiveMaintenance, breakdown,
   manufacturingSetup, produceDesks, producePedestals, produceSubcontract, productionToday,

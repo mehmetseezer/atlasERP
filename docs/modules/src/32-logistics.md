@@ -19,14 +19,16 @@ Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yük
 - Toplu fatura: aynı müşterinin işleri tek taslakta.
 - Avans: şoföre ve nakliyeciye; parayı finans öder.
 - Hat fiyatları, düzenli işler ve imzalı irsaliye takibi (ADR-0078).
+- Saha işleri (ADR-0080): müşteri takip sayfası, şoförün paylaştığı konum, taşıma talimatı ve teslim tutanağı, hasar kaydı, nakliyeci karnesi, tehlikeli madde.
 - Kendi depomuz: depoya giren ya da depodan çıkan yük için stokta mal kabul ya da sevk emri (ADR-0074).
 
 ## Kapsam dışı
 
 - Yurt dışı taşıma (TIR karnesi, CMR, gümrük).
 - Ayağa bölünmeden, doğrudan depomuzda uzun süre duran malın depolama ücreti.
-- Nakliyecinin alış tarifesi, U-ETDS bildirimi, müşteriye açık takip bağlantısı: sonraki dilim.
-- Aracın canlı konumu (GPS), mesafe hesabı ve en kısa yola göre durak sıralama.
+- Nakliyecinin alış tarifesi; müşteriye iş açılmadan fiyat teklifi.
+- U-ETDS servisine ve e-İrsaliyeye gönderim: firmanın kendi hesabını ister. Basılan belgeler taşıma irsaliyesinin yerine geçmez.
+- Araç takip cihazından canlı konum, mesafe hesabı ve en kısa yola göre durak sıralama.
 
 ## Bağımlılıklar
 
@@ -46,12 +48,14 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 | `logistics_carrier_vehicles` | Dış araç | plaka, kimin malı olduğu, kasa, dorse |
 | `logistics_carrier_drivers` | Dış şoför | ad, telefon, TCKN (maskeli), ehliyet sınıfı |
 | `logistics_offers` | Nakliyeci teklifi (NT-) | iş, nakliyeci, fiyat, plaka |
+| `logistics_claims` | Hasar kaydı (HK-) | iş, ne oldu, istenen, ödenecek ve karşılanacak tutar, karşılayan, yansıtma faturası |
 | `logistics_documents` | Belge (BL-) | sahibi, türü, geçerlilik, sorumlu |
 
 ## Durum makinesi
 
 - Taşıma işi: araç bekliyor → araç atandı → yolda → teslim edildi → faturalandı; araç bekleyen ve atanan iş iptal edilebilir.
 - Sefer: hazırlanıyor → yolda → tamamlandı; iptal.
+- Hasar kaydı: inceleniyor → kabul edildi → kapandı; reddedildi.
 - Teklif: açık → kabul edildi ya da uygun değil. Belge: geçerli → yenilendi.
 
 ## İş kuralları
@@ -85,18 +89,28 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 27. Satışı hiç yazılmamış işe müşterinin hat fiyatı yazılır. İşin yeri fiyatın yerini kapsamalıdır ("Kocaeli" fiyatı "Gebze, Kocaeli" işine uyar). Önce yeri en ayrıntılı, sonra aracı belirtilmiş, sonra en yeni başlayan fiyat seçilir. Ton ve palet fiyatında ağırlık ya da palet yoksa tutar yazılmaz. Elle yazılan tutar değişmez.
 28. Düzenli iş, günü gelen işleri örnek işten açar: her gün 05.00'te (`ATLAS_LOGISTICS_SCHEDULES_CRON`) ve kaydedilince. Açılan gün yeniden açılmaz; iş silinse de. Fiyat hat fiyatından, yoksa örnek işten gelir. Müşteri referansı, ek ücretler ve ayaklar taşınmaz. Resmî tatil atlanmaz.
 29. İmzalı irsaliyenin döndüğü gün ana işe ya da tek parça işe yazılır. Ayar açıksa irsaliyesi dönmeyen iş faturalanmaz; varsayılan kapalıdır, çünkü fatura süresi yedi gündür.
+30. Seferin yükü aracın kapasitesini aşarsa, araç ya da şoför aynı günlerde başka seferdeyse uyarı verilir; iş durmaz. Kapasite kendi araçta filodan (`capacityKg`), dış araçta kendi kaydından okunur; yazılmamışsa denetlenmez. Teslim günü gelen yük o gün yerini yeni yüke bırakmış sayılır.
+31. UN numarası yazılan yük tehlikeli maddedir: şoförün SRC5 belgesi, aracın uygunluk belgesi ve sorumluluk sigortası aranır. Yola çıkan seferde U-ETDS bildirim numarası beklenir (hareketten sonra en geç 6 saat); numara elle yazılır.
+32. Müşteri takip sayfası işin sahibi olduğu sürece açılıp kapatılır; iptalde ve teslimden 30 gün sonra 404 döner. Plaka ve konum yalnızca yük araçtayken, konum yalnızca tek araç varken görünür. Dönüş ayağı gösterilmez.
+33. Şoför konumunu kendisi gönderir; yalnızca son konum saklanır, sefer tamamlanınca silinir.
+34. Kabul edilen hasarda zarar, ödenecek tutardan karşılanacak tutar düşülerek işin ekranında ayrı yazılır; seferin ve işin kârını değiştirmez. Karşılayan nakliyeciyse KDV'siz satış faturası taslağı açılır; nakliyecinin carisinde müşteri rolü gerekir. İşi birden çok nakliyeci taşıdıysa hasar ayağa yazılır.
+35. Karnede zamanında teslim oranı, teslim günü yazılmış işlerden hesaplanır; reddedilen hasar sayılmaz.
+
+## Müşteri takip sayfası
+
+`/logistics/track/<anahtar>` oturumsuz açılır. İş numarası, müşterinin referansı, yük, durum, güzergâhın tamamlanan noktaları, teslim alan, plaka ve paylaşılmışsa son konum görünür. Tutar, nakliyeci, şoför ve başka müşterinin işi yoktur.
 
 ## Şoför bağlantısı
 
-`/logistics/driver/<anahtar>` oturumsuz açılır (ADR-0042). Sayfada fiyat ve müşterinin adı yoktur. Nakliyeci plakayı, şoförü ve TCKN'yi yazar; şoför yola çıkışı, yolda aldığı yükü, her durağı ve teslimi sonucuyla, bir de sorunu bildirir; sorumlulara bildirim gider. Dışarıya açık sayfaya dosya yüklenemez; teslim evrakının fotoğrafını kullanıcı Ekler panelinden ekler.
+`/logistics/driver/<anahtar>` oturumsuz açılır (ADR-0042). Sayfada fiyat ve müşterinin adı yoktur. Nakliyeci plakayı, şoförü ve TCKN'yi yazar; şoför yola çıkışı, yolda aldığı yükü, her durağı ve teslimi sonucuyla, bir de sorunu bildirir, isterse o anki konumunu gönderir; sorumlulara bildirim gider. Dışarıya açık sayfaya dosya yüklenemez; teslim evrakının fotoğrafını kullanıcı Ekler panelinden ekler.
 
 ## Ekranlar ve menü
 
 | Menü grubu | Sayfa |
 |---|---|
 | (yok) | Nakliye çalışma alanı |
-| Taşıma | Taşıma işleri (liste, pano, yükleme takvimi, faturalanacak işler), düzenli işler, hat fiyatları, Seferler (liste, takvim), Sefer kârlılığı, Müşteri kârlılığı |
-| Nakliyeciler | Nakliyeciler, Dış araçlar, Dış şoförler, Nakliyeci teklifleri |
+| Taşıma | Taşıma işleri (liste, pano, yükleme takvimi, faturalanacak işler), düzenli işler, hat fiyatları, Seferler (liste, takvim), Sefer kârlılığı, Müşteri kârlılığı, Hasar ve eksik mal, Hasar raporu |
+| Nakliyeciler | Nakliyeciler, Dış araçlar, Dış şoförler, Nakliyeci teklifleri, Nakliyeci karnesi |
 | Belgeler | Belgeler, Belge takvimi |
 
 ## Bildirimler
@@ -105,8 +119,8 @@ Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusun
 
 ## Ayarlar
 
-İmzalı irsaliye şartı, paletin günlük depo ücreti ve ücretsiz gün, süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu (624), satış ve alış faturasında tevkifat, Google Haritalar anahtarı (Maps Embed API).
+İmzalı irsaliye şartı, paletin günlük depo ücreti ve ücretsiz gün, süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu (624), satış ve alış faturasında tevkifat, taşıma talimatının altına basılan şartlar, Google Haritalar anahtarı (Maps Embed API).
 
 ## Kabul kriterleri
 
-`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler. `apps/server/tests/logistics-legs.e2e.test.ts`: depoya çekip sevk, yolda aktarma, iki araca bölme, dönüş, nokta nokta teslim ve yoldaki araca yük ekleme. `apps/server/tests/logistics-money.e2e.test.ts`: ek ücretler, depoda bekleme, toplu fatura, iptal ücreti ve avanslar. `apps/server/tests/logistics-recurring.e2e.test.ts`: hat fiyatı, düzenli işler, irsaliye şartı.
+`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler. `apps/server/tests/logistics-legs.e2e.test.ts`: depoya çekip sevk, yolda aktarma, iki araca bölme, dönüş, nokta nokta teslim ve yoldaki araca yük ekleme. `apps/server/tests/logistics-money.e2e.test.ts`: ek ücretler, depoda bekleme, toplu fatura, iptal ücreti ve avanslar. `apps/server/tests/logistics-recurring.e2e.test.ts`: hat fiyatı, düzenli işler, irsaliye şartı. `apps/server/tests/logistics-field-work.e2e.test.ts`: takip sayfası ve konum, PDF belgeler, kapasite ve çakışma, tehlikeli madde, hasar ve karne.

@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readVehicleInput } from '../../application/vehicle.ts'
 import { VehicleMachine } from '../../contracts/index.ts'
 
-const VALID = { plate: 'A-01', modelId: 'kayit-1', year: 1950, fuelType: 'diesel', usage: 'private', vin: 'Örnek şasi no', engineNo: 'Örnek motor no', registrationNo: 'Örnek ruhsat seri no', registeredOn: '2026-01-31', ownership: 'owned', lessorId: 'Örnek kiralayan cari', contractStart: '2026-01-31', contractEnd: '2026-01-31', monthlyRent: '12,5', assetId: 'Örnek sabit kıymet', departmentId: 'Örnek departman', managerId: 'kayit-1', notes: 'Örnek notlar' }
+const VALID = { plate: 'A-01', modelId: 'kayit-1', year: 1950, capacityKg: 3, fuelType: 'diesel', usage: 'private', vin: 'Örnek şasi no', engineNo: 'Örnek motor no', registrationNo: 'Örnek ruhsat seri no', registeredOn: '2026-01-31', ownership: 'owned', lessorId: 'Örnek kiralayan cari', contractStart: '2026-01-31', contractEnd: '2026-01-31', monthlyRent: '12,5', assetId: 'Örnek sabit kıymet', departmentId: 'Örnek departman', managerId: 'kayit-1', notes: 'Örnek notlar' }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)

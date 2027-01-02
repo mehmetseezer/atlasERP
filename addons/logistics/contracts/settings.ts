@@ -20,6 +20,8 @@ export interface LogisticsSettingsDto {
   readonly storageFreeDays: number
   /** İmzalı irsaliyesi dönmeyen iş müşteriye faturalanmasın */
   readonly requirePod: boolean
+  /** Taşıma talimatının altına basılan şartlar */
+  readonly instructionTerms: string
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }
