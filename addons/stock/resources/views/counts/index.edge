@@ -29,7 +29,9 @@
           <td class="ax-num">{{ r.lineCount }}</td>
           <td class="ax-num">{{ r.countedCount }}</td>
           <td class="ax-num">{{ r.differenceCount }}</td>
-          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
         </tr>
       @end
     @end

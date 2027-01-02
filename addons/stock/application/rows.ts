@@ -1,6 +1,6 @@
 /** Tablo satırları ve modülün tablo kümesi (infrastructure/tables.ts bağlar). */
 import type { ScopedTable } from '@atlas/sdk'
-import type { LocationUsage, TransferStage, TransferStatus, TransferType, WarehouseType } from '../contracts/index.ts'
+import type { AdjustmentReason, AdjustmentStatus, LocationUsage, TransferStage, TransferStatus, TransferType, WarehouseType } from '../contracts/index.ts'
 import type { ReorderRuleRow } from './reorder-rule.ts'
 
 export type WarehouseRow = {
@@ -13,6 +13,8 @@ export type WarehouseRow = {
   delivery_steps: number
   receipt_steps: number
   stock_location_id: string
+  /** Deponun bildirimlerini alan kullanıcı */
+  manager_user_id: string | null
   is_active: number
   version: number
   created_at: string
@@ -56,6 +58,10 @@ export type SettingsRow = {
   expiry_alert_days: number
   /** Ölçek 2; boş = sayım farkı bildirimi kapalı */
   count_alert_value: string
+  /** 1 ise depolar arası transferde mal karşı depo teslim alana kadar yoldadır (ADR-0077) */
+  transit_receipt: number
+  /** Ölçek 2; boş değilse bu tutarı aşan düzeltme fişini açan kişi onaylayamaz */
+  adjustment_limit: string
   version: number
   updated_at: string
 }
@@ -89,6 +95,9 @@ export type TransferRow = {
   steps: number
   stage: TransferStage
   origin_transfer_id: string | null
+  /** Mal kabulde tedarikçinin irsaliyesi */
+  document_no: string
+  document_date: string | null
   notes: string
   version: number
   created_at: string
@@ -265,8 +274,41 @@ export type CountLineRow = {
   qty_counted: string | null
   counted_by: string | null
   move_id: string | null
+  /** 1 ise incelemede yeniden saydırıldı */
+  recount: number
   created_at: string
   updated_at: string
+}
+
+export type AdjustmentRow = {
+  id: string
+  company_id: string
+  number: string
+  warehouse_id: string
+  reason: AdjustmentReason
+  date: string
+  status: AdjustmentStatus
+  notes: string
+  return_note: string
+  created_by: string | null
+  approved_by: string | null
+  done_at: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type AdjustmentLineRow = {
+  id: string
+  company_id: string
+  adjustment_id: string
+  sequence: number
+  variant_id: string
+  location_id: string
+  lot_id: string | null
+  owner_id: string | null
+  qty: string
+  value: string
 }
 
 export type CostClosingRow = {
@@ -300,5 +342,7 @@ export interface StockTables {
   packages: ScopedTable<PackageRow>
   packageLines: ScopedTable<PackageLineRow>
   periodLocks: ScopedTable<PeriodLockRow>
+  adjustments: ScopedTable<AdjustmentRow>
+  adjustmentLines: ScopedTable<AdjustmentLineRow>
   // atlas:table-types
 }

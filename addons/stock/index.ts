@@ -11,7 +11,7 @@ import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
 import { CanMoveStockOnDate, CanShip, CountPanel, ExpectedSupply, SubcontractService, ReceiptDestination, TransferPanel } from './contracts/index.ts'
-import { COUNT_RESOURCE, LOT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
+import { ADJUSTMENT_RESOURCE, COUNT_RESOURCE, LOT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
 import { warehouseCommandHandlers, warehouseQueryHandlers } from './application/warehouses.ts'
 import { locationCommandHandlers, locationQueryHandlers } from './application/locations.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
@@ -41,6 +41,10 @@ import { pickPackCommandHandlers, pickPackQueryHandlers } from './application/pi
 import { periodLockHandlers } from './application/period-lock.ts'
 import { replenishmentCommandHandlers, replenishmentQueryHandlers } from './application/replenishment.ts'
 import { scanQueryHandlers } from './application/scan.ts'
+import { transitCommandHandlers } from './application/transit.ts'
+import { insightQueryHandlers } from './application/insights.ts'
+import { cardQueryHandlers } from './application/card.ts'
+import { adjustmentCommandHandlers, adjustmentQueryHandlers } from './application/adjustments.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -62,6 +66,7 @@ export default defineModule({
     ctx.customFields.target({ type: LOCATION_RESOURCE, label: 'Lokasyon' })
     ctx.customFields.target({ type: TRANSFER_RESOURCE, label: 'Transfer emri' })
     ctx.customFields.target({ type: COUNT_RESOURCE, label: 'Stok sayımı' })
+    ctx.customFields.target({ type: ADJUSTMENT_RESOURCE, label: 'Fire ve düzeltme fişi' })
     ctx.customFields.target({ type: LOT_RESOURCE, label: 'Lot / seri' })
     for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
     const lots = lotHandlers(deps)
@@ -89,6 +94,8 @@ export default defineModule({
       ...pickPackCommandHandlers(deps),
       ...replenishmentCommandHandlers(deps),
       ...locks.commands,
+      ...transitCommandHandlers(deps),
+      ...adjustmentCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -112,6 +119,9 @@ export default defineModule({
       ...replenishmentQueryHandlers(deps),
       ...scanQueryHandlers(deps),
       ...locks.queries,
+      ...insightQueryHandlers(deps),
+      ...cardQueryHandlers(deps),
+      ...adjustmentQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

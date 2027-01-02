@@ -39,6 +39,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const current = warehouses.find((w) => w.id === warehouseId)
   return respond.view('stock::locations/index', {
     canCreate,
+    ...(ctx.query.created !== undefined ? { saved: __('{created} raf açıldı, zaten var olan {skipped} kod atlandı.', { created: Number(ctx.query.created) || 0, skipped: Number(ctx.query.skipped) || 0 }) } : {}),
     filter: current ? `${current.code} · ${current.name}` : '',
     rows: rows.map((d) => ({
       id: d.id,
@@ -47,6 +48,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     })),
     links: {
       create: `${ctx.url(`${PREFIX}.new`)}${warehouseId ? `?warehouseId=${warehouseId}` : ''}`,
+      grid: `${ctx.url('locations.grid')}${warehouseId ? `?warehouseId=${warehouseId}` : ''}`,
+      labels: `${ctx.url('locations.labels')}${warehouseId ? `?warehouseId=${warehouseId}` : ''}`,
       all: ctx.url(`${PREFIX}.index`),
       show: (id: string) => ctx.url(`${PREFIX}.show`, { id }),
     },

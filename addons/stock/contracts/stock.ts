@@ -10,7 +10,7 @@ export interface AvailabilityDto {
   readonly blocked: string
   /** eldeki − rezerve − karantina/bloke (iş kuralı 4) */
   readonly available: string
-  /** Açık mal kabul emirlerindeki miktar */
+  /** Açık mal kabul emirlerindeki ve başka depodan yola çıkmış miktar */
   readonly incoming: string
 }
 

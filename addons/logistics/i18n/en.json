@@ -254,7 +254,6 @@
   "Nakliyecinin faturası açılmış; nakliyeci ve tutar değişmez. Önce faturayı finansta silin ya da iptal edin.": "The carrier bill exists, so the carrier and amount cannot change. Delete or cancel the bill in Finance first.",
   "Nakliyeciyle anlaşılan (KDV hariç, TL)": "Agreed with carrier (excl. VAT, TRY)",
   "Navlun: {number}": "Freight: {number}",
-  "Ne oldu?": "What happened?",
   "Nokta": "Point",
   "Numarasız": "No number",
   "Oradan çıkacağı gün": "Departure date from there",

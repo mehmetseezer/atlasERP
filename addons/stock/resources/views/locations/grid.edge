@@ -1,0 +1,29 @@
+{{-- Stok yönetimi · Kurulum · Raf düzeni (ADR-0077) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Raf düzeni', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Rafları aç', icon: 'ti ti-layout-grid', variant: 'primary', type: 'submit', form: 'grid-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Raf düzeni oluştur', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Lokasyonlar', url: links.back }, { label: 'Raf düzeni' }] })
+  @include('stock::partials/_messages')
+  <form id="grid-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Düzen', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yer' })
+          @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: values.warehouseId, options: warehouseOptions, required: true, error: err('warehouseId') })
+          @!component('ui::components/select', { name: 'parentId', label: 'Üst lokasyon', value: values.parentId, options: parentOptions, searchable: true, dependsOn: 'warehouseId', waitingText: 'Önce depo seçin', placeholder: 'Deponun ana lokasyonu', error: err('parentId') })
+        @end
+        @component('ui::components/field_group', { title: 'Raflar' })
+          @!component('ui::components/input', { name: 'aisles', label: 'Koridorlar', value: values.aisles, error: err('aisles'), hint: 'A-C ya da A, B, D biçiminde. Koridor yoksa boş bırakın.' })
+          @!component('ui::components/input', { name: 'racks', label: 'Koridordaki raf sayısı', type: 'number', min: 1, max: 999, value: values.racks, required: true, error: err('racks') })
+          @!component('ui::components/input', { name: 'levels', label: 'Raftaki göz sayısı', type: 'number', min: 1, max: 99, value: values.levels, required: true, error: err('levels') })
+          @!component('ui::components/switch', { name: 'barcodes', value: 'true', checked: values.barcodes, label: 'Her göze barkod ver', description: 'Barkodlar raf etiketlerinde basılır ve el terminalinde okutulur.' })
+        @end
+      </div>
+      <p class="ax-field__hint">Gözler A-01-1 biçiminde kodlanır. Zaten var olan kodlar atlanır.</p>
+    @end
+  </form>
+@end

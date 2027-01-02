@@ -8,8 +8,8 @@ import { QTY, format, min, parse } from '../domain/decimal.ts'
 import { LOCATION_RESOURCE, type StockDeps } from './deps.ts'
 import { postMove } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
-import { expired, release, sortForPicking } from './reservations.ts'
-import type { LocationRow, LotRow, QuantRow, TransferRow, WarehouseRow } from './rows.ts'
+import { expired, release, reserveQuant, sortForPicking } from './reservations.ts'
+import type { LocationRow, LotRow, QuantRow, TransferLineRow, TransferRow, WarehouseRow } from './rows.ts'
 import type { StockSettings } from './settings.ts'
 import { locationMap, pickable } from './stock-queries.ts'
 
@@ -17,6 +17,8 @@ const STAGING = translated({
   output: { code: 'SEVK', name: 'Sevk alanı' },
   input: { code: 'KABUL', name: 'Mal kabul alanı' },
   inspection: { code: 'KONTROL', name: 'Kontrol alanı' },
+  /** Başka depodan yola çıkmış, bu depo teslim alana kadar satılamayan mal (ADR-0077) */
+  in_transit: { code: 'YOLDA', name: 'Yoldaki mal' },
 } as const)
 export type StagingKey = keyof typeof STAGING
 
@@ -35,7 +37,7 @@ export async function stagingOf(deps: StockDeps, ctx: HandlerContext, w: Warehou
     code,
     path: `${w.code}/${code}`,
     name: STAGING[key].name,
-    usage: 'internal',
+    usage: key === 'in_transit' ? 'transit' : 'internal',
     system_key: key,
     partner_id: null,
     is_blocked: 0,
@@ -114,6 +116,35 @@ export async function chooseQuants(deps: StockDeps, ctx: Pick<HandlerContext, 'n
   }
   return { choices, left: short }
 }
+
+export interface StagedPart {
+  readonly locationId: string
+  readonly lotId: string | null
+  readonly qty: bigint
+}
+
+/**
+ * Yerleştirme ve teslim alma emrinin satırına, ara lokasyondaki kendi malını ayırır. Aynı ürünün başka sevkten gelen lotu
+ * da orada durabileceği için lot seçimi yapılmaz.
+ */
+export async function reserveParts(deps: StockDeps, ctx: HandlerContext, t: TransferRow, line: TransferLineRow, parts: readonly StagedPart[]): Promise<void> {
+  for (const p of parts) {
+    const q = await deps.t.quants.findOne({ variant_id: line.variant_id, location_id: p.locationId, lot_id: p.lotId, owner_id: t.owner_id })
+    if (!q || p.qty <= 0n) continue
+    const qty = min(p.qty, parse(q.qty, QTY) - parse(q.reserved_qty, QTY))
+    if (qty > 0n)
+      await reserveQuant(deps, ctx, q, qty, t.warehouse_id, {
+        variantId: line.variant_id,
+        sourceType: t.source_type || 'stock.transfer',
+        sourceId: t.source_id || t.id,
+        sourceLineId: line.source_line_id,
+        transferLineId: line.id,
+      })
+  }
+}
+
+/** Ara lokasyondan (kabul, kontrol, yol) rafa giden emir */
+export const isStaged = (t: Pick<TransferRow, 'stage'>) => t.stage === 'inspect' || t.stage === 'putaway' || t.stage === 'transit'
 
 /** Sevk alanına toplanmış, henüz yola çıkmamış emir */
 export const isPicked = (t: Pick<TransferRow, 'stage'>) => t.stage === 'picked' || t.stage === 'packed'

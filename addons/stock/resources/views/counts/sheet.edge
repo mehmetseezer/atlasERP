@@ -1,0 +1,32 @@
+{{-- Stok yönetimi · Sayım listesi, yazdırılabilir; beklenen miktar yazılmaz (ADR-0077) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Sayım listesi', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <h1 style="margin: 0 0 4px; font-size: 22px; font-weight: 600">Sayım listesi {{ doc.number }}</h1>
+    <p style="margin: 0 0 16px">{{ typeLabel }} · {{ doc.locationPath }} · {{ day }}</p>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Raf</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Lot / seri</th>
+        <th scope="col">Sayılan</th>
+      @end
+      @each(l in lines)
+        <tr>
+          <td style="white-space: nowrap">{{ l.locationPath }}</td>
+          <td>{{ l.variantCode }} · {{ l.variantName }}</td>
+          <td>{{ l.lotCode || '' }}</td>
+          <td style="width: 160px; border-bottom: 1px solid currentColor"></td>
+        </tr>
+      @end
+    @end
+    <footer style="display: flex; justify-content: space-between; margin-top: 40px">
+      <div>Sayan<br /><br />İmza</div>
+      <div>Kontrol eden<br /><br />İmza</div>
+    </footer>
+  </article>
+@end

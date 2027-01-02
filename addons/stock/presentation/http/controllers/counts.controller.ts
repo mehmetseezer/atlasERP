@@ -8,21 +8,24 @@ import {
   CancelCount,
   CreateCount,
   GetCount,
+  GetUnitCost,
   ListCounts,
   ListLocations,
   ListStockProducts,
   ListWarehouses,
+  RecountLines,
   ReviewCount,
   SaveCountEntries,
   StartCount,
   ValidateCount,
+  ZeroUncounted,
   type CountDto,
   type CountEntryInput,
   type CountStatus,
   type CountType,
   CountPanel,
 } from '../../../contracts/index.ts'
-import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 import { ownerNames } from '../owners.ts'
 
 export const COUNT_BADGE: Record<CountStatus, { text: string; variant: string }> = translated({
@@ -89,12 +92,17 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
   if (doc && canCreate) {
     if (s === 'draft') actions.push({ text: __('Sayımı başlat'), icon: 'ti ti-arrow-right', form: 'act-start' })
     if (s === 'in_progress') actions.push({ text: __('İncelemeye al'), icon: 'ti ti-list-details', form: 'act-review' })
+    if (s === 'in_progress' && doc.countedCount > 0 && doc.countedCount < doc.lineCount) actions.push({ text: __('Sayılmayanlara sıfır yaz'), icon: 'ti ti-circle-x', form: 'act-zero' })
   }
   if (doc && s === 'review' && canValidate) actions.push({ text: __('Doğrula'), icon: 'ti ti-circle-check', form: 'act-validate' })
   if (doc && canCreate && (s === 'draft' || s === 'in_progress' || s === 'review')) actions.push({ text: __('İptal et'), icon: 'ti ti-ban', form: 'act-cancel' })
   const nameOf = await ownerNames(ctx, doc?.lines ?? [])
   const current = FLOW.indexOf(s ?? 'draft')
   const scoped = doc ? locations.filter((l) => l.id === doc.locationId || l.path.startsWith(`${doc.locationPath}/`)) : []
+  // Farkın güncel maliyetle değeri; karar verilirken büyük fark öne çıksın diye.
+  const canValue = !!doc && (s === 'review' || s === 'done') && (await ctx.can('stock.valuation.read'))
+  const costs = new Map<string, number>()
+  if (canValue) for (const l of doc.lines) if (Number(l.difference) && !l.ownerId && !costs.has(l.variantId)) costs.set(l.variantId, Number((await ctx.queries.ask(GetUnitCost, { variantId: l.variantId, warehouseId: doc.warehouseId })).unitCost))
   const panels = doc ? await ctx.panels(CountPanel, { countId: doc.id, status: doc.status }) : []
   return respond.view(
     'stock::counts/form',
@@ -104,13 +112,15 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
       header,
       editable: !doc && canCreate,
       entering: !!doc && s === 'in_progress' && canCreate,
+      recounting: !!doc && s === 'review' && canCreate,
+      canValue,
       badge: doc ? COUNT_BADGE[doc.status] : null,
       typeLabel: doc ? TYPE_LABEL[doc.type] : '',
       actions,
       steps: doc
         ? FLOW.map((st, i) => ({ label: COUNT_BADGE[st].text, state: s === 'cancelled' ? 'todo' : i < current ? 'done' : i === current ? 'current' : 'todo' }))
         : [],
-      lines: (doc?.lines ?? []).map((l) => ({ ...l, ownerName: nameOf(l.ownerId) })),
+      lines: (doc?.lines ?? []).map((l) => ({ ...l, ownerName: nameOf(l.ownerId), value: Number(l.difference) && costs.has(l.variantId) ? (Number(l.difference) * costs.get(l.variantId)!).toFixed(2) : '' })),
       options: {
         types: (Object.keys(TYPE_LABEL) as CountType[]).map((t) => ({ value: t, label: TYPE_LABEL[t] })),
         warehouses: warehouses.map((w) => ({ value: w.id, label: w.name, sublabel: w.code })),
@@ -127,6 +137,8 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
         action: ctx.url('counts.store'),
         act: (a: string) => (doc ? ctx.url(`counts.${a}`, { id: doc.id }) : ''),
         entries: doc ? ctx.url('counts.entries', { id: doc.id }) : '',
+        recount: doc ? ctx.url('counts.recount', { id: doc.id }) : '',
+        sheet: doc ? ctx.url('counts.sheet', { id: doc.id }) : '',
         mobile: doc ? ctx.url('counts.mobile', { id: doc.id }) : '',
         moves: ctx.url('moves.index'),
       },
@@ -197,30 +209,49 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 /** Satırlardaki sayılan miktarlar (`counted_<satır>`) ve isteğe bağlı yeni satır. Boş alan sayılmadı demektir. */
 export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await ctx.queries.ask(GetCount, { id: ctx.params.id! })
-  const list: CountEntryInput[] = []
+  const given: CountEntryInput[] = []
   for (const l of doc.lines) {
     const v = num(ctx.body[`counted_${l.id}`])
-    if (v && v !== l.qtyCounted) list.push({ lineId: l.id, qtyCounted: v })
+    if (v && v !== l.qtyCounted) given.push({ lineId: l.id, qtyCounted: v })
   }
   const newQty = num(ctx.body.newQty)
   if (str(ctx.body.newVariantId) || newQty)
-    list.push({
+    given.push({
       variantId: str(ctx.body.newVariantId),
       locationId: str(ctx.body.newLocationId) || doc.locationId,
       qtyCounted: newQty,
       ...(str(ctx.body.newLotCode).trim() ? { lotCode: str(ctx.body.newLotCode).trim() } : {}),
     })
-  if (!list.length) return respond.redirect(ctx.url('counts.show', { id: doc.id }))
+  if (!given.length) return respond.redirect(ctx.url('counts.show', { id: doc.id }))
   try {
-    await ctx.commands.dispatch(SaveCountEntries, { id: doc.id, entries: list })
+    await ctx.commands.dispatch(SaveCountEntries, { id: doc.id, entries: given })
     return respond.redirect(`${ctx.url('counts.show', { id: doc.id })}?saved=1`)
   } catch (error) {
     return page(ctx, doc, headerOf(doc), { entryFailure: formFailure(error), failure: formFailure(error) }, 422)
   }
 }
 
-export function act(command: 'start' | 'review' | 'validate' | 'cancel') {
-  const def = { start: StartCount, review: ReviewCount, validate: ValidateCount, cancel: CancelCount }[command]
+/** İncelemede seçilen satırlar yeniden sayıma döner. */
+export async function recount(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const doc = await ctx.queries.ask(GetCount, { id: ctx.params.id! })
+  try {
+    await ctx.commands.dispatch(RecountLines, { id: doc.id, lineIds: list(ctx.body.lineIds) })
+    return respond.redirect(`${ctx.url('counts.show', { id: doc.id })}?saved=1`)
+  } catch (error) {
+    const failure = formFailure(error)
+    return page(ctx, doc, headerOf(doc), { failure: failure.fields.lineIds ? { ...failure, message: __('Yeniden sayılacak satırları seçin.') } : failure }, 422)
+  }
+}
+
+/** Kâğıtta sayım listesi; sayan etkilenmesin diye beklenen miktar yazılmaz. */
+export async function sheet(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const doc = await ctx.queries.ask(GetCount, { id: ctx.params.id! })
+  const lines = doc.lines.filter((l) => l.qtyCounted === null || doc.status !== 'in_progress')
+  return respond.view('stock::counts/sheet', { doc, day: trDate(doc.countDate), typeLabel: TYPE_LABEL[doc.type], lines: [...lines].sort((a, b) => a.locationPath.localeCompare(b.locationPath) || a.variantCode.localeCompare(b.variantCode)), links: { back: ctx.url('counts.show', { id: doc.id }) } })
+}
+
+export function act(command: 'start' | 'review' | 'validate' | 'cancel' | 'zero') {
+  const def = { zero: ZeroUncounted, start: StartCount, review: ReviewCount, validate: ValidateCount, cancel: CancelCount }[command]
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const doc = await ctx.queries.ask(GetCount, { id: ctx.params.id! })
     try {

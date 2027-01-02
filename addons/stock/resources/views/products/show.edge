@@ -1,0 +1,164 @@
+{{-- Stok yönetimi · Stok · Stok kartı (ADR-0077) --}}
+@let(qty = (v) => amountText(v, { min: 0, max: 3 }))
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Stok kartı', active: true }],
+    links: [{ label: 'Tüm hareketler', icon: 'ti ti-list', href: links.moves }],
+    groups: links.adjust || links.transfer ? [{ caption: 'İşlem', items: [...(links.transfer ? [{ text: 'Depo transferi aç', icon: 'ti ti-arrows-exchange', href: links.transfer }] : []), ...(links.adjust ? [{ text: 'Fire ve düzeltme fişi aç', icon: 'ti ti-adjustments', href: links.adjust }] : [])] }] : []
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: card.variantCode,
+    title: card.variantName,
+    variant: badge.variant,
+    badge: badge,
+    meta: [{ icon: 'ti ti-packages', text: 'Kullanılabilir ' + qty(card.total.available) + ' ' + card.uomCode }, { icon: 'ti ti-building-warehouse', text: 'Eldeki ' + qty(card.total.onHand) }, ...(Number(card.total.inTransit) ? [{ icon: 'ti ti-truck-delivery', text: 'Yolda ' + qty(card.total.inTransit) }] : [])],
+    steps: []
+  })
+  <div class="ax-ws__main">
+    @component('ui::components/card', { title: 'Depolara göre', flush: true })
+      @if(warehouses.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Depo</th>
+            <th scope="col" class="ax-num">Kullanılabilir</th>
+            <th scope="col" class="ax-num">Eldeki</th>
+            <th scope="col" class="ax-num">Ayrılan</th>
+            <th scope="col" class="ax-num">Bloke</th>
+            <th scope="col" class="ax-num">Yolda</th>
+            <th scope="col" class="ax-num">En az</th>
+            <th scope="col">Durum</th>
+          @end
+          @each(w in warehouses)
+            <tr>
+              <td><a href="{{ w.href }}">{{ w.warehouseName }}</a></td>
+              <td class="ax-num"><b>{{ qty(w.available) }}</b></td>
+              <td class="ax-num">{{ qty(w.onHand) }}</td>
+              <td class="ax-num">{{ qty(w.reserved) }}</td>
+              <td class="ax-num">{{ qty(w.blocked) }}</td>
+              <td class="ax-num">{{ qty(w.inTransit) }}</td>
+              <td class="ax-num">{{ w.minQty === null ? '' : qty(w.minQty) }}</td>
+              <td>
+                @!component('ui::components/badge', { text: w.badge.text, variant: w.badge.variant })
+              </td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0; padding: 12px 16px">Hiçbir depoda stok yok.</p>
+      @end
+    @end
+    @component('ui::components/card', { title: 'Bekleyen çıkışlar', flush: true })
+      @if(demands.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Planlanan</th>
+            <th scope="col">Emir</th>
+            <th scope="col">Kaynak belge</th>
+            <th scope="col">Cari</th>
+            <th scope="col">Depo</th>
+            <th scope="col" class="ax-num">İstenen</th>
+            <th scope="col" class="ax-num">Ayrılan</th>
+          @end
+          @each(d in demands)
+            <tr>
+              <td style="white-space: nowrap{{ d.late ? '; color: var(--ax-danger)' : '' }}">{{ d.day }}</td>
+              <td style="white-space: nowrap">
+                @if(d.href)
+                  <a href="{{ d.href }}">{{ d.number }}</a>
+                @else
+                  {{ d.number }}
+                @end
+              </td>
+              <td>{{ d.sourceNo }}</td>
+              <td>{{ d.partner }}</td>
+              <td>{{ d.warehouse }}</td>
+              <td class="ax-num">{{ qty(d.qty) }}</td>
+              <td class="ax-num"{{{ d.covered ? '' : ' style="color: var(--ax-danger)"' }}}>{{ qty(d.reserved) }}</td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0; padding: 12px 16px">Bu ürünü bekleyen sevk ya da transfer yok.</p>
+      @end
+    @end
+    @component('ui::components/card', { title: 'Gelecek mal', flush: true })
+      @if(supplies.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Beklenen gün</th>
+            <th scope="col">Belge</th>
+            <th scope="col">Depo</th>
+            <th scope="col" class="ax-num">Miktar</th>
+          @end
+          @each(s in supplies)
+            <tr>
+              <td style="white-space: nowrap{{ s.late ? '; color: var(--ax-danger)' : '' }}">{{ s.day }}</td>
+              <td style="white-space: nowrap">
+                @if(s.href)
+                  <a href="{{ s.href }}">{{ s.no }}</a>
+                @else
+                  {{ s.no }}
+                @end
+              </td>
+              <td>{{ s.warehouse }}</td>
+              <td class="ax-num">{{ qty(s.qty) }}</td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0; padding: 12px 16px">Açık mal kabul, yoldaki transfer ya da satın alma siparişi yok.</p>
+      @end
+    @end
+    <div id="ledger">
+      @component('ui::components/card', { title: 'Stok ekstresi' })
+        <form method="GET" action="{{ links.self }}#ledger" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px">
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to })
+          @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: filter.warehouseId, options: warehouseOptions })
+          @!component('ui::components/button', { text: 'Göster', type: 'submit', variant: 'secondary' })
+        </form>
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Tarih</th>
+            <th scope="col">Belge</th>
+            <th scope="col">Nereden → Nereye</th>
+            <th scope="col">Lot / seri</th>
+            <th scope="col" class="ax-num">Giriş</th>
+            <th scope="col" class="ax-num">Çıkış</th>
+            <th scope="col" class="ax-num">Kalan</th>
+          @end
+          <tr>
+            <td colspan="6"><b>Devir</b></td>
+            <td class="ax-num"><b>{{ qty(card.ledger.opening) }}</b></td>
+          </tr>
+          @each(r in ledger)
+            <tr>
+              <td style="white-space: nowrap">{{ r.day }}</td>
+              <td>
+                @if(r.href)
+                  <a href="{{ r.href }}">{{ r.document }}</a>
+                @else
+                  {{ r.document }}
+                @end
+              </td>
+              <td>{{ r.from }} → {{ r.to }}</td>
+              <td>{{ r.lotCode || '' }}</td>
+              <td class="ax-num">{{ r.in ? qty(r.in) : '' }}</td>
+              <td class="ax-num">{{ r.out ? qty(r.out) : '' }}</td>
+              <td class="ax-num">{{ qty(r.balance) }}</td>
+            </tr>
+          @end
+          <tr>
+            <td colspan="4"><b>Toplam</b></td>
+            <td class="ax-num"><b>{{ qty(card.ledger.totalIn) }}</b></td>
+            <td class="ax-num"><b>{{ qty(card.ledger.totalOut) }}</b></td>
+            <td class="ax-num"><b>{{ qty(card.ledger.closing) }}</b></td>
+          </tr>
+        @end
+        <p class="ax-field__hint">Yalnızca şirketin malı. Depo içindeki raf değişiklikleri yazılmaz; yoldaki mal gideceği deponun stoğundadır.</p>
+      @end
+    </div>
+  </div>
+@end

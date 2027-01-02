@@ -523,6 +523,10 @@ describe('Belgeler arası tutarlılık', () => {
     })
     await run('stock.confirm-transfer.v1', { id: t.id })
     await run('stock.validate-transfer.v1', { id: t.id })
+    // Mal yoldayken sevk bekler; karşı depo teslim alınca hazır olur.
+    expect((await q<Transfer>('stock.get-transfer.v1', { id: transfer.id })).status).toBe('waiting')
+    const { followUps } = await q<{ followUps: Array<{ id: string }> }>('stock.get-transfer.v1', { id: t.id })
+    await run('stock.validate-transfer.v1', { id: followUps[0]!.id })
     expect((await q<Transfer>('stock.get-transfer.v1', { id: transfer.id })).status).toBe('ready')
   })
 

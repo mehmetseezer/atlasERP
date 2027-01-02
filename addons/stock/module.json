@@ -1,7 +1,7 @@
 {
   "id": "stock",
   "name": "Stok yönetimi",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -104,6 +104,14 @@
       {
         "name": "stock_period_locks",
         "scope": "company"
+      },
+      {
+        "name": "stock_adjustments",
+        "scope": "company"
+      },
+      {
+        "name": "stock_adjustment_lines",
+        "scope": "company"
       }
     ]
   },
@@ -171,6 +179,9 @@
     "stock.count.read",
     "stock.count.create",
     "stock.count.validate",
+    "stock.adjustment.read",
+    "stock.adjustment.create",
+    "stock.adjustment.approve",
     "stock.reorder-rule.read",
     "stock.reorder-rule.create",
     "stock.reorder-rule.update",

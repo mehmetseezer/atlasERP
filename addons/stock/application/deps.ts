@@ -31,6 +31,12 @@ export const TRANSFER = {
   cancel: { permission: 'stock.transfer.cancel' },
 } as const
 
+export const ADJUSTMENT = {
+  read: { permission: 'stock.adjustment.read' },
+  create: { permission: 'stock.adjustment.create' },
+  approve: { permission: 'stock.adjustment.approve' },
+} as const
+
 export const COUNT = {
   read: { permission: 'stock.count.read' },
   create: { permission: 'stock.count.create' },
@@ -40,6 +46,7 @@ export const COUNT = {
 export const WAREHOUSE_RESOURCE = 'stock.warehouse'
 export const LOCATION_RESOURCE = 'stock.location'
 export const TRANSFER_RESOURCE = 'stock.transfer'
+export const ADJUSTMENT_RESOURCE = 'stock.adjustment'
 export const COUNT_RESOURCE = 'stock.count'
 export const LOT_RESOURCE = 'stock.lot'
 
@@ -51,5 +58,6 @@ export const SEQUENCES = translated({
   return: { code: 'stock.return', pattern: 'IA-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok iadesi' },
   production: { code: 'stock.production', pattern: 'UH-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Üretim hareketi' },
   package: { code: 'stock.package', pattern: 'KL-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Koli' },
+  adjustment: { code: 'stock.adjustment', pattern: 'DF-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Fire ve düzeltme fişi' },
   count: { code: 'stock.count', pattern: 'SY-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok sayımı' },
 } as const)

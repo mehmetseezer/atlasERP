@@ -12,7 +12,7 @@ import { ruleQty } from './replenishment.ts'
 import { isStock, type PostedMove } from './moves.ts'
 import type { CountRow, TransferRow } from './rows.ts'
 import { alertUsers, loadSettings } from './settings.ts'
-import { OWN, isHeld, locationMap } from './stock-queries.ts'
+import { OWN, inTransit, isHeld, locationMap } from './stock-queries.ts'
 
 type Ctx = Pick<HandlerContext, 'now' | 'notifications' | 'publish'>
 
@@ -20,10 +20,31 @@ const DAY = 86_400_000
 const LATE_STATUSES = new Set(['draft', 'waiting', 'ready'])
 const list = (items: readonly string[], max = 5) => items.slice(0, max).join(', ') + (items.length > max ? ` ve ${items.length - max} tane daha` : '')
 
-/** Ayarlarda alıcı yoksa sessizce geçer. */
-async function notify(deps: StockDeps, ctx: Ctx, input: Parameters<Ctx['notifications']['notify']>[1]): Promise<number> {
-  const to = alertUsers(await loadSettings(deps))
+type Notice = Parameters<Ctx['notifications']['notify']>[1]
+
+/** Stok ayarındaki alıcılar ve verilen depoların sorumluları */
+export async function alertRecipients(deps: StockDeps, warehouseIds: readonly string[] = []): Promise<string[]> {
+  const managers = warehouseIds.length ? (await deps.t.warehouses.select({ where: { id: { in: [...new Set(warehouseIds)] } } })).flatMap((w) => (w.manager_user_id ? [w.manager_user_id] : [])) : []
+  return [...new Set([...alertUsers(await loadSettings(deps)), ...managers])]
+}
+
+/** Alıcı yoksa sessizce geçer. */
+async function notify(deps: StockDeps, ctx: Ctx, input: Notice, warehouseIds: readonly string[] = []): Promise<number> {
+  const to = await alertRecipients(deps, warehouseIds)
   return to.length ? ctx.notifications.notify(to, input) : 0
+}
+
+/** Mal başka depodan yola çıkınca karşı deponun sorumlusuna haber verir. */
+export async function goodsOnTheWay(deps: StockDeps, ctx: Ctx, arrival: TransferRow, from: string): Promise<void> {
+  const w = await deps.t.warehouses.findOne({ id: arrival.warehouse_id })
+  if (w?.manager_user_id)
+    await ctx.notifications.notify([w.manager_user_id], {
+      kind: 'stock.goods-on-the-way',
+      title: sourceText('{from} deposundan mal yola çıktı', { from }),
+      body: sourceText('{number}: gelince {warehouse} deposunda teslim alın.', { number: arrival.number, warehouse: w.name }),
+      link: `/stock/transfers/${arrival.id}`,
+      resource: { type: TRANSFER_RESOURCE, id: arrival.id },
+    })
 }
 
 /** Sayım onaylanınca: toplam mutlak fark değeri eşiği aşarsa bildirir. */
@@ -38,7 +59,7 @@ export async function countDifferenceAlert(deps: StockDeps, ctx: Ctx, c: CountRo
     body: sourceText('{count} fark hareketinin toplam değeri {VALUE} (eşik {threshold}).', { count: posted.length, VALUE: format(total, VALUE), threshold }),
     link: `/stock/counts/${c.id}`,
     resource: { type: COUNT_RESOURCE, id: c.id },
-  })
+  }, [c.warehouse_id])
 }
 
 /**
@@ -57,7 +78,7 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
     let free = 0n
     for (const q of await deps.t.quants.find({ variant_id: variantId, ...OWN })) {
       const l = all.get(q.location_id)
-      if (!l || l.warehouse_id !== t.warehouse_id) continue
+      if (!l || l.warehouse_id !== t.warehouse_id || inTransit(l)) continue
       const qty = parse(q.qty, QTY)
       onHand += qty
       free += qty - parse(q.reserved_qty, QTY) - (isHeld(l) ? qty : 0n)
@@ -80,7 +101,7 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
       body: sourceText('{number} sonrası: {low}.', { number: t.number, low: list(low) }),
       link: `/stock/transfers/${t.id}`,
       resource: { type: TRANSFER_RESOURCE, id: t.id },
-    })
+    }, [t.warehouse_id])
 }
 
 export function alertCommandHandlers(deps: StockDeps) {
@@ -112,14 +133,19 @@ export function alertCommandHandlers(deps: StockDeps) {
           link: '/stock/reports/expiry',
         })
       }
-      if (late.length)
-        notified += await notify(deps, ctx, {
-          kind: 'stock.transfer-late',
-          title: late.length === 1 ? sourceText('{number} gecikti', { number: late[0]!.number }) : sourceText('{count} transfer emri gecikti', { count: late.length }),
-          body: sourceText('Planlanan tarihi geçmiş: {number}.', { number: list(late.map((t) => t.number)) }),
-          link: late.length === 1 ? `/stock/transfers/${late[0]!.id}` : '/stock/workspace',
-          ...(late.length === 1 ? { resource: { type: TRANSFER_RESOURCE, id: late[0]!.id } } : {}),
-        })
+      // Ayardaki alıcı bütün depoları, depo sorumlusu yalnızca kendi deposunu görür.
+      const everywhere = alertUsers(s)
+      const managers = new Map<string, string[]>()
+      for (const w of await deps.t.warehouses.find()) if (w.manager_user_id && !everywhere.includes(w.manager_user_id)) managers.set(w.manager_user_id, [...(managers.get(w.manager_user_id) ?? []), w.id])
+      for (const [to, own] of [[everywhere, late] as const, ...[...managers].map(([user, ids]) => [[user], late.filter((t) => ids.includes(t.warehouse_id))] as const)])
+        if (to.length && own.length)
+          notified += await ctx.notifications.notify(to, {
+            kind: 'stock.transfer-late',
+            title: own.length === 1 ? sourceText('{number} gecikti', { number: own[0]!.number }) : sourceText('{count} transfer emri gecikti', { count: own.length }),
+            body: sourceText('Planlanan tarihi geçmiş: {number}.', { number: list(own.map((t) => t.number)) }),
+            link: own.length === 1 ? `/stock/transfers/${own[0]!.id}` : '/stock/workspace',
+            ...(own.length === 1 ? { resource: { type: TRANSFER_RESOURCE, id: own[0]!.id } } : {}),
+          })
       return { expiringLots: expiring.size, lateTransfers: late.length, notified }
     },
   }

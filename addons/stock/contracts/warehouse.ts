@@ -14,6 +14,8 @@ export interface WarehouseDto {
   /** Deponun ana iç lokasyonu: kabul hedefi, sevk kaynağı */
   readonly stockLocationId: string
   readonly locationCount: number
+  /** Deponun bildirimlerini alan kullanıcı */
+  readonly managerUserId: string | null
   readonly isActive: boolean
   readonly version: number
   readonly createdAt: string
@@ -27,6 +29,8 @@ export interface WarehouseInput {
   readonly address?: string
   readonly deliverySteps?: number
   readonly receiptSteps?: number
+  /** Verilmezse güncellemede korunur; boş metin kaldırır */
+  readonly managerUserId?: string
   readonly isActive?: boolean
 }
 
