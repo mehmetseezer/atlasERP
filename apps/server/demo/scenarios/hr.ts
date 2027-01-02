@@ -57,7 +57,7 @@ export async function hrSetup(d: Demo): Promise<void> {
   await w.at(-122, '07:30')
   for (const load of [hr.LoadDefaultLeaveTypes, hr.LoadDefaultHolidays, hr.LoadDefaultShifts, hr.LoadDefaultDocumentTypes, hr.LoadDefaultExpenseCategories, hr.LoadDefaultTerminationCodes]) await w.run(load, {})
   const settings = await w.ask(hr.GetHrSettings, {})
-  await w.run(hr.UpdateHrSettings, { version: settings.version, saturdayWorkday: false, sundayWorkday: false, allowAdvance: true, probationMonths: 2, expensePaymentDays: 7, accrualFrom: w.day(-122) })
+  await w.run(hr.UpdateHrSettings, { version: settings.version, saturdayWorkday: false, sundayWorkday: false, allowAdvance: true, probationMonths: 2, expensePaymentDays: 7, accrualFrom: w.day(-122), sgkTrackingFrom: w.day(-122), responsibleUserId: w.user('ik') })
 
   const departments = {} as Record<Department, string>
   for (const [code, name, costCenter] of [['YNT', 'Yönetim', 'YNT'], ['STS', 'Satış ve müşteri hizmetleri', 'STS'], ['URT', 'Üretim', 'URT'], ['DPO', 'Depo ve sevkiyat', 'URT'], ['MGZ', 'Mağaza', 'STS'], ['IDR', 'İdari ve mali işler', 'YNT']] as const)
@@ -149,13 +149,28 @@ export async function hrRequests(d: Demo): Promise<void> {
   const code = (await w.ask(hr.ListTerminationCodes, {})).find((c) => c.code === '03')!
   const ended = await w.act(hr.UpdateEmployment, job, { employeeId: job.employeeId, startDate: job.startDate, departmentId: job.departmentId, positionId: job.positionId, contractType: job.contractType, workType: job.workType, sgkWorkplace: job.sgkWorkplace, sgkNo: job.sgkNo, ...(job.managerId ? { managerId: job.managerId } : {}), endDate: w.day(-36), terminationCodeId: code.id, terminationReason: 'Kendi isteğiyle ayrıldı' }, 'ik')
   await w.act(hr.TerminateEmployment, ended, {}, 'ik')
+  await w.at(-33, '10:00')
+  await w.run(hr.RecordSgkFiling, { kind: 'exit', sourceId: job.id, filedOn: w.day(-33), reference: 'DEMO-CIKIS-041' }, 'ik')
 
   await w.at(-8)
   await leave('finans', 'YILLIK', 12, 16, 'wait')
   const fair = await expense('proje', 'Marmara Lojistik saha ziyareti', [['YOL', -9, '780'], ['YEMEK', -9, '420'], ['DIGER', -9, '150']])
   if (fair.status !== 'submitted') throw new Error('masraf formu onaya gitmedi')
   await w.at(-3)
-  await leave('ik', 'MAZERET', -1, 0, 'approve')
+  // Hafta sonu ya da tatil gününde açılan demoda da iş günü içersin
+  await leave('ik', 'MAZERET', -1, 2, 'approve')
+
+  // Günün işi: bitmiş raporun bildirimi, bir istifa planı ve haftaya başlayacak kişi
+  await w.at(-2, '10:00')
+  const report = (await w.ask(hr.ListLeaveRequests, {})).find((l) => l.typeId === types.get('RAPOR'))!
+  await w.run(hr.RecordSgkFiling, { kind: 'absence', sourceId: report.id, filedOn: w.day(-58), reference: 'DEMO-RAPOR-118' }, 'ik')
+  const leaving = (await w.ask(hr.ListEmployments, {})).find((e) => e.employeeId === of('usta2'))!
+  await w.act(hr.UpdateEmployment, leaving, { employeeId: leaving.employeeId, startDate: leaving.startDate, departmentId: leaving.departmentId, positionId: leaving.positionId, contractType: leaving.contractType, workType: leaving.workType, sgkWorkplace: leaving.sgkWorkplace, sgkNo: leaving.sgkNo, ...(leaving.managerId ? { managerId: leaving.managerId } : {}), noticeOn: w.day(-2), endDate: w.day(40), terminationCodeId: code.id, terminationReason: 'Başka şehre taşınıyor' }, 'ik')
+  await w.run(hr.HireEmployee, {
+    person: { firstName: 'Ece', lastName: 'Bulut', birthDate: '1998-04-17', gender: 'female', maritalStatus: 'single', phone: '+90 532 555 60 00', email: 'ece.bulut@demo.test', address: 'İstanbul' },
+    nationalId: demoTckn(260), iban: demoIban(260),
+    job: { startDate: w.day(6), departmentId: leaving.departmentId, positionId: leaving.positionId, managerId: of('uretim'), contractType: 'indefinite', workType: 'full', sgkWorkplace: 'DEMO-01' },
+  }, 'ik')
   await w.at(0, '07:00')
   await w.run(hr.RunDaily, {})
 }

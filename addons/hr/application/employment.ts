@@ -65,6 +65,8 @@ export function toEmployment(r: EmploymentRow): EmploymentDto {
     probationEnd: r.probation_end,
     sgkWorkplace: r.sgk_workplace,
     sgkNo: r.sgk_no,
+    contractEnd: r.contract_end,
+    noticeOn: r.notice_on,
     endDate: r.end_date,
     terminationCodeId: r.termination_code_id,
     terminationReason: r.termination_reason,
@@ -88,6 +90,8 @@ export function readEmploymentInput(r: InputReader): EmploymentInput {
   const probationEnd = r.text('probationEnd', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const sgkWorkplace = r.text('sgkWorkplace', { max: 200 }) ?? ''
   const sgkNo = r.text('sgkNo', { max: 200 }) ?? ''
+  const contractEnd = r.text('contractEnd', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const noticeOn = r.text('noticeOn', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const terminationCodeId = r.text('terminationCodeId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const terminationReason = r.text('terminationReason', { max: 2000 }) ?? ''
@@ -102,6 +106,8 @@ export function readEmploymentInput(r: InputReader): EmploymentInput {
     ...(probationEnd !== undefined ? { probationEnd } : {}),
     sgkWorkplace,
     sgkNo,
+    ...(contractEnd !== undefined ? { contractEnd } : {}),
+    ...(noticeOn !== undefined ? { noticeOn } : {}),
     ...(endDate !== undefined ? { endDate } : {}),
     ...(terminationCodeId !== undefined ? { terminationCodeId } : {}),
     terminationReason,
@@ -119,6 +125,8 @@ const columnsOf = (input: EmploymentInput) => ({
     probation_end: input.probationEnd ?? null,
     sgk_workplace: input.sgkWorkplace ?? '',
     sgk_no: input.sgkNo ?? '',
+    contract_end: input.contractEnd ?? null,
+    notice_on: input.noticeOn ?? null,
     end_date: input.endDate ?? null,
     termination_code_id: input.terminationCodeId ?? null,
     termination_reason: input.terminationReason ?? '',
@@ -165,7 +173,7 @@ async function assertRefs(refs: EmploymentRefs, input: EmploymentInput, before?:
 
 /** Geçmişte görünen alan farkı */
 export const employmentChanges = (before: EmploymentRow, after: EmploymentRow) =>
-  auditDiff({ ...toEmployment(before) }, { ...toEmployment(after) }, ['employeeId', 'startDate', 'departmentId', 'positionId', 'managerId', 'contractType', 'workType', 'probationEnd', 'sgkWorkplace', 'sgkNo', 'endDate', 'terminationCodeId', 'terminationReason', 'remainingLeave', 'status'])
+  auditDiff({ ...toEmployment(before) }, { ...toEmployment(after) }, ['employeeId', 'startDate', 'departmentId', 'positionId', 'managerId', 'contractType', 'workType', 'probationEnd', 'sgkWorkplace', 'sgkNo', 'contractEnd', 'noticeOn', 'endDate', 'terminationCodeId', 'terminationReason', 'remainingLeave', 'status'])
 
 const statusLabel = (id: string) => EmploymentMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -342,6 +350,7 @@ export function employmentCommandHandlers(t: EmploymentTables, refs: EmploymentR
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError(__('İstihdam dönemi bulunamadı.'))
       assertDeletable(row)
+      if (await t.sgkFilings.findOne({ kind: 'entry', source_id: row.id })) throw new ValidationError(__('İşe giriş SGK\'ya bildirilmiş. Önce SGK\'daki bildirimi iptal edip SGK bildirimleri sayfasından geri alın.'), [])
       try {
         await table.delete({ id: row.id })
       } catch (error) {

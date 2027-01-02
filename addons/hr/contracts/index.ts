@@ -36,5 +36,6 @@ export * from './expense-reports.ts'
 export * from './events/expense-approved.v1.ts'
 export * from './events/expense-cancelled.v1.ts'
 export * from './staff.ts'
+export * from './daily-work.ts'
 // atlas:exports
 export {}

@@ -1,10 +1,11 @@
 /** Bordro · Kıdem ve ihbar hesabı: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
-import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { AuthorizationError, __, dateText, decimalText, numberLocale } from '@atlas/kernel'
+import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTermination,
   DeleteTermination,
   GetTermination,
+  GetTerminationRelease,
   PageTerminations,
   UpdateTermination,
   ApproveTermination,
@@ -145,6 +146,7 @@ async function form(
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        release: record ? ctx.url(`${PREFIX}.release`, { id: record.id }) : '',
         act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
     },
@@ -230,6 +232,24 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   } catch (error) {
     return form(ctx, record, v, { failure: formFailure(error) }, 422)
   }
+}
+
+/** İbraname, A4 çıktı (ADR-0083) */
+export async function release(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const d = await ctx.queries.ask(GetTerminationRelease, { id: ctx.params.id! })
+  const row = (label: string, value: string) => (Number(value) ? [{ label, value: money(value) }] : [])
+  return respond.view('payroll::terminations/release', {
+    company: d.company,
+    warning: !d.isApproved ? __('Çıkış hesabı kesinleşmedi; tutarlar değişebilir.') : localDate(new Date()) < d.releaseFrom ? __('Bu ibraname {date} tarihinden önce imzalanırsa geçersizdir.', { date: dateText(d.releaseFrom) }) : '',
+    person: [{ label: __('Personel'), value: d.employeeName }, { label: __('İşe giriş'), value: dateText(d.hiredOn) }, { label: __('Son çalışma günü'), value: dateText(d.lastDay) }],
+    document: [{ label: __('Hesap no'), value: d.number }, { label: __('En erken imza tarihi'), value: dateText(d.releaseFrom) }],
+    earnings: [...row(__('Kıdem tazminatı'), d.severance), ...row(__('İhbar tazminatı'), d.noticePay), ...row(__('Kullanılmayan yıllık izin ücreti ({days} gün)', { days: decimalText(d.unusedLeaveDays) }), d.leavePay)],
+    deductions: [...row(__('SGK ve işsizlik primi, işçi payı'), d.sgk), ...row(__('Gelir vergisi'), d.incomeTax), ...row(__('Damga vergisi'), d.stampTax)],
+    net: money(d.net),
+    text: __('{company} işyerindeki iş sözleşmem {lastDay} tarihinde sona ermiştir. Yukarıda türü ve tutarı yazılı alacaklarımın net {net} TL karşılığını banka hesabıma eksiksiz aldım. İşvereni yalnızca bu alacaklar yönünden ibra ederim.', { company: d.company.name, lastDay: dateText(d.lastDay), net: money(d.net) }),
+    name: d.employeeName,
+    back: ctx.url(`${PREFIX}.show`, { id: ctx.params.id! }),
+  })
 }
 
 export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {

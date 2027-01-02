@@ -10,7 +10,7 @@ import type { LeaveEntitlementRow } from './leave-entitlement.ts'
 import type { LeaveRequestRow } from './leave-request.ts'
 import type { HolidayRow } from './holiday.ts'
 import type { SettingsRow } from './settings.ts'
-import type { EmployeeIdentityRow } from './rows.ts'
+import type { EmployeeIdentityRow, SgkFilingRow } from './rows.ts'
 import type { AssetIssueRow } from './asset-issue.ts'
 import type { DocumentTypeRow } from './document-type.ts'
 import type { DocumentRequirementRow } from './document-requirement.ts'
@@ -43,5 +43,6 @@ export interface HrTables {
   expenseCategories: ScopedTable<ExpenseCategoryRow>
   expenses: ScopedTable<ExpenseRow>
   expenseLines: ScopedTable<ExpenseLineRow>
+  sgkFilings: ScopedTable<SgkFilingRow>
   // atlas:table-types
 }

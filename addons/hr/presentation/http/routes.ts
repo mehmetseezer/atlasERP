@@ -47,6 +47,11 @@ import { GetExpense, GetExpenseTimeline } from '../../contracts/expense.ts'
 import * as expense from './controllers/expense.controller.ts'
 import * as expenseReports from './controllers/expense-reports.controller.ts'
 import * as staff from './controllers/staff.controller.ts'
+import * as sgkFilings from './controllers/sgk-filings.controller.ts'
+import * as hiring from './controllers/hiring.controller.ts'
+import * as exit from './controllers/exit.controller.ts'
+import * as bulk from './controllers/bulk.controller.ts'
+import * as printouts from './controllers/printouts.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -272,7 +277,21 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/shift-plan', 'shift-plan.index', p('hr.shift-assignment.read'), staff.shifts],
     ['GET', '/organization', 'organization.index', p('hr.department.read'), staff.organization],
     ['GET', '/asset-issues/:id/print', 'asset-issues.print', p('hr.asset-issue.read'), staff.handover],
+    ['GET', '/sgk-filings', 'sgk-filings.index', p('hr.sgk-filing.manage'), sgkFilings.index],
+    ['POST', '/sgk-filings', 'sgk-filings.record', p('hr.sgk-filing.manage'), sgkFilings.record],
+    ['POST', '/sgk-filings/undo', 'sgk-filings.undo', p('hr.sgk-filing.manage'), sgkFilings.undo],
+    ['GET', '/hiring/new', 'hiring.new', p('hr.employee.create'), hiring.create],
+    ['POST', '/hiring/new', 'hiring.store', p('hr.employee.create'), hiring.store],
+    ['GET', '/employments/:id/exit', 'employments.exit', p('hr.employment.update'), exit.show],
+    ['POST', '/employments/:id/exit', 'employments.exit-store', p('hr.employment.update'), exit.store],
+    ['GET', '/employments/:id/certificate', 'employments.certificate', p('hr.employment.read'), printouts.certificate],
+    ['GET', '/leave-requests/:id/print', 'leave-requests.print', p('hr.leave-request.read'), printouts.leaveForm],
+    ['GET', '/employees/:id/leave-register', 'employees.leave-register', p('hr.leave-request.read'), printouts.leaveRegister],
+    ['GET', '/people-import', 'people-import.new', p('hr.employee.import'), bulk.people],
+    ['POST', '/people-import', 'people-import.store', p('hr.employee.import'), bulk.importPeople],
+    ['GET', '/bulk-leave', 'bulk-leave.new', p('hr.leave-request.bulk'), bulk.leave],
+    ['POST', '/bulk-leave', 'bulk-leave.store', p('hr.leave-request.bulk'), bulk.createLeave],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name], ...(name === 'people-import.store' ? { uploads: true } : {}) })
 }

@@ -1,0 +1,88 @@
+{{-- İnsan kaynakları · SGK bildirimleri (ADR-0083) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'SGK bildirimleri', active: true }], groups: canSetup ? [{ caption: 'Kurulum', items: [{ text: 'Takip ayarı', icon: 'ti ti-settings', href: links.settings }] }] : [] })
+  @!component('ui::components/page_header', { title: 'SGK bildirimleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'SGK bildirimleri' }] })
+  @include('hr::partials/_messages')
+  @if(!started)
+    @!component('ui::components/empty_state', { icon: 'ti ti-building-bank', title: 'Takip başlatılmadı', description: 'Ayarlarda başlangıç tarihini girin. O günden sonraki işe giriş, çıkış ve raporların bildirimi burada son günüyle görünür.' })
+  @else
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 16px"></div>
+    @component('ui::components/accordion', { title: 'Verilecek bildirimler', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: pending.length ? '' : 'Bekleyen bildirim yok.' })
+        @slot('header')
+          <th scope="col">Personel</th>
+          <th scope="col">Bildirim</th>
+          <th scope="col">Olay tarihi</th>
+          <th scope="col">Son gün</th>
+          <th scope="col">Durum</th>
+          <th scope="col">Bildirildi olarak kaydet</th>
+        @end
+        @each(f in pending)
+          <tr>
+            <td><a href="{{ f.href }}">{{ f.name }}</a><div class="ax-muted">{{ f.number }} · {{ f.source }}</div></td>
+            <td>{{ f.label }}</td>
+            <td style="white-space: nowrap">{{ f.eventDate }}</td>
+            <td style="white-space: nowrap">{{ f.dueDate }}</td>
+            <td>
+              @!component('ui::components/badge', f.badge)
+              @if(f.changed)
+                <div class="ax-muted">Tarih değişti, düzeltilmeli</div>
+              @end
+            </td>
+            <td>
+              @if(f.open)
+                <form method="POST" action="{{ links.record }}" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+                  {{ csrfField() }}
+                  <input type="hidden" name="kind" value="{{ f.kind }}" />
+                  <input type="hidden" name="sourceId" value="{{ f.sourceId }}" />
+                  <div style="width: 150px">
+                    @!component('ui::components/datepicker', { name: 'filedOn', id: f.formId + '-on', value: today, max: today, size: 'sm', placeholder: 'Bildirim tarihi' })
+                  </div>
+                  <div style="width: 140px">
+                    @!component('ui::components/input', { name: 'reference', id: f.formId + '-ref', size: 'sm', placeholder: 'Referans no' })
+                  </div>
+                  @!component('ui::components/button', { text: 'Kaydet', type: 'submit', size: 'sm' })
+                </form>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Verilen bildirimler', open: !pending.length, flush: true })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: filed.length ? '' : 'Henüz kaydedilen bildirim yok.' })
+        @slot('header')
+          <th scope="col">Personel</th>
+          <th scope="col">Bildirim</th>
+          <th scope="col">Olay tarihi</th>
+          <th scope="col">Bildirim tarihi</th>
+          <th scope="col">Referans no</th>
+          <th scope="col">İşlem</th>
+        @end
+        @each(f in filed)
+          <tr>
+            <td><a href="{{ f.href }}">{{ f.name }}</a></td>
+            <td>{{ f.label }}</td>
+            <td>{{ f.eventDate }}</td>
+            <td>{{ f.filedOn }}</td>
+            <td>{{ f.reference }}</td>
+            <td>
+              <form method="POST" action="{{ links.undo }}">
+                {{ csrfField() }}
+                <input type="hidden" name="kind" value="{{ f.kind }}" />
+                <input type="hidden" name="sourceId" value="{{ f.sourceId }}" />
+                @!component('ui::components/button', { text: 'Geri al', type: 'submit', variant: 'subtle', size: 'sm' })
+              </form>
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Bildirimler SGK’nın kendi ekranından verilir; burada yalnızca takip edilir. Son gün tatile rastlasa da takvimdeki gün yazılır.</p>
+  @end
+@end

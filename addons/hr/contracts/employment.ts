@@ -38,6 +38,10 @@ export interface EmploymentDto {
   readonly probationEnd: string | null
   readonly sgkWorkplace: string
   readonly sgkNo: string
+  /** Belirli süreli sözleşmenin bitişi */
+  readonly contractEnd: string | null
+  /** İstifa ya da fesih bildiriminin tarihi */
+  readonly noticeOn: string | null
   readonly endDate: string | null
   readonly terminationCodeId: string | null
   readonly terminationReason: string
@@ -59,6 +63,8 @@ export interface EmploymentInput {
   readonly probationEnd?: string
   readonly sgkWorkplace?: string
   readonly sgkNo?: string
+  readonly contractEnd?: string
+  readonly noticeOn?: string
   readonly endDate?: string
   readonly terminationCodeId?: string
   readonly terminationReason?: string

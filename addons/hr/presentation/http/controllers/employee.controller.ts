@@ -125,7 +125,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       id: d.id,
       cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? dateText(d.hiredOn) : ''],
     })),
-    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+    links: { create: ctx.url(`${PREFIX}.new`), hire: canCreate && (await ctx.can('hr.employment.create')) ? ctx.url('hiring.new') : '', importing: (await ctx.can('hr.employee.import')) ? ctx.url('people-import.new') : '', show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
 
@@ -206,6 +206,7 @@ async function form(
         identity: record ? ctx.url(`${PREFIX}.identity`, { id: record.id }) : '',
         employ: record ? `${ctx.url('employments.new')}?employeeId=${record.id}` : '',
         leave: record ? `${ctx.url('leave-requests.new')}?employeeId=${record.id}` : '',
+        register: record && canLeave ? ctx.url('employees.leave-register', { id: record.id }) : '',
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
       },
     },

@@ -6,6 +6,7 @@ import {
   DeleteEmployment,
   GetEmployment,
   GetEmploymentWarnings,
+  GetEmploymentJourney,
   UpdateEmployment,
   StartEmployment,
   TerminateEmployment,
@@ -166,6 +167,8 @@ interface Values {
   probationEnd: string
   sgkWorkplace: string
   sgkNo: string
+  contractEnd: string
+  noticeOn: string
   endDate: string
   terminationCodeId: string
   terminationReason: string
@@ -183,12 +186,14 @@ async function form(
   const [canCreate, canUpdate, canDelete] = await can(ctx)
   const [employeeChoices, departmentChoices, positionChoices, terminationCodeChoices] = await Promise.all([employeeOptions(ctx), departmentOptions(ctx), positionOptions(ctx), terminationCodeOptions(ctx)])
   const open = !record || (EmploymentMachine.editable as readonly string[]).includes(record.status)
+  const journey = record ? await ctx.queries.ask(GetEmploymentJourney, { id: record.id }) : null
+  const personName = record ? optionLabel(employeeChoices, record.employeeId).split(' · ').pop()! : ''
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   return respond.view(
     'hr::employments/form',
     {
       record: record ?? null,
-      title: record ? record.sgkWorkplace : __('Yeni istihdam dönemi'),
+      title: record ? personName || record.number : __('Yeni istihdam dönemi'),
       number: record ? record.number : '',
       values,
       options: {
@@ -203,13 +208,23 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && record.status === EmploymentMachine.initial,
       ...flow,
-      warnings: record ? await ctx.queries.ask(GetEmploymentWarnings, { id: record.id }) : [],
+      // Çıkış listesi açıkken aynı uyarılar adım olarak görünür.
+      warnings: record && journey?.phase !== 'exit' ? await ctx.queries.ask(GetEmploymentWarnings, { id: record.id }) : [],
+      journey: journey && {
+        phase: journey.phase,
+        todos: journey.steps.filter((s) => s.state !== 'done').map((s) => ({ tone: s.state === 'late' ? 'danger' : s.state === 'todo' ? 'warning' : 'info', title: s.title, detail: s.detail, action: s.href ? { text: s.action, href: s.href } : null })),
+        done: journey.steps.filter((s) => s.state === 'done').map((s) => s.title),
+        waiting: journey.steps.filter((s) => s.state === 'late' || s.state === 'todo').length,
+      },
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        exit: record?.status === 'active' ? ctx.url(`${PREFIX}.exit`, { id: record.id }) : '',
+        certificate: record && record.status !== 'draft' ? ctx.url(`${PREFIX}.certificate`, { id: record.id }) : '',
+        employee: record ? ctx.url('employees.show', { id: record.employeeId }) : '',
         act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
     },
@@ -228,6 +243,8 @@ const valuesOf = (d: EmploymentDto): Values => ({
   probationEnd: d.probationEnd ?? '',
   sgkWorkplace: d.sgkWorkplace,
   sgkNo: d.sgkNo,
+  contractEnd: d.contractEnd ?? '',
+  noticeOn: d.noticeOn ?? '',
   endDate: d.endDate ?? '',
   terminationCodeId: d.terminationCodeId ?? '',
   terminationReason: d.terminationReason,
@@ -245,6 +262,8 @@ const read = (ctx: HttpRequestContext): Values => ({
   probationEnd: str(ctx.body.probationEnd),
   sgkWorkplace: str(ctx.body.sgkWorkplace),
   sgkNo: str(ctx.body.sgkNo),
+  contractEnd: str(ctx.body.contractEnd),
+  noticeOn: str(ctx.body.noticeOn),
   endDate: str(ctx.body.endDate),
   terminationCodeId: str(ctx.body.terminationCodeId),
   terminationReason: str(ctx.body.terminationReason),
@@ -266,6 +285,8 @@ const inputOf = (v: Values) =>
     ...(v.probationEnd ? { probationEnd: v.probationEnd } : {}),
     sgkWorkplace: v.sgkWorkplace,
     sgkNo: v.sgkNo,
+    ...(v.contractEnd ? { contractEnd: v.contractEnd } : {}),
+    ...(v.noticeOn ? { noticeOn: v.noticeOn } : {}),
     ...(v.endDate ? { endDate: v.endDate } : {}),
     ...(v.terminationCodeId ? { terminationCodeId: v.terminationCodeId } : {}),
     terminationReason: v.terminationReason,
@@ -293,7 +314,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetEmployment, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : {})
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: __('Kaydedildi.') } : ctx.query.saved === 'hired' ? { saved: __('Personel kartı ve istihdam dönemi açıldı. İşe başlayana kadar yapılacaklar aşağıda.') } : {})
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -315,7 +336,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetEmployment, { id: ctx.params.id! })
   return respond.view('hr::employments/delete', {
     record,
-    title: record.sgkWorkplace,
+    title: record.number,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

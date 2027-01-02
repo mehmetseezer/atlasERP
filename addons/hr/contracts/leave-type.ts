@@ -11,6 +11,8 @@ export interface LeaveTypeDto {
   readonly requiresDocument: boolean
   readonly calendarDays: boolean
   readonly maxDays: number | null
+  /** SGK'ya çalışılmadığı bildirilir (rapor, doğum) */
+  readonly sgkReport: boolean
   readonly isActive: boolean
   readonly version: number
   readonly createdAt: string
@@ -25,6 +27,7 @@ export interface LeaveTypeInput {
   readonly requiresDocument?: boolean
   readonly calendarDays?: boolean
   readonly maxDays?: number
+  readonly sgkReport?: boolean
   readonly isActive?: boolean
 }
 
@@ -49,9 +52,9 @@ export const DefaultLeaveTypes: readonly LeaveTypeInput[] = translated([
   { code: 'EVLILIK', name: 'Evlilik izni', isPaid: true, maxDays: 3, isActive: true },
   { code: 'BABALIK', name: 'Babalık izni', isPaid: true, maxDays: 10, isActive: true },
   { code: 'OLUM', name: 'Ölüm izni', isPaid: true, maxDays: 3, isActive: true },
-  { code: 'DOGUM', name: 'Doğum izni', requiresDocument: true, calendarDays: true, maxDays: 168, isActive: true },
-  { code: 'DOGUM-COGUL', name: 'Doğum izni (çoğul gebelik)', requiresDocument: true, calendarDays: true, maxDays: 182, isActive: true },
-  { code: 'RAPOR', name: 'İstirahat raporu', requiresDocument: true, calendarDays: true, isActive: true },
+  { code: 'DOGUM', name: 'Doğum izni', requiresDocument: true, calendarDays: true, maxDays: 168, sgkReport: true, isActive: true },
+  { code: 'DOGUM-COGUL', name: 'Doğum izni (çoğul gebelik)', requiresDocument: true, calendarDays: true, maxDays: 182, sgkReport: true, isActive: true },
+  { code: 'RAPOR', name: 'İstirahat raporu', requiresDocument: true, calendarDays: true, sgkReport: true, isActive: true },
   { code: 'UCRETSIZ', name: 'Ücretsiz izin', calendarDays: true, isActive: true },
 ])
 /** İzin: hr.leave-type.create. Kodu kayıtlı olanlara dokunmaz. */

@@ -20,10 +20,14 @@ export async function defaultProbationEnd(t: Pick<LeaveTables, 'settings'>, star
 }
 
 export async function assertEmploymentRules(t: EmploymentTables, input: EmploymentInput, before?: EmploymentRow): Promise<void> {
-  const { employeeId, startDate, endDate, probationEnd, managerId } = input
-  for (const [path, value] of Object.entries({ startDate, endDate, probationEnd })) if (value && !isDate(value)) throw issue(path, __('geçerli bir tarih değil'))
+  const { employeeId, startDate, endDate, probationEnd, managerId, contractEnd, noticeOn } = input
+  for (const [path, value] of Object.entries({ startDate, endDate, probationEnd, contractEnd, noticeOn })) if (value && !isDate(value)) throw issue(path, __('geçerli bir tarih değil'))
   if (before && employeeId !== before.employee_id) throw issue('employeeId', __('istihdam döneminin personeli değişmez; yeni dönem açın'))
   if (endDate && endDate < startDate) throw issue('endDate', __('işe giriş tarihinden önce olamaz'))
+  if (contractEnd && input.contractType !== 'fixed') throw issue('contractEnd', __('yalnızca belirli süreli sözleşmede girilir'))
+  if (contractEnd && contractEnd < startDate) throw issue('contractEnd', __('işe giriş tarihinden önce olamaz'))
+  if (noticeOn && noticeOn < startDate) throw issue('noticeOn', __('işe giriş tarihinden önce olamaz'))
+  if (noticeOn && endDate && noticeOn > endDate) throw issue('noticeOn', __('son çalışma gününden sonra olamaz'))
   if (probationEnd && (probationEnd < startDate || probationEnd > addMonths(startDate, MAX_PROBATION_MONTHS)))
     throw issue('probationEnd', __('işe girişten sonra ve en çok {MAX_PROBATION_MONTHS} ay içinde olmalı', { MAX_PROBATION_MONTHS }))
   if (managerId === employeeId) throw issue('managerId', __('personel kendi yöneticisi olamaz'))

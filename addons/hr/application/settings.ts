@@ -1,6 +1,7 @@
 /** İnsan kaynakları ayarları: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
 import { ConflictError, __ } from '@atlas/kernel'
 import {
+  ID,
   InputReader,
   type CommandHandlerRegistration,
   type QueryHandlerRegistration,
@@ -21,6 +22,9 @@ export type SettingsRow = {
   probation_months: number
   accrual_from: string | null
   expense_payment_days: number
+  sgk_tracking_from: string | null
+  sgk_same_day: number
+  responsible_user_id: string | null
   version: number
   updated_at: string
 }
@@ -37,6 +41,9 @@ export const SETTINGS_DEFAULTS: HrSettingsDto = {
   probationMonths: 2,
   accrualFrom: null,
   expensePaymentDays: 7,
+  sgkTrackingFrom: null,
+  sgkSameDay: false,
+  responsibleUserId: null,
   version: 0,
 }
 
@@ -51,6 +58,9 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<HrS
     probationMonths: row.probation_months,
     accrualFrom: row.accrual_from,
     expensePaymentDays: row.expense_payment_days,
+    sgkTrackingFrom: row.sgk_tracking_from,
+    sgkSameDay: row.sgk_same_day === 1,
+    responsibleUserId: row.responsible_user_id,
     version: row.version,
   }
 }
@@ -64,6 +74,9 @@ export function readSettingsInput(r: InputReader) {
   const probationMonths = r.int('probationMonths', { required: true, min: 0 })
   const accrualFrom = r.text('accrualFrom', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
   const expensePaymentDays = r.int('expensePaymentDays', { required: true, min: 0, max: 90 })
+  const sgkTrackingFrom = r.text('sgkTrackingFrom', { max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const sgkSameDay = r.bool('sgkSameDay') ?? false
+  const responsibleUserId = r.text('responsibleUserId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   return {
     saturdayWorkday,
     sundayWorkday,
@@ -71,6 +84,9 @@ export function readSettingsInput(r: InputReader) {
     probationMonths: probationMonths as number,
     ...(accrualFrom !== undefined ? { accrualFrom } : {}),
     expensePaymentDays: expensePaymentDays as number,
+    ...(sgkTrackingFrom !== undefined ? { sgkTrackingFrom } : {}),
+    sgkSameDay,
+    ...(responsibleUserId !== undefined ? { responsibleUserId } : {}),
   }
 }
 
@@ -105,6 +121,9 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         probation_months: input.probationMonths,
         accrual_from: input.accrualFrom ?? null,
         expense_payment_days: input.expensePaymentDays,
+        sgk_tracking_from: input.sgkTrackingFrom ?? null,
+        sgk_same_day: input.sgkSameDay ? 1 : 0,
+        responsible_user_id: input.responsibleUserId ?? null,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

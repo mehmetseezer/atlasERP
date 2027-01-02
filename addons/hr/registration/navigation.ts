@@ -39,6 +39,9 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'employments.index',
             permission: 'hr.employment.read',
           },
+          { id: 'hr.hiring', label: 'İşe al', icon: 'ti ti-user-plus', route: 'hiring.new', permission: 'hr.employee.create' },
+          { id: 'hr.sgk-filings', label: 'SGK bildirimleri', icon: 'ti ti-building-bank', route: 'sgk-filings.index', permission: 'hr.sgk-filing.manage' },
+          { id: 'hr.people-import', label: 'Personel aktar', icon: 'ti ti-file-import', route: 'people-import.new', permission: 'hr.employee.import' },
         ],
       },
       {
@@ -75,6 +78,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'leave-entitlements.index',
             permission: 'hr.leave-entitlement.read',
           },
+          { id: 'hr.bulk-leave', label: 'Toplu izin', icon: 'ti ti-calendar-plus', route: 'bulk-leave.new', permission: 'hr.leave-request.bulk' },
         ],
       },
       {

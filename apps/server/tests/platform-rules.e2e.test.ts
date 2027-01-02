@@ -117,6 +117,7 @@ const NO_LIST_VIEWS: readonly string[] = [
   'hr.document-gaps.index',
   'hr.leave-balances.index',
   'hr.organization.index',
+  'hr.sgk-filings.index',
   'hr.shift-plan.index',
   'payroll.reports.index',
   'pos.reports.index',

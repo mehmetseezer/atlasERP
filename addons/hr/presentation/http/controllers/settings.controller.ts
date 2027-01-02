@@ -1,8 +1,9 @@
 /** İnsan kaynakları · İnsan kaynakları ayarları ekranı (üreten: atlas make:settings). */
-import { __ } from '@atlas/kernel'
+import { AuthorizationError, __ } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetHrSettings,
+  ListEmployeeLinkChoices,
   UpdateHrSettings,
   type HrSettingsDto,
 } from '../../../contracts/index.ts'
@@ -15,6 +16,9 @@ interface Values {
   probationMonths: string
   accrualFrom: string
   expensePaymentDays: string
+  sgkTrackingFrom: string
+  sgkSameDay: string
+  responsibleUserId: string
 }
 
 const valuesOf = (s: HrSettingsDto): Values => ({
@@ -24,7 +28,20 @@ const valuesOf = (s: HrSettingsDto): Values => ({
   probationMonths: s.probationMonths === null ? '' : String(s.probationMonths),
   accrualFrom: s.accrualFrom ?? '',
   expensePaymentDays: s.expensePaymentDays === null ? '' : String(s.expensePaymentDays),
+  sgkTrackingFrom: s.sgkTrackingFrom ?? '',
+  sgkSameDay: s.sgkSameDay ? 'true' : '',
+  responsibleUserId: s.responsibleUserId ?? '',
 })
+
+/** Kullanıcı listesini göremeyen kendini seçebilir. */
+async function userOptions(ctx: HttpRequestContext) {
+  try {
+    return await ctx.queries.ask(ListEmployeeLinkChoices, { source: 'baseUser' })
+  } catch (error) {
+    if (error instanceof AuthorizationError) return ctx.userId ? [{ value: ctx.userId, label: __('Ben') }] : []
+    throw error
+  }
+}
 
 async function page(
   ctx: HttpRequestContext,
@@ -38,7 +55,7 @@ async function page(
       values: valuesOf(settings),
       version: settings.version,
       editable: true,
-      options: { },
+      options: { responsibleUserId: await userOptions(ctx) },
       links: { action: ctx.url('settings.update') },
       ...extra,
     },
@@ -56,6 +73,9 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     probationMonths: str(ctx.body.probationMonths).trim(),
     accrualFrom: str(ctx.body.accrualFrom).trim(),
     expensePaymentDays: str(ctx.body.expensePaymentDays).trim(),
+    sgkTrackingFrom: str(ctx.body.sgkTrackingFrom).trim(),
+    sgkSameDay: flag(ctx.body.sgkSameDay) ? 'true' : '',
+    responsibleUserId: str(ctx.body.responsibleUserId),
   }
   const version = Number(ctx.body.version)
   try {
@@ -66,6 +86,9 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       ...(v.probationMonths ? { probationMonths: Number(v.probationMonths) } : {}),
       ...(v.accrualFrom ? { accrualFrom: v.accrualFrom } : {}),
       ...(v.expensePaymentDays ? { expensePaymentDays: Number(v.expensePaymentDays) } : {}),
+      ...(v.sgkTrackingFrom ? { sgkTrackingFrom: v.sgkTrackingFrom } : {}),
+      sgkSameDay: v.sgkSameDay === 'true',
+      ...(v.responsibleUserId ? { responsibleUserId: v.responsibleUserId } : {}),
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

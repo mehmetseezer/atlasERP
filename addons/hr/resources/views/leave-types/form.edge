@@ -23,6 +23,7 @@
           @!component('ui::components/switch', { name: 'requiresDocument', value: 'true', checked: values.requiresDocument === 'true', label: 'Belge ister', disabled: !editable })
           @!component('ui::components/switch', { name: 'calendarDays', value: 'true', checked: values.calendarDays === 'true', label: 'Takvim günü sayılır (hafta tatili ve resmî tatil düşülmez)', disabled: !editable })
           @!component('ui::components/input', { name: 'maxDays', label: 'Bir talepte en çok gün', value: values.maxDays, error: err('maxDays'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'sgkReport', value: 'true', checked: values.sgkReport === 'true', label: 'SGK\'ya çalışılmadığı bildirilir (rapor, doğum)', disabled: !editable })
           @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
         @end
       </div>

@@ -1,0 +1,55 @@
+{{-- İnsan kaynakları · A4 çıktı: çalışma belgesi, izin formu, izin kayıt belgesi (ADR-0083) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: back,
+    tabs: [{ label: 'Çıktı', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Kayda dön', icon: 'ti ti-x', href: back }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
+      <div>
+        @!component('ui::components/print_logo', { src: company.logoUrl })
+        <div style="font-size: 18px; font-weight: 600">{{ company.name }}</div>
+        @if(company.address)
+          <div class="ax-muted" style="white-space: pre-line">{{ company.address }}</div>
+        @end
+      </div>
+      @!component('ui::components/kv_list', { items: company.facts })
+    </header>
+    <h1 style="margin: 16px 0 8px; font-size: 24px; font-weight: 600">{{ title }}</h1>
+    <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
+      @!component('ui::components/kv_list', { items: left })
+      @!component('ui::components/kv_list', { items: right })
+    </div>
+    @if(table && table.rows.length)
+      <table style="width: 100%; border-collapse: collapse; margin-top: 24px">
+        @if(table.head.length)
+          <thead>
+            <tr>
+              @each(h in table.head)
+                <th scope="col" style="text-align: left; padding: 6px 8px; border: 1px solid var(--ax-border, #ccc)">{{ h }}</th>
+              @end
+            </tr>
+          </thead>
+        @end
+        <tbody>
+          @each(r in table.rows)
+            <tr>
+              @each(c in r)
+                <td style="padding: 6px 8px; border: 1px solid var(--ax-border, #ccc)">{{ c }}</td>
+              @end
+            </tr>
+          @end
+        </tbody>
+      </table>
+    @end
+    @each(p in paragraphs)
+      <p style="margin-top: 24px; line-height: 1.7">{{ p }}</p>
+    @end
+    <footer style="display: flex; justify-content: space-between; gap: 24px; margin-top: 48px">
+      @each(s in signatures)
+        <div><div style="white-space: pre-line; min-height: 3em">{{ s }}</div><br />Tarih ve imza</div>
+      @end
+    </footer>
+  </article>
+@end

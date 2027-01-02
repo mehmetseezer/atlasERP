@@ -59,11 +59,27 @@ export type EmploymentRow = {
   probation_end: string | null
   sgk_workplace: string
   sgk_no: string
+  contract_end: string | null
+  notice_on: string | null
   end_date: string | null
   termination_code_id: string | null
   termination_reason: string
   remaining_leave: string | null
   status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+/** Verilen SGK bildirimi; `event_date` bildirilen giriş, çıkış ya da rapor sonudur. */
+export type SgkFilingRow = {
+  id: string
+  company_id: string
+  kind: string
+  source_id: string
+  event_date: string
+  filed_on: string
+  reference: string
   version: number
   created_at: string
   updated_at: string
@@ -191,6 +207,7 @@ export interface LeaveTables extends PeopleTables {
 }
 export interface EmploymentTables extends LeaveTables {
   readonly terminationCodes: ScopedTable<TerminationCodeRow>
+  readonly sgkFilings: ScopedTable<SgkFilingRow>
 }
 
 export interface DocumentTypeTables {
@@ -207,4 +224,5 @@ export interface StaffTables extends EmploymentTables, DocumentTypeTables {
   readonly expenses: ScopedTable<ExpenseRow>
   readonly expenseLines: ScopedTable<ExpenseLineRow>
   readonly expenseCategories: ScopedTable<ExpenseCategoryRow>
+  readonly employeeIdentities: ScopedTable<EmployeeIdentityRow>
 }
