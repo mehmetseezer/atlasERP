@@ -217,7 +217,7 @@ export function periodHandlers(deps: AccountingDeps) {
       return toYear(deps, (await deps.t.years.findOne({ id: year.id }))!)
     },
   }
-  type LockInput = Ref & { mode: 'soft' | 'full' | 'modules'; modules?: readonly string[] }
+  type LockInput = Ref & { mode: 'soft' | 'full' | 'modules'; modules?: readonly string[]; withEmpty?: boolean }
   const lock: CommandHandlerRegistration<LockInput, void> = {
     command: LockPeriod,
     access: { permission: 'accounting.period.lock' },
@@ -231,7 +231,7 @@ export function periodHandlers(deps: AccountingDeps) {
           if (!(LOCKABLE as readonly string[]).includes(m))
             r.issues.push({ path: 'modules', message: __('{value} dönem kilidini desteklemiyor', { value: m }) })
       }
-      return { ...readRef(r), mode, modules: mode === 'modules' ? modules : [] }
+      return { ...readRef(r), mode, modules: mode === 'modules' ? modules : [], withEmpty: r.bool('withEmpty') ?? false }
     }),
     async handle(input, ctx) {
       const modules = input.modules ?? []
@@ -251,6 +251,13 @@ export function periodHandlers(deps: AccountingDeps) {
         locked_modules: modules.join(','),
         updated_at: ctx.now().toISOString(),
       })
+      if (status === 'locked' && input.withEmpty)
+        for (const earlier of await deps.t.periods.find({ fiscal_year_id: p.fiscal_year_id }, { orderBy: [['month', 'asc']] })) {
+          if (earlier.start_date >= p.start_date || earlier.status === 'locked' || (await deps.t.entries.count({ period_id: earlier.id }))) continue
+          await deps.t.periods.updateVersioned({ id: earlier.id }, earlier.version, { status: 'locked', locked_modules: '', updated_at: ctx.now().toISOString() })
+          ctx.publish(PeriodLockedV1, { periodId: earlier.id, startDate: earlier.start_date, endDate: earlier.end_date, status: 'locked', modules: [] })
+          await ctx.activity.note(PERIOD_RESOURCE, earlier.id, sourceText('{name}: fişi olmadığı için {later} ile birlikte kilitlendi.', { name: storedPeriodName(earlier.start_date), later: storedPeriodName(p.start_date) }))
+        }
       if (status === 'locked') await renumberJournal(deps, p)
       ctx.publish(PeriodLockedV1, {
         periodId: p.id,

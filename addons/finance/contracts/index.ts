@@ -17,4 +17,5 @@ export * from './payment-runs.ts'
 export * from './balance-letters.ts'
 export * from './collections.ts'
 export * from './payables.ts'
+export * from './month-end.ts'
 // atlas:exports

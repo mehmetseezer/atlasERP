@@ -412,11 +412,34 @@
         ]
       },
       "7": {
-        "pending": "Yıl sonu kapanışı v1.1 diliminde."
+        "tests": [
+          "apps/server/tests/accounting-year-end.e2e.test.ts::kapanışta 6 ve 7 sıfırlanır, açılış yalnızca bilanço hesaplarını taşır (kabul 7)"
+        ]
       },
       "8": {
         "tests": [
           "apps/server/tests/accounting-reports.e2e.test.ts::mizanda borç ve alacak toplamları eşittir; dönem, kümülatif ve cari kırılımı doğrudur (kabul 8)"
+        ]
+      },
+      "9": {
+        "tests": [
+          "apps/server/tests/accounting-close.e2e.test.ts::ay kapanışı eksikleri bulur, iş bitince düşer; kilit boş önceki ayları da alır"
+        ]
+      },
+      "10": {
+        "tests": [
+          "apps/server/tests/accounting-close.e2e.test.ts::mutabakat: belge tutar, elle fişin farkı ve fişi gösterilir"
+        ]
+      },
+      "11": {
+        "tests": [
+          "apps/server/tests/accounting-close.e2e.test.ts::vergi takvimi başlatılınca beklenenler gelir; tutar önerilir, verildi kaydı ve geri alma çalışır",
+          "apps/server/tests/accounting-close.e2e.test.ts::geçici vergi kümülatif hesaplanır, önceki dönemin beyanı düşülür; uzatılan gün geçerli olur"
+        ]
+      },
+      "12": {
+        "tests": [
+          "apps/server/tests/accounting-close.e2e.test.ts::eski programın mizanı denetlenir, taslak açılış fişi olur; ikinci açılış alınmaz"
         ]
       }
     }

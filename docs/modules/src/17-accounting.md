@@ -10,7 +10,8 @@ Tek Düzen Muhasebe Sistemi'ne göre çift taraflı kayıt tutar. Kaynak modüll
 - Dönem yönetimi: mali yıl, aylık dönemler, dönem kilidi (tamamen veya modül bazında), yıl sonu kapanış ve açılış fişi.
 - Masraf merkezi ve analitik boyutlar (proje, departman, bölge) ile 7/A veya 7/B maliyet hesapları seçimi.
 - Kur değerlemesi ve dönem sonu işlemleri: amortisman fişi (assets olayından), reeskont, gelecek aylara ait gider/gelir (180/280, 380/480) dağıtımı, KDV mahsubu (191 ↔ 391 → 190 veya 360).
-- Raporlar: yevmiye defteri, büyük defter (kebir), mizan, bilanço, gelir tablosu, KDV beyanname hazırlık tablosu, Ba/Bs formu hazırlığı, e-Defter için veri hazırlığı.
+- Raporlar: yevmiye defteri, büyük defter (kebir), mizan, bilanço, gelir tablosu, KDV beyanname hazırlık tablosu, e-Defter için veri hazırlığı.
+- Ayın işi: ay kapanışı listesi, defter ile finansın mutabakatı, vergi takvimi ve geçici vergi ön hesabı, eski programın mizanından açılış fişi (ADR-0082).
 
 ## Kapsam dışı
 
@@ -35,9 +36,10 @@ Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (
 | **`accounting_mapping_rules`** | Hesap belirleme | `event_type`, `account_role`, `conditions` (JSON değil; ayrı koşul kolonları: `partner_group_id`, `product_category_id`, `tax_id`, `warehouse_id`, `cost_center_id`, `currency_code`), `account_id`, `priority` |
 | `accounting_cost_centers` | Masraf merkezi | `code`, `name`, `parent_id`, `type` (`production`, `service`, `admin`, `sales`), `cost_account_set` |
 | `accounting_posting_log` | Olay işleme kaydı | `event_id`, `event_type`, `entry_id`, `status` (`posted`, `failed`, `skipped`), `error` |
-| `accounting_settings` | Muhasebe parametreleri | `approval_threshold`, `vat_payable_account_id`, `vat_carried_account_id`, `tax_rate` |
+| `accounting_settings` | Muhasebe parametreleri | `approval_threshold`, `vat_payable_account_id`, `vat_carried_account_id`, `tax_rate`, mükellefiyet, muhtasar ve e-Defter sıklığı, takvimin ilk ayı, hatırlatma günü, muhasebe sorumlusu |
 | `accounting_recurring_entries` | Dağıtım şablonu | `name`, `kind` (`expense`, `income`), `account_from_id`, `account_to_id`, `cost_center_id`, `total`, `start_month`, `months`, `is_stopped`; yazılan ay fişten bulunur |
 | `accounting_vat_returns` | KDV hazırlık | `period_id`, `status` (`draft`, `final`), `carried_in`, `adjustments` (elle satırlar), `content` (kesin tablonun kopyası) |
+| `accounting_tax_filings` | Beyanname kaydı | tür ve dönem, uzatılan son gün, ön hesabın elle kalemleri, verildiği gün, tutar, tahakkuk no; yalnızca dokunulan dönem için satır açılır |
 
 Hesap planında ana hesaplar (ör. 100 Kasa, 102 Bankalar, 120 Alıcılar, 153 Ticari Mallar, 191 İndirilecek KDV, 320 Satıcılar, 391 Hesaplanan KDV, 600 Yurt İçi Satışlar, 621 Satılan Ticari Mallar Maliyeti, 770 Genel Yönetim Giderleri) kurulum verisi olarak gelir ve silinemez; adları değiştirilebilir.
 
@@ -72,6 +74,10 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
 10. Dövizli hesaplarda dönem sonu değerlemesi finance olayıyla gelir; muhasebe yalnızca fişini üretir.
 11. 7/A seçilmişse masraf merkezli giderler 710–770 hesaplarına, 7/B seçilmişse 790–798 çeşit hesaplarına yazılır; seçim mali yıl başında yapılır ve yıl içinde değiştirilemez.
 12. Elle girilen fişlerde `source` boştur ve onay kuralı uygulanabilir (tutar eşiği): eşik ve üstündeki fiş `accounting.journal-entry` belge türünün onay kuralıyla onaya gider, onaylanınca kesinleşir; uygun kural yoksa kesinleşmez. Eşik boşsa onay aranmaz.
+13. Ay kapanışı saklanmaz, her okumada bulunur: finansta taslak belge, açık ücret bordrosu, kesinleşmemiş amortisman, girilmemiş ay sonu değerlemesi, fişi oluşmayan olay, taslak fiş, yazılmamış dağıtım fişi, defter–finans farkı, ters bakiye, KDV hazırlığı ve mahsubu. Kurulu olmayan modülün ve kapatılmış adımın satırı görünmez. Liste kilidi engellemez; kilidin kendi koşulu (taslak fiş kalmaması) geçerlidir. Tam kilit, aynı yılın fişi olmayan önceki aylarını da kilitler.
+14. Mutabakat cari, kasa ve banka hesaplarının defterdeki bakiyesini finansın aynı gündeki bakiyesiyle karşılaştırır; farkı olan satırda finans dışından gelen fişler gösterilir. Stok karşılaştırılmaz (ADR-0034).
+15. Vergi takvimi KDV 1 ve 2, muhtasar, geçici vergi, yıllık vergi ve e-Defter beratının son günlerini mükellefiyete göre üretir; hafta sonu ve tatil izleyen iş gününe kayar, uzatma elle yazılır. Dönem bitmeden "verildi" yazılamaz. Beyanname buradan gönderilmez.
+16. Açılış aktarma önce denetler, sonra taslak fiş oluşturur. Mali yılda açılış fişi varsa (taslak ya da kesin) yeniden aktarılamaz.
 
 ## Ekranlar ve menü
 
@@ -79,13 +85,13 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | Muhasebe çalışma alanı (eşlenemeyen olaylar, dengesiz taslak fişler, dönem durumu, KDV hazırlık durumu, mizan özeti) | Çalışma alanı |
+| — | Muhasebe çalışma alanı (yapılacaklar: fişi oluşmayan işlem, kapanacak ay, yaklaşan beyanname; dönem durumu, mizan özeti) | Çalışma alanı |
 | Fişler | Yevmiye fişleri, Fiş girişi, Ters kayıtlar, Eşlenemeyen olaylar, Dağıtım şablonları | Liste, Kayıt (satır tablosu hızlı giriş: hesap kodu ile başlayan arama, borç/alacak, cari, masraf merkezi) |
 | Defterler | Yevmiye defteri, Büyük defter, Hesap ekstresi | Rapor |
 | Mali tablolar | Mizan, Bilanço, Gelir tablosu, Masraf merkezi raporu | Rapor (dönem karşılaştırmalı) |
-| Vergi | KDV mahsubu, KDV hazırlık, Ba/Bs hazırlık, Muhtasar (bordro kuruluysa) | Rapor, Kayıt |
-| Dönem | Mali yıllar ve dönemler, Dönem sonu işlemleri, Yıl sonu kapanışı | Kayıt, sihirbaz |
-| Kurulum | Hesap planı, Hesap belirleme kuralları, Masraf merkezleri, Muhasebe parametreleri | Liste (ağaç), Kayıt |
+| Vergi | Vergi takvimi, KDV mahsubu, KDV hazırlık | Liste, Rapor, Kayıt |
+| Dönem | Mali yıllar ve dönemler, Ay kapanışı (dönem kaydı), Defter mutabakatı, Yıl sonu kapanışı | Kayıt, sihirbaz |
+| Kurulum | Açılış bakiyeleri, Hesap planı, Hesap belirleme kuralları, Masraf merkezleri, Muhasebe parametreleri | Liste (ağaç), Kayıt |
 
 ## Sözleşmeler
 
@@ -104,6 +110,10 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Sorgu | `GetBalanceSheet(date?, compare?)`, `GetIncomeStatement(from?, to?, compare?)` | MSUGT biçiminde mali tablolar; kapanış fişinden etkilenmez |
 | Sorgu | `GetYearEnd(fiscalYearId, tax?)` | Kapanışın önizlemesi, engelleri ve kapanmış yılın fişleri |
 | Komut | `CloseFiscalYear(fiscalYearId, tax?)`, `ReopenFiscalYear(fiscalYearId, reason)` | Kapanış ve açılış fişleri; geri alma ters fişle |
+| Sorgu | `GetPeriodClose(id)`, `GetReconciliation(date)` | Ay kapanışının adımları; defter ile finans farkları |
+| Sorgu | `GetTaxCalendar`, `GetTaxFiling(id)` | Beyannameler, son günleri ve kayıtlara göre tutarları |
+| Komut | `SaveTaxFiling`, `FileTaxReturn`, `ReopenTaxReturn` | Ön hesap kalemleri ve uzatılan gün; verildi kaydı ve geri alınması |
+| Komut | `ImportOpeningBalances(date, content)` | Mizandan taslak açılış fişi; `PreviewOpeningBalances` sorgusu aynı denetimi yapar |
 | Sorgu | `GetEntriesBySource(source)` | Kaynak belge ekranında "muhasebe kaydı" paneli için |
 | Komut | `CreateMappingRule`, `UpdateMappingRule`, `DeleteMappingRule`, `LoadDefaultMappingRules` | Hesap belirleme kuralları |
 | Komut | `ReprocessPostingEvents(ids?)`, `SkipPostingEvent(id, reason)` | Eşlenemeyen olayları yeniden işler ya da kapsam dışı bırakır |
@@ -123,15 +133,15 @@ Hesap planı derinliği ve kod biçimi (ör. `999.99.9999`), 7/A veya 7/B, otoma
 
 ## Raporlar
 
-Mizan (ana hesap, alt hesap, cari kırılımı; dönem ve kümülatif), yevmiye defteri, büyük defter, hesap ekstresi, bilanço ve gelir tablosu (MSUGT biçimi, karşılaştırmalı), masraf merkezi raporu, KDV hazırlık tablosu, Ba/Bs (cari bazında 5.000 TL eşiği parametre), e-Defter veri dışa aktarma, eşlenemeyen olaylar raporu.
+Mizan (ana hesap, alt hesap, cari kırılımı; dönem ve kümülatif), yevmiye defteri, büyük defter, hesap ekstresi, bilanço ve gelir tablosu (MSUGT biçimi, karşılaştırmalı), masraf merkezi raporu, KDV hazırlık tablosu, defter mutabakatı, e-Defter veri dışa aktarma, eşlenemeyen olaylar raporu.
 
 ## Bildirimler
 
-Eşlenemeyen olay oluştu → muhasebe yöneticisi; dönem kilitlendi/açıldı → finans ve muhasebe kullanıcıları; KDV hazırlık tablosu hazır → muhasebe yöneticisi.
+Her sabah 08.00'de (`ATLAS_ACCOUNTING_REMINDERS_CRON`): fişi oluşmayan işlem, yaklaşan ve dün geçen beyanname → ayarlardaki muhasebe sorumlusu; dönem kilitlendi/açıldı → finans ve muhasebe kullanıcıları; KDV hazırlık tablosu hazır → muhasebe yöneticisi.
 
 ## Türkiye'ye özgü
 
-Tek Düzen Hesap Planı ve MSUGT mali tablo biçimleri; 7/A–7/B seçenekleri; KDV beyannamesi (1 No.lu) ve tevkifat (2 No.lu) satırları; Ba/Bs formları; e-Defter (yevmiye ve kebir, aylık berat) için veri yapısı: her fiş satırında belge türü, numarası ve tarihi zorunludur; VUK'a göre defter kayıt süresi (45 gün) uyarısı.
+Tek Düzen Hesap Planı ve MSUGT mali tablo biçimleri; 7/A–7/B seçenekleri; KDV beyannamesi (1 No.lu) ve tevkifat (2 No.lu) satırları; Ba/Bs formları Eylül 2024 döneminden itibaren kaldırıldığı için (VUK Genel Tebliği 565) hazırlanmaz; e-Defter (yevmiye ve kebir, aylık berat) için veri yapısı: her fiş satırında belge türü, numarası ve tarihi zorunludur; VUK'a göre defter kayıt süresi (45 gün) uyarısı.
 
 ## Özel alanlar
 
@@ -147,9 +157,14 @@ Hesap, fiş başlığı. Fiş satırına özel alan eklenmez (analitik boyutlar 
 6. Ay sonu KDV mahsubu 391 ve 191 bakiyelerini sıfırlar, farkı 360 veya 190'a aktarır.
 7. Yıl sonu kapanışında 6 ve 7 grubu hesapların bakiyesi sıfırlanır, açılış fişinde yalnızca bilanço hesapları bulunur.
 8. Mizanda borç ve alacak toplamları eşittir.
+9. Ay kapanışı eksik işi gösterir, iş bitince satır düşer; tam kilit fişi olmayan önceki ayları da kilitler.
+10. Belgelerden oluşan fişlerde defter ile finans farkı sıfırdır; elle yazılan cari fişi farkıyla ve numarasıyla görünür.
+11. Beyanname kayıtlara göre tutarıyla gelir, dönem bitmeden verilemez; geçici vergide önceki dönemin beyanı düşülür.
+12. Eşlenemeyen satırı olan mizan aktarılmaz; doğru mizan taslak açılış fişi olur ve ikinci kez alınmaz.
 
 ## Sürüm aşamaları
 
 - **MVP:** Hesap planı, hesap belirleme kuralları, finance olaylarından fiş, elle fiş, ters kayıt, dönem kilidi ve genişleme noktası, mizan, yevmiye ve büyük defter, KDV mahsubu.
-- **v1.1:** Stock, assets ve payroll olayları, bilanço ve gelir tablosu, masraf merkezi raporu, KDV ve Ba/Bs hazırlık, yıl sonu kapanışı, dağıtım şablonları.
+- **v1.1:** Stock, assets ve payroll olayları, bilanço ve gelir tablosu, masraf merkezi raporu, KDV hazırlık, yıl sonu kapanışı, dağıtım şablonları.
+- **v1.2:** Ay kapanışı, defter mutabakatı, vergi takvimi, açılış aktarma, sabah hatırlatması (ADR-0082).
 - **Sonra:** e-Defter berat üretimi ve gönderimi (edocument ile), konsolidasyon, enflasyon düzeltmesi (VUK mükerrer 298) hesaplaması.

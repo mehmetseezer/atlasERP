@@ -2,6 +2,7 @@
 import { ValidationError, __, translated } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { Approvals, Partners, Products, References } from './ports/catalog.ts'
+import type { CloseSources } from './ports/close-sources.ts'
 import type { VatDocuments } from './ports/vat-documents.ts'
 import type { AccountingTables } from './tables.ts'
 
@@ -12,6 +13,7 @@ export interface AccountingDeps {
   readonly products: Products
   readonly approvals: Approvals
   readonly vatDocuments: VatDocuments
+  readonly close: CloseSources
 }
 
 export type Ctx = Omit<HandlerContext, 'publish'>
@@ -30,6 +32,7 @@ export const COST_CENTER_RESOURCE = 'accounting.cost-center'
 export const SETTINGS_RESOURCE = 'accounting.settings'
 export const VAT_RETURN_RESOURCE = 'accounting.vat-return'
 export const RECURRING_RESOURCE = 'accounting.recurring-entry'
+export const TAX_FILING_RESOURCE = 'accounting.tax-filing'
 /** Onay kuralının belge türü */
 export const APPROVAL_ENTRY = 'accounting.journal-entry'
 export const ENTRY_SEQUENCE = translated({

@@ -161,6 +161,12 @@ export type SettingsRow = {
   vat_payable_account_id: string | null
   vat_carried_account_id: string | null
   tax_rate: string
+  taxpayer_type: 'corporate' | 'income'
+  withholding_frequency: 'monthly' | 'quarterly'
+  e_ledger: 'none' | 'monthly' | 'quarterly'
+  tax_tracking_start: string
+  tax_notice_days: number
+  responsible_user_id: string | null
   version: number
   updated_at: string
 }
@@ -192,6 +198,26 @@ export type RecurringEntryRow = {
   start_month: string
   months: number
   is_stopped: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type TaxFilingRow = {
+  id: string
+  company_id: string
+  kind: 'vat1' | 'vat2' | 'withholding' | 'provisional' | 'annual' | 'e_ledger'
+  period: string
+  due_date: string
+  filed_on: string
+  filed_by: string | null
+  reference: string
+  amount: string
+  note: string
+  additions: string
+  deductions: string
+  losses: string
+  credits: string
   version: number
   created_at: string
   updated_at: string

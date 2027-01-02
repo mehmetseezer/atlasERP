@@ -43,7 +43,13 @@
         @end
         @each(p in y.periods)
           <tr>
-            <td style="white-space: nowrap">{{ p.name }}</td>
+            <td style="white-space: nowrap">
+              @if(p.href)
+                <a href="{{ p.href }}">{{ p.name }}</a>
+              @else
+                {{ p.name }}
+              @end
+            </td>
             <td style="white-space: nowrap">
               @!component('ui::components/badge', { text: p.badge.text, variant: p.badge.variant })
               @if(p.financeLocked)

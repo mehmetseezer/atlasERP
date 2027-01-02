@@ -40,6 +40,16 @@ async function entriesOf(deps: AccountingDeps, id: string): Promise<Map<string, 
 }
 const planOf = (r: RecurringEntryRow) => installments(r.total, r.start_month, r.months)
 
+/** `until` ayına kadar (dahil) fişi yazılmamış taksitler */
+export async function waitingInstallments(deps: AccountingDeps, until: string): Promise<Array<{ name: string; date: string; amount: string }>> {
+  const out: Array<{ name: string; date: string; amount: string }> = []
+  for (const r of await deps.t.recurring.find({ is_stopped: 0 })) {
+    const entries = await entriesOf(deps, r.id)
+    for (const i of planOf(r)) if (i.date.slice(0, 7) <= until && !entries.has(slotNo(r, i))) out.push({ name: r.name, date: i.date, amount: i.amount })
+  }
+  return out
+}
+
 interface Names {
   readonly accounts: ReadonlyMap<string, AccountRow>
   readonly centers: ReadonlyMap<string, string>

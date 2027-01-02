@@ -1,0 +1,117 @@
+{{-- Genel muhasebe · Vergi · Beyanname: tutar önerisi, verildi kaydı ve ödeme (ADR-0082) --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Beyanname', active: true }],
+    groups: [
+      ...(!filed && ended && !none ? [{ caption: 'İşlem', items: [{ text: 'Verildi olarak kaydet', icon: 'ti ti-circle-check', variant: 'primary', type: 'submit', form: 'file-form' }] }] : []),
+      ...(filed ? [{ caption: 'İşlem', items: [{ text: 'Verildi kaydını geri al', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'reopen-form' }] }] : []),
+      ...(pay.length ? [{ caption: 'Ödeme', items: pay.map((p) => ({ text: p.text, icon: 'ti ti-calendar-dollar', href: p.href })) }] : [])
+    ]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', { number: period, title: name, badge: badge, variant: filed ? 'neutral' : 'primary', meta: [{ icon: 'ti ti-calendar-due', text: 'Son gün ' + due + (extended ? ' (uzatıldı)' : '') }, ...(left ? [{ icon: 'ti ti-clock', text: left }] : [])], figs: amount ? [{ label: filed ? 'Beyan edilen (TRY)' : 'Kayıtlara göre (TRY)', value: amount }] : [] })
+  @include('accounting::partials/_messages')
+  @if(filed)
+    <form id="reopen-form" method="POST" action="{{ links.reopen }}" hidden data-confirm="Beyanname yeniden bekleyenler arasına döner." data-confirm-title="Verildi kaydını geri al">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ version }}" />
+    </form>
+  @end
+  @if(!ended)
+    @!component('ui::components/alert', { variant: 'info', message: 'Dönem henüz bitmedi; tutar bugüne kadarki kayıtlara göredir.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(none)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bu ay sorumlu sıfatıyla KDV doğmamış; 2 No.lu beyanname verilmez.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(vat && !vat.final && !none && !filed)
+    <p style="margin: 0 0 12px"><i class="ti ti-alert-triangle" aria-hidden="true" style="color: var(--ax-warning)"></i> KDV hazırlığı kesinleşmedi; tutar değişebilir. <a href="{{ vat.href }}">Hazırlığı aç</a></p>
+  @end
+  @if(isLedger && unlocked)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Kilitlenmemiş aylar: ' + unlocked + '. Defter oluşturulmadan önce kilitlenmeli; sonradan girilen fiş berata girmez.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      @if(filed)
+        @component('ui::components/accordion', { title: 'Verildi kaydı', open: true })
+          <dl style="display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0">
+            <dt class="ax-muted">Verildiği gün</dt><dd style="margin: 0">{{ filing.on }}</dd>
+            @if(filing.amount)
+              <dt class="ax-muted">Tutar (TRY)</dt><dd style="margin: 0">{{ filing.amount }}</dd>
+            @end
+            @if(filing.reference)
+              <dt class="ax-muted">Tahakkuk ya da onay no</dt><dd style="margin: 0">{{ filing.reference }}</dd>
+            @end
+            @if(filing.note)
+              <dt class="ax-muted">Not</dt><dd style="margin: 0">{{ filing.note }}</dd>
+            @end
+          </dl>
+        @end
+      @end
+      @if(parts.length && !none)
+        @component('ui::components/accordion', { title: 'Kayıtlara göre hesap', open: true })
+          <table style="width: 100%; max-width: 560px; border-collapse: collapse">
+            @each(p in parts)
+              <tr>
+                <td style="padding: 6px 0{{ p.strong ? '; font-weight: 600' : '' }}">{{ p.label }}</td>
+                <td class="ax-num" style="padding: 6px 0{{ p.strong ? '; font-weight: 600' : '' }}">{{ p.amount }}</td>
+              </tr>
+            @end
+          </table>
+          <p class="ax-muted" style="margin: 12px 0 0">{{ worksheet ? 'Oran %' + rate + '. İndirimli oran ve asgari kurumlar vergisi hesaba katılmaz; mali müşavirinizle kesinleştirin.' : 'Tutarlar defterdeki ve belgelerdeki kayıtlara göredir. Beyanname buradan gönderilmez.' }}</p>
+        @end
+      @elseif(!isLedger && !none && !filed)
+        <p class="ax-muted" style="margin: 0 0 12px">Bu beyannamenin tutarı kayıtlardan hesaplanamıyor. Şahıs işletmesinin yıllık vergisi diğer gelirlere de bağlıdır; KDV tutarı için finans raporlarını görme izni gerekir.</p>
+      @end
+      @if(!filed)
+        @component('ui::components/accordion', { title: worksheet ? 'Ön hesabın kalemleri ve son gün' : 'Son gün uzatıldıysa', open: worksheet || saveOpen })
+          <form method="POST" action="{{ links.save }}">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ version }}" />
+            <div class="ax-form-grid">
+              @if(worksheet)
+                @component('ui::components/field_group', { title: 'Kalemler (TRY)' })
+                  @!component('ui::components/input', { name: 'additions', label: 'İlaveler', value: values.additions, error: err('additions'), hint: 'Kanunen kabul edilmeyen giderler. Yıl başından toplam.', attributes: { inputmode: 'decimal' } })
+                  @!component('ui::components/input', { name: 'deductions', label: 'İstisna ve indirimler', value: values.deductions, error: err('deductions'), attributes: { inputmode: 'decimal' } })
+                  @!component('ui::components/input', { name: 'losses', label: 'Geçmiş yıl zararları', value: values.losses, error: err('losses'), attributes: { inputmode: 'decimal' } })
+                  @!component('ui::components/input', { name: 'credits', label: 'Yıl içinde kesilen vergiler', value: values.credits, error: err('credits'), hint: 'Mevduat faizinden ve hakedişten kesilen stopaj gibi. Yıl başından toplam.', attributes: { inputmode: 'decimal' } })
+                @end
+              @end
+              @component('ui::components/field_group', { title: 'Son gün' })
+                @!component('ui::components/datepicker', { name: 'dueDate', label: 'Uzatılan son gün', value: values.dueDate, error: err('dueDate'), hint: 'Gelir İdaresi süreyi uzattıysa yazın. Boşsa kanundaki gün geçerlidir.' })
+                <div>
+                  @!component('ui::components/button', { text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'secondary', type: 'submit' })
+                </div>
+              @end
+            </div>
+          </form>
+        @end
+      @end
+      @if(!filed && ended && !none)
+        @component('ui::components/accordion', { title: 'Verildi olarak kaydet', open: true })
+          <form id="file-form" method="POST" action="{{ links.file }}">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ version }}" />
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'Beyanname' })
+                @!component('ui::components/datepicker', { name: 'filedOn', label: 'Verildiği gün', value: values.filedOn, required: true, error: err('filedOn') })
+                @!component('ui::components/input', { name: 'reference', label: isLedger ? 'Onay numarası' : 'Tahakkuk fişi no', value: values.reference, error: err('reference') })
+              @end
+              @component('ui::components/field_group', { title: 'Sonuç' })
+                @if(!isLedger)
+                  @!component('ui::components/input', { name: 'amount', label: 'Beyan edilen tutar (TRY)', value: values.amount, error: err('amount'), hint: 'Tahakkuk fişindeki tutar.', attributes: { inputmode: 'decimal' } })
+                @end
+                @!component('ui::components/textarea', { name: 'note', label: 'Not', value: values.note, rows: 2, error: err('note') })
+              @end
+            </div>
+            <p class="ax-muted" style="margin: 8px 0 0">Beyannameyi ve tahakkuk fişini yandaki Ekler bölümüne yükleyebilirsiniz.</p>
+          </form>
+        @end
+      @end
+    </div>
+  </div>
+@end

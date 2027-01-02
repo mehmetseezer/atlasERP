@@ -94,7 +94,7 @@ const head = (p: PeriodRow, r: VatReturnRecord | undefined): VatReturnPeriodDto 
   }
 }
 
-async function detail(deps: AccountingDeps, ctx: Ctx, period: PeriodRow): Promise<VatReturnDto> {
+export async function vatReturnOf(deps: AccountingDeps, ctx: Ctx, period: PeriodRow): Promise<VatReturnDto> {
   const record = await deps.t.vatReturns.findOne({ period_id: period.id })
   const content = contentOf(record) ?? (await compute(deps, period, record))
   let problem = ''
@@ -170,7 +170,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
     async handle({ id }, ctx) {
       const period = await deps.t.periods.findOne({ id })
       if (!period) throw new NotFoundError(__('Dönem bulunamadı.'))
-      return detail(deps, ctx, period)
+      return vatReturnOf(deps, ctx, period)
     },
   }
 
@@ -210,7 +210,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
       const period = await periodOf(input.periodId)
       await assertDraft(period)
       await write(ctx, period, input.version, { carried_in: input.carriedIn ?? '', adjustments: JSON.stringify(input.adjustments) })
-      return detail(deps, ctx, period)
+      return vatReturnOf(deps, ctx, period)
     },
   }
   const finalize: CommandHandlerRegistration<Ref, VatReturnDto> = {
@@ -220,7 +220,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
     async handle(input, ctx) {
       const period = await periodOf(input.periodId)
       await assertDraft(period)
-      const { problem } = await detail(deps, ctx, period)
+      const { problem } = await vatReturnOf(deps, ctx, period)
       if (problem) throw new DomainError(problem)
       const content = await compute(deps, period, await deps.t.vatReturns.findOne({ period_id: period.id }))
       await write(ctx, period, input.version, {
@@ -229,7 +229,7 @@ export function vatReturnHandlers(deps: AccountingDeps) {
         finalized_at: ctx.now().toISOString(),
         finalized_by: ctx.principal?.userId ?? null,
       })
-      return detail(deps, ctx, period)
+      return vatReturnOf(deps, ctx, period)
     },
   }
   const reopen: CommandHandlerRegistration<Ref, VatReturnDto> = {
@@ -238,11 +238,11 @@ export function vatReturnHandlers(deps: AccountingDeps) {
     validate: validator(readRef),
     async handle(input, ctx) {
       const period = await periodOf(input.periodId)
-      const current = await detail(deps, ctx, period)
+      const current = await vatReturnOf(deps, ctx, period)
       if (current.status !== 'final') throw new ConflictError(__('Yalnızca kesinleşmiş hazırlık yeniden açılır.'))
       if (current.problem) throw new DomainError(current.problem)
       await write(ctx, period, input.version, { status: 'draft', content: '', finalized_at: '', finalized_by: null })
-      return detail(deps, ctx, period)
+      return vatReturnOf(deps, ctx, period)
     },
   }
   return { queries: [list, get], commands: [save, finalize, reopen] }

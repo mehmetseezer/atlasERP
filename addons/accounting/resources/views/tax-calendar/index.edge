@@ -1,0 +1,57 @@
+{{-- Genel muhasebe · Vergi · Vergi takvimi (ADR-0082) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Vergi takvimi', active: true }],
+    groups: [
+      ...(started && (links.previous || links.next) ? [{ caption: 'Mali yıl', items: [...(links.previous ? [{ text: String(year - 1), icon: 'ti ti-chevron-left', href: links.previous }] : []), ...(links.next ? [{ text: String(year + 1), icon: 'ti ti-chevron-right', href: links.next }] : [])] }] : []),
+      ...(canSetup ? [{ caption: 'Kurulum', items: [{ text: 'Mükellefiyet', icon: 'ti ti-settings', href: links.settings }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Vergi takvimi', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Vergi' }, { label: 'Vergi takvimi' }], meta: started ? [{ text: year + ' mali yılı' }] : [] })
+  @if(!hasYears)
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar', title: 'Mali yıl açılmamış', description: 'Takvim, açılmış mali yılın dönemlerini izler.' })
+  @elseif(!started)
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-due', title: 'Vergi takvimi başlatılmadı', description: 'Beyanname günleri şirketin mükellefiyetine göre değişir. Muhasebe parametrelerinde mükellefiyeti seçip takvimin ilk ayını girin.' })
+    @if(canSetup)
+      <div style="margin-top: 12px">
+        @!component('ui::components/button', { text: 'Takvimi başlat', icon: 'ti ti-calendar-event', variant: 'primary', href: links.settings })
+      </div>
+    @end
+  @else
+    @each(block in [{ title: 'Verilecekler', rows: waiting, empty: 'Önümüzdeki 45 gün içinde son günü gelen beyanname yok.' }, { title: year + ' dönemleri', rows: rows, empty: 'Bu yılda başka dönem yok.' }])
+      @component('ui::components/card', { title: block.title, flush: true })
+        @if(block.rows.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Beyanname</th>
+              <th scope="col">Dönem</th>
+              <th scope="col">Son gün</th>
+              <th scope="col">Durum</th>
+              <th scope="col">Verildiği gün</th>
+              <th scope="col" class="ax-num">Tutar (TRY)</th>
+            @end
+            @each(r in block.rows)
+              <tr>
+                <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+                <td style="white-space: nowrap">{{ r.period }}</td>
+                <td style="white-space: nowrap">{{ r.due }}{{ r.extended ? ' (uzatıldı)' : '' }}</td>
+                <td style="white-space: nowrap">
+                  @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+                  @if(r.left)
+                    <span class="ax-muted">{{ r.left }}</span>
+                  @end
+                </td>
+                <td style="white-space: nowrap">{{ r.filedOn }}</td>
+                <td class="ax-num">{{ r.amount }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0; padding: 12px 16px">{{ block.empty }}</p>
+        @end
+      @end
+      <div style="height: 12px"></div>
+    @end
+    <p class="ax-muted" style="margin: 0">Hafta sonuna ve tatile gelen gün izleyen iş gününe kayar. Gelir İdaresi süreyi uzatırsa yeni günü beyannamenin sayfasına yazın. Beyanname buradan gönderilmez.</p>
+  @end
+@end

@@ -294,6 +294,44 @@ export const sums = (lines: readonly NewLine[]) => {
   return { total_debit: t.debit.toDecimalString(), total_credit: t.credit.toDecimalString() }
 }
 
+/** Elle girilen ya da aktarılan taslak fişi yazar; kimliğini döner. */
+export async function createDraft(
+  deps: AccountingDeps,
+  ctx: HandlerContext,
+  head: Pick<EntryRow, 'type' | 'date' | 'description'>,
+  period: PeriodRow,
+  lines: readonly NewLine[]
+): Promise<string> {
+  const now = ctx.now().toISOString()
+  const id = ctx.newId()
+  await deps.t.entries.insert({
+    id,
+    company_id: ctx.companyId!,
+    number: null,
+    journal_no: null,
+    ...head,
+    period_id: period.id,
+    status: 'draft',
+    source_module: '',
+    source_event: '',
+    source_type: '',
+    source_id: '',
+    source_no: '',
+    ...sums(lines),
+    reversal_of_id: null,
+    reversal_reason: '',
+    posted_at: '',
+    posted_by: null,
+    approval_request_id: null,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  })
+  await writeLines(deps, ctx, { id, period_id: period.id, posted: false }, lines)
+  ctx.audit.resource(ENTRY_RESOURCE, id)
+  return id
+}
+
 /** Modülün kendi kestiği fişi (KDV mahsubu, yıl sonu, dağıtım) yazar; `draft` onay eşiğindeki dağıtım fişidir. */
 export async function writeSystemEntry(
   deps: AccountingDeps,
@@ -592,36 +630,7 @@ export function entryHandlers(deps: AccountingDeps) {
       const date = input.date ?? today(ctx)
       const period = await requirePeriod(deps, ctx, date)
       const lines = await resolveLines(deps, date, period, input.lines)
-      const now = ctx.now().toISOString()
-      const id = ctx.newId()
-      await deps.t.entries.insert({
-        id,
-        company_id: ctx.companyId!,
-        number: null,
-        journal_no: null,
-        date,
-        period_id: period.id,
-        type: input.type,
-        description: input.description ?? '',
-        status: 'draft',
-        source_module: '',
-        source_event: '',
-        source_type: '',
-        source_id: '',
-        source_no: '',
-        ...sums(lines),
-        reversal_of_id: null,
-        reversal_reason: '',
-        posted_at: '',
-        posted_by: null,
-        approval_request_id: null,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      })
-      await writeLines(deps, ctx, { id, period_id: period.id, posted: false }, lines)
-      ctx.audit.resource(ENTRY_RESOURCE, id)
-      return entryDetail(deps, id)
+      return entryDetail(deps, await createDraft(deps, ctx, { type: input.type, date, description: input.description ?? '' }, period, lines))
     },
   }
   const update: CommandHandlerRegistration<JournalEntryInput & Ref, JournalEntryDetailDto> = {

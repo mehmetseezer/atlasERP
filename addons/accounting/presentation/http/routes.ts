@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetAccount, GetFiscalYear, GetJournalEntry, GetPostingEvent, GetRecurringEntry, GetVatReturn } from '../../contracts/index.ts'
+import { GetAccount, GetPeriodClose, GetTaxFiling, GetFiscalYear, GetJournalEntry, GetPostingEvent, GetRecurringEntry, GetVatReturn } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as accounts from './controllers/accounts.controller.ts'
 import * as periods from './controllers/periods.controller.ts'
@@ -15,6 +15,10 @@ import * as yearEnd from './controllers/year-end.controller.ts'
 import * as vatReturns from './controllers/vat-returns.controller.ts'
 import * as recurring from './controllers/recurring.controller.ts'
 import * as costCenterReport from './controllers/cost-center-report.controller.ts'
+import * as periodClose from './controllers/period-close.controller.ts'
+import * as reconciliation from './controllers/reconciliation.controller.ts'
+import * as taxCalendar from './controllers/tax-calendar.controller.ts'
+import * as opening from './controllers/opening.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -29,6 +33,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'cost-centers.index': {},
   'vat-returns.index': {},
   'recurring.index': {},
+  'tax-calendar.index': {},
   // atlas:lists
 }
 
@@ -40,6 +45,8 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'year-end.show': { type: 'accounting.fiscal-year', read: GetFiscalYear, edit: 'accounting.year.close' },
   'recurring.show': { type: 'accounting.recurring-entry', read: GetRecurringEntry, edit: 'accounting.entry.create' },
   'vat-returns.show': { type: 'accounting.vat-return', read: GetVatReturn, edit: 'accounting.vat.manage' },
+  'periods.show': { type: 'accounting.period', read: GetPeriodClose, edit: 'accounting.period.lock' },
+  'tax-calendar.show': { type: 'accounting.tax-filing', read: GetTaxFiling, edit: 'accounting.vat.manage' },
   // atlas:records
 }
 
@@ -139,7 +146,16 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/recurring/:id/delete', 'recurring.destroy', p('accounting.entry.create'), recurring.destroy],
     ['GET', '/cost-center-report', 'reports.cost-centers', p('accounting.report.read'), costCenterReport.show],
     ['GET', '/cost-center-report/export', 'reports.cost-centers-export', p('accounting.report.read'), costCenterReport.exportCsv],
+    ['GET', '/periods/:id', 'periods.show', p('accounting.report.read'), periodClose.show],
+    ['GET', '/reconciliation', 'reports.reconciliation', p('accounting.report.read'), reconciliation.show],
+    ['GET', '/tax-calendar', 'tax-calendar.index', p('accounting.vat.manage'), taxCalendar.index],
+    ['GET', '/tax-calendar/:id', 'tax-calendar.show', p('accounting.vat.manage'), taxCalendar.show],
+    ['POST', '/tax-calendar/:id', 'tax-calendar.save', p('accounting.vat.manage'), taxCalendar.save],
+    ['POST', '/tax-calendar/:id/file', 'tax-calendar.file', p('accounting.vat.manage'), taxCalendar.file],
+    ['POST', '/tax-calendar/:id/reopen', 'tax-calendar.reopen', p('accounting.vat.manage'), taxCalendar.reopen],
+    ['GET', '/opening-balances', 'opening.new', p('accounting.entry.create'), opening.create],
+    ['POST', '/opening-balances', 'opening.store', p('accounting.entry.create'), opening.store],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name], ...(name === 'opening.store' ? { uploads: true } : {}) })
 }

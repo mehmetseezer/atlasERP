@@ -28,6 +28,7 @@ export interface References {
   rate(currencyCode: string, date: string): Promise<string | undefined>
   currencies(): Promise<string[]>
   taxes(): Promise<Array<{ id: string; name: string }>>
+  users(): Promise<Array<{ id: string; name: string }>>
 }
 
 export interface ProductRef {

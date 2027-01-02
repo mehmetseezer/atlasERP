@@ -93,6 +93,11 @@ async function statusOf(deps: AccountingDeps, book: Book, period: PeriodRow): Pr
   }
 }
 
+/** Dönemin mahsup durumu; ay kapanışı okur. */
+export async function offsetStatus(deps: AccountingDeps, period: PeriodRow): Promise<VatOffsetPeriodDto> {
+  return statusOf(deps, await readBook(deps, (await deps.t.years.findOne({ id: period.fiscal_year_id }))!), period)
+}
+
 function targetProblem(book: Book): string {
   const [payableCode, carriedCode] = book.targetCodes
   for (const [account, code] of [

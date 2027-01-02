@@ -1,7 +1,7 @@
 /** base para birimi, kur, vergi ve onay sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { AuthorizationError, NotFoundError, __ } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
-import { GetCurrencyRate, ListCurrencies, ListTaxes, RequestApproval } from '@atlas/addon-base/contracts'
+import { GetCurrencyRate, ListColleagues, ListCurrencies, ListTaxes, RequestApproval } from '@atlas/addon-base/contracts'
 import type { Approvals, References } from '../../application/ports/catalog.ts'
 
 export function baseReferences(bus: () => QueryBus): References {
@@ -16,6 +16,7 @@ export function baseReferences(bus: () => QueryBus): References {
     },
     currencies: async () => (await bus().ask(ListCurrencies, {})).map((c) => c.code),
     taxes: async () => (await bus().ask(ListTaxes, {})).map((t) => ({ id: t.id, name: t.name })),
+    users: async () => (await bus().ask(ListColleagues, {})).map((u) => ({ id: u.id, name: u.name })),
   }
 }
 

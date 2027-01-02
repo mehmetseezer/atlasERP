@@ -115,6 +115,14 @@ async function evaluate(deps: FinanceDeps, date: string) {
   )
 }
 
+/** Günü değerlenmemiş para birimleri; aynı güne ya da sonrasına değerleme yapılmışsa iş kalmamıştır. */
+export async function missingRevaluations(deps: FinanceDeps, date: string) {
+  const posted = await deps.t.fxRevaluations.select({ where: { status: 'posted', date: { from: date } } })
+  return (await evaluate(deps, date))
+    .filter((c) => (c.lines.length || !c.rate) && !posted.some((r) => r.currency_code === c.currency))
+    .map((c) => ({ currencyCode: c.currency, gain: c.gain, loss: c.loss, rateMissing: !c.rate }))
+}
+
 async function toLines(deps: FinanceDeps, lines: readonly Line[]): Promise<FxRevaluationLineDto[]> {
   const partner = lines.filter((l) => l.kind === 'customer' || l.kind === 'supplier').map((l) => l.ref_id)
   const [partners, boxes, banks] = await Promise.all([partnerNames(deps, [...new Set(partner)]), deps.t.cashboxes.find({}), deps.t.bankAccounts.find({})])

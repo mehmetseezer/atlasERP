@@ -11,6 +11,7 @@ import type {
   PostingLogRow,
   RecurringEntryRow,
   SettingsRow,
+  TaxFilingRow,
   VatReturnRecord,
 } from '../application/rows.ts'
 // atlas:row-imports
@@ -28,6 +29,7 @@ export function accountingTables(data: RegisterContext['data']): AccountingTable
     settings: data.table<SettingsRow>('accounting_settings'),
     vatReturns: data.table<VatReturnRecord>('accounting_vat_returns'),
     recurring: data.table<RecurringEntryRow>('accounting_recurring_entries'),
+    taxFilings: data.table<TaxFilingRow>('accounting_tax_filings'),
     // atlas:tables
   }
 }

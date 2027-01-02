@@ -208,8 +208,18 @@ function plannedInput({ account = '', isActive, ...v }: Values, existing: boolea
   return { ...Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '')), ...accountInput(account), ...(existing ? { isActive: isActive === '1' } : {}) } as unknown as PlannedPaymentInput
 }
 
-export const plannedNew = (ctx: HttpRequestContext) =>
-  plannedForm(ctx, undefined, { kind: PlannedKindOptions.find((o) => o.value === ctx.query.kind)?.value ?? 'entry', frequency: 'monthly', nextDate: localDate(new Date()) })
+/** Vergi takvimi gibi sayfalar tutarı, günü ve adı bağlantıyla verir; kullanıcı görüp kaydeder. */
+export const plannedNew = (ctx: HttpRequestContext) => {
+  const given = (key: string, test: RegExp) => (test.test(str(ctx.query[key])) ? str(ctx.query[key]) : '')
+  return plannedForm(ctx, undefined, {
+    kind: PlannedKindOptions.find((o) => o.value === ctx.query.kind)?.value ?? 'entry',
+    frequency: PlannedFrequencyOptions.find((o) => o.value === ctx.query.frequency)?.value ?? 'monthly',
+    nextDate: given('nextDate', /^\d{4}-\d{2}-\d{2}$/) || localDate(new Date()),
+    name: str(ctx.query.name).slice(0, 120),
+    purpose: purposeOptions('out').find((o) => o.value === ctx.query.purpose)?.value ?? '',
+    amount: given('amount', /^\d{1,12}(?:\.\d{1,2})?$/) && decimalText(str(ctx.query.amount)),
+  })
+}
 
 export async function plannedStore(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = bodyValues(ctx)

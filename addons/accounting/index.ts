@@ -31,6 +31,12 @@ import { yearEndHandlers } from './application/year-end.ts'
 import { vatReturnHandlers } from './application/vat-returns.ts'
 import { recurringHandlers } from './application/recurring.ts'
 import { costCenterReportHandlers } from './application/cost-center-report.ts'
+import { periodCloseHandlers } from './application/period-close.ts'
+import { reconciliationHandlers } from './application/reconciliation.ts'
+import { taxCalendarHandlers } from './application/tax-calendar.ts'
+import { openingHandlers } from './application/opening.ts'
+import { accountingReminders, reminderHandlers } from './application/reminders.ts'
+import { closeSources } from './infrastructure/adapters/close-sources.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -54,6 +60,7 @@ export default defineModule({
       products: productCategories(bus, () => available?.('product') ?? false),
       approvals: baseApprovals(commandsBus),
       vatDocuments: financeVatDocuments(bus),
+      close: closeSources(bus, (id) => available?.(id) ?? false),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
@@ -76,6 +83,8 @@ export default defineModule({
     const yearEnd = yearEndHandlers(deps)
     const vatReturns = vatReturnHandlers(deps)
     const recurring = recurringHandlers(deps)
+    const tax = taxCalendarHandlers(deps)
+    const opening = openingHandlers(deps)
     const commands: unknown[] = [
       ...accounts.commands,
       ...periods.commands,
@@ -88,6 +97,9 @@ export default defineModule({
       ...yearEnd.commands,
       ...vatReturns.commands,
       ...recurring.commands,
+      ...tax.commands,
+      ...opening.commands,
+      ...reminderHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -105,10 +117,16 @@ export default defineModule({
       ...vatReturns.queries,
       ...recurring.queries,
       ...costCenterReportHandlers(deps).queries,
+      ...periodCloseHandlers(deps).queries,
+      ...reconciliationHandlers(deps).queries,
+      ...tax.queries,
+      ...opening.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
     for (const handler of queries) ctx.queries.register(handler as never)
+    ctx.jobs.register(accountingReminders.job as never)
+    ctx.jobs.schedule(accountingReminders.schedule(process.env.ATLAS_ACCOUNTING_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)
