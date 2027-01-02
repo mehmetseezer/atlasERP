@@ -8,11 +8,13 @@ import {
   GetAvailability,
   GetLots,
   GetUnitCost,
+  ListGoodsOwners,
   ListMoves,
   ListQuants,
   ListStockProducts,
   type StockProductDto,
   type AvailabilityDto,
+  type GoodsOwnerDto,
   type LotDto,
   type MoveDto,
   type QuantDto,
@@ -35,15 +37,18 @@ export function subtree(all: Iterable<LocationRow>, root: LocationRow): Location
 /** Rezerve edilemez/satılamaz: karantina ya da bloke lokasyon (kural 4). */
 export const isHeld = (l: LocationRow) => l.usage === 'quarantine' || l.is_blocked === 1 || l.partner_id !== null
 
+/** Şirketin kendi malı. Carinin malı (`owner_id` dolu) depoda durur ama satılamaz, değerlenmez, planlamaya girmez (ADR-0074). */
+export const OWN = { owner_id: null } as const
+
 /** Bir kaynak lokasyondan çekilebilecek quants: alt ağaçta, artı miktarlı; kaynak karantina değilse karantina/bloke hariç. */
-export async function pickable(deps: StockDeps, all: Map<string, LocationRow>, variantId: string, from: LocationRow): Promise<QuantRow[]> {
+export async function pickable(deps: StockDeps, all: Map<string, LocationRow>, variantId: string, from: LocationRow, ownerId: string | null): Promise<QuantRow[]> {
   const ids = new Set(subtree(all.values(), from).filter((l) => isStock(l) && (isHeld(from) || !isHeld(l))).map((l) => l.id))
-  return (await deps.t.quants.find({ variant_id: variantId })).filter((q) => ids.has(q.location_id) && parse(q.qty, QTY) > 0n)
+  return (await deps.t.quants.find({ variant_id: variantId, owner_id: ownerId })).filter((q) => ids.has(q.location_id) && parse(q.qty, QTY) > 0n)
 }
 
 /** Kaynakta kullanılabilir miktar (rezerve düşülmüş). */
-export async function availableAt(deps: StockDeps, all: Map<string, LocationRow>, variantId: string, from: LocationRow): Promise<bigint> {
-  return (await pickable(deps, all, variantId, from)).reduce((s, q) => s + parse(q.qty, QTY) - parse(q.reserved_qty, QTY), 0n)
+export async function availableAt(deps: StockDeps, all: Map<string, LocationRow>, variantId: string, from: LocationRow, ownerId: string | null): Promise<bigint> {
+  return (await pickable(deps, all, variantId, from, ownerId)).reduce((s, q) => s + parse(q.qty, QTY) - parse(q.reserved_qty, QTY), 0n)
 }
 
 /** Açık mal kabul ve müşteri iadesi emirlerindeki miktar. */
@@ -51,7 +56,7 @@ export async function incomingQty(deps: StockDeps, variantId: string, warehouseI
   const lines = await deps.t.transferLines.find({ variant_id: variantId })
   const open = new Set(
     (await deps.t.transfers.select({ where: { id: { in: [...new Set(lines.map((l) => l.transfer_id))] }, ...(warehouseId ? { warehouse_id: warehouseId } : {}) } }))
-      .filter((t) => (t.type === 'receipt' || t.type === 'return_in') && t.status !== 'done' && t.status !== 'cancelled')
+      .filter((t) => !t.owner_id && (t.type === 'receipt' || t.type === 'return_in') && t.status !== 'done' && t.status !== 'cancelled')
       .map((t) => t.id)
   )
   return lines.filter((l) => open.has(l.transfer_id)).reduce((sum, l) => sum + parse(l.qty_demand, QTY) - parse(l.qty_done, QTY), 0n)
@@ -73,7 +78,7 @@ export function stockQueryHandlers(deps: StockDeps) {
       let onHand = 0n
       let reserved = 0n
       let blocked = 0n
-      for (const q of await deps.t.quants.find({ variant_id: input.variantId })) {
+      for (const q of await deps.t.quants.find({ variant_id: input.variantId, ...OWN })) {
         const l = all.get(q.location_id)
         if (!l || !isStock(l) || (input.warehouseId && l.warehouse_id !== input.warehouseId)) continue
         const qty = parse(q.qty, QTY)
@@ -93,12 +98,13 @@ export function stockQueryHandlers(deps: StockDeps) {
     },
   }
 
-  const quants: QueryHandlerRegistration<{ variantId?: string; warehouseId?: string; locationId?: string }, QuantDto[]> = {
+  const quants: QueryHandlerRegistration<{ owner?: string; variantId?: string; warehouseId?: string; locationId?: string }, QuantDto[]> = {
     query: ListQuants,
     access: READ,
     validate(input) {
       const r = new InputReader(input ?? {})
       const out = {
+        owner: r.text('owner', { pattern: /^(own|partners|[0-9A-Za-z_-]{10,40})$/ }),
         variantId: r.text('variantId', { pattern: ID }),
         warehouseId: r.text('warehouseId', { pattern: ID }),
         locationId: r.text('locationId', { pattern: ID }),
@@ -111,7 +117,8 @@ export function stockQueryHandlers(deps: StockDeps) {
       const lots = new Map((await deps.t.lots.find()).map((l) => [l.id, l]))
       const root = input.locationId ? all.get(input.locationId) : undefined
       const inRoot = root ? new Set(subtree(all.values(), root).map((l) => l.id)) : undefined
-      const rows = await deps.t.quants.find(input.variantId ? { variant_id: input.variantId } : {})
+      const owner = input.owner === undefined ? {} : input.owner === 'own' ? OWN : input.owner === 'partners' ? { owner_id: { not: null } } : { owner_id: input.owner }
+      const rows = await deps.t.quants.select({ where: { ...(input.variantId ? { variant_id: input.variantId } : {}), ...owner } })
       const out: QuantDto[] = []
       const names = new Map<string, { code: string; name: string }>()
       for (const q of rows) {
@@ -133,6 +140,7 @@ export function stockQueryHandlers(deps: StockDeps) {
           locationPath: l.path,
           lotCode: lot?.code ?? null,
           expiryDate: lot?.expiry_date ?? null,
+          ownerId: q.owner_id,
           qty: q.qty,
           reservedQty: q.reserved_qty,
         })
@@ -175,6 +183,7 @@ export function stockQueryHandlers(deps: StockDeps) {
           fromLocationPath: all.get(m.from_location_id)?.path ?? '',
           toLocationPath: all.get(m.to_location_id)?.path ?? '',
           lotCode: m.lot_id ? (lots.get(m.lot_id)?.code ?? null) : null,
+          ownerId: m.owner_id,
           unitCost: m.unit_cost,
           value: m.value,
           reason: m.reason,
@@ -199,7 +208,7 @@ export function stockQueryHandlers(deps: StockDeps) {
     async handle(input) {
       const all = await locationMap(deps)
       const totals = new Map<string, bigint>()
-      for (const q of await deps.t.quants.find({ variant_id: input.variantId })) {
+      for (const q of await deps.t.quants.find({ variant_id: input.variantId, ...OWN })) {
         const l = all.get(q.location_id)
         if (!q.lot_id || !l || !isStock(l) || (input.warehouseId && l.warehouse_id !== input.warehouseId)) continue
         totals.set(q.lot_id, (totals.get(q.lot_id) ?? 0n) + parse(q.qty, QTY))
@@ -237,5 +246,18 @@ export function stockQueryHandlers(deps: StockDeps) {
       (await deps.catalog.find(input.search)).map((p) => ({ variantId: p.variantId, code: p.code, name: p.name, uomCode: p.uomCode, tracking: p.tracking })),
   }
 
-  return [availability, quants, moves, lots, unitCost, products]
+  const owners: QueryHandlerRegistration<{ ids?: readonly string[] }, GoodsOwnerDto[]> = {
+    query: ListGoodsOwners,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input ?? {})
+      const given = (input as { ids?: unknown } | undefined)?.ids !== undefined
+      const ids = r.list('ids', { pattern: ID, max: 1000 })
+      r.done()
+      return given ? { ids } : {}
+    },
+    handle: async ({ ids }) => (ids?.length === 0 ? [] : [...((await deps.partners.list(ids)) ?? [])]),
+  }
+
+  return [availability, quants, moves, lots, unitCost, products, owners]
 }

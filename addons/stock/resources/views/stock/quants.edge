@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Stok durumu', active: true }],
-    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+    groups: [{ caption: 'Mal sahibi', items: owners.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }, { caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
   @!component('ui::components/page_header', { title: 'Stok durumu', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok durumu' }], meta: [{ text: grid.total + ' satır' }] })
   @if(grid.shown)
@@ -13,6 +13,7 @@
         <th scope="col">Lokasyon</th>
         <th scope="col">Lot / seri</th>
         <th scope="col">SKT</th>
+        <th scope="col">Mal sahibi</th>
         <th scope="col" class="ax-num">Eldeki</th>
         <th scope="col" class="ax-num">Rezerve</th>
       @end
@@ -23,6 +24,7 @@
           <td>{{ r.locationPath }}</td>
           <td>{{ r.lotCode || '' }}</td>
           <td>{{ r.expiry }}</td>
+          <td>{{ r.ownerName }}</td>
           <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }}</td>
           <td class="ax-num">{{ amountText(r.reservedQty, { min: 0, max: 3 }) }}</td>
         </tr>

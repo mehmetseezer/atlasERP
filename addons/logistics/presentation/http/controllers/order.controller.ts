@@ -1,5 +1,5 @@
 /** Nakliye · Taşıma işleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError, __, dateText, numberLocale } from '@atlas/kernel'
+import { AuthorizationError, __, amountText, dateText, numberLocale, translated } from '@atlas/kernel'
 import { localDate, pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateOrder,
@@ -17,6 +17,10 @@ import {
   OrderLoadTypeOptions,
   OrderBodyOptions,
   OrderStopKindOptions,
+  OrderDepotOptions,
+  OrderGoodsOwnerOptions,
+  GetDepotChoices,
+  ListOrderDepotRecords,
   ListTrips,
   ListOrderLinkChoices,
   OrderPanel,
@@ -182,7 +186,41 @@ const readStops = (ctx: HttpRequestContext): StopValues[] =>
     return { kind: at('kind'), place: at('place'), address: at('address'), contact: at('contact') }
   }).filter((s) => s.place || s.address || s.contact)
 
+/** Depo kaydının durumu (stok transferi) */
+const DEPOT_STATUS: Readonly<Record<string, { readonly text: string; readonly variant: string }>> = translated({
+  draft: { text: 'Taslak', variant: 'neutral' },
+  waiting: { text: 'Depoda mal yetersiz', variant: 'warning' },
+  ready: { text: 'Depoda bekleniyor', variant: 'primary' },
+  done: { text: 'Depoda tamamlandı', variant: 'success' },
+  cancelled: { text: 'İptal', variant: 'danger' },
+})
+const qtyText = (v: string) => amountText(v, { min: 0, max: 3 })
+
+async function depotRecords(ctx: HttpRequestContext, orderId: string) {
+  const [rows, canOpen] = await Promise.all([ctx.queries.ask(ListOrderDepotRecords, { orderId }), ctx.can('stock.transfer.read')])
+  return rows.map((x) => ({
+    number: x.number,
+    href: canOpen ? `/stock/transfers/${x.id}` : '',
+    type: x.type === 'in' ? __('Giriş') : __('Çıkış'),
+    badge: DEPOT_STATUS[x.status] ?? { text: x.status, variant: 'neutral' },
+    day: dmy(x.doneDate ?? x.date),
+    goods: x.lines.map((l) => (x.status === 'done' ? `${l.name}: ${qtyText(l.qtyDone)} / ${qtyText(l.qty)} ${l.uomCode}` : `${l.name}: ${qtyText(l.qty)} ${l.uomCode}`)),
+  }))
+}
+
+interface GoodsValues {
+  variantId: string
+  qty: string
+}
+/** Mal satırlarının alan adları g<sıra>_<alan> biçimindedir. */
+const readGoods = (ctx: HttpRequestContext): GoodsValues[] =>
+  Array.from({ length: Math.min(Number(str(ctx.body.goodsCount)) || 0, MAX_STOP_INDEX) }, (_v, i) => ({ variantId: str(ctx.body[`g${i}_variantId`]), qty: str(ctx.body[`g${i}_qty`]) })).filter((g) => g.variantId || g.qty)
+
 interface Values {
+  depot: string
+  warehouseId: string
+  goodsOwner: string
+  goods: GoodsValues[]
   customerId: string
   customerRef: string
   saleAmount: string
@@ -225,6 +263,7 @@ async function form(
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
   const [contactsPartnerChoices, baseUserChoices, tripChoices, financeInvoiceChoices] = await Promise.all([contactsPartnerOptions(ctx), baseUserOptions(ctx), tripOptions(ctx), financeInvoiceOptions(ctx)])
+  const [depotChoices, depotRows] = await Promise.all([ctx.queries.ask(GetDepotChoices, {}), record ? depotRecords(ctx, record.id) : []])
   const open = !record || (OrderMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   const panels = record ? await ctx.panels(OrderPanel, { orderId: record.id, status: record.status }) : []
@@ -234,13 +273,20 @@ async function form(
       record: record ?? null,
       title: record ? record.cargo : __('Yeni taşıma işi'),
       number: record ? record.number : '',
-      values: { stops: [], ...values },
+      values: { stops: [], goods: [], ...values },
+      depotRows,
       options: {
         customerId: withCurrent(contactsPartnerChoices, values.customerId),
         ownerId: withCurrent(withMe(ctx, baseUserChoices), values.ownerId),
         loadType: OrderLoadTypeOptions,
         body: OrderBodyOptions,
         stopKind: OrderStopKindOptions,
+        depot: OrderDepotOptions,
+        goodsOwner: OrderGoodsOwnerOptions,
+        /** Stok kurulu değilse ya da kullanıcı stoğu göremiyorsa bölüm açılmaz. */
+        depotForm: depotChoices !== null,
+        warehouseId: withCurrent([...(depotChoices?.warehouses ?? [])], values.warehouseId),
+        product: (values.goods ?? []).reduce((all, g) => withCurrent(all, g.variantId), [...(depotChoices?.products ?? [])]),
       },
       editable: record ? canUpdate && open : canCreate,
       system: record ? { tripId: optionLabel(tripChoices, record.tripId), cost: money(record.cost), profit: money(record.profit), deliveredOn: dmy(record.deliveredOn), deliveredTo: record.deliveredTo, invoiceId: optionLabel(financeInvoiceChoices, record.invoiceId), cancelReason: record.cancelReason } : {},
@@ -269,7 +315,15 @@ async function form(
   )
 }
 
+const depotOf = (d?: OrderDto): Pick<Values, 'depot' | 'warehouseId' | 'goodsOwner' | 'goods'> => ({
+  depot: d?.depot ?? '',
+  warehouseId: d?.warehouseId ?? '',
+  goodsOwner: d?.goodsOwner ?? 'customer',
+  goods: (d?.goods ?? []).map((g) => ({ ...g })),
+})
+
 const valuesOf = (d: OrderDto): Values => ({
+  ...depotOf(d),
   customerId: d.customerId ?? '',
   customerRef: d.customerRef,
   saleAmount: d.saleAmount ?? '',
@@ -294,7 +348,9 @@ const valuesOf = (d: OrderDto): Values => ({
   notes: d.notes,
 })
 
-const read = (ctx: HttpRequestContext): Values => ({
+/** Bölüm formda yoksa (stok kurulu değil ya da izin yok) kayıttaki depo bilgisi korunur. */
+const read = (ctx: HttpRequestContext, record?: OrderDto): Values => ({
+  ...(ctx.body.depotForm ? { depot: str(ctx.body.depot), warehouseId: str(ctx.body.warehouseId), goodsOwner: str(ctx.body.goodsOwner), goods: readGoods(ctx) } : depotOf(record)),
   customerId: str(ctx.body.customerId),
   customerRef: str(ctx.body.customerRef),
   saleAmount: str(ctx.body.saleAmount),
@@ -346,6 +402,7 @@ const inputOf = (v: Values) =>
     ...(v.weightKg ? { weightKg: v.weightKg } : {}),
     ...(v.pallets ? { pallets: Number(v.pallets) } : {}),
     ...(v.body ? { body: v.body } : {}),
+    ...(v.depot ? { depot: v.depot, warehouseId: v.warehouseId, goodsOwner: v.goodsOwner, goods: v.goods } : {}),
     notes: v.notes,
   }) as OrderInput
 
@@ -381,7 +438,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
-  const v = read(ctx)
+  const v = read(ctx, record)
   try {
     await ctx.commands.dispatch(UpdateOrder, {
       ...inputOf(v),

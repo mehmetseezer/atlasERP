@@ -17,6 +17,8 @@ export interface CountLineDto {
   readonly locationId: string
   readonly locationPath: string
   readonly lotCode: string | null
+  /** Malın sahibi cari; null ise şirketin malı */
+  readonly ownerId: string | null
   /** Sayım başladığındaki miktar (ölçek 3) */
   readonly qtyExpected: string
   /** Sayılmadıysa null: fark hesabına girmez */

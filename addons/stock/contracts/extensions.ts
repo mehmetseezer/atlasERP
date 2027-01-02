@@ -12,6 +12,8 @@ export interface CanShipInput {
   readonly sourceType: string
   readonly sourceId: string
   readonly partnerId: string | null
+  /** Malın sahibi cari; şirketin malında yoktur (stock 0.10.0) */
+  readonly ownerId?: string
   /** `qty` satırın biriminde, `stockQty` stok birimindedir */
   readonly lines: ReadonlyArray<{ readonly variantId: string; readonly qty: string; readonly stockQty?: string }>
 }

@@ -91,6 +91,7 @@ async function toDto(deps: StockDeps, c: CountRow, all?: Map<string, LocationRow
       locationId: l.location_id,
       locationPath: locs.get(l.location_id)?.path ?? '',
       lotCode: l.lot_id ? (lots.get(l.lot_id)?.code ?? null) : null,
+      ownerId: l.owner_id,
       qtyExpected: l.qty_expected,
       qtyCounted: l.qty_counted,
       difference: d === null ? null : format(d, QTY),
@@ -218,6 +219,7 @@ async function start(deps: StockDeps, ctx: Ctx, c: CountRow) {
       variant_id: q.variant_id,
       location_id: q.location_id,
       lot_id: q.lot_id,
+      owner_id: q.owner_id,
       qty_expected: q.qty,
       qty_counted: null,
       counted_by: null,
@@ -253,7 +255,7 @@ async function enter(deps: StockDeps, ctx: Ctx, c: CountRow, entries: readonly C
     if (p.tracking === 'serial' && parse(qty, QTY) > parse('1', QTY))
       throw invalid([{ path: `entries.${i}.qtyCounted`, message: __('seri numarası başına en çok 1') }])
     const lot = p.tracking === 'none' ? null : await lotFor(deps, ctx, p.variantId, e.lotCode!, p.tracking === 'serial')
-    const existing = await deps.t.countLines.findOne({ count_id: c.id, variant_id: p.variantId, location_id: e.locationId!, lot_id: lot?.id ?? null })
+    const existing = await deps.t.countLines.findOne({ count_id: c.id, variant_id: p.variantId, location_id: e.locationId!, lot_id: lot?.id ?? null, owner_id: null })
     if (existing) {
       await deps.t.countLines.update({ id: existing.id }, { qty_counted: qty, counted_by: by, updated_at: now })
       continue
@@ -265,6 +267,7 @@ async function enter(deps: StockDeps, ctx: Ctx, c: CountRow, entries: readonly C
       variant_id: p.variantId,
       location_id: e.locationId!,
       lot_id: lot?.id ?? null,
+      owner_id: null,
       qty_expected: format(0n, QTY),
       qty_counted: qty,
       counted_by: by,
@@ -297,6 +300,7 @@ async function validate(deps: StockDeps, ctx: Ctx, c: CountRow) {
       from: d > 0n ? loss : here,
       to: d > 0n ? here : loss,
       lot: l.lot_id ? (lots.get(l.lot_id) ?? null) : null,
+      ownerId: l.owner_id,
       date: c.count_date,
       transferId: null,
       transferLineId: null,

@@ -118,6 +118,7 @@ function readHeader(r: InputReader) {
   const fromLocationId = r.text('fromLocationId', { pattern: ID })
   const toLocationId = r.text('toLocationId', { pattern: ID })
   const partnerId = r.text('partnerId', { pattern: ID })
+  const ownerId = r.text('ownerId', { pattern: ID })
   const scheduledDate = r.text('scheduledDate', { required: true, pattern: DATE }) ?? ''
   const texts = Object.fromEntries(HEADER_TEXT.map((k) => [k, r.text(k, { max: k === 'notes' || k === 'deliveryAddress' ? 2000 : 120 }) ?? '']))
   checkTransport(r, texts)
@@ -125,6 +126,7 @@ function readHeader(r: InputReader) {
     ...(fromLocationId ? { fromLocationId } : {}),
     ...(toLocationId ? { toLocationId } : {}),
     ...(partnerId ? { partnerId } : {}),
+    ...(ownerId ? { ownerId } : {}),
     scheduledDate,
     ...texts,
   }
@@ -201,10 +203,11 @@ async function applyReceiptDestination(
   ctx: Ctx,
   all: Map<string, LocationRow>,
   type: TransferType,
-  header: { warehouseId: string; partnerId: string | null; sourceType: string },
+  header: { warehouseId: string; partnerId: string | null; ownerId: string | null; sourceType: string },
   resolved: Resolved
 ): Promise<void> {
-  if (type !== 'receipt') return
+  // Carinin malı bizim giriş kontrolümüzden geçmez; karantina kararı kendi malımız içindir.
+  if (type !== 'receipt' || header.ownerId) return
   for (const line of resolved.lines) {
     if (line.toLocationId) continue
     const answer = await ctx.extensions.provide(ReceiptDestination, {
@@ -333,6 +336,7 @@ export async function toDto(deps: StockDeps, t: TransferRow, all?: Map<string, L
     toLocationId: t.to_location_id,
     toLocationPath: locs.get(t.to_location_id)?.path ?? '',
     partnerId: t.partner_id,
+    ownerId: t.owner_id,
     deliveryAddress: t.delivery_address,
     scheduledDate: t.scheduled_date,
     doneDate: t.done_date,
@@ -386,6 +390,7 @@ const transportColumns = (input: Pick<TransferInput, (typeof TRANSPORT_TEXT)[num
 })
 const headerColumns = (input: Omit<TransferInput, 'type' | 'warehouseId' | 'lines'>) => ({
   partner_id: input.partnerId ?? null,
+  owner_id: input.ownerId ?? null,
   delivery_address: input.deliveryAddress ?? '',
   scheduled_date: input.scheduledDate,
   ...transportColumns(input),
@@ -415,6 +420,11 @@ async function writeLines(deps: StockDeps, ctx: Ctx, transferId: string, lines: 
     })
 }
 
+/** Malın sahibi var olan bir cari olmalı; cariler okunamıyorsa denetlenmez. */
+async function assertOwner(deps: StockDeps, ownerId: string | undefined) {
+  if (ownerId && (await deps.partners.list([ownerId]))?.length === 0) throw invalid([{ path: 'ownerId', message: __('cari bulunamadı') }])
+}
+
 /** Taslak emri açar; numara türün serisinden verilir. */
 export async function createTransfer(
   deps: StockDeps,
@@ -422,6 +432,7 @@ export async function createTransfer(
   input: TransferInput,
   extra: { backorderOfId?: string; returnOfId?: string; stage?: TransferStage; originTransferId?: string | null; lineExtras?: Array<Partial<TransferLineRow>> } = {}
 ): Promise<TransferRow> {
+  await assertOwner(deps, input.ownerId)
   const all = await locationMap(deps)
   const resolved = await resolve(deps, all, input.type, input.warehouseId, input)
   const w = (await deps.t.warehouses.findOne({ id: input.warehouseId }))!
@@ -450,7 +461,7 @@ export async function createTransfer(
     created_at: now,
     updated_at: now,
   }
-  await applyReceiptDestination(deps, ctx, all, input.type, { warehouseId: input.warehouseId, partnerId: row.partner_id, sourceType: row.source_type }, resolved)
+  await applyReceiptDestination(deps, ctx, all, input.type, { warehouseId: input.warehouseId, partnerId: row.partner_id, ownerId: row.owner_id, sourceType: row.source_type }, resolved)
   await deps.t.transfers.insert(row)
   await writeLines(deps, ctx, row.id, resolved.lines, extra.lineExtras)
   ctx.audit.resource(TRANSFER_RESOURCE, row.id)
@@ -469,6 +480,7 @@ async function publishDeliveryRequested(deps: StockDeps, ctx: Ctx, t: TransferRo
     sourceId: t.source_id,
     sourceNo: t.source_no,
     partnerId: t.partner_id,
+    ...(t.owner_id ? { ownerId: t.owner_id } : {}),
     scheduledDate: t.scheduled_date,
     lines: await Promise.all(
       lines.map(async (l) => ({ lineId: l.id, variantId: l.variant_id, qty: l.qty_demand, uomCode: l.uom_code, stockQty: await inStock(deps, l, parse(l.qty_demand, QTY)) }))
@@ -506,6 +518,7 @@ export async function reserveLines(deps: StockDeps, ctx: Ctx, s: StockSettings, 
     const got = await reserve(deps, ctx, s, all, {
       variantId: l.variant_id,
       from: all.get(l.from_location_id)!,
+      ownerId: t.owner_id,
       qty: need,
       sourceType: t.source_type || 'stock.transfer',
       sourceId: t.source_id || t.id,
@@ -514,7 +527,7 @@ export async function reserveLines(deps: StockDeps, ctx: Ctx, s: StockSettings, 
     })
     if (got < need) complete = false
   }
-  return complete || s.negative_stock === 1 ? 'ready' : 'waiting'
+  return complete || (s.negative_stock === 1 && !t.owner_id) ? 'ready' : 'waiting'
 }
 
 /** Emrin rezervasyonunu çözer; toplanmış mal raflarına döner. */
@@ -618,6 +631,7 @@ async function openPutaway(deps: StockDeps, ctx: Ctx, s: StockSettings, w: Wareh
       warehouseId: w.id,
       fromLocationId: from.id,
       toLocationId: to,
+      ...(origin.owner_id ? { ownerId: origin.owner_id } : {}),
       scheduledDate: today(ctx),
       notes: `${origin.number} ${stage === 'inspect' ? __('kontrolü') : __('yerleştirmesi')}`,
       lines: items.map((i) => ({ variantId: i.variantId, uomCode: i.uomCode, qty: format(i.qty, QTY), toLocationId: stage === 'inspect' ? to : i.finalLocationId })),
@@ -681,6 +695,7 @@ export async function validateTransfer(
       sourceType: t.source_type,
       sourceId: t.source_id,
       partnerId: t.partner_id,
+      ...(t.owner_id ? { ownerId: t.owner_id } : {}),
       lines: await Promise.all(
         lines.map(async (l) => {
           const qty = given ? (byId.get(l.id)?.qtyDone ?? '0') : format(parse(l.qty_demand, QTY) - parse(l.qty_done, QTY), QTY)
@@ -711,6 +726,7 @@ export async function validateTransfer(
       variantId: line.variant_id,
       productLabel: `${product.code} ${product.name}`,
       to,
+      ownerId: t.owner_id,
       date,
       transferId: t.id,
       transferLineId: line.id,
@@ -729,7 +745,7 @@ export async function validateTransfer(
         if (lot) lotTotals.set(lot.code, (lotTotals.get(lot.code) ?? 0n) + qty)
       }
     } else {
-      const { choices, left } = await chooseQuants(deps, ctx, s, all, { product, from, qty: stockDone, plan, preferred: own.get(line.id)!, onlyPreferred: picked })
+      const { choices, left } = await chooseQuants(deps, ctx, s, all, { product, from, ownerId: t.owner_id, qty: stockDone, plan, preferred: own.get(line.id)!, onlyPreferred: picked })
       for (const c of choices) {
         posted.push(await postMove(deps, ctx, s, { ...base, qty: c.qty, from: c.from, lot: c.lot }))
         if (c.lot) lotTotals.set(c.lot.code, (lotTotals.get(c.lot.code) ?? 0n) + c.qty)
@@ -763,6 +779,7 @@ export async function validateTransfer(
         fromLocationId: t.from_location_id,
         toLocationId: t.to_location_id,
         ...(t.partner_id ? { partnerId: t.partner_id } : {}),
+        ...(t.owner_id ? { ownerId: t.owner_id } : {}),
         deliveryAddress: t.delivery_address,
         scheduledDate: t.scheduled_date,
         ...(t.source_type ? { source: { type: t.source_type, id: t.source_id, no: t.source_no } } : {}),
@@ -795,6 +812,7 @@ export async function validateTransfer(
     sourceId: t.source_id,
     sourceNo: t.source_no,
     partnerId: t.partner_id,
+    ...(t.owner_id ? { ownerId: t.owner_id } : {}),
     doneDate: date,
     carrier: t.carrier,
     vehiclePlate: t.vehicle_plate,
@@ -834,7 +852,7 @@ export async function validateTransfer(
   for (const warehouseId of new Set(arrived.map((l) => l.warehouse_id ?? t.warehouse_id)))
     await promoteWaiting(deps, ctx, s, warehouseId, input.reserveFor)
   const out = posted.filter((p) => isStock(all.get(p.move.from_location_id)!)).map((p) => p.move.variant_id)
-  if (out.length) await lowStockCheck(deps, ctx, t, out)
+  if (out.length && !t.owner_id) await lowStockCheck(deps, ctx, t, out)
   return { transfer: done, backorder }
 }
 
@@ -879,6 +897,7 @@ export function transferQueryHandlers(deps: StockDeps) {
       scheduledDate: t.scheduled_date,
       doneDate: t.done_date,
       sourceNo: t.source_no,
+      ownerId: t.owner_id,
       lineCount: await deps.t.transferLines.count({ transfer_id: t.id }),
     }))
   )
@@ -964,9 +983,10 @@ export function transferCommandHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       const t = await load(deps, input.id, true)
       assertAction('update', t, __('yalnızca taslak düzenlenir'))
+      await assertOwner(deps, input.ownerId)
       const all = await locationMap(deps)
       const resolved = await resolve(deps, all, t.type, t.warehouse_id, input)
-      await applyReceiptDestination(deps, ctx, all, t.type, { warehouseId: t.warehouse_id, partnerId: input.partnerId ?? null, sourceType: input.source?.type ?? t.source_type }, resolved)
+      await applyReceiptDestination(deps, ctx, all, t.type, { warehouseId: t.warehouse_id, partnerId: input.partnerId ?? null, ownerId: input.ownerId ?? null, sourceType: input.source?.type ?? t.source_type }, resolved)
       const patch = {
         ...headerColumns(input),
         from_location_id: resolved.from.id,
@@ -1108,7 +1128,7 @@ export function transferCommandHandlers(deps: StockDeps) {
         const cost = q > 0n ? format(divRound(rescale(v, 2, COST + QTY), q), COST) : l.unit_cost
         // Mal girdiği yerden sonradan taşındıysa (karantinadan serbest bırakma, raf değişimi) emrin deposundan çıkar.
         const at = all.get(l.to_location_id)!
-        const moved = isStock(at) && l.to_location_id !== t.to_location_id && (await availableAt(deps, all, l.variant_id, at)) < (await toStock(deps, l, qty, (await deps.catalog.product(l.variant_id))?.uomCode ?? l.uom_code))
+        const moved = isStock(at) && l.to_location_id !== t.to_location_id && (await availableAt(deps, all, l.variant_id, at, t.owner_id)) < (await toStock(deps, l, qty, (await deps.catalog.product(l.variant_id))?.uomCode ?? l.uom_code))
         picked.push({ l, qty, cost, fromLocationId: moved ? t.to_location_id : l.to_location_id })
       }
       if (!picked.length) throw new ConflictError(__('{number} için iade edilecek miktar kalmadı.', { number: t.number }))
@@ -1122,6 +1142,7 @@ export function transferCommandHandlers(deps: StockDeps) {
           fromLocationId: t.to_location_id,
           toLocationId: t.from_location_id,
           ...(t.partner_id ? { partnerId: t.partner_id } : {}),
+          ...(t.owner_id ? { ownerId: t.owner_id } : {}),
           scheduledDate: today(ctx),
           ...(t.source_type ? { source: { type: t.source_type, id: t.source_id, no: t.source_no } } : {}),
           notes: `${t.number} iadesi`,

@@ -1,11 +1,13 @@
 /** Uygulama katmanının bağımlılıkları ve izinleri (Modül Kitapçığı stock, "İzinler"). */
 import { translated } from '@atlas/kernel'
 import type { Catalog } from './ports/catalog.ts'
+import type { Partners } from './ports/partners.ts'
 import type { StockTables } from './rows.ts'
 
 export interface StockDeps {
   readonly t: StockTables
   readonly catalog: Catalog
+  readonly partners: Partners
 }
 
 /** Stok ekranlarını ve kurulum listelerini okumak */

@@ -26,6 +26,8 @@ export interface MoveRequest {
   readonly from: LocationRow
   readonly to: LocationRow
   readonly lot: LotRow | null
+  /** Malın sahibi cari; null ise şirketin malı. Başkasının malı değerlenmez ve eksiye düşmez. */
+  readonly ownerId: string | null
   readonly date: string
   readonly transferId: string | null
   readonly transferLineId: string | null
@@ -44,12 +46,12 @@ export interface PostedMove {
 const roleFrom = (l: LocationRow): Role =>
   l.usage === 'customer' ? 'cogs' : l.usage === 'inventory_loss' ? 'variance' : l.usage === 'scrap' ? 'scrap' : l.usage === 'production' ? 'production' : 'inventory'
 
-async function quantOf(deps: StockDeps, variantId: string, locationId: string, lotId: string | null) {
-  return deps.t.quants.findOne({ variant_id: variantId, location_id: locationId, lot_id: lotId })
+async function quantOf(deps: StockDeps, variantId: string, locationId: string, lotId: string | null, ownerId: string | null) {
+  return deps.t.quants.findOne({ variant_id: variantId, location_id: locationId, lot_id: lotId, owner_id: ownerId })
 }
 
-async function changeQuant(deps: StockDeps, ctx: Ctx, variantId: string, locationId: string, lotId: string | null, delta: bigint) {
-  const q = await quantOf(deps, variantId, locationId, lotId)
+async function changeQuant(deps: StockDeps, ctx: Ctx, variantId: string, locationId: string, lotId: string | null, ownerId: string | null, delta: bigint) {
+  const q = await quantOf(deps, variantId, locationId, lotId, ownerId)
   const now = ctx.now().toISOString()
   if (!q) {
     const row: QuantRow = {
@@ -58,6 +60,7 @@ async function changeQuant(deps: StockDeps, ctx: Ctx, variantId: string, locatio
       variant_id: variantId,
       location_id: locationId,
       lot_id: lotId,
+      owner_id: ownerId,
       qty: format(delta, QTY),
       reserved_qty: format(0n, QTY),
       updated_at: now,
@@ -146,8 +149,8 @@ async function costOut(deps: StockDeps, ctx: Ctx, s: StockSettings, req: MoveReq
 }
 
 /** Kaynak lokasyonda (lot bazında) eldeki miktar. */
-export async function onHandAt(deps: StockDeps, variantId: string, locationId: string, lotId: string | null) {
-  const q = await quantOf(deps, variantId, locationId, lotId)
+export async function onHandAt(deps: StockDeps, variantId: string, locationId: string, lotId: string | null, ownerId: string | null) {
+  const q = await quantOf(deps, variantId, locationId, lotId, ownerId)
   return q ? parse(q.qty, QTY) : 0n
 }
 
@@ -187,8 +190,10 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
   await assertNotFrozen(deps, req)
   const outOf = isStock(req.from)
   const into = isStock(req.to)
-  if (outOf && s.negative_stock !== 1) {
-    const have = await onHandAt(deps, req.variantId, req.from.id, req.lot?.id ?? null)
+  if (outOf && (s.negative_stock !== 1 || req.ownerId)) {
+    const have = await onHandAt(deps, req.variantId, req.from.id, req.lot?.id ?? null, req.ownerId)
+    if (have < req.qty && req.ownerId)
+      throw new ConflictError(__('{productLabel}: müşterinin {path} lokasyonunda {have} malı var, çıkış {qty}.', { productLabel: req.productLabel, path: req.from.path, have: format(have, QTY), qty: format(req.qty, QTY) }))
     if (have < req.qty)
       throw new ConflictError(
         __('{productLabel}: {path} lokasyonunda{lot} eldeki miktar {QTY}, çıkış {QTY2}. Negatif stok kapalı.', { productLabel: req.productLabel, path: req.from.path, lot: req.lot ? ` ${req.lot.code} lotundan` : '', QTY: format(have, QTY), QTY2: format(req.qty, QTY) })
@@ -206,7 +211,9 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
   const toKey = costKey(s, req.to.warehouse_id)
   let costed: Costed
   const valuations: Array<{ role: Role; value: bigint }> = []
-  if (outOf && into) {
+  if (!outOf && !into) throw new ConflictError(__('Hareketin en az bir tarafı depo lokasyonu olmalı.'))
+  if (req.ownerId) costed = { unitCost: 0n, value: 0n, correction: 0n }
+  else if (outOf && into) {
     if (fromKey === toKey) {
       const c = await currentCost(deps, s, req.variantId, req.from.warehouse_id)
       costed = { unitCost: c, value: valueOf(req.qty, c), correction: 0n }
@@ -220,13 +227,13 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
     valuations.push({ role: roleFrom(req.from), value: costed.value })
     // Eksideyken çıkan malın maliyeti arttıysa stok değeri o kadar azalır.
     if (costed.correction !== 0n) valuations.push({ role: 'cogs', value: -costed.correction })
-  } else if (outOf) {
+  } else {
     costed = await costOut(deps, ctx, s, req, fromKey)
     valuations.push({ role: roleFrom(req.to), value: -costed.value })
-  } else throw new ConflictError(__('Hareketin en az bir tarafı depo lokasyonu olmalı.'))
+  }
 
-  if (outOf) await changeQuant(deps, ctx, req.variantId, req.from.id, req.lot?.id ?? null, -req.qty)
-  if (into) await changeQuant(deps, ctx, req.variantId, req.to.id, req.lot?.id ?? null, req.qty)
+  if (outOf) await changeQuant(deps, ctx, req.variantId, req.from.id, req.lot?.id ?? null, req.ownerId, -req.qty)
+  if (into) await changeQuant(deps, ctx, req.variantId, req.to.id, req.lot?.id ?? null, req.ownerId, req.qty)
 
   const now = ctx.now().toISOString()
   const move: MoveRow = {
@@ -237,6 +244,7 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
     from_location_id: req.from.id,
     to_location_id: req.to.id,
     lot_id: req.lot?.id ?? null,
+    owner_id: req.ownerId,
     date: req.date,
     transfer_id: req.transferId,
     transfer_line_id: req.transferLineId,

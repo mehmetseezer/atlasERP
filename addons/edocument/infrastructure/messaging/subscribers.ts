@@ -61,7 +61,9 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
       name,
       event,
       async handle(envelope, ctx) {
-        const { transferId } = parseTransferDoneV1(envelope.payload)
+        const { transferId, ownerId } = parseTransferDoneV1(envelope.payload)
+        // Emanet malın sevk irsaliyesini malın sahibi düzenler; gerekirse transfer ekranından elle düzenlenir.
+        if (ownerId) return
         await ctx.commands.dispatch(PrepareDespatch, { transferId, actorId: envelope.actorId ?? '' })
       },
     })

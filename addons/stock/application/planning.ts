@@ -18,7 +18,7 @@ import { QTY, format, isDecimal, parse } from '../domain/decimal.ts'
 import { ORDER_REQUEST, READ, type StockDeps } from './deps.ts'
 import { isStock } from './moves.ts'
 import type { TransferLineRow } from './rows.ts'
-import { isHeld, locationMap } from './stock-queries.ts'
+import { OWN, isHeld, locationMap } from './stock-queries.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const OPEN = ['draft', 'waiting', 'ready'] as const
@@ -56,7 +56,7 @@ export async function planningData(deps: StockDeps, ctx: Pick<HandlerContext, 'n
   const wanted = (id: string | null | undefined): id is string => !!id && (!only || id === only)
 
   const onHand = new Map<string, { variantId: string; warehouseId: string; qty: bigint }>()
-  for (const q of await deps.t.quants.find()) {
+  for (const q of await deps.t.quants.find(OWN)) {
     const l = all.get(q.location_id)
     if (!l || !isStock(l) || isHeld(l) || !wanted(l.warehouse_id)) continue
     const key = `${q.variant_id}|${l.warehouse_id}`
@@ -67,7 +67,7 @@ export async function planningData(deps: StockDeps, ctx: Pick<HandlerContext, 'n
 
   const flows: PlanningFlowDto[] = []
   const linesOf = async (ids: readonly string[]) => (ids.length ? deps.t.transferLines.select({ where: { transfer_id: { in: ids } } }) : [])
-  const open = new Map((await deps.t.transfers.select({ where: { status: { in: OPEN } } })).map((t) => [t.id, t]))
+  const open = new Map((await deps.t.transfers.select({ where: { status: { in: OPEN }, ...OWN } })).map((t) => [t.id, t]))
   for (const line of await linesOf([...open.keys()])) {
     const t = open.get(line.transfer_id)!
     const qty = await toStockUnit(deps, line.variant_id, parse(line.qty_demand, QTY) - parse(line.qty_done, QTY), line.uom_code)
@@ -85,7 +85,7 @@ export async function planningData(deps: StockDeps, ctx: Pick<HandlerContext, 'n
     if (from && isStock(from) && !isHeld(from) && wanted(from.warehouse_id)) flows.push({ ...flow, warehouseId: from.warehouse_id, direction: 'out' })
     if (to && isStock(to) && wanted(to.warehouse_id)) flows.push({ ...flow, warehouseId: to.warehouse_id, direction: 'in' })
   }
-  for (const r of await deps.t.reservations.find({ status: 'active' })) {
+  for (const r of await deps.t.reservations.find({ status: 'active', ...OWN })) {
     if (r.transfer_line_id || !wanted(r.warehouse_id)) continue
     flows.push({
       variantId: r.variant_id,
@@ -104,7 +104,7 @@ export async function planningData(deps: StockDeps, ctx: Pick<HandlerContext, 'n
 
   const month = localDate(ctx.now()).slice(0, 7)
   const shippedIds = new Map(
-    (await deps.t.transfers.select({ where: { type: 'delivery', status: 'done', done_date: { from: `${month}-01` } } }))
+    (await deps.t.transfers.select({ where: { type: 'delivery', status: 'done', ...OWN, done_date: { from: `${month}-01` } } }))
       // Fasoncuya giden malzeme satış değildir.
       .filter((t) => !all.get(t.to_location_id)?.partner_id)
       .map((t) => [t.id, t.warehouse_id])

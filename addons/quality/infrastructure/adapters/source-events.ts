@@ -12,6 +12,8 @@ export function registerSourceEvents(subscribe: SubscriberRegistry): void {
     event: ReceiptDoneV1,
     async handle({ payload }, ctx) {
       const e = parseTransferDoneV1(payload)
+      // Carinin emanet malı bizim kalite planımıza girmez.
+      if (e.ownerId) return
       await ctx.commands.dispatch(OpenInspections, { trigger: 'receipt', sourceType: TRANSFER, sourceId: e.transferId, sourceNo: e.transferNo, supplierId: e.partnerId, warehouseId: e.warehouseId, lines: e.lines.map((l) => ({ variantId: l.variantId, qty: l.stockQty ?? l.qty, lots: l.lots, held: l.quarantined === true })) })
     },
   })
@@ -20,6 +22,7 @@ export function registerSourceEvents(subscribe: SubscriberRegistry): void {
     event: DeliveryRequestedV1,
     async handle({ payload }, ctx) {
       const e = parseDeliveryRequestedV1(payload)
+      if (e.ownerId) return
       await ctx.commands.dispatch(OpenInspections, { trigger: 'delivery', sourceType: TRANSFER, sourceId: e.transferId, sourceNo: e.transferNo, warehouseId: e.warehouseId, lines: e.lines.map((l) => ({ variantId: l.variantId, qty: l.stockQty ?? l.qty })) })
     },
   })

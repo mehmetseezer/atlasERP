@@ -6,6 +6,7 @@ import { normalizePlate } from '../domain/plate.ts'
 import { invoiceOrder } from './billing.ts'
 import type { CarrierVehicleRow } from './carrier-vehicle.ts'
 import { carrierProblem } from './checks.ts'
+import { releaseDepot, syncDepot, syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import type { DocumentRow } from './document.ts'
 import { carrierVehicle, completeWhenDelivered, recalculate, requireValidDocuments } from './flow.ts'
@@ -21,13 +22,13 @@ export function orderRules(deps: LogisticsDeps): RecordRules<OrderInput, OrderRo
     return { cost, profit }
   }
   return {
-    async saved(row) {
+    async saved(row, _ctx, before) {
       if (!row.trip_id) return {}
       await recalculate(deps, row.trip_id)
-      return fresh(row.id)
+      return { ...(await syncDepot(deps, row.id, before)), ...(await fresh(row.id)) }
     },
     async step(id, row, ctx, asked) {
-      if (id === 'release') return { trip_id: null, cost: null, profit: null }
+      if (id === 'release') return { trip_id: null, cost: null, profit: null, ...(await releaseDepot(deps, row)) }
       if (id === 'load') await requireValidDocuments(deps, ctx, (await t.trips.findOne({ id: row.trip_id! }))!)
       if (id === 'deliver') {
         const on = asked.delivered_on!
@@ -80,6 +81,7 @@ export function offerRules(deps: LogisticsDeps): RecordRules<OfferInput, OfferRo
       })
       const updated_at = ctx.now().toISOString()
       await t.orders.updateVersioned({ id: order.id }, order.version, { trip_id: trip.id, status: 'planned', updated_at })
+      await syncDepot(deps, order.id)
       await recalculate(deps, trip.id)
       await t.offers.update({ order_id: order.id, status: 'open' }, { status: 'rejected', updated_at })
       return {}
@@ -104,14 +106,18 @@ export function documentRules({ t }: LogisticsDeps): RecordRules<DocumentInput, 
   }
 }
 
-export function carrierVehicleRules({ t }: LogisticsDeps): RecordRules<CarrierVehicleInput, CarrierVehicleRow> {
+export function carrierVehicleRules(deps: LogisticsDeps): RecordRules<CarrierVehicleInput, CarrierVehicleRow> {
+  const { t } = deps
   return {
     async write(input, _ctx, before) {
       if (before && before.carrier_id !== input.carrierId && (await t.trips.count({ carrier_vehicle_id: before.id }))) throw invalid('carrierId', __('seferi olan aracın nakliyecisi değişmez'))
       return {}
     },
     async saved(row, _ctx, before) {
-      if (before && before.plate !== row.plate) await t.trips.update({ carrier_vehicle_id: row.id }, { plate: row.plate })
+      if (before && before.plate !== row.plate) {
+        await t.trips.update({ carrier_vehicle_id: row.id }, { plate: row.plate })
+        for (const trip of await t.trips.select({ where: { carrier_vehicle_id: row.id, status: { in: ['planned', 'on_road'] } } })) await syncTripDepot(deps, trip.id)
+      }
       return {}
     },
   }

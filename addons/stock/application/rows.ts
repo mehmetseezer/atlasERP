@@ -70,6 +70,8 @@ export type TransferRow = {
   from_location_id: string
   to_location_id: string
   partner_id: string | null
+  /** Malın sahibi cari; boşsa mal şirketindir (ADR-0074) */
+  owner_id: string | null
   delivery_address: string
   scheduled_date: string
   done_date: string | null
@@ -157,6 +159,7 @@ export type MoveRow = {
   from_location_id: string
   to_location_id: string
   lot_id: string | null
+  owner_id: string | null
   date: string
   transfer_id: string | null
   transfer_line_id: string | null
@@ -172,6 +175,7 @@ export type QuantRow = {
   variant_id: string
   location_id: string
   lot_id: string | null
+  owner_id: string | null
   qty: string
   reserved_qty: string
   updated_at: string
@@ -218,6 +222,7 @@ export type ReservationRow = {
   warehouse_id: string
   location_id: string
   lot_id: string | null
+  owner_id: string | null
   qty: string
   source_type: string
   source_id: string
@@ -255,6 +260,7 @@ export type CountLineRow = {
   variant_id: string
   location_id: string
   lot_id: string | null
+  owner_id: string | null
   qty_expected: string
   qty_counted: string | null
   counted_by: string | null

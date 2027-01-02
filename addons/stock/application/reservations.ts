@@ -15,6 +15,8 @@ type Ctx = Pick<HandlerContext, 'now' | 'newId' | 'companyId'>
 export interface ReserveRequest {
   readonly variantId: string
   readonly from: LocationRow
+  /** Yalnızca bu sahibin malından ayrılır; null ise şirketin malı */
+  readonly ownerId: string | null
   /** Stok biriminde, > 0 */
   readonly qty: bigint
   readonly sourceType: string
@@ -42,7 +44,7 @@ export function sortForPicking(quants: QuantRow[], lots: ReadonlyMap<string, Lot
 export const expired = (lot: LotRow | undefined, today: string) => !!lot?.expiry_date && lot.expiry_date < today
 
 /** Tek quant'tan rezerve eder; miktarın serbest olduğunu çağıran bilir. */
-export async function reserveQuant(deps: StockDeps, ctx: Ctx, q: QuantRow, qty: bigint, warehouseId: string, req: Omit<ReserveRequest, 'from' | 'qty'>): Promise<void> {
+export async function reserveQuant(deps: StockDeps, ctx: Ctx, q: QuantRow, qty: bigint, warehouseId: string, req: Omit<ReserveRequest, 'from' | 'qty' | 'ownerId'>): Promise<void> {
   const now = ctx.now().toISOString()
   await deps.t.quants.update({ id: q.id }, { reserved_qty: format(parse(q.reserved_qty, QTY) + qty, QTY), updated_at: now })
   const row: ReservationRow = {
@@ -52,6 +54,7 @@ export async function reserveQuant(deps: StockDeps, ctx: Ctx, q: QuantRow, qty: 
     warehouse_id: warehouseId,
     location_id: q.location_id,
     lot_id: q.lot_id,
+    owner_id: q.owner_id,
     qty: format(qty, QTY),
     source_type: req.sourceType,
     source_id: req.sourceId,
@@ -69,7 +72,7 @@ export async function reserve(deps: StockDeps, ctx: Ctx, s: StockSettings, all: 
   if (req.qty <= 0n) return 0n
   const lots = new Map((await deps.t.lots.find({ variant_id: req.variantId })).map((l) => [l.id, l]))
   const today = localDate(ctx.now())
-  const quants = sortForPicking(await pickable(deps, all, req.variantId, req.from), lots, all).filter(
+  const quants = sortForPicking(await pickable(deps, all, req.variantId, req.from, req.ownerId), lots, all).filter(
     (q) => free(q) > 0n && !(s.fefo === 1 && q.lot_id && expired(lots.get(q.lot_id), today))
   )
   let left = req.qty
@@ -92,7 +95,7 @@ export async function release(
   const rows = await deps.t.reservations.find({ ...where, status: 'active' })
   const now = ctx.now().toISOString()
   for (const r of rows) {
-    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id })
+    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id, owner_id: r.owner_id })
     if (q) {
       const reserved = parse(q.reserved_qty, QTY) - parse(r.qty, QTY)
       await deps.t.quants.update({ id: q.id }, { reserved_qty: format(reserved < 0n ? 0n : reserved, QTY), updated_at: now })

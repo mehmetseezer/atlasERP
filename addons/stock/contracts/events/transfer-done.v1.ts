@@ -30,6 +30,8 @@ export interface TransferDoneV1Payload {
   readonly sourceId: string
   readonly sourceNo: string
   readonly partnerId: string | null
+  /** Mal şirketin değilse sahibi cari (stock 0.10.0) */
+  readonly ownerId?: string
   readonly doneDate: string
   /**
    * e-İrsaliye için (iş kuralı 10). Taşıyıcının vergi numarası ve sürücünün TCKN'si olayda taşınmaz; `GetTransfer`
@@ -62,6 +64,7 @@ export function parseTransferDoneV1(payload: unknown): TransferDoneV1Payload {
     sourceId: optText(v, 'sourceId'),
     sourceNo: optText(v, 'sourceNo'),
     partnerId: nullable(v, 'partnerId'),
+    ...(optText(v, 'ownerId') ? { ownerId: optText(v, 'ownerId') } : {}),
     doneDate: text(v, 'doneDate'),
     carrier: optText(v, 'carrier'),
     vehiclePlate: optText(v, 'vehiclePlate'),

@@ -10,6 +10,8 @@ export interface DeliveryRequestedV1Payload {
   readonly sourceId: string
   readonly sourceNo: string
   readonly partnerId: string | null
+  /** Mal şirketin değilse sahibi cari (stock 0.10.0) */
+  readonly ownerId?: string
   readonly scheduledDate: string
   readonly lines: ReadonlyArray<{
     readonly lineId: string
@@ -33,6 +35,7 @@ export function parseDeliveryRequestedV1(payload: unknown): DeliveryRequestedV1P
     sourceId: optText(v, 'sourceId'),
     sourceNo: optText(v, 'sourceNo'),
     partnerId: nullable(v, 'partnerId'),
+    ...(optText(v, 'ownerId') ? { ownerId: optText(v, 'ownerId') } : {}),
     scheduledDate: text(v, 'scheduledDate'),
     lines: arr(v, 'lines').map((l) => ({
       lineId: text(l, 'lineId'),

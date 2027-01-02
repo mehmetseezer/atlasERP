@@ -2,6 +2,7 @@
 import { ConflictError, __ } from '@atlas/kernel'
 import type { TripInput } from '../contracts/index.ts'
 import { carrierProblem } from './checks.ts'
+import { releaseDepot, syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { recalculate, requireValidDocuments, TRIP } from './flow.ts'
 import { invalid, type RecordRules } from './rules.ts'
@@ -34,6 +35,7 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
     async saved(row, ctx, before) {
       const link = before ? {} : { token: await ctx.publicLinks.issue(TRIP, row.id) }
       if (!before) await t.trips.update({ id: row.id }, link)
+      if (before && (['plate', 'driver_id', 'carrier_driver_id'] as const).some((c) => before[c] !== row[c])) await syncTripDepot(deps, row.id)
       return { ...link, ...(await recalculate(deps, row.id)) }
     },
     async remove(row) {
@@ -57,6 +59,7 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
       const updated_at = ctx.now().toISOString()
       if (id === 'depart') await t.orders.update({ trip_id: row.id, status: 'planned' }, { status: 'in_transit', updated_at })
       if (id === 'cancel') {
+        for (const order of await t.orders.find({ trip_id: row.id })) await releaseDepot(deps, order)
         await t.orders.update({ trip_id: row.id, status: 'planned' }, { status: 'requested', trip_id: null, cost: null, profit: null, updated_at })
         await ctx.publicLinks.revoke(TRIP, row.id)
         return recalculate(deps, row.id)

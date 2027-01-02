@@ -9,6 +9,7 @@ export function registerStockPoints(extensions: ExtensionRegistry): void {
     (await ctx.queries.ask(NeedsReceiptInspection, { variantId: input.variantId, supplierId: input.partnerId })) ? { quarantine: true as const } : undefined
   )
   extensions.decide(CanShip, async (input, ctx) => {
+    if (input.ownerId) return { allow: true }
     const reason = await ctx.queries.ask(FindShipmentHold, { transferId: input.transferId, lines: input.lines.map((l) => ({ variantId: l.variantId, qty: l.stockQty ?? l.qty })) })
     return reason ? { allow: false, reason } : { allow: true }
   })

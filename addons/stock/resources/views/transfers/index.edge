@@ -18,6 +18,7 @@
         <th scope="col">Planlanan</th>
         <th scope="col">Tamamlanan</th>
         <th scope="col">Kaynak belge</th>
+        <th scope="col">Mal sahibi</th>
         <th scope="col" class="ax-num">Satır</th>
         <th scope="col">Durum</th>
       @end
@@ -30,6 +31,7 @@
           <td>{{ r.scheduled }}</td>
           <td>{{ r.done }}</td>
           <td>{{ r.sourceNo }}</td>
+          <td>{{ r.ownerName }}</td>
           <td class="ax-num">{{ r.lineCount }}</td>
           <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
         </tr>

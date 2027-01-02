@@ -1,7 +1,7 @@
 {
   "id": "logistics",
   "name": "Nakliye",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -15,7 +15,9 @@
       "finance": "^0.1.0",
       "fleet": "^0.1.0"
     },
-    "optional": {}
+    "optional": {
+      "stock": "^0.10.0"
+    }
   },
   "capabilities": [
     "routes",

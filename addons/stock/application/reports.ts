@@ -18,7 +18,7 @@ import { COST, QTY, VALUE, divRound, format, parse, rescale } from '../domain/de
 import { COUNT, READ, VALUATION_READ, type StockDeps } from './deps.ts'
 import { isStock } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
-import { locationMap } from './stock-queries.ts'
+import { OWN, locationMap } from './stock-queries.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DAY = 86_400_000
@@ -52,7 +52,7 @@ export function reportQueryHandlers(deps: StockDeps) {
         const s = sums.get(k) ?? { qty: 0n, value: 0n }
         sums.set(k, { qty: s.qty + qty, value: s.value + value })
       }
-      for (const m of await deps.t.moves.find({}, { orderBy: [['date', 'asc']] })) {
+      for (const m of await deps.t.moves.find(OWN, { orderBy: [['date', 'asc']] })) {
         if (m.date > asOf) continue
         const from = all.get(m.from_location_id)
         const to = all.get(m.to_location_id)
@@ -124,6 +124,7 @@ export function reportQueryHandlers(deps: StockDeps) {
             expiryDate: lot.expiry_date!,
             daysLeft: Math.round((Date.parse(lot.expiry_date!) - Date.parse(today)) / DAY),
             locationPath: all.get(q.location_id)!.path,
+            ownerId: q.owner_id,
             qty: q.qty,
           }
         })
@@ -166,6 +167,7 @@ export function reportQueryHandlers(deps: StockDeps) {
             variantName: p?.name ?? __('Bilinmeyen ürün'),
             locationPath: all.get(l.location_id)?.path ?? '',
             lotCode: l.lot_id ? (lots.get(l.lot_id)?.code ?? null) : null,
+            ownerId: l.owner_id,
             qtyExpected: l.qty_expected,
             qtyCounted: l.qty_counted,
             difference: format(diff, QTY),

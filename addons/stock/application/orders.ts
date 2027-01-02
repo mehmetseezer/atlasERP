@@ -17,6 +17,7 @@ import {
   type OrderLineInput,
   type OrderResult,
   type ReceiptOrderInput,
+  type RescheduleInput,
   type SourceRef,
   type TransferType,
 } from '../contracts/index.ts'
@@ -82,7 +83,10 @@ function readOrder(input: unknown, receipt: boolean) {
   const lines = readOrderLines(r, input)
   const warehouseId = r.text('warehouseId', { pattern: ID })
   const partnerId = r.text('partnerId', { pattern: ID })
+  const ownerId = r.text('ownerId', { pattern: ID })
   const deliveryAddress = r.text('deliveryAddress', { max: 2000 })
+  const vehiclePlate = r.text('vehiclePlate', { max: 120 })
+  const driverName = r.text('driverName', { max: 120 })
   const date = r.text('date', { required: true, pattern: DATE }) ?? ''
   const remainder = r.bool('remainder')
   const fromQuarantine = receipt ? undefined : r.bool('fromQuarantine')
@@ -99,7 +103,10 @@ function readOrder(input: unknown, receipt: boolean) {
     date,
     ...(warehouseId ? { warehouseId } : {}),
     ...(partnerId ? { partnerId } : {}),
+    ...(ownerId ? { ownerId } : {}),
     ...(deliveryAddress ? { deliveryAddress } : {}),
+    ...(vehiclePlate ? { vehiclePlate } : {}),
+    ...(driverName ? { driverName } : {}),
     ...(remainder ? { remainder } : {}),
     ...(complete ? { complete } : {}),
     ...(allowNegative ? { allowNegative } : {}),
@@ -159,6 +166,9 @@ async function openOrder(
     type,
     warehouseId: w.id,
     ...(input.partnerId ? { partnerId: input.partnerId } : {}),
+    ...(input.ownerId ? { ownerId: input.ownerId } : {}),
+    ...(input.vehiclePlate ? { vehiclePlate: input.vehiclePlate } : {}),
+    ...(input.driverName ? { driverName: input.driverName } : {}),
     ...('deliveryAddress' in input && input.deliveryAddress ? { deliveryAddress: input.deliveryAddress } : {}),
     ...('fromQuarantine' in input && input.fromQuarantine ? { fromLocationId: (await quarantineOf(deps, ctx, w)).id } : {}),
     scheduledDate: input.date,
@@ -202,28 +212,36 @@ export function orderCommandHandlers(deps: StockDeps) {
     validate: (input) => readOrder(input, true) as ReceiptOrderInput,
     handle: (input, ctx) => openOrder(deps, ctx, input.kind ?? 'receipt', input),
   }
-  const reschedule: CommandHandlerRegistration<{ source: SourceRef; date: string }, { updated: number }> = {
+  const reschedule: CommandHandlerRegistration<RescheduleInput, { updated: number }> = {
     command: RescheduleTransferBySource,
     access: ORDER_REQUEST,
     validate(input) {
       const r = new InputReader(input)
       const source = readSourceRef(r, input)
       const date = r.text('date', { required: true, pattern: DATE, patternMessage: __('YYYY-AA-GG') }) ?? ''
+      const texts = { vehiclePlate: r.text('vehiclePlate', { max: 120 }), driverName: r.text('driverName', { max: 120 }), deliveryAddress: r.text('deliveryAddress', { max: 2000 }) }
+      const given = Object.fromEntries(Object.entries(texts).filter(([name]) => r.has(name)).map(([name, v]) => [name, v ?? '']))
       r.done()
-      return { source, date }
+      return { source, date, ...given }
     },
     async handle(input, ctx) {
       let updated = 0
+      const wanted: Partial<TransferRow> = {
+        scheduled_date: input.date,
+        ...(input.vehiclePlate === undefined ? {} : { vehicle_plate: input.vehiclePlate }),
+        ...(input.driverName === undefined ? {} : { driver_name: input.driverName }),
+        ...(input.deliveryAddress === undefined ? {} : { delivery_address: input.deliveryAddress }),
+      }
       for (const t of await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })) {
-        if (!OPEN.has(t.status) || t.return_of_id || t.scheduled_date === input.date) continue
-        await deps.t.transfers.updateVersioned({ id: t.id }, t.version, { scheduled_date: input.date, updated_at: ctx.now().toISOString() })
+        if (!OPEN.has(t.status) || t.return_of_id || Object.entries(wanted).every(([k, v]) => t[k as keyof TransferRow] === v)) continue
+        await deps.t.transfers.updateVersioned({ id: t.id }, t.version, { ...wanted, updated_at: ctx.now().toISOString() })
         ctx.audit.resource('stock.transfer', t.id, { scheduledDate: { before: t.scheduled_date, after: input.date } })
         updated++
       }
       return { updated }
     },
   }
-  const cancel: CommandHandlerRegistration<{ source: SourceRef }, { cancelled: number }> = {
+  const cancel: CommandHandlerRegistration<{ source: SourceRef }, { cancelled: number; completed: number }> = {
     command: CancelTransferBySource,
     access: ORDER_REQUEST,
     validate(input) {
@@ -235,7 +253,9 @@ export function orderCommandHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       await releaseUnbound(deps, ctx, input.source)
       let cancelled = 0
-      for (const t of await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })) {
+      const all = await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })
+      const returned = new Set(all.flatMap((t) => (t.return_of_id && t.status === 'done' ? [t.return_of_id] : [])))
+      for (const t of all) {
         // Açık iade kabulü siparişin kalan miktarı değildir; belge kapansa da mal geri alınır.
         if (!OPEN.has(t.status) || t.return_of_id) continue
         await releaseTransfer(deps, ctx, t)
@@ -243,7 +263,7 @@ export function orderCommandHandlers(deps: StockDeps) {
         ctx.publish(TransferCancelledV1, { transferId: t.id, transferNo: t.number, type: t.type, sourceType: t.source_type, sourceId: t.source_id })
         cancelled++
       }
-      return { cancelled }
+      return { cancelled, completed: all.filter((t) => t.status === 'done' && !t.return_of_id && !returned.has(t.id)).length }
     },
   }
   const reserveStock: CommandHandlerRegistration<
@@ -275,6 +295,7 @@ export function orderCommandHandlers(deps: StockDeps) {
         const got = await reserve(deps, ctx, s, all, {
           variantId: l.variantId,
           from: all.get(w.stock_location_id)!,
+          ownerId: null,
           qty: parse(qty, QTY),
           sourceType: input.source.type,
           sourceId: input.source.id,
@@ -300,7 +321,7 @@ export async function releaseUnbound(deps: StockDeps, ctx: Ctx, source: SourceRe
   const rows = (await deps.t.reservations.find({ source_type: source.type, source_id: source.id, status: 'active' })).filter((r) => !r.transfer_line_id && (!lineIds || lineIds.has(r.source_line_id)))
   const now = ctx.now().toISOString()
   for (const r of rows) {
-    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id })
+    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id, owner_id: r.owner_id })
     if (q) {
       const left = parse(q.reserved_qty, QTY) - parse(r.qty, QTY)
       await deps.t.quants.update({ id: q.id }, { reserved_qty: format(left < 0n ? 0n : left, QTY), updated_at: now })

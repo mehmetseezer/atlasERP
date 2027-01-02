@@ -32,7 +32,7 @@ describe('Module builder · make:entity stok modülünde', () => {
 
   beforeAll(async () => {
     tmp = mkdtempSync(join(ROOT, 'var', 'builder-stock-'))
-    for (const id of ['base', 'product', 'stock'])
+    for (const id of ['base', 'contacts', 'product', 'stock'])
       cpSync(join(ROOT, 'addons', id), join(tmp, 'addons', id), {
         recursive: true,
         filter: (src) => !src.includes('node_modules'),
@@ -73,7 +73,7 @@ describe('Module builder · make:entity stok modülünde', () => {
     expect(read('infrastructure/tables.ts')).toContain("bins: data.table<BinRow>('stock_bins'),")
     expect(read('index.ts')).toContain('...binCommandHandlers(deps.t.bins),')
     expect(read('index.ts')).toContain('...binQueryHandlers(deps.t.bins),')
-    expect(read('infrastructure/migrations/0011_create_stock_bins.sql')).toContain('CREATE TABLE stock_bins')
+    expect(read('infrastructure/migrations/0012_create_stock_bins.sql')).toContain('CREATE TABLE stock_bins')
   })
 
   it('üretilen kod tip denetiminden geçer', () => {

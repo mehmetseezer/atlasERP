@@ -12,7 +12,7 @@ import { ruleQty } from './replenishment.ts'
 import { isStock, type PostedMove } from './moves.ts'
 import type { CountRow, TransferRow } from './rows.ts'
 import { alertUsers, loadSettings } from './settings.ts'
-import { isHeld, locationMap } from './stock-queries.ts'
+import { OWN, isHeld, locationMap } from './stock-queries.ts'
 
 type Ctx = Pick<HandlerContext, 'now' | 'notifications' | 'publish'>
 
@@ -55,7 +55,7 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
   for (const variantId of new Set(variantIds)) {
     let onHand = 0n
     let free = 0n
-    for (const q of await deps.t.quants.find({ variant_id: variantId })) {
+    for (const q of await deps.t.quants.find({ variant_id: variantId, ...OWN })) {
       const l = all.get(q.location_id)
       if (!l || l.warehouse_id !== t.warehouse_id) continue
       const qty = parse(q.qty, QTY)

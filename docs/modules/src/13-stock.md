@@ -30,10 +30,10 @@ Zorunlu: `base`, `product`. Opsiyonel: `contacts` (sevk adresi ve cari bilgisi g
 |---|---|---|
 | **`stock_warehouses`** | Depo | `code`, `name`, `branch_id`, `address`, `type` (`main`, `store`, `transit`, `consignment`), `delivery_steps` (1, 2, 3), `receipt_steps` (1, 2, 3), `is_active` |
 | `stock_locations` | Lokasyon | `warehouse_id`, `code`, `name`, `parent_id`, `usage` (`internal`, `supplier`, `customer`, `production`, `scrap`, `inventory_loss`, `transit`, `quarantine`), `is_blocked`, `barcode` |
-| **`stock_transfers`** | Transfer emri | `type` (`receipt`, `delivery`, `internal`, `return_in`, `return_out`, `production_in`, `production_out`), `warehouse_id`, `from_location_id`, `to_location_id`, `partner_id`, `delivery_address`, `scheduled_date`, `done_date`, `source_type`, `source_id`, `source_no`, `carrier`, `vehicle_plate`, `driver_name`, `driver_national_id`, `backorder_of_id`, `notes` |
+| **`stock_transfers`** | Transfer emri | `type` (`receipt`, `delivery`, `internal`, `return_in`, `return_out`, `production_in`, `production_out`), `warehouse_id`, `from_location_id`, `to_location_id`, `partner_id`, `delivery_address`, `scheduled_date`, `done_date`, `source_type`, `source_id`, `source_no`, `carrier`, `vehicle_plate`, `driver_name`, `driver_national_id`, `backorder_of_id`, `owner_id` (malın sahibi cari; boşsa şirketin malı), `notes` |
 | `stock_transfer_lines` | Transfer satırı | `transfer_id`, `variant_id`, `uom_id`, `qty_demand`, `qty_done`, `from_location_id`, `to_location_id`, `source_line_id` |
-| **`stock_moves`** | Stok hareketi (değişmez kayıt) | `variant_id`, `qty` (stok biriminde, her zaman pozitif), `from_location_id`, `to_location_id`, `lot_id`, `date`, `transfer_line_id`, `unit_cost` (ölçek 4), `value`, `reason` |
-| `stock_quants` | Lokasyon bazında anlık miktar (hareketlerden türetilir, okuma için) | `variant_id`, `location_id`, `lot_id`, `qty`, `reserved_qty` |
+| **`stock_moves`** | Stok hareketi (değişmez kayıt) | `variant_id`, `qty` (stok biriminde, her zaman pozitif), `from_location_id`, `to_location_id`, `lot_id`, `date`, `transfer_line_id`, `unit_cost` (ölçek 4), `value`, `reason`, `owner_id` |
+| `stock_quants` | Lokasyon bazında anlık miktar (hareketlerden türetilir, okuma için) | `variant_id`, `location_id`, `lot_id`, `owner_id`, `qty`, `reserved_qty` |
 | `stock_lots` | Lot / seri | `variant_id`, `code`, `expiry_date`, `production_date`, `supplier_lot`, `is_serial` |
 | `stock_reservations` | Rezervasyon | `variant_id`, `warehouse_id`, `location_id`, `lot_id`, `qty`, `source_type`, `source_line_id`, `status` |
 | **`stock_counts`** | Sayım | `warehouse_id`, `location_ids`, `type` (`full`, `cycle`, `product`), `count_date`, `freeze` (sayım sırasında hareket engeli) |
@@ -61,6 +61,7 @@ Sayım: `draft` → `in_progress` (sayım listesi oluştu, freeze ise hareket en
 ## İş kuralları
 
 1. Stok miktarı yalnızca `stock_moves` ile değişir. `stock_quants` türetilmiş tablodur; doğrudan yazılamaz ve gerektiğinde hareketlerden yeniden hesaplanabilir (tutarlılık komutu).
+   Mal sahibi (ADR-0074): carinin emanet malı depoda sahibiyle durur. Değerlemeye, satılabilir miktara, sipariş önerisine ve analiz raporlarına girmez; yalnızca sahibinin sevkinden çıkar ve eksiye düşmez. Kalite planı ve otomatik e-İrsaliye bu mala uygulanmaz.
 2. Hareket değiştirilemez ve silinemez. Hata düzeltmesi ters hareketle yapılır.
 3. İç lokasyondan çıkış miktarı, o lokasyon ve lot için eldeki miktarı aşamaz. Negatif stok ayarı açılırsa (şirket bazında) eksiye düşmeye izin verilir ve maliyet son bilinen maliyetle alınıp düzeltme kaydı sonradan üretilir. Varsayılan: negatif stok kapalı.
 4. Kullanılabilir miktar = eldeki − rezerve − karantina/bloke. Satış ve üretim yalnızca kullanılabilir miktarı görür.

@@ -43,6 +43,10 @@ export interface DeliveryOrderInput extends ImmediateOrder {
   /** Boşsa ilk etkin ana depo */
   readonly warehouseId?: string
   readonly partnerId?: string
+  /** Malın sahibi cari; boşsa mal şirketindir */
+  readonly ownerId?: string
+  readonly vehiclePlate?: string
+  readonly driverName?: string
   readonly deliveryAddress?: string
   /**
    * Kalan miktar için yeni emir: kaynağın tamamlanmış ya da iptal edilmiş emirleri sayılmaz, yalnızca
@@ -61,6 +65,10 @@ export interface ReceiptOrderInput extends ImmediateOrder {
   readonly lines: readonly OrderLineInput[]
   readonly warehouseId?: string
   readonly partnerId?: string
+  /** Malın sahibi cari; boşsa mal şirketindir */
+  readonly ownerId?: string
+  readonly vehiclePlate?: string
+  readonly driverName?: string
   readonly date: string
   /** Müşteri iadesi girişi için `return_in`; varsayılan `receipt` */
   readonly kind?: 'receipt' | 'return_in'
@@ -72,12 +80,23 @@ export interface ReceiptOrderInput extends ImmediateOrder {
 export const CreateDeliveryOrder = defineCommand<DeliveryOrderInput, OrderResult>('stock.create-delivery-order.v1')
 /** İzin: stock.order.request. Mal kabul (ya da müşteri iadesi) emri açılır ve onaylanır. */
 export const CreateReceiptOrder = defineCommand<ReceiptOrderInput, OrderResult>('stock.create-receipt-order.v1')
-/** İzin: stock.order.request. Kaynağın açık sevk ya da kabul emirlerinin planlanan tarihini değiştirir. */
-export const RescheduleTransferBySource = defineCommand<{ readonly source: SourceRef; readonly date: string }, { readonly updated: number }>(
+export interface RescheduleInput {
+  readonly source: SourceRef
+  readonly date: string
+  /** Verilirse açık emrin aracı, sürücüsü ve sevk adresi de değişir; boş metin bilgiyi siler (stock 0.10.0) */
+  readonly vehiclePlate?: string
+  readonly driverName?: string
+  readonly deliveryAddress?: string
+}
+/** İzin: stock.order.request. Kaynağın açık sevk ya da kabul emirlerinin planlanan tarihini (ve aracını) değiştirir. */
+export const RescheduleTransferBySource = defineCommand<RescheduleInput, { readonly updated: number }>(
   'stock.reschedule-transfer-by-source.v1'
 )
-/** İzin: stock.order.request. Kaynağın açık emirleri iptal edilir, rezervasyonu çözülür; iptal edilen emir sayısı döner. */
-export const CancelTransferBySource = defineCommand<{ readonly source: SourceRef }, { readonly cancelled: number }>(
+/**
+ * İzin: stock.order.request. Kaynağın açık emirleri iptal edilir, rezervasyonu çözülür; iptal edilen emir sayısı döner.
+ * `completed`: kaynağın depoda tamamlanmış ve iade alınmamış emirleri; bunlar iptal edilmez (stock 0.10.0).
+ */
+export const CancelTransferBySource = defineCommand<{ readonly source: SourceRef }, { readonly cancelled: number; readonly completed: number }>(
   'stock.cancel-transfer-by-source.v1'
 )
 /** İzin: stock.order.request. Sevk emrinden önce rezervasyon (sipariş onayında); rezerve edilen miktarlar döner. */

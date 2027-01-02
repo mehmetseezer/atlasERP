@@ -69,10 +69,13 @@ import { overviewQueryHandlers } from './application/overview.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
 import { carrierVehicleRules, documentRules, offerRules, orderRules } from './application/record-rules.ts'
 import { tripRules } from './application/trip-rules.ts'
+import { depotQueryHandlers } from './application/depot.ts'
+import { depotService } from './infrastructure/adapters/depot.ts'
 import { logisticsServices, type Buses } from './infrastructure/adapters/services.ts'
 // atlas:imports
 
 let buses: Buses | undefined
+let stockReady = () => false
 
 export default defineModule({
   register(ctx) {
@@ -83,7 +86,7 @@ export default defineModule({
     }
     const bus = () => ready().queries
     const t = logisticsTables(ctx.data)
-    const deps = { t, s: logisticsServices(ready), tripRefs: tripRefs(t, bus) }
+    const deps = { t, s: logisticsServices(ready), depot: depotService(ready, () => stockReady()), tripRefs: tripRefs(t, bus) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       ...carrierCommandHandlers(t.carriers, carrierRefs(bus)),
@@ -135,6 +138,7 @@ export default defineModule({
       ...driverLinkQueryHandlers(deps),
       ...routeQueryHandlers(deps),
       ...overviewQueryHandlers(deps),
+      ...depotQueryHandlers(deps),
       ...tripBillQueryHandlers(deps),
       // atlas:queries
     ]
@@ -166,6 +170,7 @@ export default defineModule({
   },
   boot(ctx) {
     buses = { queries: ctx.queries, commands: ctx.commands }
+    stockReady = () => ctx.isModuleAvailable('stock')
     ctx.logger.info('logistics modülü hazır')
   },
 })

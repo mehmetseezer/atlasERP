@@ -2,6 +2,8 @@
 import * as finance from '@atlas/addon-finance/contracts'
 import * as fleet from '@atlas/addon-fleet/contracts'
 import * as logistics from '@atlas/addon-logistics/contracts'
+import * as product from '@atlas/addon-product/contracts'
+import * as stock from '@atlas/addon-stock/contracts'
 import type { Demo } from '../demo.ts'
 import type { CustomerKey } from '../setup/partners.ts'
 import { demoTckn } from '../setup/identifiers.ts'
@@ -39,7 +41,7 @@ export async function logisticsSetup({ w, partners }: Demo): Promise<void> {
 }
 
 export async function logisticsJobs(d: Demo): Promise<void> {
-  const { w, partners } = d
+  const { w, partners, catalog } = d
   await w.at(-50, '09:00')
   const [carriers, carrierDrivers] = [await w.ask(logistics.ListCarriers, {}), await w.ask(logistics.ListCarrierDrivers, {})]
   const carrierOf = (name: string) => carriers.find((c) => c.name === name)!.id
@@ -82,6 +84,24 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await postInvoice(d, (await w.step(logistics.InvoiceOrder, logistics.GetOrder, first.id, {}, BY)).invoiceId!)
   // İkinci iş teslim edildi ama faturası unutuldu: çalışma alanında görünür
 
+  // Müşterinin malı depomuza girdi, bir kısmı sonra çıktı: stokta sahibiyle durur, değerimize girmez (ADR-0074)
+  await w.at(-12, '09:00')
+  const goods = await w.run(product.CreateProduct, { code: 'DG-KOLI', name: 'Delta Gıda kuru gıda kolisi', type: 'stockable', uomCode: 'C62', categoryId: catalog.categories.TICARI, taxGroupId: (await w.ask(product.ListTaxGroups, {}))[0]!.id, canBeSold: false, canBePurchased: false })
+  await w.run(product.ChangeLifecycle, { id: goods.id, version: goods.version, to: 'active' })
+  const depot = (direction: logistics.OrderDepot, qty: string) => ({ depot: direction, warehouseId: catalog.warehouses.main, goods: [{ variantId: goods.variants[0]!.id, qty }] })
+  const carry = { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), plate: '41 DMO 410', carrierDriverId: selim } as const
+  const coming = await plan(await order('delta', 'Gebze, Kocaeli', 'Tuzla, İstanbul', '480 koli kuru gıda, depomuza', '9500', -12, { weightKg: '9600', body: 'truck', ...depot('in', '480') }), { ...carry, purchaseAmount: '6500' })
+  await depart(coming.tripId!)
+  await w.at(-11, '10:30')
+  await w.run(stock.ValidateTransfer, { id: coming.depotTransferId! }, 'depo')
+  await deliver(coming.id, 'Merkez depo')
+  await w.at(-6, '08:30')
+  const leaving = await plan(await order('delta', 'Tuzla, İstanbul', 'Çorlu, Tekirdağ', '180 koli kuru gıda, depomuzdan', '8200', -6, { weightKg: '3600', body: 'truck', ...depot('out', '180') }), { ...carry, purchaseAmount: '5600' })
+  await w.run(stock.ValidateTransfer, { id: leaving.depotTransferId! }, 'depo')
+  await depart(leaving.tripId!)
+  await w.at(-6, '16:10')
+  await deliver(leaving.id, 'Market deposu')
+
   // Yolda: nakliyecinin faturası bekleniyor
   await w.at(-1, '09:00')
   const moving = await plan(await order('bilim', 'Osmangazi, Bursa', 'Çankaya, Ankara', 'Okul sıraları', '27500', -1, { stops: [{ kind: 'load', place: 'İnegöl, Bursa', contact: 'Mobilya atölyesi' }, { kind: 'unload', place: 'Sivrihisar, Eskişehir' }], weightKg: '6400', body: 'truck' }), { mode: 'carrier', carrierId: carrierOf('Körfez Taşımacılık'), purchaseAmount: '21000', plate: '41 DMO 412', carrierDriverId: selim })
@@ -99,4 +119,7 @@ export async function logisticsJobs(d: Demo): Promise<void> {
   await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Körfez Taşımacılık'), amount: '38500', availableOn: w.day(1), notes: 'Dönüş yükü ararsa 2.000 TL düşecek' }, BY)
   await w.run(logistics.CreateOffer, { orderId: open.id, carrierId: carrierOf('Kadir Uçar'), amount: '41000', availableOn: w.day(2) }, BY)
   await order('marmara', 'Dilovası, Kocaeli', 'Çorlu, Tekirdağ', '4 kasa makine parçası', '11800', 2, { weightKg: '2600', body: 'pickup' })
+
+  // Yarın depomuzdan çıkacak yük: sevk emri depoda hazır bekliyor
+  await plan(await order('delta', 'Tuzla, İstanbul', 'İzmit, Kocaeli', '120 koli kuru gıda, depomuzdan', '6900', 1, { weightKg: '2400', body: 'truck', ...depot('out', '120') }), { ...carry, purchaseAmount: '4700' })
 }
