@@ -7,6 +7,7 @@ import { tripResult } from '../domain/profit.ts'
 import { tripChecks } from './checks.ts'
 import type { LogisticsDeps } from './deps.ts'
 import type { OrderRow } from './order.ts'
+import { NO_POSITION } from './position.ts'
 import { invalid } from './rules.ts'
 import { loadSettings } from './settings.ts'
 import type { TripRow } from './trip.ts'
@@ -98,6 +99,6 @@ export async function completeWhenDelivered({ t }: LogisticsDeps, ctx: HandlerCo
   const orders = await t.orders.find({ trip_id: tripId })
   if (!orders.length || orders.some((o) => o.status === 'planned' || o.status === 'in_transit')) return
   const today = localDate(ctx.now())
-  await t.trips.update({ id: tripId }, { status: 'completed', departed_on: trip.departed_on ?? today, completed_on: today, updated_at: ctx.now().toISOString() })
+  await t.trips.update({ id: tripId }, { status: 'completed', departed_on: trip.departed_on ?? today, completed_on: today, ...NO_POSITION, updated_at: ctx.now().toISOString() })
   await ctx.publicLinks.revoke(TRIP, tripId)
 }

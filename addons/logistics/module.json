@@ -82,6 +82,10 @@
       {
         "name": "logistics_schedules",
         "scope": "company"
+      },
+      {
+        "name": "logistics_claims",
+        "scope": "company"
       }
     ]
   },
@@ -154,6 +158,16 @@
     "logistics.schedule.read",
     "logistics.schedule.create",
     "logistics.schedule.update",
-    "logistics.schedule.delete"
+    "logistics.schedule.delete",
+    "logistics.claim.read",
+    "logistics.claim.create",
+    "logistics.claim.update",
+    "logistics.claim.delete",
+    "logistics.claim.accept",
+    "logistics.claim.settle",
+    "logistics.claim.reject",
+    "logistics.claim.recharge",
+    "logistics.claim.export",
+    "logistics.claim.report"
   ]
 }

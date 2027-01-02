@@ -114,6 +114,10 @@ export interface OrderDto {
   readonly pallets: number | null
   readonly body: OrderBody | null
   readonly box: OrderBox | null
+  /** Tehlikeli maddenin UN numarası; değilse boş */
+  readonly unNo: string
+  /** Müşteri takip bağlantısının anahtarı; kapalıysa boş */
+  readonly trackingToken: string
   /** Ayaksa ana iş */
   readonly parentId: string | null
   readonly legNo: number
@@ -169,6 +173,8 @@ export interface OrderInput {
   readonly pallets?: number
   readonly body?: OrderBody
   readonly box?: OrderBox
+  /** Dört hane; yazılırsa yük tehlikeli maddedir */
+  readonly unNo?: string
   readonly depot?: OrderDepot
   /** `depot` varsa zorunlu */
   readonly warehouseId?: string

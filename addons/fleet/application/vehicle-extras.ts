@@ -16,7 +16,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated(
   'fleet.deactivate-vehicle.v1': ['Kullanım dışı bırak', 'ti ti-arrow-right'],
   'fleet.sell-vehicle.v1': ['Satıldı işaretle', 'ti ti-arrow-right'],
 })
-const LABELS: Readonly<Record<string, string>> = translated({ plate: 'Plaka', modelId: 'Marka ve model', year: 'Model yılı', fuelType: 'Yakıt türü', usage: 'Kullanım amacı', vin: 'Şasi no', engineNo: 'Motor no', registrationNo: 'Ruhsat seri no', registeredOn: 'Tescil tarihi', ownership: 'Mülkiyet', lessorId: 'Kiralayan cari', contractStart: 'Sözleşme başlangıcı', contractEnd: 'Sözleşme bitişi', monthlyRent: 'Aylık kira (TL)', assetId: 'Sabit kıymet', departmentId: 'Departman', managerId: 'Filo sorumlusu', driverId: 'Sürücü', driverUserId: 'Sürücünün kullanıcısı', odometer: 'Km göstergesi', totalKm: 'Toplam km', soldOn: 'Satış tarihi', notes: 'Notlar' })
+const LABELS: Readonly<Record<string, string>> = translated({ plate: 'Plaka', modelId: 'Marka ve model', year: 'Model yılı', capacityKg: 'Taşıma kapasitesi (kg)', fuelType: 'Yakıt türü', usage: 'Kullanım amacı', vin: 'Şasi no', engineNo: 'Motor no', registrationNo: 'Ruhsat seri no', registeredOn: 'Tescil tarihi', ownership: 'Mülkiyet', lessorId: 'Kiralayan cari', contractStart: 'Sözleşme başlangıcı', contractEnd: 'Sözleşme bitişi', monthlyRent: 'Aylık kira (TL)', assetId: 'Sabit kıymet', departmentId: 'Departman', managerId: 'Filo sorumlusu', driverId: 'Sürücü', driverUserId: 'Sürücünün kullanıcısı', odometer: 'Km göstergesi', totalKm: 'Toplam km', soldOn: 'Satış tarihi', notes: 'Notlar' })
 
 export function vehicleExtraQueryHandlers(table: ScopedTable<VehicleRow>) {
   async function assertReadable(id: string, ctx: Parameters<typeof visibleVehicle>[0]) {

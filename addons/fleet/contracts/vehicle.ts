@@ -32,6 +32,7 @@ export interface VehicleDto {
   readonly plate: string
   readonly modelId: string
   readonly year: number | null
+  readonly capacityKg: number | null
   readonly fuelType: VehicleFuelType
   readonly usage: VehicleUsage
   readonly vin: string
@@ -62,6 +63,7 @@ export interface VehicleInput {
   readonly plate: string
   readonly modelId: string
   readonly year?: number
+  readonly capacityKg?: number
   readonly fuelType: VehicleFuelType
   readonly usage: VehicleUsage
   readonly vin?: string

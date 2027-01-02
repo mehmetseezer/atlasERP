@@ -57,6 +57,15 @@
     },
     "schedules.index": {
       "text": "Belirli günlerde tekrarlanan işler. Günü gelen iş, seçtiğiniz örnek işten kendiliğinden açılır."
+    },
+    "claims.index": {
+      "text": "Hasarlı, eksik, kayıp ya da geç teslimler. Müşteriye ödenecek tutarı ve ne kadarını nakliyecinin ya da sigortanın karşılayacağını yazın."
+    },
+    "claims.report-losses": {
+      "text": "Hasarları türüne, karşılayana ve aya göre toplar."
+    },
+    "carriers.scorecard": {
+      "text": "Nakliyecilerin sefer sayısı, zamanında teslim oranı, sorunlu teslimleri ve navlunu. Aynı bilgi araç atarken nakliyecinin yanında da yazar."
     }
   }
 }

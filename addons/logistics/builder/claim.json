@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "name": "claim",
+  "plural": "claims",
+  "label": "Hasar kaydı",
+  "pluralLabel": "Hasar ve eksik mal",
+  "icon": "ti ti-alert-triangle",
+  "menu": "Taşıma",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Hasar no",
+      "pattern": "HK-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "orderId",
+      "type": "relation",
+      "required": true,
+      "label": "Taşıma işi",
+      "target": "order"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Ne oldu",
+      "options": [
+        {
+          "value": "damaged",
+          "label": "Hasarlı"
+        },
+        {
+          "value": "short",
+          "label": "Eksik"
+        },
+        {
+          "value": "lost",
+          "label": "Kayıp"
+        },
+        {
+          "value": "late",
+          "label": "Geç teslim"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "foundOn",
+      "type": "date",
+      "required": true,
+      "label": "Öğrenildiği gün",
+      "default": "today"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "required": true,
+      "label": "Açıklama"
+    },
+    {
+      "name": "claimAmount",
+      "type": "money",
+      "label": "Müşterinin istediği (TL)",
+      "min": "0"
+    },
+    {
+      "name": "agreedAmount",
+      "type": "money",
+      "label": "Müşteriye ödenecek (TL)",
+      "min": "0"
+    },
+    {
+      "name": "liable",
+      "type": "select",
+      "required": true,
+      "label": "Kim karşılayacak",
+      "default": "unknown",
+      "options": [
+        {
+          "value": "unknown",
+          "label": "Belli değil"
+        },
+        {
+          "value": "carrier",
+          "label": "Nakliyeci"
+        },
+        {
+          "value": "insurer",
+          "label": "Sigorta"
+        },
+        {
+          "value": "us",
+          "label": "Biz"
+        }
+      ]
+    },
+    {
+      "name": "recoverAmount",
+      "type": "money",
+      "label": "Karşılanacak tutar (TL)",
+      "help": "Nakliyecinin ya da sigortanın ödeyeceği; kalanı bizim zararımızdır",
+      "min": "0"
+    },
+    {
+      "name": "policyNo",
+      "type": "text",
+      "label": "Sigorta dosya no"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "required": true,
+      "label": "Sorumlu",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "invoiceId",
+      "type": "relation",
+      "label": "Yansıtma faturası",
+      "target": "finance.invoice",
+      "readOnly": true
+    },
+    {
+      "name": "closeReason",
+      "type": "text",
+      "label": "Ret nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "İnceleniyor",
+      "tone": "warning"
+    },
+    {
+      "id": "accepted",
+      "label": "Kabul edildi",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "settled",
+      "label": "Kapandı",
+      "tone": "success"
+    },
+    {
+      "id": "rejected",
+      "label": "Reddedildi",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "accept",
+      "label": "Kabul et",
+      "from": [
+        "open"
+      ],
+      "to": "accepted",
+      "ask": [
+        {
+          "field": "agreedAmount",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "label": "Kapat",
+      "from": [
+        "accepted"
+      ],
+      "to": "settled"
+    },
+    {
+      "id": "reject",
+      "label": "Reddet",
+      "from": [
+        "open"
+      ],
+      "to": "rejected",
+      "ask": [
+        {
+          "field": "closeReason",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "slot": "logistics.order-panel",
+      "input": "orderId",
+      "field": "orderId",
+      "title": "Hasar ve eksik mal"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "losses",
+      "label": "Hasar raporu",
+      "date": "foundOn",
+      "filters": [
+        "kind",
+        "liable"
+      ],
+      "groups": [
+        "kind",
+        "liable",
+        "month"
+      ],
+      "totals": [
+        "claimAmount",
+        "agreedAmount",
+        "recoverAmount"
+      ]
+    }
+  ],
+  "timeline": true,
+  "title": "description",
+  "list": {
+    "columns": [
+      "number",
+      "orderId",
+      "kind",
+      "foundOn",
+      "liable",
+      "claimAmount",
+      "agreedAmount",
+      "recoverAmount"
+    ],
+    "sort": {
+      "field": "foundOn",
+      "desc": true
+    }
+  }
+}

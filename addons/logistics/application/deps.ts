@@ -1,10 +1,13 @@
 /** Nakliye kurallarının gördüğü tablolar, başka modüllerden okunanlar ve açılan faturalar. */
 import type { TripAdvanceState, Choice, DepotChoicesDto, DepotRecordDto, OrderGoodsLine } from '../contracts/index.ts'
+import type { PrintDocument } from '@atlas/sdk'
 import type { TripRefs } from './trip.ts'
 import type { LogisticsTables } from './tables.ts'
 
 export interface OwnVehicle {
   readonly plate: string
+  /** İstiap haddi; filoda girilmemişse null */
+  readonly capacityKg: number | null
   /** Kullanımda mı; serviste, kullanım dışı ya da satılmış araç sefere verilmez */
   readonly active: boolean
 }
@@ -81,6 +84,9 @@ export interface LogisticsServices {
   activeVehicles(): Promise<ReadonlyArray<Choice>>
   activeDrivers(): Promise<ReadonlyArray<Choice>>
   partnerName(id: string): Promise<string>
+  /** Basılan belgelerin anteti */
+  company(): Promise<{ readonly legalName: string; readonly address: string; readonly phone: string; readonly email: string; readonly taxOffice: string; readonly taxNumber: string }>
+  companyLogo(): Promise<PrintDocument['issuer']['logo']>
   /** Tarihte geçerli kısmi tevkifat sınırı, TL */
   withholdingLimit(date: string): Promise<string | null>
   draftInvoice(kind: 'sale' | 'purchase', draft: InvoiceDraft): Promise<string>

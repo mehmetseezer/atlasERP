@@ -22,7 +22,7 @@ export const GetPlanChoices = defineQuery<{ readonly orderId: string }, PlanChoi
 
 export interface TripCheckDto {
   readonly label: string
-  readonly state: 'ok' | 'soon' | 'missing' | 'expired' | 'unknown'
+  readonly state: 'ok' | 'soon' | 'warn' | 'missing' | 'expired' | 'unknown'
   readonly detail: string
   /** Belge takibinden gelen satırda belgenin sahibi ve türü */
   readonly document?: { readonly owner: string; readonly ownerId: string; readonly type: string }
@@ -63,6 +63,8 @@ export interface DriverPageDto {
   readonly plate: string
   readonly driverName: string
   readonly departsOn: string
+  /** Son konum paylaşımının anı; paylaşılmadıysa null */
+  readonly positionAt: string | null
   readonly route: TripRouteDto
   readonly orders: ReadonlyArray<{
     readonly id: string
@@ -85,7 +87,7 @@ export const GetDriverPage = defineQuery<{ readonly id: string }, DriverPageDto>
 
 export interface DriverReport {
   readonly tripId: string
-  readonly action: 'details' | 'depart' | 'load' | 'stop' | 'deliver' | 'problem'
+  readonly action: 'details' | 'depart' | 'load' | 'stop' | 'deliver' | 'problem' | 'position'
   /** load, stop, deliver */
   readonly orderId?: string
   /** stop: durağın sırası, 0'dan */
@@ -99,6 +101,9 @@ export interface DriverReport {
   readonly driverName?: string
   readonly driverPhone?: string
   readonly nationalId?: string
+  /** position: ondalık derece */
+  readonly lat?: string
+  readonly lng?: string
   /** problem; stop ve deliver'da sonuç tam değilse */
   readonly note?: string
 }
@@ -123,6 +128,10 @@ export interface LogisticsOverviewDto {
   readonly onRoad: readonly OverviewRowDto[] | null
   readonly toBill: readonly OverviewRowDto[] | null
   readonly documents: readonly OverviewRowDto[] | null
+  /** Kapanmamış hasar kayıtları */
+  readonly claims: readonly OverviewRowDto[] | null
+  /** Yola çıkmış, U-ETDS bildirimi yazılmamış tehlikeli madde seferleri */
+  readonly uetds: readonly OverviewRowDto[] | null
   /** Çıkışı bu ay olan seferlerin kârı, TL */
   readonly profitThisMonth: string | null
 }

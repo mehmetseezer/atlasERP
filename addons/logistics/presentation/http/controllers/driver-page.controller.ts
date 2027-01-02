@@ -1,11 +1,11 @@
 /** Şoförün oturumsuz açtığı sefer sayfası (ADR-0042). Fiyat ve müşteri adı bu sayfaya verilmez. */
-import { __, translated } from '@atlas/kernel'
+import { __, dateTimeText, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { DeliveryResultOptions, GetDriverPage, ReportFromDriver, type DriverReport } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { routeScreen } from '../route-screen.ts'
 
-const FIELDS = ['orderId', 'deliveredTo', 'plate', 'trailerPlate', 'driverName', 'driverPhone', 'nationalId', 'note', 'stop', 'result'] as const
+const FIELDS = ['orderId', 'deliveredTo', 'plate', 'trailerPlate', 'driverName', 'driverPhone', 'nationalId', 'note', 'stop', 'result', 'lat', 'lng'] as const
 const DONE = translated({
   details: 'Araç ve şoför bilgisi firmaya ulaştı.',
   depart: 'Yola çıktığınız bildirildi. İyi yolculuklar.',
@@ -13,6 +13,7 @@ const DONE = translated({
   stop: 'Durak bildirildi.',
   deliver: 'Teslimat bildirildi.',
   problem: 'Mesajınız firmaya ulaştı.',
+  position: 'Konumunuz firmaya ulaştı.',
 } as const)
 const isAction = (v: string): v is DriverReport['action'] => Object.hasOwn(DONE, v)
 
@@ -29,6 +30,8 @@ async function page(ctx: HttpRequestContext, extra: { values?: Record<string, st
       askDetails: trip.external && trip.status === 'planned',
       canDepart: trip.status === 'planned' && trip.orders.length > 0 && (!trip.external || trip.plate !== ''),
       open,
+      shareTexts: { denied: __('Konum alınamadı. Telefonunuzun ayarlarından bu sayfaya konum izni verin.'), waiting: __('Konum alınıyor…') },
+      shareText: trip.status === 'on_road' ? (trip.positionAt ? __('Son paylaşım: {at}', { at: dateTimeText(trip.positionAt) }) : __('Henüz konum paylaşmadınız.')) : '',
       orders: trip.orders.map((o) => ({
         ...o,
         canLoad: trip.status === 'on_road' && o.status === 'planned',
