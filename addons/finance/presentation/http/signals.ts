@@ -2,7 +2,7 @@
 import { __, translated } from '@atlas/kernel'
 import { localDate, type HttpRequestContext } from '@atlas/sdk'
 import { CollectionChannelOptions, CollectionResultOptions, type CollectionNoteDto, type CollectionStateDto, type InvoiceDetailDto, type PartnerAccountDto } from '../../contracts/index.ts'
-import { invoiceSignals, invoiceStages, type InvoiceSignal, type InvoiceStage } from '../../domain/progress.ts'
+import { invoiceSignals, invoiceStages, type InvoiceSignal, type InvoiceStage } from '../../application/progress.ts'
 import { dmy, trMoney } from './form-errors.ts'
 
 export interface Todo {
@@ -87,6 +87,9 @@ export function invoiceView(c: InvoiceContext): { steps: Array<{ label: string; 
     unapplied: Number(c.unapplied) > 0,
   }).map((s): Todo => ({ tone: s.tone, ...text[s.code]() }))
   // Gecikmiş alacakta para gelmediyse sıradaki iş müşteriyi aramaktır.
+  const covered = doc.currencyCode === 'TRY' && Number(c.unapplied) >= Number(doc.residual)
+  // Parası zaten gelmişse önce o para bağlanır; yeniden tahsilat alınmaz, müşteri aranmaz.
+  if (open && !doc.holdReason && covered) return { steps, todos: todos.filter((t) => t.action?.href?.endsWith('#open-items')) }
   if (c.collects && open && due < today && doc.type === 'sale')
     todos.splice(1, 0, { tone: 'warning', title: __('Müşteriyle görüşün'), detail: __('Görüşmeyi ve ödeme sözünü cari sayfasına yazın; söz günü gelince hatırlatılır.'), action: { text: __('Görüşme yaz'), href: `${c.partnerHref}#collection` } })
   return { steps, todos }

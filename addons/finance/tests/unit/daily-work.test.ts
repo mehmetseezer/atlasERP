@@ -2,7 +2,7 @@ import { Money } from '@atlas/kernel'
 import { describe, expect, it } from 'vitest'
 import { byUrgency, collectionState, needsCall, type LastTalk } from '../../domain/collection.ts'
 import { following, occurrences, type Plan } from '../../domain/planned.ts'
-import { invoiceSignals, invoiceStages, type InvoiceFacts } from '../../domain/progress.ts'
+import { invoiceSignals, invoiceStages, type InvoiceFacts } from '../../application/progress.ts'
 
 const TODAY = '2027-01-10'
 const tl = (amount: string) => Money.parse(amount, 'TRY')

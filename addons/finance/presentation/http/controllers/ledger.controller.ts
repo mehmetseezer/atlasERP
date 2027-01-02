@@ -348,6 +348,7 @@ async function page(
         credit: trMoney(s.creditTotal),
         period: `${from ? dmy(from) : __('Başlangıç')} – ${dmy(s.to)}`,
       },
+      hasFx: s.entries.some((e) => e.currencyCode !== s.currencyCode),
       entries: s.entries.map((e) => ({
         ...e,
         dateText: dmy(e.date),

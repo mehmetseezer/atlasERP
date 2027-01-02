@@ -125,11 +125,11 @@ export async function collections({ w, partners }: Demo): Promise<void> {
   await note(partners.ege, { result: 'promised', promiseDate: w.day(5), promiseAmount: '300000', contactName: 'Barış Tekin', channel: 'visit' })
 }
 
-/** Ödemesi durdurulan fatura: lambaların bir kısmı kırık geldi */
+/** Ödemesi durdurulan fatura: kırıkların yerine gelen lambalar da arızalı çıktı */
 export async function heldBill({ w, partners }: Demo): Promise<void> {
   await w.at(-3, '11:45')
   const bill = (await w.ask(finance.ListVendorBills, { status: 'posted' })).find((b) => b.partnerId === partners.aydinlatma && Number(b.residual) > 0)
-  if (bill) await w.act(finance.HoldVendorBill, bill, { reason: 'Altı lamba kırık geldi, iade faturası bekleniyor' }, 'finans')
+  if (bill) await w.act(finance.HoldVendorBill, bill, { reason: 'Yenileri de arızalı çıktı, tedarikçiyle görüşülüyor' }, 'finans')
 }
 
 /** Düzenli ödemeler: araç kredisi, SGK, vergi, kira ve elektrik; kredinin geçen taksitleri ödenmiştir */

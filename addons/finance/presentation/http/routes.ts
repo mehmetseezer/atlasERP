@@ -30,6 +30,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'instrument-slips.index': { mine: true, open: true },
   'balance-letters.index': {},
   'payment-runs.index': {},
+  'planned-payments.index': {},
   'fx-revaluations.index': {},
   'bank-statements.index': {},
   'bank-rules.index': {},

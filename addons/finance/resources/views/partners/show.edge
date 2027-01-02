@@ -239,7 +239,9 @@
             <th scope="col">Vade</th>
             <th scope="col" class="ax-num">Borç</th>
             <th scope="col" class="ax-num">Alacak</th>
-            <th scope="col" class="ax-num">Döviz</th>
+            @if(hasFx)
+              <th scope="col" class="ax-num">Döviz</th>
+            @end
             <th scope="col" class="ax-num">Bakiye</th>
           @end
           @each(e in entries)
@@ -250,7 +252,9 @@
               <td style="white-space: nowrap">{{ e.dueText }}</td>
               <td class="ax-num">{{ e.debitText }}</td>
               <td class="ax-num">{{ e.creditText }}</td>
-              <td class="ax-num" style="white-space: nowrap">{{ e.fx }}</td>
+              @if(hasFx)
+                <td class="ax-num" style="white-space: nowrap">{{ e.fx }}</td>
+              @end
               <td class="ax-num" style="white-space: nowrap">{{ e.balanceText }}</td>
             </tr>
           @end

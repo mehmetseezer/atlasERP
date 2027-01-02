@@ -137,7 +137,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       .filter((r) => !r.holdReason && r.bucket !== 'overdue')
       .slice(0, 6)
       .map((r) => ({ date: dmy(r.dueDate), name: r.title, docNo: r.docNo, amount: trMoney(r.amountLocal), remaining: r.remaining === null ? '' : trMoney(r.remaining), low: !!r.remaining?.startsWith('-') })),
-    showRemaining: payables?.available != null,
+    showRemaining: !!payables && payables.available !== null,
     others: links.length ? [{ title: __('Kayıtlar'), links }] : [],
     links: {
       receipt: canReceive ? ctx.url('receipts.new') : '',
