@@ -1,35 +1,35 @@
 /*
  * Atlas tasarım sistemi v4 — tokenlar.
- * Kaynak: docs/design/kurumsal-v4 (Fluent 2 hizalı). Marka rampası Atlas logosundan gelir.
+ * Yerleşim ve ölçüler: docs/design/kurumsal-v4. Renk, yazı tipi ve kesik köşe: ADR-0086 (signature.css).
  * Bileşenler yalnızca --ax-* değişkenlerini kullanır; --color* adları eski görünümler için takma addır.
  */
 :root {
-  /* Marka rampası (logo: #0f548c, #0f6cbd, #479ef5) */
-  --ax-brand-10: #061724;
-  --ax-brand-20: #082338;
-  --ax-brand-30: #0a2e4a;
-  --ax-brand-40: #0c3b5e;
-  --ax-brand-50: #0e4775;
-  --ax-brand-60: #0f548c;
-  --ax-brand-70: #115ea3;
-  --ax-brand-80: #0f6cbd;
-  --ax-brand-90: #2886de;
-  --ax-brand-100: #479ef5;
-  --ax-brand-110: #62abf5;
-  --ax-brand-120: #77b7f7;
-  --ax-brand-130: #96c6fa;
-  --ax-brand-140: #b4d6fa;
-  --ax-brand-150: #cfe4fa;
-  --ax-brand-160: #ebf3fc;
+  /* Marka rampası (koyu Atlas mavisi: 60 üst çubuk, 80 eylem) */
+  --ax-brand-10: #04122e;
+  --ax-brand-20: #08265c;
+  --ax-brand-30: #0a2d6c;
+  --ax-brand-40: #0b347c;
+  --ax-brand-50: #0c3e91;
+  --ax-brand-60: #0e4299;
+  --ax-brand-70: #0f49a9;
+  --ax-brand-80: #1150b8;
+  --ax-brand-90: #2f6dd0;
+  --ax-brand-100: #568ee3;
+  --ax-brand-110: #82b1f5;
+  --ax-brand-120: #9bc1f8;
+  --ax-brand-130: #b0cdf8;
+  --ax-brand-140: #b3cbec;
+  --ax-brand-150: #cfe0fa;
+  --ax-brand-160: #e8f0fb;
 
   --ax-primary: var(--ax-brand-80);
-  --ax-primary-hover: var(--ax-brand-70);
-  --ax-primary-pressed: var(--ax-brand-60);
+  --ax-primary-hover: var(--ax-brand-50);
+  --ax-primary-pressed: var(--ax-brand-40);
   --ax-on-primary: #ffffff;
   --ax-brand-fg: var(--ax-brand-80);
   --ax-brand-bg-subtle: var(--ax-brand-160);
   --ax-brand-stroke-subtle: var(--ax-brand-140);
-  --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
+  --ax-accent: #63c7f5; /* gök mavisi: kesik köşe ve sıradaki adım; metin rengi değildir */
 
   /* Nötrler */
   --ax-canvas: #fafafa; /* sayfa zemini (D365) */
@@ -38,7 +38,7 @@
   --ax-subtle: #eceef1;
   --ax-hover: #f0f2f5;
   --ax-pressed: #e6e9ee;
-  --ax-selected: #ebf3fc;
+  --ax-selected: var(--ax-brand-160);
   /* Yarı saydam dolgular: dolgusuz (subtle) düğme, sekme ve menü öğeleri her zeminde okunur */
   --ax-fill-selected: rgba(0, 0, 0, 0.05);
   --ax-fill-hover: rgba(0, 0, 0, 0.065);
@@ -54,35 +54,36 @@
   --ax-opacity-disabled: 0.6;
 
   /* Durum */
-  --ax-success: #237a45;
-  --ax-success-bg: #e2f2e7;
+  --ax-success: #0f7036;
+  --ax-success-bg: #d9f5e3;
   --ax-success-stroke: #a8d5b6;
   --ax-warning: #9a5a00;
-  --ax-warning-bg: #fbefd6;
+  --ax-warning-bg: #ffedc7;
   --ax-warning-stroke: #ecc984;
-  --ax-danger: #b3261e;
-  --ax-danger-bg: #fbe4e2;
-  --ax-danger-stroke: #f0b4af;
+  --ax-danger: #c8172f;
+  --ax-danger-bg: #ffe0e4;
+  --ax-danger-stroke: #f5b0b9;
   --ax-info: var(--ax-brand-80);
   --ax-info-bg: var(--ax-brand-160);
   --ax-info-stroke: var(--ax-brand-140);
   --ax-neutral-bg: #eceef1;
 
   /* Üst çubuk */
-  --ax-hdr-bg: var(--ax-brand-20); /* D365 finans ve operasyon: her iki temada lacivert */
+  --ax-hdr-bg: var(--ax-brand-60); /* karşılama alanıyla tek yüzey */
   --ax-hdr-fg: #ffffff;
-  --ax-hdr-fg-2: #c9d6e4;
-  --ax-hdr-line: rgba(255, 255, 255, 0.24);
-  --ax-hdr-hover: rgba(255, 255, 255, 0.12);
-  --ax-hdr-on: rgba(255, 255, 255, 0.2);
+  --ax-hdr-fg-2: rgba(255, 255, 255, 0.86);
+  --ax-hdr-line: rgba(255, 255, 255, 0.3);
+  --ax-hdr-hover: rgba(255, 255, 255, 0.14);
+  --ax-hdr-on: rgba(255, 255, 255, 0.22);
 
   /* Odak (Fluent çift halka) */
   --ax-focus-outer: #1b1f24;
   --ax-focus-inner: #ffffff;
 
   /* Yazı */
-  --ax-font: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Selawik', -apple-system, BlinkMacSystemFont, system-ui, 'Helvetica Neue', sans-serif;
-  --ax-mono: 'Cascadia Mono', Consolas, 'Source Code Pro', ui-monospace, monospace;
+  --ax-font: 'Archivo Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --ax-mono: var(--ax-font);
+  --ax-code: 'Cascadia Mono', Consolas, 'Source Code Pro', ui-monospace, monospace; /* kod; numara ve kodlar --ax-mono ile metin fontundadır */
   --ax-caption2: 400 10px/14px var(--ax-font);
   --ax-caption1: 400 12px/16px var(--ax-font);
   --ax-caption1-strong: 600 12px/16px var(--ax-font);
@@ -99,16 +100,21 @@
   --ax-r-lg: 8px;
   --ax-r-xl: 12px;
 
+  /* İmza (ADR-0086): logodaki 45° kesik. Yüzey tonları üst çubuk, karşılama ve kayıt toplamında kullanılır. */
+  --ax-deep: var(--ax-brand-40);
+  --ax-facet-1: rgba(255, 255, 255, 0.07);
+  --ax-facet-2: rgba(255, 255, 255, 0.1);
+
   /* Yükselti (Fluent: ortam + anahtar gölge) */
   --ax-amb: rgba(0, 0, 0, 0.12);
   --ax-key: rgba(0, 0, 0, 0.14);
   --ax-shadow2: 0 0 2px var(--ax-amb), 0 1px 2px var(--ax-key);
   --ax-shadow4: 0 0 2px var(--ax-amb), 0 2px 4px var(--ax-key);
-  --ax-card-shadow: var(--ax-shadow4); /* kartlar ve işlem bölmesi zeminin üstünde yüzer */
-  --ax-shadow8: 0 0 2px var(--ax-amb), 0 4px 8px var(--ax-key);
-  --ax-shadow16: 0 0 2px var(--ax-amb), 0 8px 16px var(--ax-key);
+  --ax-card-shadow: 0 0 0 1px rgba(14, 66, 153, 0.08), 0 1px 2px rgba(14, 46, 110, 0.08), 0 8px 20px -6px rgba(14, 46, 110, 0.18); /* kartlar ve işlem bölmesi zeminin üstünde yüzer; gölge mavi tonludur */
+  --ax-shadow8: 0 0 0 1px rgba(14, 66, 153, 0.3), 0 14px 28px -8px rgba(14, 46, 110, 0.3);
+  --ax-shadow16: 0 0 0 1px rgba(14, 66, 153, 0.12), 0 18px 40px -10px rgba(14, 46, 110, 0.32);
   --ax-shadow28: 0 0 8px var(--ax-amb), 0 14px 28px var(--ax-key);
-  --ax-shadow64: 0 0 8px var(--ax-amb), 0 32px 64px var(--ax-key);
+  --ax-shadow64: 0 0 0 1px rgba(14, 66, 153, 0.12), 0 36px 70px -16px rgba(8, 38, 92, 0.45);
 
   /* Hareket */
   --ax-dur-ultrafast: 50ms;
@@ -135,14 +141,14 @@
 }
 
 .dark {
-  --ax-primary: var(--ax-brand-100);
-  --ax-primary-hover: var(--ax-brand-110);
-  --ax-primary-pressed: var(--ax-brand-90);
-  --ax-on-primary: #0b1a2b;
+  --ax-primary: #1d5fcc;
+  --ax-primary-hover: #2a6ddb;
+  --ax-primary-pressed: #1150b8;
+  --ax-on-primary: #ffffff;
   --ax-brand-fg: var(--ax-brand-110);
-  --ax-brand-bg-subtle: #0c2a45;
-  --ax-brand-stroke-subtle: #1b4a75;
-  --ax-accent: #d98a52;
+  --ax-brand-bg-subtle: #162c4d;
+  --ax-brand-stroke-subtle: #2a4a78;
+  --ax-accent: #63c7f5;
 
   --ax-canvas: #101317;
   --ax-surface: #171b21;
@@ -150,7 +156,7 @@
   --ax-subtle: #222833;
   --ax-hover: #222a35;
   --ax-pressed: #2a3340;
-  --ax-selected: #0c2a45;
+  --ax-selected: #162c4d;
   --ax-fill-selected: rgba(255, 255, 255, 0.075);
   --ax-fill-hover: rgba(255, 255, 255, 0.125);
   --ax-fill-active: rgba(0, 0, 0, 0.3);
@@ -163,25 +169,31 @@
   --ax-fg-disabled: #5b636e;
   --ax-bg-disabled: #1c2129;
 
-  --ax-success: #5cc283;
-  --ax-success-bg: #163222;
+  --ax-success: #5cd28b;
+  --ax-success-bg: #143524;
   --ax-success-stroke: #24553a;
-  --ax-warning: #e3a53d;
-  --ax-warning-bg: #3a2a10;
+  --ax-warning: #f0b04a;
+  --ax-warning-bg: #3d2c0e;
   --ax-warning-stroke: #5f4519;
-  --ax-danger: #f07a70;
-  --ax-danger-bg: #3d1a18;
+  --ax-danger: #ff8391;
+  --ax-danger-bg: #451a22;
   --ax-danger-stroke: #6a2b27;
-  --ax-info: var(--ax-brand-120);
-  --ax-info-bg: #0c2a45;
-  --ax-info-stroke: #1b4a75;
+  --ax-info: var(--ax-brand-110);
+  --ax-info-bg: #162c4d;
+  --ax-info-stroke: #2a4a78;
   --ax-neutral-bg: #262d38;
+
+  --ax-hdr-bg: var(--ax-brand-40);
+  --ax-deep: var(--ax-brand-20);
+  --ax-shadow8: 0 0 0 1px var(--ax-border-strong), 0 14px 28px -8px rgba(0, 0, 0, 0.6);
+  --ax-shadow16: 0 0 0 1px var(--ax-border-strong), 0 18px 40px -10px rgba(0, 0, 0, 0.6);
+  --ax-shadow64: 0 0 0 1px var(--ax-border-strong), 0 36px 70px -16px rgba(0, 0, 0, 0.7);
 
   --ax-focus-outer: #ffffff;
   --ax-focus-inner: #000000;
   --ax-amb: rgba(0, 0, 0, 0.24);
   --ax-key: rgba(0, 0, 0, 0.28);
-  --ax-card-shadow: var(--ax-shadow4), 0 0 0 1px var(--ax-border);
+  --ax-card-shadow: 0 0 0 1px var(--ax-border), 0 8px 18px -6px rgba(0, 0, 0, 0.5);
 
   color-scheme: dark;
 }

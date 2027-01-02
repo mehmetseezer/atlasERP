@@ -54,7 +54,7 @@
 }
 .ax-st-color-brand,
 .ax-st-color-brand :is(h2, h3, p, li, td, th, span, b, a) {
-  color: var(--ax-primary);
+  color: var(--ax-brand-fg);
 }
 .ax-st-color-success,
 .ax-st-color-success :is(h2, h3, p, li, td, th, span, b, a) {
@@ -145,7 +145,7 @@
   opacity: 0.6;
 }
 .ax-designer__code textarea {
-  font-family: var(--ax-mono);
+  font-family: var(--ax-code);
   font-size: 12px;
   white-space: pre;
   resize: vertical;

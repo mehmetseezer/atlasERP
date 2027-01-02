@@ -21,7 +21,7 @@
     @each(cat in categoryOrder)
       <div><strong class="font-semibold">{{ registry.categories[cat] }}:</strong>
         @each(key in byCategory[cat])
-          <a href="#ks-{{ key }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline mr-2">{{ key }}</a>
+          <a href="#ks-{{ key }}" class="text-[var(--ax-brand-fg)] hover:underline mr-2">{{ key }}</a>
         @end
       </div>
     @end
@@ -51,7 +51,7 @@
     @end
   @end
   @component('ui::kitchen_sink/block', { key: 'link' })
-    @!component('ui::components/link', { href: '#ks-button', text: 'Butonlara git', class: 'text-[#0f6cbd] underline text-sm' })
+    @!component('ui::components/link', { href: '#ks-button', text: 'Butonlara git', class: 'text-[var(--ax-brand-fg)] underline text-sm' })
   @end
 
   {{-- ─── Display ─────────────────────────────────────────────── --}}
@@ -577,14 +577,14 @@
     @!component('ui::components/button', { text: 'Kısayolları göster', variant: 'secondary', icon: 'ti ti-keyboard', attributes: { '@click': "$dispatch('open-modal', 'ax-shortcuts')" } })
   @end
   @component('ui::kitchen_sink/block', { key: 'shell.table-column-filter', stack: true })
-    <p class="text-xs">Tablo örneğindeki başlık filtre menüsü bu partial ile render edilir (<a class="text-[#0f6cbd] underline" href="#ks-table">table</a>).</p>
+    <p class="text-xs">Tablo örneğindeki başlık filtre menüsü bu partial ile render edilir (<a class="text-[var(--ax-brand-fg)] underline" href="#ks-table">table</a>).</p>
   @end
   @component('ui::kitchen_sink/block', { key: 'guest-layout', stack: true })
     <p class="text-xs">Oturumsuz ziyaretçiye açılan sayfaların sade kabuğu (web formu, ADR-0042).</p>
   @end
   @each(key in ['layout', 'shell.topbar', 'shell.sidebar', 'shell.sidebar-item', 'shell.workspace-tabs', 'shell.mobile-bottom-dock', 'shell.flash-alerts'])
     @component('ui::kitchen_sink/block', { key, stack: true })
-      <a href="{{ shellHref }}" class="text-xs text-[#0f6cbd] dark:text-[#479ef5] underline">Kabuk önizlemesinde aç</a>
+      <a href="{{ shellHref }}" class="text-xs text-[var(--ax-brand-fg)] underline">Kabuk önizlemesinde aç</a>
     @end
   @end
   <iframe src="{{ shellHref }}" title="Uygulama kabuğu önizlemesi" class="w-full h-[640px] rounded-lg border border-[#e0e0e0] dark:border-white/[0.1] bg-white"></iframe>

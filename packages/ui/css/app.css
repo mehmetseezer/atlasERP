@@ -1,15 +1,12 @@
-/* @atlas/ui — Atlas tasarım sistemi v4 (Fluent 2 uyumlu, D365 düzeni).
-   Katmanlar: tokens → base → shell → components → boards. */
+/* @atlas/ui — Atlas tasarım sistemi v5 (D365 düzeni, Atlas görünümü; ADR-0086).
+   Katmanlar: tokens → base → shell → components → boards → signature. */
 @import 'tailwindcss';
 @source '../views';
 @source '../js';
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Yazı tipi: Windows'ta sistemdeki Segoe UI; diğer platformlarda Selawik
-   (Microsoft'un Segoe ile aynı ölçülerdeki açık kaynak fontu). */
-@import '@fontsource/selawik/400.css';
-@import '@fontsource/selawik/600.css';
-@import '@fontsource/selawik/700.css';
+/* Yazı tipi: Archivo (değişken; kalınlık ve genişlik eksenli, OFL). Her platformda aynı görünür. */
+@import '@fontsource-variable/archivo/standard.css';
 @import '@fontsource/source-code-pro/400.css';
 @import '@fontsource/source-code-pro/500.css';
 @import './icons.css';
@@ -31,10 +28,11 @@
 @import './components/schedule_board.css';
 @import './components/terminal.css';
 @import './components/tour.css';
+@import './atlas/signature.css';
 
 @theme {
   --font-sans: var(--ax-font);
-  --font-mono: 'Source Code Pro', 'Cascadia Mono', Consolas, monospace;
+  --font-mono: var(--ax-mono);
   --color-canvas: var(--ax-canvas);
   --color-surface: var(--ax-surface);
   --color-surface-subtle: var(--ax-surface-2);

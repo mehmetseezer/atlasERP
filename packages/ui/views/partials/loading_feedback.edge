@@ -5,7 +5,7 @@
 <div class="ax-toasts" style="top: auto; bottom: 20px" x-data>
   <div class="ax-toast" role="status" aria-live="polite" aria-atomic="true" x-show="$store.loading.stage !== 'idle'" x-cloak style="display: block">
     <div style="display: flex; align-items: center; gap: 10px">
-      <span class="ax-spinner ax-spinner--extra-small"><span class="ax-spinner__ring" aria-hidden="true"></span></span>
+      <span class="ax-spinner ax-spinner--extra-small"><span class="ax-spinner__mark" aria-hidden="true"><i></i><i></i><i></i></span></span>
       <div style="min-width: 0">
         <div class="ax-toast__title" x-text="$store.loading.message"></div>
         <div class="ax-toast__text" x-show="$store.loading.stage === 'progress'">Sunucu yanıtı bekleniyor…</div>
