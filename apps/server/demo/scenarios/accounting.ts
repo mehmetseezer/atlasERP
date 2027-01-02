@@ -1,4 +1,4 @@
-/** Muhasebe: masraf merkezleri, dönemsellik kaydı, vergi ve SGK ödemeleri, KDV mahsubu ve beyannamesi, dönem kilidi. */
+/** Muhasebe: masraf merkezleri, dönemsellik kaydı, vergi ve SGK ödemeleri, KDV mahsubu, vergi takvimi. */
 import * as accounting from '@atlas/addon-accounting/contracts'
 import * as finance from '@atlas/addon-finance/contracts'
 import type { Demo } from '../demo.ts'
@@ -7,6 +7,8 @@ import { expenseBill, settle } from '../trade.ts'
 export async function accountingSetup(d: Demo): Promise<void> {
   const { w } = d
   await w.at(-121, '13:00')
+  const settings = await w.ask(accounting.GetAccountingSettings, {})
+  await w.run(accounting.UpdateAccountingSettings, { version: settings.version, taxpayerType: 'corporate', withholdingFrequency: 'monthly', taxTrackingStart: w.time.finishedMonths(-118)[0]!.month, responsibleUserId: w.user('muhasebe') })
   const centers: Record<string, string> = {}
   for (const [code, name, type] of [['URT', 'Üretim', 'production'], ['STS', 'Satış ve mağaza', 'sales'], ['YNT', 'Yönetim', 'admin'], ['SRV', 'Montaj ve servis', 'service']] as const) centers[code] = (await w.run(accounting.CreateCostCenter, { code, name, type, isActive: true }, 'muhasebe')).id
   const month = (offset: number) => w.day(offset).slice(0, 7)
@@ -27,7 +29,7 @@ export async function accountingSetup(d: Demo): Promise<void> {
   await entry(-1, 'Danışmanlık gideri tahakkuku, belge bekleniyor', [{ accountCode: '770', debit: '15000', costCenterId: centers.YNT! }, { accountCode: '381', credit: '15000' }], false)
 }
 
-/** Biten her ay için KDV mahsubu, beyanname ve dönem kilidi; son biten ay açık bırakılır */
+/** Biten her ay için KDV mahsubu, hazırlığı ve beyanname kayıtları; son biten ay açık bırakılır */
 export async function monthClose({ w }: Demo): Promise<void> {
   for (const { month, end } of w.time.finishedMonths(-118)) {
     if (end + 20 >= 0) continue
@@ -37,6 +39,11 @@ export async function monthClose({ w }: Demo): Promise<void> {
     await w.run(accounting.CreateVatOffset, { periodId: period.id }, 'muhasebe')
     const report = await w.ask(accounting.GetVatReturn, { id: period.id })
     await w.run(accounting.FinalizeVatReturn, { periodId: period.id, version: report.version }, 'muhasebe')
+    // Son günü bir ay içinde olan beyannameler verilir; tutar kayıtlara göre önerilendir
+    for (const due of (await w.ask(accounting.GetTaxCalendar, { days: 30 })).rows) {
+      const { suggestion } = await w.ask(accounting.GetTaxFiling, { id: due.id })
+      await w.run(accounting.FileTaxReturn, { id: due.id, version: due.version, filedOn: w.day(end + 20), reference: `${due.period}/${due.kind === 'vat1' ? '0015' : '0003'}`, ...(suggestion ? { amount: suggestion.amount } : {}) }, 'muhasebe')
+    }
   }
 }
 

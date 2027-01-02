@@ -51,6 +51,8 @@ export const LockPeriod = defineCommand<
     readonly version: number
     readonly mode: 'soft' | 'full' | 'modules'
     readonly modules?: readonly string[]
+    /** Tam kilitte, aynı yılın hiç fişi olmayan önceki aylarını da kilitler; yevmiye numaraları ancak kesintisiz kilitte kesinleşir */
+    readonly withEmpty?: boolean
   },
   void
 >('accounting.lock-period.v1')

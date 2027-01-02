@@ -10,6 +10,7 @@ import {
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { COST_SET, PERIOD_STATUS, toOptions } from '../labels.ts'
+import { page as closePage } from './period-close.controller.ts'
 
 type Extra = { failure?: FormFailure; saved?: string; values?: { year: string; costSet: string } }
 
@@ -21,11 +22,12 @@ const SAVED: Record<string, string> = translated({
 })
 
 async function page(ctx: HttpRequestContext, extra: Extra, status?: number): Promise<HttpResponse> {
-  const [years, canSetup, canLock, canReopen] = await Promise.all([
+  const [years, canSetup, canLock, canReopen, canClose] = await Promise.all([
     ctx.queries.ask(ListFiscalYears, {}),
     ctx.can('accounting.settings.manage'),
     ctx.can('accounting.period.lock'),
     ctx.can('accounting.period.reopen'),
+    ctx.can('accounting.report.read'),
   ])
   const next = years.length ? years[0]!.year + 1 : Number(localDate(new Date()).slice(0, 4))
   return respond.view(
@@ -48,6 +50,7 @@ async function page(ctx: HttpRequestContext, extra: Extra, status?: number): Pro
           canSetup && y.periods.every((p) => p.entryCount === 0) ? ctx.url('years.cost-set', { id: y.id }) : '',
         periods: y.periods.map((p) => ({
           name: p.name,
+          href: canClose ? ctx.url('periods.show', { id: p.id }) : '',
           version: p.version,
           badge: PERIOD_STATUS[p.status],
           status: p.status,
@@ -70,10 +73,13 @@ export const index = (ctx: HttpRequestContext) => {
 }
 
 async function run(ctx: HttpRequestContext, saved: string, action: () => Promise<unknown>, extra: Extra = {}) {
+  // Ay kapanışı sayfasından gelen işlem oraya döner.
+  const fromClose = str(ctx.body.from) === 'close'
   try {
     await action()
-    return respond.redirect(`${ctx.url('periods.index')}?saved=${saved}`)
+    return respond.redirect(`${fromClose ? ctx.url('periods.show', { id: ctx.params.id! }) : ctx.url('periods.index')}?saved=${saved}`)
   } catch (error) {
+    if (fromClose) return closePage(ctx, formFailure(error))
     return page(ctx, { ...extra, failure: rowFailure(formFailure(error)) }, 422)
   }
 }
@@ -99,7 +105,7 @@ export const changeCostSet = (ctx: HttpRequestContext) =>
   )
 export const lock = (ctx: HttpRequestContext) => {
   const mode = str(ctx.body.mode) as 'soft'
-  return run(ctx, 'lock', () => ctx.commands.dispatch(LockPeriod, { ...ref(ctx), mode, modules: ['finance'] }))
+  return run(ctx, 'lock', () => ctx.commands.dispatch(LockPeriod, { ...ref(ctx), mode, modules: ['finance'], withEmpty: str(ctx.body.from) === 'close' }))
 }
 export const reopen = (ctx: HttpRequestContext) =>
   run(ctx, 'reopen', () => ctx.commands.dispatch(ReopenPeriod, { ...ref(ctx), reason: str(ctx.body.reason) }))

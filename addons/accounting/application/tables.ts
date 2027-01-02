@@ -11,6 +11,7 @@ import type {
   PostingLogRow,
   RecurringEntryRow,
   SettingsRow,
+  TaxFilingRow,
   VatReturnRecord,
 } from './rows.ts'
 // atlas:row-imports
@@ -27,5 +28,6 @@ export interface AccountingTables {
   settings: ScopedTable<SettingsRow>
   vatReturns: ScopedTable<VatReturnRecord>
   recurring: ScopedTable<RecurringEntryRow>
+  taxFilings: ScopedTable<TaxFilingRow>
   // atlas:table-types
 }

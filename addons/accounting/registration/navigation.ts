@@ -97,6 +97,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'reports.statement',
             permission: 'accounting.report.read',
           },
+          {
+            id: 'accounting.reconciliation',
+            label: 'Defter mutabakatı',
+            icon: 'ti ti-checklist',
+            route: 'reports.reconciliation',
+            permission: 'accounting.report.read',
+          },
         ],
       },
       {
@@ -140,9 +147,16 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         id: 'accounting.tax',
         label: 'Vergi',
         icon: 'ti ti-receipt-tax',
-        route: 'vat-offsets.index',
+        route: 'tax-calendar.index',
         permission: 'accounting.vat.manage',
         children: [
+          {
+            id: 'accounting.tax-calendar',
+            label: 'Vergi takvimi',
+            icon: 'ti ti-calendar-due',
+            route: 'tax-calendar.index',
+            permission: 'accounting.vat.manage',
+          },
           {
             id: 'accounting.vat-offsets',
             label: 'KDV mahsubu',
@@ -207,6 +221,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-hierarchy',
             route: 'cost-centers.index',
             permission: 'accounting.account.read',
+          },
+          {
+            id: 'accounting.opening',
+            label: 'Açılış bakiyeleri',
+            icon: 'ti ti-file-import',
+            route: 'opening.new',
+            permission: 'accounting.entry.create',
           },
           {
             id: 'accounting.settings',

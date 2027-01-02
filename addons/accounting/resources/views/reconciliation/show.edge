@@ -1,0 +1,61 @@
+{{-- Genel muhasebe · Defterler · Defter mutabakatı (ADR-0082) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Defter mutabakatı', active: true }], groups: [{ caption: 'Rapor', items: [{ text: 'Göster', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'range-form' }] }] })
+  @!component('ui::components/page_header', { title: 'Defter mutabakatı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Defterler' }, { label: 'Defter mutabakatı' }], meta: [{ text: dateText + ' sonu' }, { text: 'Tutarlar TRY' }] })
+  <form id="range-form" method="GET" action="{{ links.self }}" style="max-width: 240px; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: date })
+  </form>
+  @if(financeHidden)
+    @!component('ui::components/empty_state', { icon: 'ti ti-lock', title: 'Finans bakiyelerini görme izniniz yok', description: 'Karşılaştırma için rolünüzde finans raporlarını görüntüleme izni de olmalı.' })
+  @end
+  @if(failedEvents)
+    <p style="margin: 0 0 12px">{{ failedEvents }} işlemin muhasebe fişi oluşmamış; fark bundan olabilir. <a href="{{ links.postings }}">İşlemlere bak</a></p>
+  @end
+  @if(moneyHidden)
+    @!component('ui::components/alert', { variant: 'info', message: 'Kasa ve banka bakiyelerini görme izniniz olmadığı için yalnızca cariler karşılaştırıldı.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @each(g in groups)
+    @component('ui::components/accordion', { title: g.title, open: true, summary: [{ label: 'Defterde', value: g.ledger }, { label: 'Finansta', value: g.source }, { label: 'Fark', value: g.difference }] })
+      @if(g.ok)
+        <p style="margin: 0"><i class="ti ti-circle-check" aria-hidden="true" style="color: var(--ax-success)"></i> {{ g.count }} bakiyenin hepsi tutuyor. Karşılaştırılan hesaplar: {{ g.accounts }}</p>
+      @else
+        <p class="ax-muted" style="margin: 0 0 12px">{{ g.balanced ? 'Toplam tutuyor; fişin hangi kasa ya da bankaya ait olduğu belirtilmediği için satırlar ayrı görünüyor.' : 'Fark çoğunlukla bu hesaplara elle yazılan fişten ya da finansa girilmemiş açılış bakiyesinden gelir. Borç ve alacak finansta belgeyle açılır, elle fişle değil.' }} Karşılaştırılan hesaplar: {{ g.accounts }}</p>
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Kayıt</th>
+            <th scope="col" class="ax-num">Defterde</th>
+            <th scope="col" class="ax-num">Finansta</th>
+            <th scope="col" class="ax-num">Fark</th>
+            <th scope="col">Finans dışından gelen fişler</th>
+          @end
+          @each(r in g.rows)
+            <tr style="vertical-align: top">
+              <td>
+                @if(r.href)
+                  <a href="{{ r.href }}">{{ r.name || r.code }}</a>
+                @else
+                  {{ r.name }}
+                @end
+              </td>
+              <td class="ax-num" style="white-space: nowrap">{{ r.ledger }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ r.source }}</td>
+              <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ r.difference }}</td>
+              <td>
+                @each(e in r.entries)
+                  <div style="white-space: nowrap"><a href="{{ e.href }}">{{ e.number }}</a> · {{ e.date }} · {{ e.amount }}</div>
+                @end
+                @if(r.moreEntries)
+                  <div class="ax-muted">ve {{ r.moreEntries }} fiş daha</div>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+        @if(g.more)
+          <p class="ax-muted" style="margin: 12px 0 0">Farkı en büyük 100 satır gösteriliyor; {{ g.more }} satır daha var.</p>
+        @end
+      @end
+    @end
+  @end
+@end

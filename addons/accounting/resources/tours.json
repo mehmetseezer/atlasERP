@@ -60,6 +60,18 @@
     },
     "settings.show": {
       "text": "Muhasebenin genel tercihleri: varsayılan hesaplar ve otomatik fiş ayarları."
+    },
+    "periods.show": {
+      "text": "Ayı kilitlemeden önce yapılacaklar sırasıyla burada. Her satır sizi işin yapılacağı sayfaya götürür; iş bitince kendiliğinden listeden düşer."
+    },
+    "reports.reconciliation": {
+      "text": "Cari, kasa ve banka hesaplarının defterdeki bakiyesini finanstakiyle karşılaştırır. Farkı olan kayıtları ve farkı açıklayabilecek fişleri gösterir."
+    },
+    "tax-calendar.index": {
+      "text": "Beyannamelerin son günleri burada. Beyannameyi açınca kayıtlara göre hesaplanan tutarı görür, verdiğinizde işaretlersiniz."
+    },
+    "opening.new": {
+      "text": "Eski programınızın mizanını yapıştırarak açılış fişini hazırlarsınız. Önce denetlenir, sonra taslak fiş oluşur."
     }
   }
 }

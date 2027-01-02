@@ -13,4 +13,7 @@ export * from './events/accounting.v1.ts'
 export * from './vat-return.ts'
 export * from './recurring.ts'
 export * from './cost-center-report.ts'
+export * from './period-close.ts'
+export * from './tax-calendar.ts'
+export * from './opening.ts'
 // atlas:exports

@@ -9,15 +9,18 @@
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entry-form' }, ...(doc ? [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] }] : []),
       ...(canPost && editable ? [{ caption: 'Süreç', items: [{ text: 'Kaydet ve kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'entry-form', attributes: { name: 'intent', value: 'post' } }] }] : []),
       ...(canPost && !editable ? [{ caption: 'Süreç', items: [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'act-post' }] }] : []),
-      ...(canReverse ? [{ caption: 'Süreç', items: [{ text: 'Ters kaydet', icon: 'ti ti-arrow-back-up', href: '#reverse' }] }] : [])
+      ...(canReverse ? [{ caption: 'Süreç', items: [{ text: 'Ters kaydet', icon: 'ti ti-arrow-back-up', href: '#reverse' }] }] : []),
+      ...(canDelete && !editable ? [{ caption: 'Kayıt', items: [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] }] : []),
+      ...(links.copy ? [{ caption: 'Yeni', items: [{ text: 'Kopyala', icon: 'ti ti-copy', href: links.copy }] }] : [])
     ]
   })
   @if(doc)
-    @if(editable)
+    @if(canDelete)
       <form id="act-delete" method="POST" action="{{ links.act('delete') }}" hidden data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil">
         {{ csrfField() }}
       </form>
-    @elseif(canPost)
+    @end
+    @if(!editable && canPost)
       <form id="act-post" method="POST" action="{{ links.act('post') }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -32,6 +35,13 @@
   @if(noYear)
     @!component('ui::components/alert', { variant: 'warning', message: 'Mali yıl açılmamış; fiş kaydetmek için önce Dönem › Mali yıllar ve dönemler ekranından mali yılı açın.', layout: 'singleline' })
     <div style="height: 12px"></div>
+  @end
+  @if(tooLong)
+    @!component('ui::components/alert', { variant: 'info', message: 'Fiş 200 satırdan uzun olduğu için bu ekranda düzenlenemez. Tablo yanlışsa taslağı silip düzeltilmiş mizanı yeniden aktarın.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(sourceUrl)
+    <p style="margin: 0 0 12px"><i class="ti ti-link" aria-hidden="true"></i> Kaynak belge: <a href="{{ sourceUrl }}">{{ doc.source.no || 'Belgeyi aç' }}</a></p>
   @end
   @if(approvalUrl)
     <p style="margin: 0 0 12px">Bu fiş onay bekliyor; değiştirmek için <a href="{{ approvalUrl }}">onay talebini</a> geri çekin.</p>

@@ -21,5 +21,21 @@
         @end
       </div>
     @end
+    <section id="tax">
+      @component('ui::components/accordion', { title: 'Vergi takvimi ve hatırlatma', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Mükellefiyet' })
+            @!component('ui::components/select', { name: 'taxpayerType', label: 'Vergi türü', value: values.taxpayerType, options: options.taxpayers, required: true, error: err('taxpayerType') })
+            @!component('ui::components/select', { name: 'withholdingFrequency', label: 'Muhtasar ve prim hizmet beyannamesi', value: values.withholdingFrequency, options: options.withholding, required: true, error: err('withholdingFrequency') })
+            @!component('ui::components/select', { name: 'eLedger', label: 'e-Defter beratı', value: values.eLedger, options: options.eLedger, required: true, error: err('eLedger'), hint: 'Seçilirse elle fişlerin belge bilgisi de ay kapanışında denetlenir.' })
+          @end
+          @component('ui::components/field_group', { title: 'Takvim' })
+            @!component('ui::components/input', { name: 'taxTrackingStart', label: 'Takvimin ilk ayı', value: values.taxTrackingStart, placeholder: 'YYYY-AA', error: err('taxTrackingStart'), hint: 'Bu aydan önceki dönemler izlenmez. Ör. 2027-01. Boşsa takvim kapalıdır.', attributes: { maxlength: 7 } })
+            @!component('ui::components/input', { name: 'taxNoticeDays', label: 'Kaç gün önce hatırlatılsın', value: values.taxNoticeDays, error: err('taxNoticeDays'), hint: '0 yazılırsa yalnızca geciken bildirilir.', attributes: { inputmode: 'numeric' } })
+            @!component('ui::components/select', { name: 'responsibleUserId', label: 'Muhasebe sorumlusu', value: values.responsibleUserId, options: options.users, searchable: true, placeholder: 'Hatırlatma gönderilmez', error: err('responsibleUserId'), hint: 'Yaklaşan beyanname ve fişi oluşmayan işlem bildirimleri bu kişiye gider.' })
+          @end
+        </div>
+      @end
+    </section>
   </form>
 @end

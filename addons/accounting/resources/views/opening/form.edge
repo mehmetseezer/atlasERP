@@ -1,0 +1,80 @@
+{{-- Genel muhasebe · Kurulum · Açılış bakiyeleri (ADR-0082) --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Açılış bakiyeleri', active: true }],
+    groups: [{ caption: 'Aktarım', items: [{ text: 'Denetle', icon: 'ti ti-checklist', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'opening-form', attributes: { name: 'intent', value: 'preview' } }, ...(ready ? [{ text: 'Taslak fişi oluştur', icon: 'ti ti-file-plus', variant: 'primary', type: 'submit', form: 'opening-form', attributes: { name: 'intent', value: 'import' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Açılış bakiyeleri', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Açılış bakiyeleri' }] })
+  @include('accounting::partials/_messages')
+  <form id="opening-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Eski programın mizanı', open: !preview || !!preview.problem })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tablo' })
+          @!component('ui::components/datepicker', { name: 'date', label: 'Açılış tarihi', value: values.date, required: true, error: err('date') })
+          @!component('ui::components/textarea', { name: 'content', label: 'Excel’den yapıştırın', value: values.content, rows: 8, error: err('content'), placeholder: 'Hesap kodu	Hesap adı	Borç bakiye	Alacak bakiye' })
+          <div class="ax-field">
+            <div class="ax-field__top"><label for="file" class="ax-field__label">ya da CSV dosyası yükleyin</label></div>
+            <input id="file" name="file" type="file" accept=".csv,.txt" class="ax-file" />
+            @if(err('file'))
+              <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ err('file') }}</span></p>
+            @end
+          </div>
+        @end
+        @component('ui::components/field_group', { title: 'Nasıl çalışır' })
+          <ul class="ax-muted" style="margin: 0; padding-left: 18px; line-height: 1.7">
+            <li>Mizanı başlık satırıyla birlikte kopyalayın. Hesap kodu ile borç ve alacak bakiye sütunları yeter.</li>
+            <li>Alt hesabı olan üst hesaplar ve toplam satırları atlanır.</li>
+            <li>Hesap planında olmayan alt hesap, en yakın üst hesabına yazılır. Ayrı izlemek istiyorsanız önce hesabı açın.</li>
+            <li>Alıcı ve satıcı satırları cari adıyla ya da “Cari kodu” sütunuyla eşlenir; cariler önceden açılmış olmalı.</li>
+            <li>Önce denetlenir, sonra taslak fiş oluşur. Siz kesinleştirene kadar defter değişmez.</li>
+            <li>Carilerin açık faturaları ile kasa ve banka bakiyeleri finansa ayrıca girilir. Onların eşlenemeyen olaylarını “kapsam dışı” bırakın; bakiye bu fişle zaten gelir.</li>
+          </ul>
+        @end
+      </div>
+    @end
+  </form>
+  @if(preview && preview.problem)
+    @!component('ui::components/alert', { variant: 'danger', message: preview.problem, layout: 'singleline' })
+  @elseif(preview)
+    @if(preview.problemCount)
+      @!component('ui::components/alert', { variant: 'danger', message: preview.problemCount + ' satır eşlenemedi. Cariyi ya da hesabı açıp yeniden denetleyin.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @if(!preview.balanced)
+      @!component('ui::components/alert', { variant: 'warning', message: 'Borç ve alacak toplamı eşit değil. Taslak oluşur ama denkleştirilmeden kesinleşmez.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/accordion', { title: 'Aktarılacak bakiyeler', open: true, summary: [{ label: 'Satır', value: String(preview.count) }, { label: 'Borç', value: preview.totalDebit }, { label: 'Alacak', value: preview.totalCredit }] })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Satır</th>
+          <th scope="col">Eski hesap</th>
+          <th scope="col">Yazılacağı hesap</th>
+          <th scope="col">Cari</th>
+          <th scope="col" class="ax-num">Borç</th>
+          <th scope="col" class="ax-num">Alacak</th>
+        @end
+        @each(r in preview.rows)
+          <tr>
+            <td>{{ r.line }}</td>
+            <td><span class="ax-mono">{{ r.code }}</span> {{ r.name }}</td>
+            <td>
+              <span class="ax-mono">{{ r.account }}</span> {{ r.accountName }}
+              @if(r.problem)
+                <div style="color: var(--ax-danger)">{{ r.problem }}</div>
+              @end
+            </td>
+            <td>{{ r.partner }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ r.debit }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ r.credit }}</td>
+          </tr>
+        @end
+      @end
+      @if(preview.more)
+        <p class="ax-muted" style="margin: 12px 0 0">İlk 500 satır gösteriliyor; {{ preview.more }} satır daha aktarılacak.</p>
+      @end
+    @end
+  @end
+@end

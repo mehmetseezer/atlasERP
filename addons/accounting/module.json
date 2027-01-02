@@ -28,6 +28,7 @@
     "navigation",
     "migrations",
     "events",
+    "jobs",
     "extensions"
   ],
   "data": {
@@ -75,6 +76,10 @@
       },
       {
         "name": "accounting_recurring_entries",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_tax_filings",
         "scope": "company"
       }
     ]

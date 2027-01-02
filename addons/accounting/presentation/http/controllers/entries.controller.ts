@@ -16,6 +16,7 @@ import {
   type JournalLineInput,
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
+import { sourceHref } from '../source-links.ts'
 import { DOCUMENT_TYPE, ENTRY_STATUS, ENTRY_TYPE, PENDING_APPROVAL, toOptions } from '../labels.ts'
 
 const LINE_KEYS = [
@@ -37,6 +38,8 @@ type Extra = { failure?: FormFailure; saved?: string }
 
 /** Yeni fişte ve her kaydetmeden sonra formun sonuna eklenen boş satır */
 const BLANK_ROWS = 5
+/** Aktarılan açılış fişi bundan uzun olabilir; formda düzenlenmez, kesinleştirilir ya da silinir. */
+const MAX_LINES = 200
 const blank = (): LineValues => Object.fromEntries(LINE_KEYS.map((k) => [k, ''])) as LineValues
 
 // --- Liste --------------------------------------------------------------------------------------
@@ -173,7 +176,8 @@ async function form(
     ctx.queries.ask(ListFiscalYears, {}).catch(() => []),
   ])
   const pending = Boolean(doc?.approvalRequestId)
-  const editable = canCreate && !pending && (!doc || doc.status === 'draft')
+  const draft = canCreate && !pending && (!doc || doc.status === 'draft')
+  const editable = draft && values.lines.length <= MAX_LINES
   const lookups = editable ? await ctx.queries.ask(GetEntryLookups, {}) : undefined
   const linked = (r: { id: string; number: string } | null) =>
     r ? { number: r.number, href: ctx.url('entries.show', { id: r.id }) } : null
@@ -183,6 +187,9 @@ async function form(
       doc: doc ?? null,
       values: { ...values, lines: editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : [] },
       editable,
+      canDelete: draft && !!doc,
+      tooLong: draft && !editable,
+      sourceUrl: doc?.source ? sourceHref(doc.source, doc.description) : '',
       canPost: canPost && !pending && (doc ? doc.status === 'draft' : canCreate),
       canReverse: canReverse && doc?.status === 'posted' && !doc.reversalOf && (!doc.source || doc.source.type === 'recurring'),
       noYear: !doc && years.length === 0,
@@ -221,6 +228,7 @@ async function form(
       },
       links: {
         index: ctx.url('entries.index'),
+        copy: doc && canCreate && doc.lines.length <= MAX_LINES && doc.type !== 'closing' ? `${ctx.url('entries.new')}?copy=${doc.id}` : '',
         periods: ctx.url('periods.index'),
         action: doc ? ctx.url('entries.update', { id: doc.id }) : ctx.url('entries.store'),
         act: (action: string) => (doc ? ctx.url('entries.act', { id: doc.id, action }) : ''),
@@ -232,13 +240,22 @@ async function form(
 
 const SAVED: Record<string, string> = translated({
   saved: 'Taslak fiş kaydedildi.',
+  opening: 'Açılış bakiyeleri taslak fiş olarak aktarıldı. Denetleyip kesinleştirin.',
   post: 'Fiş kesinleşti.',
   approval: 'Fiş onaya gönderildi; onaylanınca kesinleşir.',
   reverse: 'Ters fiş oluşturuldu ve kesinleşti.',
 })
 
-export const create = (ctx: HttpRequestContext) =>
-  form(ctx, undefined, { type: 'general', date: localDate(new Date()), description: '', lines: [] }, {})
+/** `?copy=`: satırlar eski fişten gelir; tarih bugündür, belge bilgisi ve kur taşınmaz. */
+export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const date = localDate(new Date())
+  const id = str(ctx.query.copy)
+  if (!id) return form(ctx, undefined, { type: 'general', date, description: '', lines: [] }, {})
+  const source = await load(ctx, id)
+  const { type, description, lines } = valuesOf(source)
+  const copied = lines.map((l) => ({ ...l, rate: '', documentType: '', documentNo: '', documentDate: '' }))
+  return form(ctx, undefined, { type: type === 'closing' || type === 'opening' ? 'general' : type, date, description: source.reversalOf ? '' : description, lines: copied }, { saved: __('{number} fişinin satırları kopyalandı; kaydedince yeni bir taslak oluşur.', { number: source.number || __('Taslak') }) })
+}
 
 const load = (ctx: HttpRequestContext, id: string) => ctx.queries.ask(GetJournalEntry, { id })
 

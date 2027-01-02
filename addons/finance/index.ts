@@ -53,6 +53,7 @@ import { cashFlowQueryHandlers } from './application/cash-flow.ts'
 import { balanceLetterCommandHandlers, balanceLetterQueryHandlers } from './application/balance-letters.ts'
 import { collectionCommandHandlers, collectionQueryHandlers } from './application/collections.ts'
 import { paymentReminderCommandHandlers, paymentReminderQueryHandlers } from './application/payment-reminder.ts'
+import { monthEndHandlers } from './application/month-end.ts'
 import { payableCommandHandlers, payableQueryHandlers } from './application/payables.ts'
 import { plannedPaymentCommandHandlers, plannedPaymentQueryHandlers } from './application/planned-payments.ts'
 import { financeReminderHandlers, financeReminders } from './application/daily-reminders.ts'
@@ -140,6 +141,7 @@ export default defineModule({
       ...collectionQueryHandlers(deps),
       ...paymentReminderQueryHandlers(deps),
       ...payableQueryHandlers(deps),
+      ...monthEndHandlers(deps),
       ...plannedPaymentQueryHandlers(deps),
       // atlas:queries
     ]
