@@ -200,6 +200,8 @@ export interface InvoiceDto {
   readonly source: InvoiceSourceDto | null
   readonly approvalRequestId: string | null
   readonly cancelReason: string
+  /** Ödemesi durdurulan alış faturasının nedeni; boşsa ödenebilir */
+  readonly holdReason: string
   /** `skip`: e-belge kullanan şirkette de bu fatura e-belgeye çevrilmez */
   readonly edocumentPolicy: EDocumentPolicyDto
   readonly notes: string

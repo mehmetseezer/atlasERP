@@ -52,6 +52,8 @@ const SOURCE: Record<string, string> = translated({
   'pos.shift': 'Kasa vardiyası',
   'fleet.fuel-log': 'Yakıt kaydı',
   'fleet.service': 'Araç servisi',
+  'logistics.order': 'Nakliye siparişi',
+  'logistics.trip': 'Nakliye seferi',
   'assets.disposal': 'Sabit kıymet çıkışı',
 })
 export const sourceLabel = (type: string): string => SOURCE[type] ?? __('Bağlı belge')

@@ -27,6 +27,7 @@
       title: partner ? partner.name : doc.partnerName,
       variant: doc.status === 'posted' ? 'primary' : 'neutral',
       badge: badge,
+      steps: steps,
       meta: [
         { icon: 'ti ti-calendar', text: text.date },
         { icon: 'ti ti-calendar-due', text: 'Vade ' + text.due },
@@ -56,6 +57,11 @@
   @end
   <div class="ax-workarea">
     <div class="ax-workarea__main">
+      @if(todos.length)
+        @component('ui::components/card', { title: 'Sırada ne var', flush: true })
+          @include('finance::partials/_todos')
+        @end
+      @end
       <form id="header-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(doc)
@@ -246,6 +252,25 @@
           @component('ui::components/accordion', { title: p.title, open: true })
             <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
           @end
+        @end
+        @if(actions.some((a) => a.href === '#hold'))
+          <section id="hold">
+            @component('ui::components/accordion', { title: 'Ödemeyi durdur', open: !!err('holdReason') || !!err('hold') })
+              <p class="ax-muted" style="margin: 0 0 12px">Mal eksik geldi, fiyat tutmuyor ya da iade bekleniyorsa fatura ödenmesin. Ödeme önerisine girmez, otomatik kapanmaz; yeniden açana kadar ödeneceklerde "durduruldu" görünür.</p>
+              <form method="POST" action="{{ links.act('hold') }}">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ doc.version }}" />
+                <div class="ax-form-grid">
+                  @component('ui::components/field_group', { title: 'Neden' })
+                    @!component('ui::components/textarea', { name: 'holdReason', label: 'Durdurma nedeni', rows: 2, required: true, error: err('holdReason') })
+                    <div>
+                      @!component('ui::components/button', { text: 'Ödemeyi durdur', icon: 'ti ti-player-pause', variant: 'secondary', type: 'submit' })
+                    </div>
+                  @end
+                </div>
+              </form>
+            @end
+          </section>
         @end
         @if(actions.some((a) => a.href === '#cancel'))
           <section id="cancel">

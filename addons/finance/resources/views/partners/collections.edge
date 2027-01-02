@@ -1,0 +1,60 @@
+{{-- Finans · Tahsilat takibi: bugün kim aranacak, kim ne söz verdi (ADR-0081) --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.payment-posted.v1', 'finance.payment-cancelled.v1', 'finance.invoice-posted.v1'] })
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Tahsilat takibi', active: true }], groups: [{ caption: 'Görünüm', items: [{ text: 'Yaşlandırma', icon: 'ti ti-calendar-due', href: links.aging }] }] })
+  @!component('ui::components/page_header', { title: 'Tahsilat takibi', breadcrumbs: [{ label: 'Finans' }, { label: 'Tahsilat ve ödeme' }, { label: 'Tahsilat takibi' }], view: { label: active, items: views } })
+  <div class="ax-tiles" style="margin-bottom: 16px">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Müşteri</th>
+        <th scope="col">Telefon</th>
+        <th scope="col" class="ax-num">Vadesi geçen (TRY)</th>
+        <th scope="col" class="ax-num">En eski gecikme</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Son görüşme</th>
+        <th scope="col">Sıradaki gün</th>
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a> <span class="ax-muted">{{ r.code }}</span></td>
+          <td style="white-space: nowrap">
+            @if(r.tel)
+              <a href="tel:{{ r.tel }}">{{ r.phone }}</a>
+            @else
+              <span class="ax-muted">Kartta yok</span>
+            @end
+          </td>
+          <td class="ax-num">
+            {{ r.overdue }}
+            @if(r.unapplied)
+              <small class="ax-muted" style="display: block">bağlanmamış {{ r.unapplied }}</small>
+            @end
+          </td>
+          <td class="ax-num">{{ r.days }} gün</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td>
+            @if(r.last)
+              {{ r.last }} <small class="ax-muted" style="display: block">{{ [r.lastDate, r.lastNote].filter(Boolean).join(' · ') }}</small>
+            @end
+          </td>
+          <td style="white-space: nowrap">{{ r.next }}</td>
+          <td style="text-align: right">
+            @!component('ui::components/button', { text: canNote ? 'Görüşme yaz' : 'Cariyi aç', href: r.href + (canNote ? '#collection' : ''), variant: 'secondary', size: 'sm' })
+          </td>
+        </tr>
+      @end
+    @end
+  @elseif(any)
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Bu görünümde müşteri yok', description: 'Gecikmiş alacakların tümünü görünüm seçiciden açabilirsiniz.' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Vadesi geçmiş alacak yok', description: 'Bir faturanın vadesi geçince müşterisi burada aranacaklar listesine girer.' })
+  @end
+@end

@@ -328,6 +328,7 @@ const FLOW: ReadonlyArray<{ key: CashFlowKindDto; label: string; sign: '+' | '�
   { key: 'payables', label: 'Satıcı borçları', sign: '−' },
   { key: 'instruments_out', label: 'Verilen çek, senet', sign: '−' },
   { key: 'requests', label: 'Ödeme talepleri', sign: '−' },
+  { key: 'planned', label: 'Düzenli ödemeler', sign: '−' },
 ])
 const flowFilter = (ctx: HttpRequestContext) => ({
   unit: ctx.query.unit === 'month' ? ('month' as const) : ('week' as const),

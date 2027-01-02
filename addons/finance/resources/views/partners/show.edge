@@ -1,79 +1,140 @@
 @let(err = (key) => failure && failure.fields[key])
 @let(undoUrl = canSettle ? links.undo : null)
-{{-- Finans · Cari ekstre (açılış, hareketler, yürüyen bakiye, kapanış) --}}
+@let(nerr = (key) => collection && collection.failure && collection.failure.fields[key])
+@let(nv = collection ? collection.values : {})
+{{-- Finans · Cari: bakiye ve risk, sırada ne var, tahsilat görüşmeleri, açık kalemler, ekstre (ADR-0081) --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Cari ekstre', active: true }], groups: [{ caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }] })
-  @!component('ui::components/page_header', {
-    title: s.partnerName || s.partnerId,
-    breadcrumbs: [{ label: 'Finans' }, { label: 'Cari hesaplar', url: links.index }, { label: 'Cari ekstre' }],
-    meta: [{ text: s.partnerCode }, { text: text.period }, { text: s.currencyCode }]
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.payment-posted.v1', 'finance.payment-cancelled.v1', 'finance.invoice-posted.v1'] })
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Cari hesap', active: true }],
+    groups: [
+      ...(links.receipt || links.payment ? [{ caption: 'Para', items: [...(links.receipt ? [{ text: 'Tahsilat al', icon: 'ti ti-arrow-down', variant: 'primary', href: links.receipt }] : []), ...(links.payment ? [{ text: 'Ödeme yap', icon: 'ti ti-arrow-up', variant: links.receipt ? 'secondary' : 'primary', href: links.payment }] : [])] }] : []),
+      ...(collection && collection.canNote ? [{ caption: 'Takip', items: [{ text: 'Görüşme yaz', icon: 'ti ti-phone', href: '#collection' }, ...(email ? [{ text: 'Hatırlatma gönder', icon: 'ti ti-mail', href: '#email' }] : [])] }] : []),
+      { caption: 'Veri', items: [...(links.pdf ? [{ text: 'Açık fatura listesi', icon: 'ti ti-file-type-pdf', href: links.pdf, attributes: { 'data-turbo': 'false', download: '' } }] : []), { text: 'Ekstreyi dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
+    ]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: a.code,
+    title: a.name || s.partnerName || s.partnerId,
+    badge: a.badge,
+    meta: [
+      ...(a.role ? [{ icon: 'ti ti-users', text: a.role }] : []),
+      ...(a.phone ? [{ icon: 'ti ti-phone', text: a.phone }] : []),
+      ...(a.averageDelay ? [{ icon: 'ti ti-clock', text: a.averageDelay }] : [])
+    ],
+    figs: [{ label: 'Bakiye', value: a.balance, sub: a.balanceSide }, ...(a.limit ? [{ label: 'Kredi limiti', value: a.limit, sub: 'Kullanılan ' + a.exposure }] : [])]
   })
   @include('finance::partials/_messages')
-  <form method="GET" action="{{ links.self }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
-    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
-    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
-    @if(currencies.length || currency)
-      @!component('ui::components/select', { name: 'currency', label: 'Para birimi', value: currency, options: currencyOptions, placeholder: 'Tümü (TRY karşılığı)' })
-    @end
-    @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', variant: 'secondary', type: 'submit' })
-  </form>
-  @!component('ui::components/kv_list', { items: [
-    { label: 'Açılış bakiyesi', value: text.opening },
-    { label: 'Dönem borç', value: text.debit },
-    { label: 'Dönem alacak', value: text.credit },
-    { label: 'Kapanış bakiyesi', value: text.closing }
-  ] })
-  <div style="height: 12px"></div>
-  @if(currencies.length)
-    @component('ui::components/data_table', { columnFilters: false })
-      @slot('header')
-        <th scope="col">Para birimi</th>
-        <th scope="col" class="ax-num">Açılış</th>
-        <th scope="col" class="ax-num">Borç</th>
-        <th scope="col" class="ax-num">Alacak</th>
-        <th scope="col" class="ax-num">Kapanış</th>
+  @if(tiles.length)
+    <div class="ax-tiles" style="margin-bottom: 16px">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
       @end
-      @each(c in currencies)
-        <tr>
-          <td class="ax-mono">{{ c.code }}</td>
-          <td class="ax-num" style="white-space: nowrap">{{ c.opening }}</td>
-          <td class="ax-num">{{ c.debit }}</td>
-          <td class="ax-num">{{ c.credit }}</td>
-          <td class="ax-num" style="white-space: nowrap">{{ c.closing }}</td>
-        </tr>
-      @end
-    @end
-    <div style="height: 12px"></div>
+    </div>
   @end
-  @if(entries.length)
-    @component('ui::components/data_table', { columnFilters: false })
-      @slot('header')
-        <th scope="col">Tarih</th>
-        <th scope="col">Belge</th>
-        <th scope="col">Açıklama</th>
-        <th scope="col">Vade</th>
-        <th scope="col" class="ax-num">Borç</th>
-        <th scope="col" class="ax-num">Alacak</th>
-        <th scope="col" class="ax-num">Döviz</th>
-        <th scope="col" class="ax-num">Bakiye</th>
-      @end
-      @each(e in entries)
-        <tr>
-          <td style="white-space: nowrap">{{ e.dateText }}</td>
-          <td style="white-space: nowrap">{{ e.docText }} <span class="ax-mono">{{ e.docNo }}</span></td>
-          <td>{{ e.description }}</td>
-          <td style="white-space: nowrap">{{ e.dueText }}</td>
-          <td class="ax-num">{{ e.debitText }}</td>
-          <td class="ax-num">{{ e.creditText }}</td>
-          <td class="ax-num" style="white-space: nowrap">{{ e.fx }}</td>
-          <td class="ax-num" style="white-space: nowrap">{{ e.balanceText }}</td>
-        </tr>
-      @end
+  <div class="ax-workarea">
+  <div class="ax-workarea__main">
+  @if(todos.length)
+    @component('ui::components/card', { title: 'Sırada ne var', flush: true })
+      @include('finance::partials/_todos')
     @end
-  @else
-    <p class="ax-muted">Bu dönemde hareket yok.</p>
   @end
-  <div class="ax-workarea__main" style="margin-top: 16px">
+  @if(collection)
+    <section id="collection">
+      @component('ui::components/accordion', { title: 'Tahsilat görüşmeleri', open: collection.open, summary: [{ label: 'Görüşme', value: String(collection.notes.length) }] })
+        @if(collection.failure)
+          @!component('ui::components/alert', { variant: 'danger', message: collection.failure.message, layout: 'singleline' })
+          <div style="height: 12px"></div>
+        @end
+        @if(collection.canNote)
+          <form method="POST" action="{{ links.note }}" style="margin-bottom: 16px">
+            {{ csrfField() }}
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'Görüşme' })
+                @!component('ui::components/select', { name: 'result', label: 'Sonuç', value: nv.result, options: collection.results, required: true, error: nerr('result') })
+                @!component('ui::components/select', { name: 'channel', label: 'Nasıl görüşüldü', value: nv.channel, options: collection.channels, required: true, error: nerr('channel') })
+                @!component('ui::components/input', { name: 'contactName', label: 'Görüşülen kişi', value: nv.contactName, error: nerr('contactName') })
+              @end
+              @component('ui::components/field_group', { title: 'Sıradaki adım' })
+                <fieldset data-when="result" data-when-in="promised" {{ nv.result === 'promised' ? '' : 'hidden disabled' }}>
+                  @!component('ui::components/datepicker', { name: 'promiseDate', label: 'Ödeyeceği gün', value: nv.promiseDate, error: nerr('promiseDate'), hint: 'O gün para gelmezse müşteri yeniden aranacaklara düşer.' })
+                  @!component('ui::components/input', { name: 'promiseAmount', label: 'Ödeyeceği tutar (TRY)', value: nv.promiseAmount, error: nerr('promiseAmount'), hint: 'Boşsa vadesi geçenin tamamı: ' + collection.overdue, attributes: { inputmode: 'decimal' } })
+                </fieldset>
+                <fieldset data-when="result" data-when-in="follow_up,unreachable,disputed" {{ nv.result && nv.result !== 'promised' ? '' : 'hidden disabled' }}>
+                  @!component('ui::components/datepicker', { name: 'followUpOn', label: 'Yeniden aranacak gün', value: nv.followUpOn, error: nerr('followUpOn'), hint: 'Boşsa ayarlardaki süre kadar sonra.' })
+                </fieldset>
+                @!component('ui::components/textarea', { name: 'note', id: 'note-text', label: 'Not', value: nv.note, rows: 2, error: nerr('note') })
+                <div>
+                  @!component('ui::components/button', { text: 'Görüşmeyi kaydet', icon: 'ti ti-check', variant: 'primary', type: 'submit' })
+                </div>
+              @end
+            </div>
+          </form>
+        @end
+        @if(collection.notes.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Tarih</th>
+              <th scope="col">Sonuç</th>
+              <th scope="col">Görüşülen</th>
+              <th scope="col">Not</th>
+              <th scope="col">Sıradaki gün</th>
+              <th scope="col">Yazan</th>
+            @end
+            @each(n in collection.notes)
+              <tr>
+                <td style="white-space: nowrap">{{ n.date }}</td>
+                <td>
+                  {{ n.result }}
+                  @if(n.kept)
+                    @!component('ui::components/badge', { text: n.kept.text, variant: n.kept.variant })
+                  @end
+                </td>
+                <td>{{ n.who }}</td>
+                <td>{{ n.note }}</td>
+                <td style="white-space: nowrap">{{ n.next }}</td>
+                <td>{{ n.user }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Henüz görüşme yazılmadı.</p>
+        @end
+      @end
+    </section>
+  @end
+  @if(email)
+    <section id="email">
+      @component('ui::components/accordion', { title: 'Ödeme hatırlatması gönder', open: email.open })
+        @if(!email.canSend)
+          <p class="ax-muted" style="margin: 0">Bu kurulumda e-posta gönderimi kapalı. Sistem yöneticisi ATLAS_MAIL_TRANSPORT ayarını açınca hatırlatma buradan gönderilir; açık fatura listesini PDF olarak indirip kendiniz de gönderebilirsiniz.</p>
+        @else
+          @if(email.failure)
+            @!component('ui::components/alert', { variant: 'danger', message: email.failure.message, layout: 'singleline' })
+            <div style="height: 12px"></div>
+          @end
+          <form method="POST" action="{{ links.reminder }}">
+            {{ csrfField() }}
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'İleti' })
+                @!component('ui::components/input', { name: 'recipient', id: 'email-recipient', label: 'Alıcı', type: 'email', value: email.recipient, required: true, error: email.failure && email.failure.fields.recipient })
+                @!component('ui::components/input', { name: 'subject', id: 'email-subject', label: 'Konu', value: email.subject, required: true, error: email.failure && email.failure.fields.subject })
+                <div>
+                  @!component('ui::components/button', { text: 'Gönder', icon: 'ti ti-mail-forward', variant: 'primary', type: 'submit' })
+                </div>
+              @end
+              @component('ui::components/field_group', { title: 'Metin' })
+                @!component('ui::components/textarea', { name: 'body', id: 'email-body', label: 'İleti metni', rows: 9, value: email.body, required: true, error: email.failure && email.failure.fields.body })
+                <p class="ax-muted" style="margin: 0">Açık fatura listesi PDF olarak eklenir. Yanıtlar kendi e-posta adresinize gelir.</p>
+              @end
+            </div>
+          </form>
+        @end
+      @end
+    </section>
+  @end
   <section id="open-items">
     @component('ui::components/accordion', { title: 'Açık kalemler', open: true, summary: [{ label: 'Kalem', value: String(openItems.length) }] })
       @if(openItems.length)
@@ -83,6 +144,7 @@
             <th scope="col">Vade</th>
             <th scope="col" class="ax-num">Açık borç</th>
             <th scope="col" class="ax-num">Açık alacak</th>
+            <th scope="col" aria-label="İşlem"></th>
           @end
           @each(i in openItems)
             <tr>
@@ -94,9 +156,14 @@
                   <span class="ax-mono">{{ i.no }}</span>
                 @end
               </td>
-              <td style="white-space: nowrap">{{ i.due }}</td>
+              <td style="white-space: nowrap{{ i.late ? '; color: var(--ax-danger)' : '' }}">{{ i.due }}</td>
               <td class="ax-num" style="white-space: nowrap">{{ i.debit }}</td>
               <td class="ax-num" style="white-space: nowrap">{{ i.credit }}</td>
+              <td style="text-align: right">
+                @if(i.pay)
+                  @!component('ui::components/button', { text: i.payText, href: i.pay, variant: 'subtle', size: 'sm' })
+                @end
+              </td>
             </tr>
           @end
         @end
@@ -125,9 +192,101 @@
       @end
     @end
   </section>
+  <section id="statement">
+    @component('ui::components/accordion', { title: 'Cari ekstre', open: true, summary: [{ label: 'Dönem', value: text.period }, { label: 'Kapanış', value: text.closing }] })
+      <form method="GET" action="{{ links.self }}#statement" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+        @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+        @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+        @if(currencies.length || currency)
+          @!component('ui::components/select', { name: 'currency', label: 'Para birimi', value: currency, options: currencyOptions, placeholder: 'Tümü (TRY karşılığı)' })
+        @end
+        @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', variant: 'secondary', type: 'submit' })
+      </form>
+      @!component('ui::components/kv_list', { items: [
+        { label: 'Açılış bakiyesi', value: text.opening },
+        { label: 'Dönem borç', value: text.debit },
+        { label: 'Dönem alacak', value: text.credit },
+        { label: 'Kapanış bakiyesi', value: text.closing }
+      ] })
+      <div style="height: 12px"></div>
+      @if(currencies.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Para birimi</th>
+            <th scope="col" class="ax-num">Açılış</th>
+            <th scope="col" class="ax-num">Borç</th>
+            <th scope="col" class="ax-num">Alacak</th>
+            <th scope="col" class="ax-num">Kapanış</th>
+          @end
+          @each(c in currencies)
+            <tr>
+              <td class="ax-mono">{{ c.code }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ c.opening }}</td>
+              <td class="ax-num">{{ c.debit }}</td>
+              <td class="ax-num">{{ c.credit }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ c.closing }}</td>
+            </tr>
+          @end
+        @end
+        <div style="height: 12px"></div>
+      @end
+      @if(entries.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Tarih</th>
+            <th scope="col">Belge</th>
+            <th scope="col">Açıklama</th>
+            <th scope="col">Vade</th>
+            <th scope="col" class="ax-num">Borç</th>
+            <th scope="col" class="ax-num">Alacak</th>
+            @if(hasFx)
+              <th scope="col" class="ax-num">Döviz</th>
+            @end
+            <th scope="col" class="ax-num">Bakiye</th>
+          @end
+          @each(e in entries)
+            <tr>
+              <td style="white-space: nowrap">{{ e.dateText }}</td>
+              <td style="white-space: nowrap">{{ e.docText }} <span class="ax-mono">{{ e.docNo }}</span></td>
+              <td>{{ e.description }}</td>
+              <td style="white-space: nowrap">{{ e.dueText }}</td>
+              <td class="ax-num">{{ e.debitText }}</td>
+              <td class="ax-num">{{ e.creditText }}</td>
+              @if(hasFx)
+                <td class="ax-num" style="white-space: nowrap">{{ e.fx }}</td>
+              @end
+              <td class="ax-num" style="white-space: nowrap">{{ e.balanceText }}</td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted">Bu dönemde hareket yok.</p>
+      @end
+    @end
+  </section>
   @if(settlements.length)
     @component('ui::components/accordion', { title: 'Kapatmalar', open: false, summary: [{ label: 'Kapatma', value: String(settlements.length) }] })
       @include('finance::partials/_settlements')
+    @end
+  @end
+  </div>
+  @component('ui::components/factbox_pane', { boxes: [{ id: 'contact', title: 'İletişim' }, { id: 'habit', title: 'Ödeme alışkanlığı ve risk' }] })
+    @slot('contact')
+      @!component('ui::components/kv_list', { items: [
+        { label: 'Muhatap', value: a.contact || 'Kartta yok' },
+        { label: 'Telefon', value: a.phone || 'Kartta yok' },
+        { label: 'E-posta', value: a.email || 'Kartta yok' },
+        ...(a.salesRep ? [{ label: 'Satış temsilcisi', value: a.salesRep }] : [])
+      ] })
+    @end
+    @slot('habit')
+      @!component('ui::components/kv_list', { items: [
+        { label: 'Ödeme alışkanlığı', value: a.averageDelay || 'Kapanan fatura yok' },
+        { label: 'Son tahsilat', value: a.lastReceipt || 'Yok' },
+        ...(a.cheques ? [{ label: 'Tahsil edilmemiş çek, senet', value: a.cheques }] : []),
+        { label: 'Toplam risk', value: a.exposure },
+        { label: 'Kredi limiti', value: a.limit || 'Tanımlı değil' }
+      ] })
     @end
   @end
   </div>

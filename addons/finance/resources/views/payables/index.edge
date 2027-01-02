@@ -1,0 +1,80 @@
+{{-- Finans · Ödenecekler: fatura, talep, çek ve düzenli ödemeler vade sırasıyla, ödendikçe kalan parayla (ADR-0081) --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.invoice-posted.v1', 'finance.payment-posted.v1', 'finance.cash-entry-posted.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ödenecekler', active: true }],
+    groups: [{ caption: 'Ödeme', items: [...(canRun ? [{ text: 'Ödeme önerisi hazırla', icon: 'ti ti-list-check', variant: 'primary', href: links.run }] : []), { text: 'Düzenli ödemeler', icon: 'ti ti-calendar-repeat', href: links.planned }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Ödenecekler', breadcrumbs: [{ label: 'Finans' }, { label: 'Tahsilat ve ödeme' }, { label: 'Ödenecekler' }], meta: [{ text: until + ' gününe kadar' }, { text: rows.length + ' ödeme' }], view: { label: active, items: views } })
+  @if(warning)
+    @!component('ui::components/alert', { variant: 'warning', message: warning, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-tiles" style="margin-bottom: 16px">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Vade</th>
+        <th scope="col">Kime</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Belge</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Tutar</th>
+        @if(showRemaining)
+          <th scope="col" class="ax-num">Ödenince kalan (TRY)</th>
+        @end
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap">{{ r.due }}</td>
+          <td>
+            @if(r.partnerHref)
+              <a href="{{ r.partnerHref }}">{{ r.title }}</a>
+            @else
+              {{ r.title }}
+            @end
+            @if(r.hold)
+              <small class="ax-muted" style="display: block">{{ r.hold }}</small>
+            @end
+          </td>
+          <td style="white-space: nowrap">{{ r.kind }}</td>
+          <td>
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.docNo || 'Aç' }}</a>
+            @else
+              {{ r.docNo }}
+            @end
+          </td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td class="ax-num" style="white-space: nowrap">
+            {{ r.amount }}
+            @if(r.local)
+              <small class="ax-muted" style="display: block">{{ r.local }}</small>
+            @end
+          </td>
+          @if(showRemaining)
+            <td class="ax-num" style="white-space: nowrap{{ r.low ? '; color: var(--ax-danger)' : '' }}">{{ r.remaining }}</td>
+          @end
+          <td style="text-align: right">
+            @if(r.action)
+              @!component('ui::components/button', { text: r.action.text, href: r.action.href, variant: 'secondary', size: 'sm' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Döviz bugünün kuruyla çevrilir. Ödemesi durdurulan fatura kalan paradan düşülmez; beklenen tahsilatlar nakit akış raporundadır.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Bu sürede ödenecek bir şey yok', description: 'Kesinleşen alış faturaları, ödeme talepleri, verilen çekler ve düzenli ödemeler vadesi yaklaşınca burada sıralanır.' })
+  @end
+  @if(hidden)
+    <p class="ax-muted" style="margin: 8px 0 0">Görme izniniz olmadığı için listeye katılmayanlar: {{ hidden }}.</p>
+  @end
+@end

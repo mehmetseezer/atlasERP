@@ -174,6 +174,12 @@ export interface FinanceSettingsDto {
   readonly bankMatchDays: number
   /** Ekstre tutarı ile fatura açık tutarı arasında öneride kabul edilen fark */
   readonly bankMatchTolerance: string
+  /** Gün yazılmayan tahsilat görüşmesinden kaç gün sonra müşteri yeniden aranır */
+  readonly collectionFollowDays: number
+  /** Düzenli ödemeden kaç gün önce bildirim gider; 0 kapatır */
+  readonly plannedNoticeDays: number
+  /** Satış temsilcisi olmayan müşterinin vadesi geçen faturası ve düzenli ödemeler bu kullanıcıya bildirilir */
+  readonly collectionOwnerUserId: string | null
   readonly version: number
 }
 
@@ -233,6 +239,10 @@ export const UpdateFinanceSettings = defineCommand<
     readonly instrumentOwnerUserId?: string
     readonly bankMatchDays?: number
     readonly bankMatchTolerance?: string
+    readonly collectionFollowDays?: number
+    readonly plannedNoticeDays?: number
+    /** Boş metin seçimi kaldırır */
+    readonly collectionOwnerUserId?: string
     readonly version: number
   },
   FinanceSettingsDto

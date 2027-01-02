@@ -82,5 +82,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0078](0078-nakliye-tekrar-eden-is.md) | Hat fiyatı işe yazılır, düzenli iş örnek işten açılır, irsaliye şartı ayardır | Öneri |
 | [0079](0079-depo-isi-ve-yoldaki-mal.md) | Depolar arası mal yoldayken yolda görünür; fire fişi onayla düşer, emir ve çalışma alanı sıradaki işi söyler | Öneri |
 | [0080](0080-nakliye-saha-isleri.md) | Müşteri takip sayfası, şoförün paylaştığı konum, basılı belgeler, hasar kaydı ve tehlikeli madde | Öneri |
+| [0081](0081-finans-gunun-isi.md) | Finans günün işini söyler; tahsilat takibi, ödenecekler, ödemesi durdurulan fatura, düzenli ödemeler | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

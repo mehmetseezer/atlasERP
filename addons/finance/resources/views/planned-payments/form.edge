@@ -1,0 +1,114 @@
+{{-- Finans · Düzenli ödeme kaydı: plan, bu dönemi öde, bu dönemi geç (ADR-0081) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(perr = (key) => pay && pay.failure && pay.failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Düzenli ödeme' : 'Yeni düzenli ödeme', active: true }],
+    groups: [
+      ...(canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: pay ? 'secondary' : 'primary', type: 'submit', form: 'planned-form' }, ...(doc ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [])] }] : []),
+      ...(canManage && open ? [{ caption: 'Bu dönem', items: [...(pay ? [{ text: 'Öde', icon: 'ti ti-cash', href: '#pay' }] : []), { text: 'Bu dönemi geç', icon: 'ti ti-arrow-right', type: 'submit', form: 'act-skip' }] }] : [])
+    ]
+  })
+  @if(doc && canManage)
+    <form id="act-skip" method="POST" action="{{ links.act('skip') }}" hidden data-confirm="Bu dönem için fiş yazılmaz, plan sonraki güne geçer." data-confirm-title="Bu dönemi geç">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    </form>
+    <form id="act-delete" method="POST" action="{{ links.act('delete') }}" hidden data-confirm="Plan silinir; ödenmiş fişler kalır." data-confirm-title="Düzenli ödemeyi sil">
+      {{ csrfField() }}
+    </form>
+  @end
+  @if(doc)
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', {
+      number: kindText,
+      title: doc.name,
+      badge: badge,
+      variant: open ? 'primary' : 'neutral',
+      meta: [{ icon: 'ti ti-calendar-repeat', text: text.frequency }, ...(text.about ? [{ icon: 'ti ti-tag', text: text.about }] : []), ...(text.account ? [{ icon: 'ti ti-wallet', text: text.account }] : [])],
+      figs: [{ label: 'Sıradaki ödeme', value: open ? text.due : 'Yok', sub: text.amount }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni düzenli ödeme', breadcrumbs: [{ label: 'Finans' }, { label: 'Düzenli ödemeler', url: links.index }, { label: 'Yeni' }], meta: [{ text: kindText }] })
+  @end
+  @include('finance::partials/_messages')
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      @if(pay)
+        <section id="pay">
+          @component('ui::components/accordion', { title: 'Bu dönemi öde', open: true, summary: [{ label: 'Gün', value: text.due }] })
+            @if(pay.failure)
+              @!component('ui::components/alert', { variant: 'danger', message: pay.failure.message, layout: 'singleline' })
+              <div style="height: 12px"></div>
+            @end
+            <form method="POST" action="{{ links.act('pay') }}">
+              {{ csrfField() }}
+              <input type="hidden" name="version" value="{{ doc.version }}" />
+              <div class="ax-form-grid">
+                @component('ui::components/field_group', { title: 'Tutar' })
+                  @!component('ui::components/input', { name: 'amount', id: 'pay-amount', label: kind === 'loan' ? 'Taksit tutarı (TRY)' : 'Ödenen tutar (TRY)', value: pay.values.amount, required: true, error: perr('amount'), attributes: { inputmode: 'decimal' } })
+                  @if(kind === 'loan')
+                    @!component('ui::components/input', { name: 'interest', id: 'pay-interest', label: 'Taksitteki faiz ve vergisi (TRY)', value: pay.values.interest, error: perr('interest'), hint: 'Ödeme planındaki faiz, BSMV ve KKDF. Kalanı anapara olarak kredi hesabından düşer.', attributes: { inputmode: 'decimal' } })
+                  @end
+                @end
+                @component('ui::components/field_group', { title: 'Ödeyen hesap' })
+                  @!component('ui::components/select', { name: 'account', id: 'pay-account', label: 'Kasa / banka hesabı', value: pay.values.account, options: options.accounts, searchable: true, required: true, error: perr('account') || perr('bankAccountId') || perr('cashboxId') })
+                  @!component('ui::components/datepicker', { name: 'date', id: 'pay-date', label: 'Ödeme tarihi', value: pay.values.date, error: perr('date') })
+                  <div>
+                    @!component('ui::components/button', { text: 'Öde ve fişini kesinleştir', icon: 'ti ti-cash', variant: 'primary', type: 'submit' })
+                  </div>
+                @end
+              </div>
+            </form>
+          @end
+        </section>
+      @elseif(doc && kind === 'partner' && open)
+        @component('ui::components/card', { title: 'Bu dönem nasıl ödenir' })
+          <p style="margin: 0 0 12px">{{ text.about }} faturasını gönderince alış faturası olarak girilir ve ödeme o faturadan yapılır. Faturanın girildiği ay bu plan kendiliğinden geçilir.</p>
+          @if(links.bill)
+            @!component('ui::components/button', { text: 'Alış faturası gir', icon: 'ti ti-receipt', variant: 'secondary', href: links.bill })
+          @end
+        @end
+      @end
+      <form id="planned-form" method="POST" action="{{ links.action }}">
+        {{ csrfField() }}
+        <input type="hidden" name="kind" value="{{ kind }}" />
+        @if(doc)
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+        @end
+        @component('ui::components/accordion', { title: 'Plan', open: !doc || !pay || !!failure })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Ödeme' })
+              @!component('ui::components/input', { name: 'name', label: 'Adı', value: v.name, required: true, readonly: !canManage, error: err('name'), placeholder: kind === 'loan' ? 'Örn. Araç kredisi' : kind === 'partner' ? 'Örn. Depo kirası' : 'Örn. SGK primi' })
+              @if(kind === 'entry')
+                @!component('ui::components/select', { name: 'purpose', label: 'Karşılığı', value: v.purpose, options: options.purposes, required: true, disabled: !canManage, error: err('purpose'), hint: 'Muhasebe fişinin karşı hesabını belirler.' })
+              @elseif(kind === 'partner')
+                @!component('ui::components/select', { name: 'partnerId', label: 'Faturası gelecek cari', value: v.partnerId, options: options.partners, searchable: true, required: true, disabled: !canManage, error: err('partnerId') })
+              @else
+                @!component('ui::components/select', { name: 'loanAccountId', label: 'Kredi hesabı', value: v.loanAccountId, options: options.loans, required: true, disabled: !canManage, error: err('loanAccountId'), hint: options.loans.length ? 'Anapara bu hesaba yazılır; kalan borç hesabın bakiyesidir.' : 'Önce banka hesaplarında türü "Kredi hesabı" olan bir hesap açın.' })
+              @end
+              @!component('ui::components/input', { name: 'amount', label: 'Tahmini tutar (TRY)', value: v.amount, required: true, readonly: !canManage, error: err('amount'), hint: 'Ödeme sırasında değiştirilebilir.', attributes: { inputmode: 'decimal' } })
+            @end
+            @component('ui::components/field_group', { title: 'Zaman' })
+              @!component('ui::components/select', { name: 'frequency', label: 'Sıklık', value: v.frequency, options: options.frequencies, required: true, disabled: !canManage, error: err('frequency') })
+              @!component('ui::components/datepicker', { name: 'nextDate', label: 'Sıradaki ödeme günü', value: v.nextDate, required: true, disabled: !canManage, error: err('nextDate') })
+              @!component('ui::components/datepicker', { name: 'endDate', label: 'Son ödeme günü', value: v.endDate, disabled: !canManage, error: err('endDate'), hint: 'Kredinin son taksiti ya da sözleşmenin bitişi. Boşsa sürer.' })
+            @end
+            @component('ui::components/field_group', { title: 'Diğer' })
+              @!component('ui::components/select', { name: 'account', label: 'Ödenen hesap', value: v.account, options: options.accounts, searchable: true, placeholder: 'Ödeme sırasında seçilir', disabled: !canManage, error: err('account') })
+              @!component('ui::components/textarea', { name: 'note', label: 'Not', value: v.note, rows: 2, readonly: !canManage, error: err('note') })
+              @if(doc)
+                @!component('ui::components/checkbox', { name: 'isActive', value: '1', checked: v.isActive === '1', disabled: !canManage, label: 'Sürüyor', description: 'Kapatılan plan ödeneceklerde ve nakit akışta görünmez.' })
+              @end
+            @end
+          </div>
+        @end
+      </form>
+    </div>
+    @if(doc)
+      @!component('ui::components/factbox_pane', { boxes: [] })
+    @end
+  </div>
+@end

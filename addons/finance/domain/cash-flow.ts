@@ -1,7 +1,7 @@
 /** Nakit akış dönemleri ve yürüyen bakiye. Saf TypeScript: I/O yok. */
 import { Money } from '@atlas/kernel'
 
-export const FLOW_KINDS = ['receivables', 'instruments_in', 'payables', 'instruments_out', 'requests'] as const
+export const FLOW_KINDS = ['receivables', 'instruments_in', 'payables', 'instruments_out', 'requests', 'planned'] as const
 export type FlowKind = (typeof FLOW_KINDS)[number]
 const INFLOWS: readonly FlowKind[] = ['receivables', 'instruments_in']
 export const isInflow = (kind: FlowKind) => INFLOWS.includes(kind)

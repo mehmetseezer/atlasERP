@@ -354,6 +354,23 @@
         "tests": [
           "apps/server/tests/finance-bank.e2e.test.ts::referansı fatura numarası olan satır önerilir; onaydan önce cari harekete yazılmaz (kabul 9)"
         ]
+      },
+      "10": {
+        "tests": [
+          "apps/server/tests/finance-daily-work.e2e.test.ts::gecikmiş müşteri aranacaklara girer; söz verince çıkar, para gelince söz tutulmuş sayılır",
+          "addons/finance/tests/unit/daily-work.test.ts::söz günü geçip para gelmediyse söz tutulmamıştır; söz gününde hâlâ beklenir"
+        ]
+      },
+      "11": {
+        "tests": [
+          "apps/server/tests/finance-daily-work.e2e.test.ts::ödemesi durdurulan fatura ödeneceklerden düşülmez, önerilmez ve ödenemez; açılınca ödenir"
+        ]
+      },
+      "12": {
+        "tests": [
+          "apps/server/tests/finance-daily-work.e2e.test.ts::kredi taksitinde anapara kredi hesabına, faiz gidere yazılır",
+          "apps/server/tests/finance-daily-work.e2e.test.ts::düzenli ödeme günü gelince ödenir, fişi yazılır ve sonraki aya geçer"
+        ]
       }
     }
   },

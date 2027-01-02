@@ -23,7 +23,7 @@ import { partnerNames } from './invoices.ts'
 import { paymentCsv, pain001 } from './payment-file.ts'
 import { registerPayment } from './payments.ts'
 import type { PaymentRunLineRow, PaymentRunRow } from './rows.ts'
-import { invoiceTypes, openItems, type OpenItem } from './settlement.ts'
+import { heldInvoices, invoiceTypes, openItems, type OpenItem } from './settlement.ts'
 
 const READ = { permission: 'finance.payment.read' } as const
 const CREATE = { permission: 'finance.payment.create' } as const
@@ -39,7 +39,8 @@ const total = (lines: readonly PaymentRunLineRow[], currency: string) =>
 async function payableOf(deps: FinanceDeps, partnerId: string, currency: string) {
   const items = (await openItems(deps, partnerId)).filter((i) => i.entry.currency_code === currency)
   const types = await invoiceTypes(deps, items.map((i) => i.entry))
-  const bills = items.filter((i) => i.side === 'credit' && isPurchase(types.get(i.entry.doc_id)))
+  const held = await heldInvoices(deps, partnerId)
+  const bills = items.filter((i) => i.side === 'credit' && isPurchase(types.get(i.entry.doc_id)) && !held.has(i.entry.doc_id))
   const offsets = items.filter((i) => i.side === 'debit' && (i.entry.doc_type === 'payment' || types.get(i.entry.doc_id) === 'purchase_return'))
   return { bills, offset: offsets.reduce((s, i) => s.add(i.residual), Money.zero(currency)) }
 }

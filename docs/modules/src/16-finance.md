@@ -54,6 +54,8 @@ Zorunlu: `base`, `contacts`. Opsiyonel: `product` (fatura satırında ürün se�
 | `finance_fx_revaluations`, `finance_fx_revaluation_lines` | Kur değerlemesi | `number`, `date`, `currency_code`, `rate`, `status`; satırda cari, kasa ya da banka, döviz bakiyesi, defter değeri, fark |
 | `finance_payment_runs`, `finance_payment_run_lines` | Ödeme önerisi | `number`, `date`, `bank_account_id`, `due_until`, `status`; satırda belge, taksit, tutar, seçili mi, ödeme |
 | `finance_balance_letters` | Mutabakat mektubu | `number`, `partner_id`, `date`, bakiye, yanıt durumu ve notu |
+| `finance_collection_notes` | Tahsilat görüşmesi | `partner_id`, `date`, `channel`, `result` (`promised`, `follow_up`, `unreachable`, `disputed`, `reminded`), `promise_date`, `promise_amount` (TL), `follow_up_on`, `contact_name`, `note`, `overdue` |
+| `finance_planned_payments` | Düzenli ödeme | `name`, `kind` (`entry`, `partner`, `loan`), `purpose`, `partner_id`, `loan_account_id`, `amount` (TL), `frequency` (`once`, `monthly`, `quarterly`, `yearly`), `next_date`, `anchor_day`, `end_date`, kasa ya da banka, `is_active` |
 
 Para alanları Money (INTEGER küçük birim) olarak tutulur. Dövizli kayıtta hem işlem para birimi tutarı hem yerel tutar saklanır; kur belge tarihinde sabitlenir.
 
@@ -95,6 +97,9 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 18. Nakit akış açık belgeleri, çek ve senetleri vade haftasına ya da ayına dağıtır; kasa ve banka bakiyesinden başlar. Dağıtılmamış avans ve teminattaki evrak dahil değildir.
 19. Kasa ve banka fişinde, banka kuralında ve ekstre satırında paranın karşılığı seçilir (vergi, SGK, avans, banka masrafı, sermaye, kasa farkı); muhasebe karşı hesabı bundan bulur (ADR-0071).
 20. Alış faturasının ürünsüz satırında masraf türü seçilir: hizmet, gider ya da mal maliyetine dağıtılacak. Sonuncusu yalnızca alış belgesinde olur.
+21. Tahsilat takibi: vadesi geçmiş alacağı, faturaya bağlanmamış parasından büyük olan müşteri takiptedir. Durum son görüşmeden ve görüşmeden sonra kaydedilen paradan bulunur. Söz günü geçip söz verilen tutar gelmediyse söz tutulmamıştır. Gün yazılmayan görüşmede müşteri ayardaki süre kadar sonra yeniden aranır (ADR-0081).
+22. Ödemesi durdurulan alış faturası borç olarak kalır; öneriye girmez, otomatik kapanmaz, ödeme dağıtılamaz, nakit akışta çıkış sayılmaz. Neden zorunludur.
+23. Düzenli ödeme günü gelince ödeneceklerde ve nakit akışta görünür. Ödenince fiş yazılır ve plan sonraki güne geçer; ay kısaysa gün ayın sonuna kayar, sonraki ayda asıl gününe döner. Faturası gelecek ödemede, carinin o ay alış faturası varsa dönem atlanır. Kredi taksitinde anapara kredi hesabına virman, faiz çıkış fişidir.
 
 ## Ekranlar ve menü
 
@@ -102,10 +107,10 @@ Modül seçicide **Finans** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | Finans çalışma alanı (vadesi geçen alacaklar, bu hafta ödenecekler, eşleşmeyen banka satırları, portföyde vadesi gelen çekler, onay bekleyen faturalar, 7 günü geçen sevkler) | Çalışma alanı |
+| — | Finans çalışma alanı (eldeki para, ilgilenilmesi gerekenler, sözü verilen tahsilatlar, iki hafta içinde ödenecekler) | Çalışma alanı |
 | Faturalar | Satış faturaları, Alış faturaları, İade faturaları, Proformalar | Liste, Kayıt (satır tablosu, vergi dökümü, bağlam paneli: cari bakiye, risk, kaynak belge, e-belge durumu genişleme noktası) |
-| Cari | Cari hesaplar (bakiye listesi), Cari ekstre, Yaşlandırma, Mutabakat | Liste, Rapor |
-| Tahsilat ve ödeme | Tahsilatlar, Ödemeler, Ödeme önerisi, Avanslar | Liste, Kayıt |
+| Cari | Cari hesaplar (bakiye listesi), Cari (sırada ne var, tahsilat görüşmeleri, hatırlatma, açık kalemler, ekstre), Yaşlandırma, Mutabakat | Liste, Rapor |
+| Tahsilat ve ödeme | Tahsilat takibi, Ödenecekler, Tahsilatlar, Ödemeler, Ödeme önerisi, Düzenli ödemeler, Ödeme talepleri | Liste, Kayıt |
 | Kasa ve banka | Kasalar, Kasa fişleri, Banka hesapları, Banka ekstreleri ve eşleştirme, Virman | Liste, Kayıt, eşleştirme ekranı (sol ekstre satırları, sağ öneriler) |
 | Çek ve senet | Portföy, Bordrolar, Verilen çekler | Liste, Kayıt |
 | Raporlar | Bölüm "Raporlar" | Rapor |
@@ -126,6 +131,7 @@ Modül seçicide **Finans** adıyla görünür.
 | Komut | `ImportBankStatement`, `MatchBankLine`… | Banka ekstresi (`contracts/bank.ts`) |
 | Komut, sorgu | Kur farkı, değerleme, ödeme önerisi, mutabakat mektubu | `contracts/fx.ts`, `contracts/payment-runs.ts`, `contracts/balance-letters.ts` |
 | Sorgu | `GetVatReport(from?, to?)`, `GetPartnerTurnover(side, from?, to?, threshold?)`, `GetCashReport(from?, to?, cashboxId?)`, `ListUninvoicedDispatches()` | raporlar |
+| Komut, sorgu | Tahsilat takibi, cari özeti, hatırlatma; ödenecekler, ödemeyi durdurma, düzenli ödemeler | `contracts/collections.ts`, `contracts/payables.ts` |
 | Komut | `CloseCashDay(cashboxId, date, counted, note?)` | gün sonu sayımı |
 | Olay | `finance.invoice-posted.v1` | fatura, yön, tür, cari, satırlar (kaynak satır, miktar, tutar, vergi), vergi dökümü, toplamlar, kur |
 | Olay | `finance.invoice-cancelled.v1` | fatura, kaynak |
@@ -142,11 +148,11 @@ Olay adlarının tamamı `*-posted` / `*-cancelled` kalıbına uyar; `accounting
 
 ## İzinler
 
-`finance.invoice.read|create|update|delete|post|cancel|export`, `finance.vendor-bill.read|create|post|cancel`, `finance.payment.read|create|post|cancel`, `finance.cash.read|manage`, `finance.bank.read|manage|reconcile`, `finance.instrument.read|manage`, `finance.ledger.read`, `finance.fx.manage`, `finance.balance-letter.manage`, `finance.report.read`, `finance.settings.manage`. Kayıt kuralları: kasa bazında ("yalnızca sorumlu olduğu kasa"), banka hesabı bazında, satış temsilcisinin kendi carileri (contacts kuralını kullanır).
+`finance.invoice.read|create|update|delete|post|cancel|export`, `finance.vendor-bill.read|create|post|cancel|hold`, `finance.payment.read|create|post|cancel`, `finance.cash.read|manage`, `finance.bank.read|manage|reconcile`, `finance.instrument.read|manage`, `finance.ledger.read`, `finance.collection.manage`, `finance.planned-payment.manage`, `finance.fx.manage`, `finance.balance-letter.manage`, `finance.report.read`, `finance.settings.manage`. Kayıt kuralları: kasa bazında ("yalnızca sorumlu olduğu kasa"), banka hesabı bazında, satış temsilcisinin kendi carileri (contacts kuralını kullanır).
 
 ## Ayarlar
 
-Fatura türü ve seri eşlemesi, varsayılan vade, kesinleştirmede onay kuralı (tutar eşiği), risk kuralı (uyar/engelle, çekler dahil mi, otomatik bloke), otomatik kapatma (açık/kapalı), kur farkı politikası (otomatik taslak/rapor), dönem sonu değerleme ve ters çevirme, kasa eksi bakiye izni, banka eşleştirme toleransı (gün ve tutar), sevkten sonra fatura süresi (7 gün kuralı uyarısı).
+Fatura türü ve seri eşlemesi, varsayılan vade, kesinleştirmede onay kuralı (tutar eşiği), risk kuralı (uyar/engelle, çekler dahil mi, otomatik bloke), otomatik kapatma (açık/kapalı), kur farkı politikası (otomatik taslak/rapor), dönem sonu değerleme ve ters çevirme, kasa eksi bakiye izni, banka eşleştirme toleransı (gün ve tutar), sevkten sonra fatura süresi (7 gün kuralı uyarısı), yeniden arama süresi ve tahsilat sorumlusu, düzenli ödeme hatırlatma günü.
 
 ## Raporlar
 
@@ -156,7 +162,7 @@ KDV dökümü fatura tarihine göredir. Hesaplanan: satış ve alış iadesi; in
 
 ## Bildirimler
 
-Fatura onaya düştü → onaylayıcı; vadesi geçen alacak (günlük özet) → satış temsilcisi ve finans; çek vadesi yaklaşıyor (3 gün) → finans; karşılıksız çek → finans ve satış temsilcisi; banka ekstresinde eşleşmeyen satır (günlük özet) → finans; risk limiti aşıldı → satış temsilcisi.
+Fatura onaya düştü → onaylayıcı; vadesi geçen alacak (günlük özet) → satış temsilcisi ve finans; çek vadesi yaklaşıyor (3 gün) → finans; karşılıksız çek → finans ve satış temsilcisi; banka ekstresinde eşleşmeyen satır (günlük özet) → finans; risk limiti aşıldı → satış temsilcisi; tutulmayan ödeme sözü ve arama günü gelen müşteri → tahsilat sorumlusu; yaklaşan düzenli ödeme → planı yazan.
 
 ## Türkiye'ye özgü
 
@@ -183,6 +189,9 @@ Fatura, fatura satırı, tahsilat/ödeme, çek/senet, banka hesabı.
 7. Müşteri çeki portföy → tahsile verme → karşılıksız akışında her adım bordroyla yapılır; karşılıksız adımında müşterinin cari bakiyesi çek tutarı kadar artar.
 8. Kapalı döneme (accounting kurulu) tarihli fatura kesinleştirilemez; accounting kurulu değilse kesinleşir.
 9. Banka ekstresi içe aktarıldığında referansı fatura numarası olan satır otomatik "önerilen" olur; kullanıcı onayı olmadan cari harekete yazılmaz.
+10. Müşteri 1.000 TL gecikmiş borcu için söz verir: aranacaklardan çıkar, nakit akışta söz gününe geçer. Gün geçer ve para gelmezse "söz tutulmadı" olarak listenin başına döner.
+11. Ödemesi durdurulan fatura ödeme önerisinde çıkmaz ve ödeme dağıtımı reddedilir; yeniden açılınca ödenir.
+12. 1.000 TL kredi taksitinin 300 TL'si faizse kredi hesabına 700 TL, kredi faizine 300 TL yazılır ve plan sonraki aya geçer.
 
 ## Sürüm aşamaları
 

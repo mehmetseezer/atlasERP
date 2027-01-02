@@ -219,6 +219,10 @@ export async function settlementsOf(
   return entry ? toSettlements(deps, await matchesOfEntry(deps, entry.id)) : []
 }
 
+/** Carinin ödemesi durdurulan alış belgeleri (ADR-0081) */
+export const heldInvoices = async (deps: FinanceDeps, partnerId: string): Promise<ReadonlySet<string>> =>
+  new Set((await deps.t.invoices.select({ where: { partner_id: partnerId, status: 'posted', hold_reason: { notIn: [''] } } })).map((i) => i.id))
+
 /**
  * Tahsilat, ödeme ya da çek/senedin kalanını karşı taraftaki açık kalemlere FIFO ile dağıtır. Diğer
  * tahsilat ve ödemeler otomatik kapanmaz: avansın iadesi ya da mahsup kullanıcının kararıdır.
@@ -226,8 +230,10 @@ export async function settlementsOf(
 export async function settleFifo(deps: FinanceDeps, ctx: Ctx, payment: LedgerRow): Promise<ReconciliationRow[]> {
   const own = await entryItems(deps, payment)
   const debit = isDebit(payment)
+  const held = await heldInvoices(deps, payment.partner_id)
   const documents = (await openItems(deps, payment.partner_id)).filter(
     (i) =>
+      !held.has(i.entry.doc_id) &&
       i.side === (debit ? 'credit' : 'debit') &&
       !isSettling(i.entry.doc_type) &&
       i.entry.currency_code === payment.currency_code

@@ -19,6 +19,9 @@ export async function loadSettings(deps: FinanceDeps): Promise<FinanceSettingsDt
     instrumentOwnerUserId: s?.instrument_owner_user_id ?? null,
     bankMatchDays: s ? s.bank_match_days : 3,
     bankMatchTolerance: s ? s.bank_match_tolerance : '0.00',
+    collectionFollowDays: s ? s.collection_follow_days : 3,
+    plannedNoticeDays: s ? s.planned_notice_days : 2,
+    collectionOwnerUserId: s?.collection_owner_user_id ?? null,
     version: s?.version ?? 0,
   }
 }
@@ -33,6 +36,9 @@ type Input = {
   instrumentOwnerUserId?: string
   bankMatchDays?: number
   bankMatchTolerance?: string
+  collectionFollowDays?: number
+  plannedNoticeDays?: number
+  collectionOwnerUserId?: string
   version: number
 }
 
@@ -57,6 +63,9 @@ export function settingsHandlers(deps: FinanceDeps) {
       const instrumentOwnerUserId = r.text('instrumentOwnerUserId', { pattern: ID })
       const bankMatchDays = r.int('bankMatchDays', { min: 0, max: 60 })
       const bankMatchTolerance = readAmount(r, 'bankMatchTolerance', false)
+      const collectionFollowDays = r.int('collectionFollowDays', { min: 1, max: 60 })
+      const plannedNoticeDays = r.int('plannedNoticeDays', { min: 0, max: 30 })
+      const collectionOwnerUserId = r.text('collectionOwnerUserId', { pattern: ID })
       r.done()
       return {
         version,
@@ -69,6 +78,9 @@ export function settingsHandlers(deps: FinanceDeps) {
         ...(instrumentOwnerUserId === undefined ? {} : { instrumentOwnerUserId }),
         ...(bankMatchDays === undefined ? {} : { bankMatchDays }),
         ...(bankMatchTolerance ? { bankMatchTolerance } : {}),
+        ...(collectionFollowDays === undefined ? {} : { collectionFollowDays }),
+        ...(plannedNoticeDays === undefined ? {} : { plannedNoticeDays }),
+        ...(collectionOwnerUserId === undefined ? {} : { collectionOwnerUserId }),
       }
     },
     async handle(input, ctx) {
@@ -82,8 +94,15 @@ export function settingsHandlers(deps: FinanceDeps) {
       const block = input.blockOnBounce ?? before.blockOnBounce
       const noticeDays = input.instrumentNoticeDays ?? before.instrumentNoticeDays
       const owner = input.instrumentOwnerUserId === undefined ? before.instrumentOwnerUserId : input.instrumentOwnerUserId || null
-      if (owner && owner !== before.instrumentOwnerUserId && !(await deps.refs.users()).some((u) => u.id === owner))
-        throw new ValidationError(__('Geçersiz girdi'), [{ path: 'instrumentOwnerUserId', message: __('kullanıcı bulunamadı') }])
+      const collector = input.collectionOwnerUserId === undefined ? before.collectionOwnerUserId : input.collectionOwnerUserId || null
+      const unknown = async (id: string | null, old: string | null) => !!id && id !== old && !(await deps.refs.users()).some((u) => u.id === id)
+      const issues = [
+        ...((await unknown(owner, before.instrumentOwnerUserId)) ? ['instrumentOwnerUserId'] : []),
+        ...((await unknown(collector, before.collectionOwnerUserId)) ? ['collectionOwnerUserId'] : []),
+      ].map((path) => ({ path, message: __('kullanıcı bulunamadı') }))
+      if (issues.length) throw new ValidationError(__('Geçersiz girdi'), issues)
+      const followDays = input.collectionFollowDays ?? before.collectionFollowDays
+      const plannedDays = input.plannedNoticeDays ?? before.plannedNoticeDays
       const matchDays = input.bankMatchDays ?? before.bankMatchDays
       const matchTolerance = input.bankMatchTolerance ?? before.bankMatchTolerance
       const patch = {
@@ -96,6 +115,9 @@ export function settingsHandlers(deps: FinanceDeps) {
         instrument_owner_user_id: owner,
         bank_match_days: matchDays,
         bank_match_tolerance: matchTolerance,
+        collection_follow_days: followDays,
+        planned_notice_days: plannedDays,
+        collection_owner_user_id: collector,
         updated_at: ctx.now().toISOString(),
       }
       const row = await deps.t.settings.findOne({})
@@ -111,6 +133,9 @@ export function settingsHandlers(deps: FinanceDeps) {
         instrumentOwnerUserId: { before: before.instrumentOwnerUserId, after: owner },
         bankMatchDays: { before: before.bankMatchDays, after: matchDays },
         bankMatchTolerance: { before: before.bankMatchTolerance, after: matchTolerance },
+        collectionFollowDays: { before: before.collectionFollowDays, after: followDays },
+        plannedNoticeDays: { before: before.plannedNoticeDays, after: plannedDays },
+        collectionOwnerUserId: { before: before.collectionOwnerUserId, after: collector },
       })
       return loadSettings(deps)
     },

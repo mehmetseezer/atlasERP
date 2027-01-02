@@ -4,7 +4,7 @@ import { assetLife, depreciation } from './assets.ts'
 import { crmSetup, leads, opportunities } from './crm.ts'
 import { edocuments } from './edocument.ts'
 import { fleetLife, fleetSetup } from './fleet.ts'
-import { balanceLetters, bankStatement, closings, instruments, monthlyExpenses, paymentRuns } from './finance.ts'
+import { balanceLetters, bankStatement, closings, collections, heldBill, instruments, monthlyExpenses, paymentRuns, plannedPayments } from './finance.ts'
 import { helpdeskSetup, tickets } from './helpdesk.ts'
 import { hrRequests, hrSetup, staffRecords } from './hr.ts'
 import { logisticsJobs, logisticsSetup } from './logistics.ts'
@@ -28,7 +28,7 @@ export interface Scenario {
 const all = {
   hrSetup, staffRecords, hrRequests, payrollSetup, payrollMonths, payrollYearEnd, assetLife, depreciation, fleetSetup, fleetLife, logisticsSetup, logisticsJobs,
   crmSetup, leads, opportunities, projectSetup, officeProject, progressProject, hourlyProject, otherProjects, helpdeskSetup, tickets,
-  accountingSetup, monthClose, officialPayments, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings,
+  accountingSetup, monthClose, officialPayments, monthlyExpenses, instruments, paymentRuns, bankStatement, balanceLetters, closings, collections, heldBill, plannedPayments,
   storeSupply, stockAdjustments, stockCounts, replenishment, posSetup, posDays,
   edocuments, opening, salesSetup, saleComplete, salePartial, saleReturned, saleOverdue, saleDealer, quotations, saleInProgress, saleExport,
   qualitySetup, customerComplaint, maintenanceSetup, preventiveMaintenance, breakdown,

@@ -1,4 +1,6 @@
 /** Finans tablolarının satır biçimleri (infrastructure/migrations ile aynı). */
+import type { CollectionChannel, CollectionResult } from '../domain/collection.ts'
+import type { PlannedFrequency, PlannedKind } from '../domain/planned.ts'
 import type { CashPurpose } from '../contracts/treasury.ts'
 import type {
   BankAccountType,
@@ -50,6 +52,10 @@ export type InvoiceRow = {
   posted_at: string
   posted_by: string | null
   cancelled_at: string
+  /** Alışta: ödemenin durdurulma nedeni; boşsa ödenebilir */
+  hold_reason: string
+  hold_at: string
+  hold_by: string | null
   version: number
   created_at: string
   updated_at: string
@@ -288,6 +294,9 @@ export type SettingsRow = {
   instrument_owner_user_id: string | null
   bank_match_days: number
   bank_match_tolerance: string
+  collection_follow_days: number
+  planned_notice_days: number
+  collection_owner_user_id: string | null
   version: number
   updated_at: string
 }
@@ -540,6 +549,46 @@ export type BalanceLetterRow = {
   answer_date: string
   answer_balance: string
   answer_note: string
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type CollectionNoteRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  date: string
+  channel: CollectionChannel
+  result: CollectionResult
+  promise_date: string
+  promise_amount: string
+  follow_up_on: string
+  contact_name: string
+  note: string
+  overdue: string
+  created_by: string | null
+  created_at: string
+}
+
+export type PlannedPaymentRow = {
+  id: string
+  company_id: string
+  name: string
+  kind: PlannedKind
+  purpose: CashPurpose | ''
+  partner_id: string | null
+  loan_account_id: string | null
+  amount: string
+  frequency: PlannedFrequency
+  next_date: string
+  anchor_day: number
+  end_date: string
+  cashbox_id: string | null
+  bank_account_id: string | null
+  note: string
+  is_active: number
   created_by: string | null
   version: number
   created_at: string

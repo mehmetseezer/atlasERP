@@ -57,6 +57,7 @@ import { partnerNames, readSource, partnerSearch } from './invoices.ts'
 import { ZERO, type LedgerRow, type PaymentRow } from './rows.ts'
 import {
   applyMatches,
+  heldInvoices,
   reverseEntry,
   openItems,
   settleFifo,
@@ -206,7 +207,8 @@ type Planned = Omit<PaymentAllocationInput, 'installmentId'> & { readonly instal
 function planMatches(
   candidates: readonly OpenItem[],
   own: { readonly entryId: string; readonly amount: Money; readonly direction: PaymentDirection },
-  planned: readonly Planned[]
+  planned: readonly Planned[],
+  held: ReadonlySet<string>
 ): { matches: SliceMatch[]; issues: InputIssue[] } {
   const issues: InputIssue[] = []
   const matches: SliceMatch[] = []
@@ -218,6 +220,7 @@ function planMatches(
     const path = `allocations.${index}`
     const amount = Money.parse(a.amount, currency)
     if (amount.isZero()) return issues.push({ path: `${path}.amount`, message: __('sıfırdan büyük olmalı') })
+    if (held.has(a.invoiceId)) return issues.push({ path: `${path}.amount`, message: __('faturanın ödemesi durdurulmuş') })
     const items = candidates
       .filter((i) => i.entry.doc_id === a.invoiceId && (!a.installmentId || i.installmentId === a.installmentId))
       .map((i) => ({ ...i, residual: left.get(key(i))! }))
@@ -294,7 +297,7 @@ async function resolve(deps: FinanceDeps, ctx: Ctx, direction: PaymentDirection,
   }
   if (input.allocations?.length) {
     const candidates = await candidatesFor(deps, { ...values, direction })
-    failOn(planMatches(candidates, { entryId: '', amount, direction }, input.allocations).issues)
+    failOn(planMatches(candidates, { entryId: '', amount, direction }, input.allocations, await heldInvoices(deps, input.partnerId)).issues)
   }
   return values
 }
@@ -405,11 +408,12 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
     const { matches, issues } = planMatches(
       await candidatesFor(deps, r),
       { entryId: entry.id, amount, direction: r.direction },
-      planned.map((a) => ({ invoiceId: a.invoice_id, installmentId: a.installment_id, amount: a.amount }))
+      planned.map((a) => ({ invoiceId: a.invoice_id, installmentId: a.installment_id, amount: a.amount })),
+      await heldInvoices(deps, r.partner_id)
     )
     if (issues.length)
       throw new ValidationError(
-        __('Dağıtılan faturaların açık tutarı taslaktan sonra değişmiş; dağıtımı güncelleyin.'),
+        __('Dağıtılan faturaların açık tutarı taslaktan sonra değişmiş ya da ödemesi durdurulmuş; dağıtımı güncelleyin.'),
         issues
       )
     await applyMatches(deps, ctx, matches, false)
