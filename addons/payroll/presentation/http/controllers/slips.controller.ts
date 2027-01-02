@@ -6,7 +6,7 @@ import { dmy, formFailure, qty, trMoney } from '../form-errors.ts'
 
 /** Dönem sayfasının satır ve denetim bölümü */
 export async function periodDetail(ctx: HttpRequestContext, period: PeriodDto) {
-  const [canFill, canReport, slips] = await Promise.all([ctx.can('payroll.timesheet.update'), ctx.can('payroll.report.read'), ctx.queries.ask(ListSlips, { periodId: period.id })])
+  const [canFill, canReport, canSend, canEnter, slips] = await Promise.all([ctx.can('payroll.timesheet.update'), ctx.can('payroll.report.read'), ctx.can('payroll.slip.send'), ctx.can('payroll.timesheet.read'), ctx.queries.ask(ListSlips, { periodId: period.id })])
   const open = period.status === 'open'
   // Denetim hr izinleri ister; izin yoksa neyin eksik olduğu sayfada yazar.
   const check = open ? await ctx.queries.ask(CheckPeriod, { periodId: period.id }).catch((error: unknown) => ({ people: 0, timesheets: 0, blockers: [(error as Error).message], warnings: [] })) : null
@@ -17,6 +17,9 @@ export async function periodDetail(ctx: HttpRequestContext, period: PeriodDto) {
       cells: [s.employeeNo, s.employeeName, s.department, String(s.days), trMoney(s.gross), trMoney(s.net), trMoney(s.deductions), trMoney(s.payable), trMoney(s.employerCost)],
     })),
     fill: open && canFill ? ctx.url('periods.fill', { id: period.id }) : '',
+    entries: canEnter ? ctx.url('periods.entries', { id: period.id }) : '',
+    review: slips.length ? ctx.url('periods.review', { id: period.id }) : '',
+    delivery: period.status === 'posted' && canSend ? ctx.url('periods.delivery', { id: period.id }) : '',
     print: slips.length ? ctx.url('slips.print-all', { id: period.id }) : '',
     reports: slips.length && canReport ? `${ctx.url('reports.index')}?period=${period.id}` : '',
   }
@@ -34,7 +37,7 @@ export async function fill(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 
 const tl = (text: string) => Money.parse(text, 'TRY')
-const slipView = (s: SlipDetailDto) => {
+export const slipView = (s: SlipDetailDto) => {
   const lines = (kind: 'earning' | 'deduction') => s.lines.filter((l) => l.kind === kind).map((l) => ({ name: l.name, quantity: l.quantity ? qty(l.quantity) : '', amount: trMoney(l.amount) }))
   const less = (a: string, b: string) => trMoney(tl(a).subtract(tl(b)).toDecimalString())
   return {

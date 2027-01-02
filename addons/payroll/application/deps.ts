@@ -18,6 +18,9 @@ export interface Person {
   readonly costCenter: string
   readonly sgkWorkplace: string
   readonly sgkNo: string
+  readonly email: string
+  /** Sistem hesabı varsa kullanıcısı */
+  readonly userId: string | null
   /** Aralığa değen istihdamlar, eskiden yeniye */
   readonly employments: readonly Employment[]
   /** Ayrılan personelin kullanılmayan izin günü */
@@ -53,6 +56,12 @@ export interface PayrollServices {
   recordIbanView(employeeId: string): Promise<void>
   /** Açık IBAN; önceden `recordIbanView` ister */
   iban(employeeId: string): Promise<string>
+  /** Ödenmemiş taleplerin kaynak kimlikleri; finance yoksa ya da kullanıcı göremiyorsa null */
+  unpaidSources(): Promise<ReadonlySet<string> | null>
+  /** Etkin sistem kullanıcıları; listeyi göremeyene boş */
+  users(): Promise<Array<{ value: string; label: string }>>
+  /** Oturumdaki kullanıcının personel kimliği */
+  myEmployeeId(): Promise<string | undefined>
   /** finance kurulu değilse undefined */
   payments(): { request(order: PaymentOrder): Promise<void>; cancel(sourceId: string, sourceType?: string): Promise<boolean> } | undefined
 }

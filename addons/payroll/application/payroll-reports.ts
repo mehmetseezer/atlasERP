@@ -33,7 +33,7 @@ const exitText = sourceText('Onaylı çıkış hesaplarının izin ücreti primi
 const withExit = (x: Source, s: SlipRow, slipValue: string, key: 'sgk_base' | 'tax_base' | 'income_tax' | 'stamp_tax') =>
   sum([tl(slipValue), ...x.exits.filter((e) => e.employee_id === s.employee_id).map((e) => tl(e[key]))])
 
-const TABLES: Record<Exclude<PayrollReportKind, 'kidem' | 'yillik' | 'odeme' | 'fark'>, (x: Source) => Table> = {
+const TABLES: Record<Exclude<PayrollReportKind, 'kidem' | 'yillik' | 'odeme' | 'kesinti' | 'fark'>, (x: Source) => Table> = {
   icmal: ({ slips }) => ({
     columns: [__('No'), __('Personel'), __('Departman'), __('Gün'), __('Brüt'), __('SGK işçi'), __('İşsizlik işçi'), __('Vergi matrahı'), __('Gelir vergisi'), __('GV istisnası'), __('Damga vergisi'), __('DV istisnası'), __('Net'), __('Kesintiler'), __('Ödenecek'), __('İşveren maliyeti')],
     rows: slips.map((s) => [...who(s), s.department, String(s.days), ...[s.gross, s.sgk_employee, s.unemployment_employee, s.gv_base, s.gv, s.gv_exemption, s.dv, s.dv_exemption, s.net, s.deductions, s.payable, s.employer_cost].map(tl)]),
@@ -68,6 +68,19 @@ async function payments(deps: PayrollDeps, slips: readonly SlipRow[]): Promise<T
   const rows: Cell[][] = []
   for (const s of slips) if (!tl(s.payable).isZero()) rows.push([...who(s), (await deps.s.maskedIban(s.employee_id)) || __('IBAN yok'), tl(s.payable)])
   return { columns: [__('No'), __('Personel'), 'IBAN', __('Ödenecek')], rows }
+}
+
+/** Kimin adına, kime, ne kadar kesildi: icra dairesine ve emeklilik şirketine yapılacak ödemenin dökümü */
+async function deductions({ t }: PayrollDeps, slips: readonly SlipRow[]): Promise<Table> {
+  const files = new Map((await t.garnishments.find()).map((g) => [g.id, g]))
+  const provider = (await t.settings.findOne({}))?.pension_provider ?? ''
+  const rows: Cell[][] = []
+  for (const s of slips)
+    for (const l of await t.slipLines.find({ slip_id: s.id, kind: 'deduction' }, { orderBy: [['sequence', 'asc']] })) {
+      const file = files.get(l.source_id ?? '')
+      rows.push([...who(s), l.name, file?.office ?? (l.code === 'BES' ? provider : ''), file?.file_no ?? '', tl(l.amount)])
+    }
+  return { columns: [__('No'), __('Personel'), __('Kesinti'), __('Ödenecek yer'), __('Dosya no'), __('Tutar')], rows: rows.sort((a, b) => (`${String(a[2])}` < `${String(b[2])}` ? -1 : 1)) }
 }
 
 async function yearly(deps: PayrollDeps, month: string): Promise<Table> {
@@ -134,7 +147,7 @@ export const payrollReportHandler = (deps: PayrollDeps): QueryHandlerRegistratio
     const slips = await deps.t.slips.find({ period_id: period.id }, { orderBy: [['employee_no', 'asc']] })
     const exits = await deps.t.terminations.select({ where: { status: 'approved', last_day: { from: period.month, before: `${period.month}~` } } })
     const table =
-      kind === 'odeme' ? await payments(deps, slips) : kind === 'yillik' ? await yearly(deps, period.month) : kind === 'kidem' ? await severance(deps, ctx, period) : kind === 'fark' ? await retro(deps, period) : TABLES[kind]({ period, slips, exits })
+      kind === 'odeme' ? await payments(deps, slips) : kind === 'kesinti' ? await deductions(deps, slips) : kind === 'yillik' ? await yearly(deps, period.month) : kind === 'kidem' ? await severance(deps, ctx, period) : kind === 'fark' ? await retro(deps, period) : TABLES[kind]({ period, slips, exits })
     const amounts = table.columns.map((_, i) => table.rows.length > 0 && table.rows.every((r) => isMoney(r[i]!)))
     return {
       kind,

@@ -1,0 +1,20 @@
+{{-- Bordro · Ücret pusulalarım (ADR-0085) --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Ücret pusulalarım', breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret pusulalarım' }] })
+  @if(!linked)
+    @!component('ui::components/empty_state', { icon: 'ti ti-user-question', title: 'Personel kaydınız bağlı değil', description: 'İnsan kaynaklarından, personel kartınıza kullanıcı hesabınızı bağlamasını isteyin.' })
+  @elseif(!rows.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-receipt', title: 'Henüz pusula yok', description: 'Bordro kesinleşip pusulalar dağıtılınca burada görünür.' })
+  @else
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Ay</th>
+        <th scope="col" class="ax-num">Brüt (TL)</th>
+        <th scope="col" class="ax-num">Ödenen (TL)</th>
+      @end
+      @each(r in rows)
+        <tr><td><a href="{{ r.href }}">{{ r.month }}</a></td><td class="ax-num">{{ r.gross }}</td><td class="ax-num">{{ r.payable }}</td></tr>
+      @end
+    @end
+  @end
+@end

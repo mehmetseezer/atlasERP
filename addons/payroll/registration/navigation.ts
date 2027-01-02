@@ -65,6 +65,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             menu: 'Personel',
           },
           {
+            id: 'payroll.recurring-items',
+            label: 'Sürekli ödeme ve kesintiler',
+            icon: 'ti ti-repeat',
+            route: 'recurring-items.index',
+            permission: 'payroll.recurring-item.read',
+            menu: 'Personel',
+          },
+          {
             id: 'payroll.advances',
             label: 'Avanslar',
             icon: 'ti ti-cash',
@@ -78,6 +86,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-gavel',
             route: 'garnishments.index',
             permission: 'payroll.garnishment.read',
+            menu: 'Personel',
+          },
+          {
+            id: 'payroll.calculator',
+            label: 'Ücret hesaplayıcı',
+            icon: 'ti ti-calculator',
+            route: 'calculator.show',
+            permission: 'payroll.contract.read',
+            menu: 'Personel',
+          },
+          {
+            id: 'payroll.my-slips',
+            label: 'Ücret pusulalarım',
+            icon: 'ti ti-receipt',
+            route: 'my-slips.index',
+            permission: 'payroll.my-slip.read',
             menu: 'Personel',
           },
           {

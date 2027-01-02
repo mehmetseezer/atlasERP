@@ -14,6 +14,7 @@ import type { TerminationRow } from './termination.ts'
 import type { SlipLineRow, SlipRow } from './slip.ts'
 import type { RetroLineRow, RetroPersonRow, RetroRunRow } from './retro-rows.ts'
 import type { SeveranceProvisionLineRow, SeveranceProvisionRow } from './severance-provision-rows.ts'
+import type { RecurringItemRow } from './recurring-rows.ts'
 // atlas:row-imports
 
 export interface PayrollTables {
@@ -35,5 +36,6 @@ export interface PayrollTables {
   retroRuns: ScopedTable<RetroRunRow>
   retroPeople: ScopedTable<RetroPersonRow>
   retroLines: ScopedTable<RetroLineRow>
+  recurringItems: ScopedTable<RecurringItemRow>
   // atlas:table-types
 }

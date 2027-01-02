@@ -18,6 +18,10 @@
           @!component('ui::components/input', { name: 'monthlyHours', label: 'Aylık çalışma saati (saat ücreti için)', value: values.monthlyHours, error: err('monthlyHours'), required: true, hint: 'En az 1, en çok 300', type: 'number', step: '1', min: '1', max: '300', readonly: !editable })
           @!component('ui::components/input', { name: 'paymentDay', label: 'Ödeme günü (izleyen ayın günü; 0 ayın son günü)', value: values.paymentDay, error: err('paymentDay'), required: true, hint: 'En az 0, en çok 28', type: 'number', step: '1', min: '0', max: '28', readonly: !editable })
         @end
+        @component('ui::components/field_group', { title: 'Hatırlatma ve ödeme' })
+          @!component('ui::components/select', { name: 'responsibleUserId', label: 'Hatırlatmaları alacak kişi', value: values.responsibleUserId, error: err('responsibleUserId'), hint: 'Ay sonu girişleri, ödeme günü ve süresi dolan yasal parametre', options: options.responsibleUserId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'pensionProvider', label: 'BES emeklilik şirketi', value: values.pensionProvider, error: err('pensionProvider'), hint: 'Yazılırsa bordro kesinleşince BES kesintisi için ödeme talebi açılır', readonly: !editable })
+        @end
       </div>
     @end
   </form>

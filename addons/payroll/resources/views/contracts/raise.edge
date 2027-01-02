@@ -1,0 +1,70 @@
+{{-- Bordro · Toplu zam (ADR-0085) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Toplu zam', active: true }],
+    groups: [{ caption: 'Zam', items: [{ text: 'Yeni ücretleri hesapla', icon: 'ti ti-calculator', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'raise-form', attributes: { name: 'intent', value: 'preview' } }, ...(ready ? [{ text: 'Seçilenlere uygula', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'raise-form', attributes: { name: 'intent', value: 'apply' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Toplu zam', breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret tanımları', url: links.index }, { label: 'Toplu zam' }] })
+  @include('payroll::partials/_messages')
+  <form id="raise-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Kural', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Zam' })
+          @!component('ui::components/input', { name: 'month', label: 'Geçerli olduğu ay (YYYY-AA)', value: values.month, error: err('month'), required: true })
+          @!component('ui::components/select', { name: 'method', label: 'Zam türü', value: values.method, error: err('method'), options: options.method, required: true })
+          @!component('ui::components/input', { name: 'value', label: 'Yüzde ya da tutar', value: values.value, error: err('value'), required: true, attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/select', { name: 'roundTo', label: 'Yuvarlama', value: values.roundTo, error: err('roundTo'), options: options.roundTo })
+        @end
+        @component('ui::components/field_group', { title: 'Kimler' })
+          @!component('ui::components/select', { name: 'department', label: 'Departman', value: values.department, options: options.department, searchable: true, hint: 'Boş bırakılırsa bütün personel' })
+          @!component('ui::components/switch', { name: 'raiseToMinimum', value: 'true', checked: values.raiseToMinimum, label: 'Asgari ücretin altında kalanı asgari ücrete çıkar' })
+          <p class="ax-muted" style="margin: 0">Uygulayınca her kişiye o ayın ilk günü başlayan yeni ücret tanımı açılır. Eski ücret geçmişte kalır; teşvik, engellilik ve BES bilgileri taşınır.</p>
+        @end
+      </div>
+    @end
+    @if(preview)
+      <div style="height: 12px"></div>
+      @if(preview.minimumWagers)
+        @!component('ui::components/alert', { variant: 'info', message: preview.minimumWagers + ' asgari ücretli listede yok; yeni asgari ücrete kendiliğinden geçer.', layout: 'singleline' })
+        <div style="height: 12px"></div>
+      @end
+      @if(!preview.minimumGross)
+        @!component('ui::components/alert', { variant: 'warning', message: 'Bu ayın asgari ücreti yasal parametrelerde yok; asgari ücret denetimi yapılamadı.', layout: 'singleline' })
+        <div style="height: 12px"></div>
+      @end
+      @component('ui::components/accordion', { title: 'Yeni ücretler', open: true, flush: true, summary: [{ label: 'Kişi', value: String(preview.rows.length) }, ...(preview.minimumGross ? [{ label: 'Brüt asgari ücret', value: preview.minimumGross }] : [])] })
+        @component('ui::components/data_table', { columnFilters: false, emptyText: preview.rows.length ? '' : 'Zam yapılacak ücret tanımı yok.' })
+          @slot('header')
+            <th scope="col">Seç</th>
+            <th scope="col">Personel</th>
+            <th scope="col">Departman</th>
+            <th scope="col">Ücret</th>
+            <th scope="col" class="ax-num">Bugünkü (TL)</th>
+            <th scope="col" class="ax-num">Yeni (TL)</th>
+            <th scope="col">Uyarı</th>
+          @end
+          @each(r in preview.rows)
+            <tr>
+              <td><input type="checkbox" name="employeeIds[]" value="{{ r.employeeId }}" aria-label="{{ r.name }}" {{ r.chosen ? 'checked' : '' }} {{ r.problem ? 'disabled' : '' }} /></td>
+              <td>{{ r.name }} <span class="ax-muted">{{ r.number }}</span></td>
+              <td>{{ r.department }}</td>
+              <td>{{ r.unit }}</td>
+              <td class="ax-num">{{ r.oldAmount }}</td>
+              <td class="ax-num"><input class="ax-input ax-input--sm {{ err('amount.' + r.employeeId) ? 'ax-input--invalid' : '' }}" name="amount_{{ r.employeeId }}" value="{{ r.newAmount }}" inputmode="decimal" autocomplete="off" aria-label="{{ r.name }} yeni ücret" title="{{ err('amount.' + r.employeeId) || '' }}" style="margin-left: auto; width: 130px; text-align: right" {{ r.problem ? 'disabled' : '' }} /></td>
+              <td>
+                @if(r.problem)
+                  <span style="color: var(--ax-danger)">{{ r.problem }}</span>
+                @elseif(r.belowMinimum)
+                  <span style="color: var(--ax-warning)">asgari ücretin altında</span>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  </form>
+@end

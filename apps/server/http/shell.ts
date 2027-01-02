@@ -92,7 +92,15 @@ export async function menusFor(
   if (setup && (await authorizer.can(principal, BACKUP_PERMISSION, companyId))) {
     setup.children.push({ id: 'base.admin.backups', name: __('Yedekleme'), icon: 'ti ti-database', route: BACKUP_ROUTE, sequence: 0, module: setup.module, children: [] })
   }
-  return menus
+  // Bütün sayfaları yetkiye takılan grup, tıklanınca 403 veren boş bir satır olarak kalmasın
+  const groups = new Set(registered(navigation).filter((n) => n.children.length).map((n) => n.id))
+  const prune = (items: ShellMenu[]): ShellMenu[] =>
+    items.map((m) => ({ ...m, children: prune(m.children) })).filter((m) => m.children.length || !groups.has(m.id))
+  return menus.map((m) => ({ ...m, children: prune(m.children) }))
+}
+
+function registered(items: readonly RegisteredNavigation[]): RegisteredNavigation[] {
+  return items.flatMap((n) => [n, ...registered(n.children)])
 }
 
 function flatten(menus: readonly ShellMenu[] | undefined): ShellMenu[] {

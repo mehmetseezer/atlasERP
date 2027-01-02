@@ -17,7 +17,7 @@ import {
 import { MONTH } from '../domain/calendar.ts'
 import { tl } from '../domain/legal.ts'
 import type { PayrollDeps } from './deps.ts'
-import { toSlip, toSlipLine } from './slip.ts'
+import { toSlip, toSlipLine, type SlipRow } from './slip.ts'
 
 const READ = { permission: 'payroll.period.read' } as const
 const EXPORT = { permission: 'payroll.payment.export' } as const
@@ -29,6 +29,12 @@ const idOf = (key: string) => (input: unknown) => {
   return value
 }
 const periodInput = (input: unknown) => ({ periodId: idOf('periodId')(input) })
+
+export async function slipDetail({ t }: PayrollDeps, row: SlipRow): Promise<SlipDetailDto> {
+  const period = (await t.periods.findOne({ id: row.period_id }))!
+  const lines = await t.slipLines.find({ slip_id: row.id }, { orderBy: [['sequence', 'asc']] })
+  return { ...toSlip(row), lines: lines.map(toSlipLine), periodNumber: period.number, isPosted: period.status === 'posted' }
+}
 
 export function slipQueryHandlers(deps: PayrollDeps) {
   const { t, s } = deps
@@ -45,9 +51,7 @@ export function slipQueryHandlers(deps: PayrollDeps) {
     async handle({ id }) {
       const row = await t.slips.findOne({ id })
       if (!row) throw new NotFoundError(__('Bordro satırı bulunamadı.'))
-      const period = (await t.periods.findOne({ id: row.period_id }))!
-      const lines = await t.slipLines.find({ slip_id: id }, { orderBy: [['sequence', 'asc']] })
-      return { ...toSlip(row), lines: lines.map(toSlipLine), periodNumber: period.number, isPosted: period.status === 'posted' }
+      return slipDetail(deps, row)
     },
   }
   const letterhead: QueryHandlerRegistration<Record<string, never>, PayrollLetterheadDto> = { query: GetPayrollLetterhead, access: READ, handle: () => s.letterhead() }

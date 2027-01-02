@@ -1,0 +1,45 @@
+{{-- Bordro · Pusula dağıtımı (ADR-0085) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.period,
+    tabs: [{ label: 'Pusula dağıtımı', active: true }],
+    groups: [{ caption: 'Pusula', items: [...(sendable ? [{ text: sentAt ? 'E-postaları gönder' : 'Pusulaları dağıt', icon: 'ti ti-send', variant: 'primary', type: 'submit', form: 'send-form' }] : []), { text: 'Yazdır', icon: 'ti ti-printer', href: links.print }, { text: 'Döneme dön', icon: 'ti ti-x', href: links.period }] }]
+  })
+  @!component('ui::components/page_header', { title: month + ' pusulaları', breadcrumbs: [{ label: 'Bordro' }, { label: 'Bordro dönemi', url: links.period }, { label: 'Pusula dağıtımı' }], meta: sentAt ? [{ text: 'Dağıtıldı: ' + sentAt }] : [] })
+  @include('payroll::partials/_messages')
+  @if(!isPosted)
+    @!component('ui::components/alert', { variant: 'info', message: 'Pusula, dönem kesinleşince dağıtılır.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(sendable)
+    <form id="send-form" method="POST" action="{{ links.action }}">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ version }}" />
+      @component('ui::components/card', { title: sentAt ? 'E-posta bekleyenler' : 'Dağıtınca ne olur' })
+        @if(!sentAt)
+          <p style="margin: 0 0 12px">Sistem hesabı olan personel pusulasını "Ücret pusulalarım" sayfasında görür ve bildirim alır. Dağıtmadan önce kimse göremez.</p>
+        @end
+        @if(waiting)
+          @!component('ui::components/switch', { name: 'email', value: 'true', checked: true, label: 'Hesabı olmayan ' + waiting + ' kişiye PDF pusulayı e-postayla gönder' })
+        @elseif(!canEmail)
+          <p class="ax-muted" style="margin: 0">Kurulumda e-posta gönderimi kapalı; hesabı olmayanların pusulasını yazdırıp verin.</p>
+        @end
+      @end
+    </form>
+    <div style="height: 12px"></div>
+  @end
+  @component('ui::components/accordion', { title: 'Personel', open: true, flush: true })
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">No</th>
+        <th scope="col">Personel</th>
+        <th scope="col">Nasıl ulaşır</th>
+        <th scope="col">E-posta</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr><td>{{ r.number }}</td><td><a href="{{ r.href }}">{{ r.name }}</a></td><td>{{ r.channel }}</td><td>{{ r.email }}</td><td>{{ r.state }}</td></tr>
+      @end
+    @end
+  @end
+@end

@@ -1,0 +1,35 @@
+{{-- Bordro · Sürekli ödeme ya da kesintiyi değiştir, bitir (ADR-0085) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Sürekli ödeme', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, ...(links.remove ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'remove-form' }] : []), { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  @!component('ui::components/page_header', { title: record.employeeName + ' · ' + record.itemName, breadcrumbs: [{ label: 'Bordro' }, { label: 'Sürekli ödeme ve kesintiler', url: links.index }, { label: record.itemName }] })
+  @include('payroll::partials/_messages')
+  @if(record.isUsed)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bu kayıt bordroda kullanıldı. Tutarı değişecekse son ayı yazıp bitirin, yeni tutarla yeni kayıt açın.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(links.remove)
+    <form id="remove-form" method="POST" action="{{ links.remove }}" hidden>{{ csrfField() }}</form>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ record.version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sürekli ödeme' })
+          @!component('ui::components/input', { name: '', id: 'basisLabel', label: 'Hesabı', value: record.basisLabel, readonly: true })
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar (TL)', value: values.amount, error: err('amount'), required: true, readonly: record.isUsed, attributes: { inputmode: 'decimal' } })
+        @end
+        @component('ui::components/field_group', { title: 'Süresi' })
+          @!component('ui::components/input', { name: '', id: 'from', label: 'İlk ay', value: record.from, readonly: true })
+          @!component('ui::components/input', { name: 'toMonth', label: 'Son ay (YYYY-AA)', value: values.toMonth, error: err('toMonth'), hint: 'Boş bırakılırsa siz bitirene kadar sürer' })
+          @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: err('note') })
+        @end
+      </div>
+    @end
+  </form>
+@end

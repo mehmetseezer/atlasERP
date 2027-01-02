@@ -14,6 +14,7 @@ import type { TerminationRow } from '../application/termination.ts'
 import type { SlipLineRow, SlipRow } from '../application/slip.ts'
 import type { RetroLineRow, RetroPersonRow, RetroRunRow } from '../application/retro-rows.ts'
 import type { SeveranceProvisionLineRow, SeveranceProvisionRow } from '../application/severance-provision-rows.ts'
+import type { RecurringItemRow } from '../application/recurring-rows.ts'
 // atlas:row-imports
 
 export function payrollTables(data: RegisterContext['data']): PayrollTables {
@@ -36,6 +37,7 @@ export function payrollTables(data: RegisterContext['data']): PayrollTables {
     retroRuns: data.table<RetroRunRow>('payroll_retro_runs'),
     retroPeople: data.table<RetroPersonRow>('payroll_retro_people'),
     retroLines: data.table<RetroLineRow>('payroll_retro_lines'),
+    recurringItems: data.table<RecurringItemRow>('payroll_recurring_items'),
     // atlas:tables
   }
 }

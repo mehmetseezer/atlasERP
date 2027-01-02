@@ -11,6 +11,7 @@ Türk mevzuatına göre ücret bordrosunu hesaplar, yasal bildirim hazırlıklar
 - Yasal çıktılar: aylık prim ve hizmet belgesi (APHB) hazırlık verisi, Muhtasar ve Prim Hizmet Beyannamesi (MUHSGK) hazırlık tablosu, bordro pusulası, ücret hesap pusulası.
 - Ödeme: net ücret ödeme talepleri ve banka ödeme listesi dosyası.
 - Muhasebe aktarımı: bordro kesinleşince olay.
+- Ayın işi: adımlar, kalan işler, geçen ayla karşılaştırma, toplu zam ve ücret aktarma, pusula dağıtımı (ADR-0085).
 
 ## Kapsam dışı
 
@@ -34,6 +35,7 @@ Zorunlu: `base`, `hr`. Opsiyonel: `finance`. Komut verdiği: `finance` (`CreateP
 | **`payroll_slips`** | Bordro satırı | `period_id`, `employee_id`, `gross`, `sgk_base`, `sgk_employee`, `unemployment_employee`, `gv_base`, `gv_cumulative_base`, `gv`, `gv_exemption`, `dv`, `dv_exemption`, `deductions`, `net`, `sgk_employer`, `unemployment_employer`, `incentive_amount`, `employer_cost` |
 | `payroll_slip_lines` | Bordro kalemi | `slip_id`, `item_id`, `quantity`, `amount` |
 | `payroll_adjustments` | Değişken ödeme/kesinti girişi | `period_id`, `employee_id`, `item_id`, `amount`, `note` |
+| `payroll_recurring_items` | Her ay süren ödeme ve kesinti (ADR-0085) | `employee_id`, `item_id`, `amount`, `basis` (`fixed`, `days`, `worked`), `from_month`, `to_month`, `note` |
 | `payroll_advances` | Avans | `employee_id`, `date`, `amount`, `installments`, `remaining` |
 | `payroll_garnishments` | İcra | `employee_id`, `file_no`, `office`, `total`, `rate`, `remaining`, `priority` |
 | `payroll_terminations` | Çıkış hesabı | `employee_id`, `seniority_days`, `severance`, `notice_pay`, `unused_leave_pay`, `taxes`, `net` |
@@ -54,7 +56,14 @@ Bordro dönemi: `open` (puantaj ve değişken girişleri) → `calculated` (hesa
 8. Kıdem tazminatı: her tam yıl için 30 günlük brüt ücret (giydirilmiş), kıdem tavanı ile sınırlı; yalnızca damga vergisi kesilir. İhbar süreleri (İş Kanunu md. 17): 6 aydan az 2 hafta, 6 ay–1,5 yıl 4 hafta, 1,5–3 yıl 6 hafta, 3 yıldan fazla 8 hafta; ihbar tazminatından gelir ve damga vergisi kesilir. İbraname çıkış hesabından basılır: alacaklar türü ve tutarıyla yazılır, çıkıştan bir ay geçmeden ekran uyarır (ADR-0083).
 9. İcra kesintisi net ücretin yasal oranını (parametre) aşamaz; birden çok icrada sıra numarasına göre uygulanır. Nafaka önceliklidir.
 10. Bordro kesinleşince `payroll.payroll-posted.v1` yayımlanır (masraf merkezi bazında brüt, işveren payları, kesintiler, net); finance kuruluysa her personel için `finance.CreatePaymentRequest` gönderilir. Personel avansı da kaydedilince ödeme talebi açar; ödenmemiş avans değişir ya da silinirse talep yenilenir ya da kalkar, ödenmişse önce ödeme fişi iptal edilir (ADR-0071).
-11. Bordro verileri yalnızca `payroll.*` izinlerine sahip kullanıcılara görünür; yöneticiler astlarının ücretini hr kayıt kuralından bağımsız olarak göremez (ayar ile açılabilir).
+11. Bordro verileri yalnızca `payroll.*` izinlerine sahip kullanıcılara görünür; yöneticiler astlarının ücretini hr kayıt kuralından bağımsız olarak göremez (ayar ile açılabilir). Çalışan kendi pusulasını ayrı izinle, yalnızca dağıtıldıktan sonra görür.
+12. Ayın adımları saklanmaz, kaynağından bulunur: girişler, hesap, geçen ayla karşılaştırma, onay, kesinleşme, ücret ve kesinti ödemesi, pusula, beyanname, prim. Beyanname adımını muhasebenin vergi takvimi bildirir.
+13. Ay girişleri tek tabloda ya da listeden girilir. Aynı türün o aydaki girişi yenisiyle değişir, boş hücreye dokunulmaz, 0 girişi siler. Bir satır sorunluysa hiçbiri yazılmaz.
+14. Sürekli kalem hesaba kendiliğinden eklenir; ücret günü olmayan ayda eklenmez. Bordroda kullanılmış kalem değiştirilmez, son ayı yazılarak bitirilir.
+15. Karşılaştırma her farkın nedenini söyler. Nedeni bulunamayan belirgin fark ve sıfır ödeme işaretlenir; onayı engellemez.
+16. Toplu zam ve ücret aktarma, ayın ilk günü başlayan yeni ücret tanımı açar. Hesaplanmış aya yazılmaz. Asgari ücretin altında kalan istenirse asgari ücrete çıkarılır.
+17. Kesinleşince icra ve nafaka için dosya dosya, BES için toplam ödeme talebi açılır (BES şirketi ayarda yazılıysa). Geri almada talepler kalkar; ödenmiş talep geri almayı durdurur.
+18. Pusula kesinleşen dönemde dağıtılır: hesabı olana bildirim, olmayana istenirse PDF e-posta, kalanı elden.
 
 ## Ekranlar ve menü
 
@@ -62,9 +71,9 @@ Modül seçicide **Bordro** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | Bordro çalışma alanı (açık dönem, eksik puantajlar, onay bekleyen bordro, bu ay işe giren/çıkan, parametre güncelliği uyarısı) | Çalışma alanı |
-| Dönem | Bordro dönemleri, Puantaj, Değişken girişler, Hesapla ve onayla | Liste, Kayıt, toplu düzenleme tablosu |
-| Personel | Ücret tanımları, Avanslar, İcralar | Liste, Kayıt |
+| — | Bordro çalışma alanı (açık dönem, eksik puantajlar, onay bekleyen bordro, bu ay işe giren/çıkan, parametre güncelliği uyarısı, ayın adımları ve biten ayların kalan işi) | Çalışma alanı |
+| Dönem | Bordro dönemleri, Ay girişleri (tablo ve aktarma), Geçen ayla karşılaştır, Pusula dağıtımı, Puantaj, Değişken girişler, Hesapla ve onayla | Liste, Kayıt, toplu düzenleme tablosu |
+| Personel | Ücret tanımları (toplu zam, ücret aktar), Sürekli ödeme ve kesintiler, Avanslar, İcralar, Ücret hesaplayıcı, Ücret pusulalarım | Liste, Kayıt |
 | Çıkış | Kıdem ve ihbar hesabı | Kayıt, sihirbaz |
 | Yasal | APHB hazırlık, MUHSGK hazırlık, Bordro pusulaları | Rapor, dışa aktarma |
 | Ödeme | Ödeme listesi, Banka dosyası | Liste |
@@ -79,23 +88,23 @@ Modül seçicide **Bordro** adıyla görünür.
 | Olay | `payroll.payroll-reversed.v1` | geri alma |
 | Olay | `payroll.termination-calculated.v1`, `payroll.termination-reversed.v1` | çıkış hesabı kesinleşti, geri alındı |
 | Genişleme noktası | `hr.employee-panel` (sağlar) | |
-| Genişleme noktası | `payroll.can-post-on-date`, `payroll.period-panel`, `payroll.termination-panel` (tanımlar) | accounting: dönem kilidi ve muhasebe kaydı paneli |
+| Genişleme noktası | `payroll.can-post-on-date`, `payroll.period-panel`, `payroll.termination-panel`, `payroll.period-steps` (tanımlar) | accounting: dönem kilidi, muhasebe kaydı paneli ve beyanname adımı |
 
 ## İzinler
 
-`payroll.contract.read|manage`, `payroll.timesheet.read|manage`, `payroll.period.calculate|approve|post|reverse`, `payroll.termination.manage`, `payroll.parameter.manage`, `payroll.report`, `payroll.settings.manage`. Kayıt kuralı: şube veya SGK işyeri bazında.
+`payroll.contract.read|manage`, `payroll.timesheet.read|manage`, `payroll.period.calculate|approve|post|reverse`, `payroll.termination.manage`, `payroll.parameter.manage`, `payroll.report`, `payroll.settings.manage`, `payroll.recurring-item.read|manage`, `payroll.contract.bulk`, `payroll.slip.send`, `payroll.my-slip.read` (self servis). Kayıt kuralı: şube veya SGK işyeri bazında.
 
 ## Ayarlar
 
-Hesap günü esası (30 gün veya takvim günü), rapor ilk iki gün ödemesi, fazla mesai oranları, yuvarlama, ödeme günü, banka dosya biçimi, teşvik öncelik sırası, yöneticinin astlarının ücretini görmesi.
+Hesap günü esası (30 gün veya takvim günü), rapor ilk iki gün ödemesi, fazla mesai oranları, yuvarlama, ödeme günü, banka dosya biçimi, teşvik öncelik sırası, yöneticinin astlarının ücretini görmesi, bordro sorumlusu (hatırlatmalar), BES emeklilik şirketi.
 
 ## Raporlar
 
-Bordro icmali, personel bazında bordro, işveren maliyeti, SGK prim listesi, vergi listesi, teşvik raporu, kıdem ve ihbar yükümlülüğü, yıllık ücret özeti, masraf merkezi bazında personel gideri.
+Bordro icmali, personel bazında bordro, işveren maliyeti, SGK prim listesi, vergi listesi, kesinti listesi (icra, nafaka, BES ve diğer), teşvik raporu, kıdem ve ihbar yükümlülüğü, yıllık ücret özeti, masraf merkezi bazında personel gideri.
 
 ## Bildirimler
 
-Puantaj eksik (dönem sonundan 3 gün önce) → bordro sorumlusu; bordro onaya düştü → onaylayıcı; yeni yıl parametreleri girilmedi (Aralık) → bordro sorumlusu; bordro pusulası hazır → personel (self-servis, v1.1).
+Puantaj ve girişler (dönem sonundan 3 gün önce) → bordro sorumlusu; kesinleşmemiş bordro (ödeme gününden 2 gün önce ve o gün) → bordro sorumlusu; yasal parametrenin süresi dolacak (7 gün önce) → bordro sorumlusu; bordro onaya düştü → onaylayıcı; bordro pusulası hazır → personel.
 
 ## Türkiye'ye özgü
 
@@ -119,4 +128,5 @@ Modülün tamamı Türkiye mevzuatına göredir: SGK primleri ve tavanı, işsiz
 
 - **MVP:** Ücret tanımı, parametreler, puantaj (hr olaylarıyla), brütten nete ve netten brüte, asgari ücret istisnası, bordro onayı ve olayı, bordro pusulası, ödeme talebi.
 - **v1.1:** Teşvikler, APHB ve MUHSGK hazırlık, kıdem/ihbar/izin ücreti, avans ve icra, banka dosyası.
-- **Sonra:** e-Bildirge entegrasyonu, fark bordrosu otomasyonu, self-servis bordro pusulası.
+- **Ayın işi (ADR-0085):** ay girişleri ve aktarma, sürekli kalemler, karşılaştırma, toplu zam, kesinti ödemeleri, pusula dağıtımı ve self servis pusula, hatırlatmalar.
+- **Sonra:** e-Bildirge entegrasyonu, fark bordrosu otomasyonu.

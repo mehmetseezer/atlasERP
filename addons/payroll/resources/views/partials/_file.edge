@@ -1,0 +1,8 @@
+{{-- CSV dosyası alanı; formda enctype="multipart/form-data" ister --}}
+<div class="ax-field">
+  <div class="ax-field__top"><label for="file" class="ax-field__label">ya da CSV dosyası yükleyin</label></div>
+  <input id="file" name="file" type="file" accept=".csv,.txt" class="ax-file" />
+  @if(failure && failure.fields.file)
+    <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ failure.fields.file }}</span></p>
+  @end
+</div>

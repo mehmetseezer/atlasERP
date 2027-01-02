@@ -1,8 +1,8 @@
 import { __ } from '@atlas/kernel'
 import { widgetAlarm, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
-import { GetPayrollOverview, PeriodMachine } from '../contracts/index.ts'
+import { GetPayrollAgenda, PeriodMachine } from '../contracts/index.ts'
 
-const overview = (ctx: WidgetContext) => ctx.queries.ask(GetPayrollOverview, {})
+const agenda = (ctx: WidgetContext) => ctx.queries.ask(GetPayrollAgenda, {})
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
@@ -16,9 +16,10 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     permission,
     suggest: 40,
     async load(ctx) {
-      const { period, check } = await overview(ctx)
+      const { period: current, blockers: found } = await agenda(ctx)
+      const period = current?.status === 'posted' ? null : current
       if (!period) return { value: __('Yok'), note: __('Açık dönem yok'), href: ctx.url('periods.index') }
-      const blockers = check?.blockers.length ?? 0
+      const blockers = found.length
       return {
         value: PeriodMachine.states.find((s) => s.id === period.status)?.label ?? period.status,
         note: blockers ? __('{month} · {blockers} engel', { month: period.month, blockers }) : period.month,
@@ -35,7 +36,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     icon: 'ti ti-checklist',
     permission,
     async load(ctx) {
-      const { pendingApprovals } = await overview(ctx)
+      const { pendingApprovals } = await agenda(ctx)
       return { value: String(pendingApprovals), tone: widgetAlarm(pendingApprovals, 'warning'), href: ctx.url('periods.index') }
     },
   })

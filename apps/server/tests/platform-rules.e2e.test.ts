@@ -120,6 +120,8 @@ const NO_LIST_VIEWS: readonly string[] = [
   'hr.organization.index',
   'hr.sgk-filings.index',
   'hr.shift-plan.index',
+  'payroll.my-slips.index',
+  'payroll.recurring-items.index',
   'payroll.reports.index',
   'pos.reports.index',
   'pos.terminal.index',

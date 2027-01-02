@@ -2,12 +2,14 @@
  * payroll sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden; isteğe bağlı bağımlılık): dönem kontrolü,
  * bordro dönemi ve çıkış hesabı ekranında muhasebe kaydı paneli, olayların çözülmesi (ADR-0032, ADR-0034).
  */
+import { AuthorizationError, __, dateText } from '@atlas/kernel'
 import { allow, deny, type EventDefinition, type ExtensionRegistry } from '@atlas/sdk'
 import {
   CanPostPayrollOnDate,
   PayrollPeriodPanel,
   PayrollPostedV1,
   PayrollReversedV1,
+  PeriodSteps,
   parsePayrollPostedV1,
   parsePayrollReversedV1,
   SeveranceProvisionPanel,
@@ -21,7 +23,7 @@ import {
   parseTerminationCalculatedV1,
   parseTerminationReversedV1,
 } from '@atlas/addon-payroll/contracts'
-import { IsPeriodOpen } from '../../contracts/index.ts'
+import { GetTaxCalendar, IsPeriodOpen } from '../../contracts/index.ts'
 import type { SourceEventReader } from './reader.ts'
 import { sourceEntries, type PanelView } from './panels.ts'
 
@@ -33,6 +35,28 @@ export function registerPayrollExtensions(extensions: ExtensionRegistry, view: P
   extensions.decide(CanPostPayrollOnDate, async ({ date }, ctx) => {
     const check = await ctx.queries.ask(IsPeriodOpen, { date, module: 'payroll' })
     return check.open ? allow : deny(check.reason)
+  })
+  // Ayın muhtasar ve prim hizmet beyannamesi; takip başlatılmamışsa bordro yalnızca son günü hatırlatır.
+  extensions.provide(PeriodSteps, async ({ month }, ctx) => {
+    try {
+      const { started, rows } = await ctx.queries.ask(GetTaxCalendar, { year: Number(month.slice(0, 4)) })
+      const filing = started ? rows.find((r) => r.kind === 'withholding' && r.from.slice(0, 7) <= month && r.to.slice(0, 7) >= month) : undefined
+      if (!filing) return []
+      const done = filing.state === 'filed' || filing.state === 'none'
+      return [
+        {
+          key: 'declaration',
+          state: done ? ('done' as const) : filing.state === 'late' ? ('late' as const) : ('todo' as const),
+          title: __('Muhtasar ve prim hizmet beyannamesini verin'),
+          detail: done ? '' : __('Son gün {date}', { date: dateText(filing.dueDate) }),
+          href: done ? '' : `/accounting/tax-calendar/${filing.id}`,
+          action: done ? '' : __('Beyannameyi aç'),
+        },
+      ]
+    } catch (error) {
+      if (error instanceof AuthorizationError) return []
+      throw error
+    }
   })
   extensions.panel(PayrollPeriodPanel, {
     id: 'payroll-entries',

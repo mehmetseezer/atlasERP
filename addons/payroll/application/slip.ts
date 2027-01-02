@@ -41,6 +41,9 @@ export type SlipRow = {
   incentive_document: string
   incentive_amount: string
   employer_cost: string
+  /** Pusulanın gönderildiği adres; gönderilmediyse boş */
+  emailed_to: string
+  viewed_at: string | null
   created_at: string
 }
 export type SlipLineRow = {

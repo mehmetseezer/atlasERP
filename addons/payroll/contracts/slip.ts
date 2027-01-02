@@ -116,6 +116,7 @@ export const PayrollReportOptions = translated([
   { value: 'muhsgk', label: 'MUHSGK hazırlık (vergi listesi)' },
   { value: 'tesvik', label: 'Teşvik raporu' },
   { value: 'odeme', label: 'Ödeme listesi' },
+  { value: 'kesinti', label: 'İcra, nafaka, BES ve diğer kesintiler' },
   { value: 'yillik', label: 'Yıllık ücret özeti' },
   { value: 'kidem', label: 'Kıdem ve ihbar yükü' },
   { value: 'fark', label: 'Fark bordrosu ek prim listesi' },
@@ -152,16 +153,3 @@ export interface BankFileRowDto {
 }
 /** İzin: payroll.payment.export ve önceden PrepareBankFile */
 export const GetBankFile = defineQuery<{ readonly periodId: string }, BankFileRowDto[]>('payroll.get-bank-file.v1')
-
-/** Çalışma alanı */
-export interface PayrollOverviewDto {
-  readonly period: { readonly id: string; readonly number: string; readonly month: string; readonly status: string } | null
-  readonly check: PeriodCheckDto | null
-  readonly pendingApprovals: number
-  readonly hired: ReadonlyArray<{ readonly name: string; readonly date: string }>
-  readonly left: ReadonlyArray<{ readonly name: string; readonly date: string }>
-  /** Gelecek ay geçerli değeri olmayan parametreler */
-  readonly expiring: readonly string[]
-}
-/** İzin: payroll.workspace.read */
-export const GetPayrollOverview = defineQuery<Record<string, never>, PayrollOverviewDto>('payroll.get-overview.v1')

@@ -386,11 +386,14 @@ const BUSINESS_ROLES: readonly BusinessRole[] = translated([
   },
   {
     name: 'Çalışan (self servis)',
-    description: 'Kendi izin talebi ve kendi zaman kaydı.',
-    modules: ['hr', 'project'],
+    description: 'Kendi izin talebi, ücret pusulası ve zaman kaydı.',
+    modules: ['hr', 'project', 'payroll'],
     allow: [
       APPROVAL,
       'hr.workspace.read',
+      'payroll.workspace.read',
+      'payroll.my-slip.read',
+      'hr.self-service.use',
       'hr.employee.read',
       'hr.leave-type.read',
       'hr.holiday.read',

@@ -23,7 +23,8 @@
     "navigation",
     "migrations",
     "extensions",
-    "events"
+    "events",
+    "jobs"
   ],
   "data": {
     "tablePrefix": "payroll_",
@@ -98,6 +99,10 @@
       },
       {
         "name": "payroll_retro_lines",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_recurring_items",
         "scope": "company"
       }
     ]
@@ -199,6 +204,11 @@
     "payroll.severance-provision.post",
     "payroll.retro-run.read",
     "payroll.retro-run.manage",
-    "payroll.retro-run.approve"
+    "payroll.retro-run.approve",
+    "payroll.recurring-item.read",
+    "payroll.recurring-item.manage",
+    "payroll.contract.bulk",
+    "payroll.slip.send",
+    "payroll.my-slip.read"
   ]
 }
