@@ -15,7 +15,7 @@ export interface Catalog {
   product(variantId: string): Promise<StockProduct | undefined>
   /** Barkodun ürünü ve ambalaj miktarı (`uomCode` biriminde); tanımsızsa undefined */
   byBarcode(barcode: string): Promise<{ readonly product: StockProduct; readonly uomCode: string; readonly qty: string } | undefined>
-  /** Etkin stoklu ürünler (en çok 100) */
+  /** Etkin stoklu ürünler */
   find(search?: string): Promise<StockProduct[]>
   /** Ürüne özel çevrim dahil birim çevrimi; sonuç hedef birimin basamağına yuvarlanır. */
   convert(variantId: string, qty: string, from: string, to: string): Promise<string>

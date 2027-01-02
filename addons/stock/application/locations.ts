@@ -14,6 +14,7 @@ import {
 } from '@atlas/sdk'
 import {
   CreateLocation,
+  CreateShelfGrid,
   DeleteLocation,
   GetLocation,
   ListLocations,
@@ -23,8 +24,10 @@ import {
   type LocationFilter,
   type LocationInput,
   type LocationUsage,
+  type ShelfGridInput,
 } from '../contracts/index.ts'
 import { LOCATION_RESOURCE, READ, WAREHOUSE_MANAGE, type StockDeps } from './deps.ts'
+import { MAX_GRID, expandAisles, shelfGrid } from '../domain/shelf-grid.ts'
 import type { LocationRow, WarehouseRow } from './rows.ts'
 
 export const CODE = /^[A-Z0-9_-]+$/
@@ -282,5 +285,64 @@ export function locationCommandHandlers(deps: StockDeps) {
     },
   }
 
-  return [create, update, remove]
+  const grid: CommandHandlerRegistration<ShelfGridInput, { created: number; skipped: number }> = {
+    command: CreateShelfGrid,
+    access: WAREHOUSE_MANAGE,
+    validate(input) {
+      const r = new InputReader(input)
+      const warehouseId = r.text('warehouseId', { required: true, pattern: ID }) ?? ''
+      const parentId = r.text('parentId', { pattern: ID })
+      const aisles = r.text('aisles', { max: 200 }) ?? ''
+      const racks = r.int('racks', { required: true, min: 1, max: 999 }) ?? 1
+      const levels = r.int('levels', { required: true, min: 1, max: 99 }) ?? 1
+      const barcodes = r.bool('barcodes') ?? false
+      const names = expandAisles(aisles)
+      if (!names) r.issues.push({ path: 'aisles', message: __('A-C ya da A, B, D biçiminde yazın') })
+      else if (Math.max(1, names.length) * racks * levels > MAX_GRID) r.issues.push({ path: 'racks', message: __('tek seferde en çok {max} göz açılır', { max: MAX_GRID }) })
+      r.done()
+      return { warehouseId, ...(parentId ? { parentId } : {}), aisles, racks, levels, barcodes }
+    },
+    async handle(input, ctx) {
+      const w = await deps.t.warehouses.findOne({ id: input.warehouseId })
+      if (!w) throw invalid('warehouseId', __('depo seçin'))
+      const parent = await resolveParent(deps, w, input.parentId)
+      const rows = await deps.t.locations.find()
+      const paths = new Set(rows.map((l) => l.path))
+      const barcodes = new Set(rows.map((l) => l.barcode))
+      const now = ctx.now().toISOString()
+      let created = 0
+      let skipped = 0
+      for (const cell of shelfGrid(expandAisles(input.aisles)!, input.racks, input.levels)) {
+        const path = `${parent.path}/${cell.code}`
+        if (paths.has(path)) {
+          skipped++
+          continue
+        }
+        const barcode = `${w.code}-${cell.code}`
+        await deps.t.locations.insert({
+          id: ctx.newId(),
+          company_id: ctx.companyId!,
+          warehouse_id: w.id,
+          parent_id: parent.id,
+          code: cell.code,
+          path,
+          name: [cell.aisle && __('{aisle} koridoru', { aisle: cell.aisle }), __('{rack}. raf', { rack: cell.rack }), input.levels > 1 && __('{level}. göz', { level: cell.level })].filter(Boolean).join(', '),
+          usage: 'internal',
+          system_key: null,
+          partner_id: null,
+          is_blocked: 0,
+          barcode: input.barcodes && !barcodes.has(barcode) ? barcode : '',
+          is_active: 1,
+          version: 1,
+          created_at: now,
+          updated_at: now,
+        })
+        created++
+      }
+      ctx.audit.resource(LOCATION_RESOURCE, parent.id)
+      return { created, skipped }
+    },
+  }
+
+  return [create, update, remove, grid]
 }

@@ -1,6 +1,6 @@
 /** Adımlı sevk ve kabul (Modül Kitapçığı stock, "iki/üç adımlı akış"; ADR-0043): toplama, paketleme, yerleştirme. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
-import type { TransferDto, ValidateLineInput } from './transfer.ts'
+import type { TransferDto, TransferStatus, TransferType, ValidateLineInput } from './transfer.ts'
 
 export interface PackageDto {
   readonly id: string
@@ -32,16 +32,23 @@ export interface FlowTransferDto {
   readonly warehouseId: string
   readonly scheduledDate: string
   readonly sourceNo: string
+  readonly partnerId: string | null
+  readonly type: TransferType
+  readonly status: TransferStatus
   readonly lineCount: number
   readonly packageCount: number
 }
 
 export interface WarehouseWorkDto {
+  /** Gelecek mal: açık mal kabul ve müşteri iadeleri, başka depodan yola çıkmış mal */
+  readonly receive: ReadonlyArray<FlowTransferDto & { readonly fromTransit: boolean }>
+  /** Toplama bekleyen sevk emirleri */
+  readonly pickOrders: readonly FlowTransferDto[]
   /** Rezerve edilmiş, henüz toplanmamış sevkler; lokasyon sırasıyla */
   readonly pick: readonly PickTaskDto[]
   /** Üç adımlı depoda toplanmış, kolilenmemiş sevkler */
   readonly pack: readonly FlowTransferDto[]
-  /** Sevk alanında yola çıkmayı bekleyenler */
+  /** Yola çıkmayı bekleyenler: sevk alanındakiler, tek adımlı sevkler, tedarikçiye iade ve başka depoya gidecek mal */
   readonly ship: readonly FlowTransferDto[]
   /** Kabul edilmiş, kontrol ya da raf bekleyen mallar */
   readonly putaway: ReadonlyArray<FlowTransferDto & { readonly stage: 'inspect' | 'putaway'; readonly originNo: string }>
@@ -49,6 +56,8 @@ export interface WarehouseWorkDto {
 
 /** İzin: stock.transfer.read. Depo ekibinin sıradaki işleri. */
 export const GetWarehouseWork = defineQuery<{ readonly warehouseId?: string }, WarehouseWorkDto>('stock.get-warehouse-work.v1')
+/** İzin: stock.transfer.read. Seçilen çıkış emirlerinin ayrılmış malı, raf sırasıyla: birden çok emir tek turda toplanır. */
+export const GetPickList = defineQuery<{ readonly ids: readonly string[] }, PickTaskDto[]>('stock.get-pick-list.v1')
 /** İzin: stock.transfer.read */
 export const ListPackages = defineQuery<{ readonly transferId: string }, PackageDto[]>('stock.list-packages.v1')
 

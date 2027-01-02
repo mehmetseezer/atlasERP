@@ -82,7 +82,7 @@ describe('Example modülü uçtan uca', () => {
       { id: 'purchase', version: '0.9.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'quality', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'sales', version: '1.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'stock', version: '0.10.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'stock', version: '0.10.1', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])
     expect(await first.database().health()).toMatchObject({ ok: true, journalMode: 'wal', foreignKeys: true })
 
@@ -119,7 +119,7 @@ describe('Example modülü uçtan uca', () => {
       { id: 'purchase', version: '0.9.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'quality', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'sales', version: '1.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'stock', version: '0.10.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'stock', version: '0.10.1', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])
     expect(app.modules().health()).toBe('ok')
     expect(

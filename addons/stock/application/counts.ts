@@ -11,11 +11,13 @@ import {
   CreateCount,
   GetCount,
   ListCounts,
+  RecountLines,
   ReviewCount,
   SaveCountEntries,
   StartCount,
   ValidateCount,
   ValuationPostedV1,
+  ZeroUncounted,
   type CountDto,
   type CountEntryInput,
   type CountInput,
@@ -31,7 +33,7 @@ import { isStock, lotFor, postMove, type PostedMove } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
 import type { CountLineRow, CountRow, LocationRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
-import { locationMap, subtree } from './stock-queries.ts'
+import { inTransit, locationMap, subtree } from './stock-queries.ts'
 
 type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -96,6 +98,7 @@ async function toDto(deps: StockDeps, c: CountRow, all?: Map<string, LocationRow
       qtyCounted: l.qty_counted,
       difference: d === null ? null : format(d, QTY),
       countedBy: l.counted_by,
+      recount: l.recount === 1,
     })
   }
   lines.sort((a, b) => a.locationPath.localeCompare(b.locationPath) || a.variantCode.localeCompare(b.variantCode))
@@ -137,7 +140,7 @@ async function setStatus(deps: StockDeps, ctx: Ctx, c: CountRow, status: CountSt
 /** Sayılacak stok lokasyonları (kökün alt ağacı, yalnızca depoya ait olanlar). */
 function scope(all: Map<string, LocationRow>, c: CountRow) {
   const root = all.get(c.location_id)
-  return new Set(root ? subtree(all.values(), root).filter(isStock).map((l) => l.id) : [])
+  return new Set(root ? subtree(all.values(), root).filter((l) => isStock(l) && !inTransit(l)).map((l) => l.id) : [])
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -224,6 +227,7 @@ async function start(deps: StockDeps, ctx: Ctx, c: CountRow) {
       qty_counted: null,
       counted_by: null,
       move_id: null,
+      recount: 0,
       created_at: now,
       updated_at: now,
     })
@@ -272,6 +276,7 @@ async function enter(deps: StockDeps, ctx: Ctx, c: CountRow, entries: readonly C
       qty_counted: qty,
       counted_by: by,
       move_id: null,
+      recount: 0,
       created_at: now,
       updated_at: now,
     })
@@ -419,7 +424,47 @@ export function countCommandHandlers(deps: StockDeps) {
     },
   }
 
+  const recount: CommandHandlerRegistration<{ readonly id: string; readonly lineIds: readonly string[] }, CountDto> = {
+    command: RecountLines,
+    access: COUNT.create,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const lineIds = r.list('lineIds', { pattern: ID, max: 1000 })
+      if (!lineIds.length) r.issues.push({ path: 'lineIds', message: __('yeniden sayılacak satırları seçin') })
+      r.done()
+      return { id, lineIds }
+    },
+    async handle(input, ctx) {
+      const c = await load(deps, input.id)
+      if (c.status !== 'review') throw new ConflictError(__('{number} sayımı incelemede değil; satır yeniden saydırılamaz.', { number: c.number }))
+      const wanted = new Set(input.lineIds)
+      const lines = (await deps.t.countLines.find({ count_id: c.id })).filter((l) => wanted.has(l.id))
+      if (lines.length !== wanted.size) throw invalid([{ path: 'lineIds', message: __('satır bu sayıma ait değil') }])
+      for (const l of lines) await deps.t.countLines.update({ id: l.id }, { qty_counted: null, counted_by: null, recount: 1, updated_at: ctx.now().toISOString() })
+      await ctx.activity.note(COUNT_RESOURCE, c.id, sourceText('{count} satır yeniden sayıma gönderildi.', { count: lines.length }))
+      return toDto(deps, await setStatus(deps, ctx, c, 'in_progress'))
+    },
+  }
+
+  const zero: CommandHandlerRegistration<{ id: string }, CountDto> = {
+    command: ZeroUncounted,
+    access: COUNT.create,
+    validate: idOnly,
+    async handle(input, ctx) {
+      const c = await load(deps, input.id)
+      assertFrom('enter', c)
+      const lines = (await deps.t.countLines.find({ count_id: c.id })).filter((l) => l.qty_counted === null)
+      if (!lines.length) throw new ConflictError(__('{number}: sayılmamış satır yok.', { number: c.number }))
+      for (const l of lines) await deps.t.countLines.update({ id: l.id }, { qty_counted: format(0n, QTY), counted_by: ctx.principal?.userId ?? null, updated_at: ctx.now().toISOString() })
+      await ctx.activity.note(COUNT_RESOURCE, c.id, sourceText('Sayılmayan {count} satıra sıfır yazıldı.', { count: lines.length }))
+      return toDto(deps, c)
+    },
+  }
+
   return [
+    recount,
+    zero,
     create,
     step(StartCount, 'start', COUNT.create, (c, ctx) => start(deps, ctx, c)),
     entries,

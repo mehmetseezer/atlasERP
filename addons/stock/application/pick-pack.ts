@@ -6,6 +6,7 @@ import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@
 import { ID, InputReader, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AddPackage,
+  GetPickList,
   GetWarehouseWork,
   ListPackages,
   PickTransfer,
@@ -120,6 +121,34 @@ async function packagesOf(deps: StockDeps, transferId: string): Promise<PackageD
   }))
 }
 
+/** Emirlere ayrılmış mal, raf sırasıyla */
+async function pickTasks(deps: StockDeps, transfers: readonly TransferRow[]): Promise<PickTaskDto[]> {
+  const all = await locationMap(deps)
+  const products = new Map<string, StockProduct | undefined>()
+  const tasks: PickTaskDto[] = []
+  for (const t of transfers)
+    for (const l of await linesOf(deps, t.id)) {
+      if (!products.has(l.variant_id)) products.set(l.variant_id, await deps.catalog.product(l.variant_id))
+      const p = products.get(l.variant_id)
+      for (const r of await deps.t.reservations.find({ transfer_line_id: l.id, status: 'active' }))
+        tasks.push({
+          transferId: t.id,
+          transferNo: t.number,
+          warehouseId: t.warehouse_id,
+          scheduledDate: t.scheduled_date,
+          sourceNo: t.source_no,
+          variantCode: p?.code ?? '?',
+          variantName: p?.name ?? __('Bilinmeyen ürün'),
+          locationPath: all.get(r.location_id)?.path ?? '',
+          lotCode: r.lot_id ? ((await deps.t.lots.findOne({ id: r.lot_id }))?.code ?? null) : null,
+          qty: r.qty,
+          uomCode: p?.uomCode ?? l.uom_code,
+        })
+    }
+  // Depoda tek turda toplanabilsin diye raf sırası; aynı rafta tarihi yakın olan önce.
+  return tasks.sort((a, b) => a.locationPath.localeCompare(b.locationPath) || a.variantCode.localeCompare(b.variantCode) || a.scheduledDate.localeCompare(b.scheduledDate) || a.transferNo.localeCompare(b.transferNo))
+}
+
 export function pickPackQueryHandlers(deps: StockDeps) {
   const work: QueryHandlerRegistration<{ warehouseId?: string }, WarehouseWorkDto> = {
     query: GetWarehouseWork,
@@ -132,7 +161,7 @@ export function pickPackQueryHandlers(deps: StockDeps) {
     },
     async handle(input) {
       const open = await deps.t.transfers.select({
-        where: { status: { in: ['waiting', 'ready'] }, type: { in: ['delivery', 'internal'] }, ...(input.warehouseId ? { warehouse_id: input.warehouseId } : {}) },
+        where: { status: { in: ['waiting', 'ready'] }, type: { in: ['receipt', 'return_in', 'delivery', 'return_out', 'internal'] }, ...(input.warehouseId ? { warehouse_id: input.warehouseId } : {}) },
         orderBy: [['scheduled_date', 'asc'], ['number', 'asc']],
       })
       const flow = async (t: TransferRow): Promise<FlowTransferDto> => ({
@@ -141,40 +170,23 @@ export function pickPackQueryHandlers(deps: StockDeps) {
         warehouseId: t.warehouse_id,
         scheduledDate: t.scheduled_date,
         sourceNo: t.source_no,
+        partnerId: t.partner_id,
+        type: t.type,
+        status: t.status,
         lineCount: await deps.t.transferLines.count({ transfer_id: t.id }),
         packageCount: await deps.t.packages.count({ transfer_id: t.id }),
       })
-      const all = await locationMap(deps)
-      const products = new Map<string, StockProduct | undefined>()
-      const pickList: PickTaskDto[] = []
-      for (const t of open.filter((x) => x.type === 'delivery' && x.steps > 1 && !isPicked(x)))
-        for (const l of await linesOf(deps, t.id)) {
-          if (!products.has(l.variant_id)) products.set(l.variant_id, await deps.catalog.product(l.variant_id))
-          const p = products.get(l.variant_id)
-          for (const r of await deps.t.reservations.find({ transfer_line_id: l.id, status: 'active' }))
-            pickList.push({
-              transferId: t.id,
-              transferNo: t.number,
-              warehouseId: t.warehouse_id,
-              scheduledDate: t.scheduled_date,
-              sourceNo: t.source_no,
-              variantCode: p?.code ?? '?',
-              variantName: p?.name ?? __('Bilinmeyen ürün'),
-              locationPath: all.get(r.location_id)?.path ?? '',
-              lotCode: r.lot_id ? ((await deps.t.lots.findOne({ id: r.lot_id }))?.code ?? null) : null,
-              qty: r.qty,
-              uomCode: p?.uomCode ?? l.uom_code,
-            })
-        }
-      // Depoda tek turda toplanabilsin diye raf sırası; aynı rafta tarihi yakın olan önce.
-      pickList.sort((a, b) => a.locationPath.localeCompare(b.locationPath) || a.scheduledDate.localeCompare(b.scheduledDate) || a.transferNo.localeCompare(b.transferNo))
+      const toPick = open.filter((t) => t.type === 'delivery' && t.steps > 1 && !isPicked(t))
       const origins = new Map<string, string>()
       const inbound = open.filter((t) => t.stage === 'inspect' || t.stage === 'putaway')
       for (const t of inbound) if (t.origin_transfer_id) origins.set(t.id, (await deps.t.transfers.findOne({ id: t.origin_transfer_id }))?.number ?? '')
+      const direct = (t: TransferRow) => t.status === 'ready' && ((t.type === 'delivery' && t.steps === 1) || t.type === 'return_out' || (t.type === 'internal' && !t.stage && t.steps === 2))
       return {
-        pick: pickList,
+        receive: await Promise.all(open.filter((t) => t.type === 'receipt' || t.type === 'return_in' || t.stage === 'transit').map(async (t) => ({ ...(await flow(t)), fromTransit: t.stage === 'transit' }))),
+        pickOrders: await Promise.all(toPick.map(flow)),
+        pick: await pickTasks(deps, toPick),
         pack: await Promise.all(open.filter((t) => t.steps === 3 && t.stage === 'picked').map(flow)),
-        ship: await Promise.all(open.filter((t) => t.stage === 'packed' || (t.steps === 2 && t.stage === 'picked')).map(flow)),
+        ship: await Promise.all(open.filter((t) => t.stage === 'packed' || (t.steps === 2 && t.stage === 'picked') || direct(t)).map(flow)),
         putaway: await Promise.all(inbound.map(async (t) => ({ ...(await flow(t)), stage: t.stage as 'inspect' | 'putaway', originNo: origins.get(t.id) ?? '' }))),
       }
     },
@@ -190,7 +202,22 @@ export function pickPackQueryHandlers(deps: StockDeps) {
     },
     handle: (input) => packagesOf(deps, input.transferId),
   }
-  return [work, packages]
+  const pickList: QueryHandlerRegistration<{ readonly ids: readonly string[] }, PickTaskDto[]> = {
+    query: GetPickList,
+    access: TRANSFER.read,
+    validate(input) {
+      const r = new InputReader(input)
+      const ids = r.list('ids', { pattern: ID, max: 200 })
+      if (!ids.length) r.issues.push({ path: 'ids', message: __('en az bir emir seçin') })
+      r.done()
+      return { ids }
+    },
+    async handle(input) {
+      const rows = await deps.t.transfers.select({ where: { id: { in: input.ids }, status: { in: ['waiting', 'ready'] } } })
+      return pickTasks(deps, rows.filter((t) => !isPicked(t)))
+    },
+  }
+  return [work, packages, pickList]
 }
 
 export function pickPackCommandHandlers(deps: StockDeps) {

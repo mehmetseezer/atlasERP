@@ -2,7 +2,7 @@
   "module": "Depolardaki malın giriş, çıkış, sayım ve değerini izler. Satış, satın alma ve üretim hareketleri buraya düşer.",
   "pages": {
     "work.index": {
-      "text": "Depo personelinin yapacağı toplama, yerleştirme ve sevk işleri."
+      "text": "Depo personelinin yapacağı teslim alma, toplama, yola çıkarma ve yerleştirme işleri."
     },
     "receipts.index": {
       "text": "Tedarikçiden gelen malın depoya alınması."
@@ -22,6 +22,12 @@
     "transfers.show": {
       "text": "Belgenin ürünleri ve miktarları burada. Doğrulayınca stok değişir."
     },
+    "products.index": {
+      "text": "Ürünlerin bütün depolardaki kullanılabilir, ayrılan ve yoldaki miktarı."
+    },
+    "products.show": {
+      "text": "Ürünün depolardaki durumu, bekleyen çıkışları, gelecek malı ve stok ekstresi."
+    },
     "quants.index": {
       "text": "Hangi üründen hangi lokasyonda ne kadar olduğu."
     },
@@ -30,6 +36,9 @@
     },
     "moves.index": {
       "text": "Stoku değiştiren bütün hareketlerin geçmişi."
+    },
+    "adjustments.index": {
+      "text": "Kırılan, süresi geçen, kaybolan ya da bulunan mal için onaylı fişler."
     },
     "counts.index": {
       "text": "Stok sayımları. Onaylanan sayım farkı stoka işlenir."

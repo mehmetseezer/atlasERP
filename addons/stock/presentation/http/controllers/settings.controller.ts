@@ -57,6 +57,8 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     alertUserIds: list(b.alertUserIds),
     expiryAlertDays: str(b.expiryAlertDays) || '30',
     countAlertValue: str(b.countAlertValue),
+    transitReceipt: flag(b.transitReceipt),
+    adjustmentLimit: str(b.adjustmentLimit).trim().replace(',', '.'),
   }
   try {
     await ctx.commands.dispatch(UpdateStockSettings, {

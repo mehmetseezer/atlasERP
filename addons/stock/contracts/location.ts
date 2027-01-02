@@ -66,5 +66,20 @@ export const UpdateLocation = defineCommand<
   LocationInput & { readonly id: string; readonly version: number },
   LocationDto
 >('stock.update-location.v1')
+export interface ShelfGridInput {
+  readonly warehouseId: string
+  /** Boşsa deponun ana lokasyonu */
+  readonly parentId?: string
+  /** Koridorlar: `A-C` ya da `A, B, D`; boşsa koridorsuz */
+  readonly aisles: string
+  /** Koridordaki raf sayısı */
+  readonly racks: number
+  /** Raftaki göz sayısı */
+  readonly levels: number
+  /** Her rafa okutulabilir barkod verir */
+  readonly barcodes?: boolean
+}
+/** İzin: stock.warehouse.manage. Koridor, raf ve gözleri tek seferde açar (`A-01-1`); var olan kod atlanır. En çok 2000. */
+export const CreateShelfGrid = defineCommand<ShelfGridInput, { readonly created: number; readonly skipped: number }>('stock.create-shelf-grid.v1')
 /** İzin: stock.warehouse.manage. Sistem lokasyonu ve alt lokasyonu olan lokasyon silinmez. */
 export const DeleteLocation = defineCommand<{ readonly id: string }, void>('stock.delete-location.v1')

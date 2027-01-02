@@ -27,7 +27,7 @@ export function catalog(bus: () => QueryBus): Catalog {
       }
     },
     async find(search) {
-      const rows = await bus().ask(FindProducts, { ...(search ? { search } : {}), limit: 100 })
+      const rows = await bus().ask(FindProducts, { ...(search ? { search } : {}), limit: 10_000 })
       return rows
         .filter((p) => p.type === 'stockable').map(toProduct)
     },

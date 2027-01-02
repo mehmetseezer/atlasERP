@@ -1,10 +1,10 @@
-{{-- Stok yönetimi · Stok · Stok durumu (lokasyon ve lot bazında, salt okuma) --}}
+{{-- Stok yönetimi · Stok · Lokasyon bazında stok (lokasyon ve lot bazında, salt okuma) --}}
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    tabs: [{ label: 'Stok durumu', active: true }],
+    tabs: [{ label: 'Lokasyon bazında stok', active: true }],
     groups: [{ caption: 'Mal sahibi', items: owners.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }, { caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
-  @!component('ui::components/page_header', { title: 'Stok durumu', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok durumu' }], meta: [{ text: grid.total + ' satır' }] })
+  @!component('ui::components/page_header', { title: 'Lokasyon bazında stok', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Lokasyon bazında stok' }], meta: [{ text: grid.total + ' satır' }] })
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')
@@ -16,10 +16,13 @@
         <th scope="col">Mal sahibi</th>
         <th scope="col" class="ax-num">Eldeki</th>
         <th scope="col" class="ax-num">Rezerve</th>
+        @if(canAdjust)
+          <th scope="col"></th>
+        @end
       @end
       @each(r in rows)
         <tr>
-          <td><a href="{{ links.moves(r.variantId) }}">{{ r.variantCode }}</a> · {{ r.variantName }}</td>
+          <td><a href="{{ links.card(r.variantId) }}">{{ r.variantCode }}</a> · {{ r.variantName }}</td>
           <td>{{ r.warehouse }}</td>
           <td>{{ r.locationPath }}</td>
           <td>{{ r.lotCode || '' }}</td>
@@ -27,6 +30,9 @@
           <td>{{ r.ownerName }}</td>
           <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }}</td>
           <td class="ax-num">{{ amountText(r.reservedQty, { min: 0, max: 3 }) }}</td>
+          @if(canAdjust)
+            <td><a href="{{ links.adjust(r) }}">Fire yaz</a></td>
+          @end
         </tr>
       @end
     @end

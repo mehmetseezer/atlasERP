@@ -95,6 +95,7 @@ const NO_RECORD_PANEL: readonly string[] = [
   'product.attributes.show',
   'product.categories.show',
   'product.tax-groups.show',
+  'stock.products.show',
 ]
 /** Görünüm seçicisi olmayan `.index` sayfaları: çalışma alanı, ayar, hesaplama ve rapor ekranları. */
 const NO_LIST_VIEWS: readonly string[] = [

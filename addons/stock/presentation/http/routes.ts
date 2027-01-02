@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetCount, GetLocation, GetLot, GetTransfer, GetWarehouse } from '../../contracts/index.ts'
+import { GetAdjustment, GetCount, GetLocation, GetLot, GetTransfer, GetWarehouse } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as warehouse from './controllers/warehouse.controller.ts'
 import * as location from './controllers/location.controller.ts'
@@ -9,6 +9,9 @@ import * as stock from './controllers/stock.controller.ts'
 import * as counts from './controllers/counts.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as lots from './controllers/lots.controller.ts'
+import * as products from './controllers/products.controller.ts'
+import * as adjustments from './controllers/adjustments.controller.ts'
+import * as shelves from './controllers/shelves.controller.ts'
 import * as flow from './controllers/flow.controller.ts'
 import * as mobileCount from './controllers/mobile-count.controller.ts'
 import * as periodLocks from './controllers/period-locks.controller.ts'
@@ -27,6 +30,8 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'moves.index': {},
   'lots.index': {},
   'counts.index': { open: true },
+  'products.index': {},
+  'adjustments.index': { open: true },
   'valuations.index': {},
   'cost-closings.index': {},
   ...Object.fromEntries(Object.keys(transfers.KINDS).map((kind) => [`${kind}.index`, { mine: true, open: true } as const])),
@@ -38,6 +43,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
 const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'transfers.show': { type: 'stock.transfer', read: GetTransfer, edit: 'stock.transfer.update' },
   'counts.show': { type: 'stock.count', read: GetCount, edit: 'stock.count.create' },
+  'adjustments.show': { type: 'stock.adjustment', read: GetAdjustment, edit: 'stock.adjustment.create' },
   'lots.show': { type: 'stock.lot', read: GetLot, edit: 'stock.transfer.update' },
   'warehouses.show': { type: 'stock.warehouse', read: GetWarehouse, edit: 'stock.warehouse.manage' },
   'locations.show': { type: 'stock.location', read: GetLocation, edit: 'stock.warehouse.manage' },
@@ -65,6 +71,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/locations', 'locations.index', READ, location.index],
     ['GET', '/locations/new', 'locations.new', MANAGE, location.create],
     ['POST', '/locations', 'locations.store', MANAGE, location.store],
+    ['GET', '/locations/grid', 'locations.grid', MANAGE, shelves.create],
+    ['POST', '/locations/grid', 'locations.grid.store', MANAGE, shelves.store],
+    ['GET', '/locations/labels', 'locations.labels', READ, shelves.labels],
     ['GET', '/locations/:id', 'locations.show', READ, location.show],
     ['POST', '/locations/:id', 'locations.update', MANAGE, location.update],
     ['GET', '/locations/:id/delete', 'locations.delete', MANAGE, location.confirmDelete],
@@ -84,6 +93,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/transfers/:id', 'transfers.show', T('read'), transfers.show],
     ['POST', '/transfers/:id', 'transfers.update', T('update'), transfers.update],
     ['POST', '/transfers/:id/transport', 'transfers.transport', T('update'), transfers.transport],
+    ['POST', '/transfers/:id/document', 'transfers.document', T('update'), transfers.document],
+    ['POST', '/transfers/:id/request', 'transfers.request', T('create'), transfers.request],
+    ['POST', '/transfers/:id/return-transit', 'transfers.return-transit', T('cancel'), transfers.act('return-transit')],
+    ['POST', '/transfers/:id/write-off', 'transfers.write-off', p('stock.adjustment.approve'), transfers.act('write-off')],
     ['GET', '/transfers/:id/print', 'transfers.print', T('read'), transfers.print],
     ['POST', '/transfers/:id/lines', 'transfers.lines.store', T('update'), transfers.addLine],
     ['POST', '/transfers/:id/lines/:lineId/remove', 'transfers.lines.remove', T('update'), transfers.removeLine],
@@ -98,6 +111,21 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/transfers/:id/packages', 'transfers.packages.store', T('validate'), flow.addPackage],
     ['POST', '/transfers/:id/packages/:packageId/remove', 'transfers.packages.remove', T('validate'), flow.removePackage],
     ['GET', '/work', 'work.index', T('read'), flow.work],
+    ['GET', '/work/pick-list', 'work.pick-list', T('read'), flow.pickList],
+    ['POST', '/work/pick', 'work.pick', T('validate'), flow.pickMany],
+    ['GET', '/products', 'products.index', READ, products.index],
+    ['GET', '/products/:id', 'products.show', READ, products.show],
+    ['GET', '/adjustments', 'adjustments.index', p('stock.adjustment.read'), adjustments.index],
+    ['GET', '/adjustments/new', 'adjustments.new', p('stock.adjustment.create'), adjustments.create],
+    ['POST', '/adjustments', 'adjustments.store', p('stock.adjustment.create'), adjustments.store],
+    ['GET', '/adjustments/:id', 'adjustments.show', p('stock.adjustment.read'), adjustments.show],
+    ['POST', '/adjustments/:id', 'adjustments.update', p('stock.adjustment.create'), adjustments.update],
+    ['POST', '/adjustments/:id/lines', 'adjustments.lines.store', p('stock.adjustment.create'), adjustments.addLine],
+    ['POST', '/adjustments/:id/lines/:lineId/remove', 'adjustments.lines.remove', p('stock.adjustment.create'), adjustments.removeLine],
+    ['POST', '/adjustments/:id/submit', 'adjustments.submit', p('stock.adjustment.create'), adjustments.act('submit')],
+    ['POST', '/adjustments/:id/approve', 'adjustments.approve', p('stock.adjustment.approve'), adjustments.act('approve')],
+    ['POST', '/adjustments/:id/return', 'adjustments.return', p('stock.adjustment.approve'), adjustments.act('return')],
+    ['POST', '/adjustments/:id/cancel', 'adjustments.cancel', p('stock.adjustment.create'), adjustments.act('cancel')],
     ['GET', '/quants', 'quants.index', READ, stock.quants],
     ['GET', '/moves', 'moves.index', READ, stock.moves],
     ['GET', '/lots', 'lots.index', READ, lots.index],
@@ -111,6 +139,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/counts/:id/mobile', 'counts.mobile', p('stock.count.create'), mobileCount.show],
     ['POST', '/counts/:id/mobile/scan', 'counts.mobile.scan', p('stock.count.create'), mobileCount.scan],
     ['POST', '/counts/:id/mobile', 'counts.mobile.save', p('stock.count.create'), mobileCount.save],
+    ['GET', '/counts/:id/sheet', 'counts.sheet', p('stock.count.read'), counts.sheet],
+    ['POST', '/counts/:id/recount', 'counts.recount', p('stock.count.create'), counts.recount],
+    ['POST', '/counts/:id/zero', 'counts.zero', p('stock.count.create'), counts.act('zero')],
     ['POST', '/counts/:id/start', 'counts.start', p('stock.count.create'), counts.act('start')],
     ['POST', '/counts/:id/review', 'counts.review', p('stock.count.create'), counts.act('review')],
     ['POST', '/counts/:id/validate', 'counts.validate', p('stock.count.validate'), counts.act('validate')],

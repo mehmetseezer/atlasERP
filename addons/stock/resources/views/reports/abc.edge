@@ -49,7 +49,9 @@
       @end
       @each(r in rows)
         <tr>
-          <td>@!component('ui::components/badge', { text: r.class, variant: r.variant })</td>
+          <td>
+            @!component('ui::components/badge', { text: r.class, variant: r.variant })
+          </td>
           <td>{{ r.variantCode }} · {{ r.variantName }}</td>
           <td class="ax-num">{{ amountText(r.qty, { min: 0, max: 3 }) }} {{ r.uomCode }}</td>
           <td class="ax-num">{{ amountText(r.value) }}</td>
