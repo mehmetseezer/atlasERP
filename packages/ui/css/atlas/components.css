@@ -1054,57 +1054,57 @@ a.ax-kpi:hover,
 .ax-spinner--below {
   flex-direction: column;
 }
-.ax-spinner__ring {
-  --_ring: 3px;
-  --_track: var(--ax-border);
-  --_arc: var(--ax-primary);
+/* Logonun üç parçası sırayla yanar. */
+.ax-spinner__mark {
+  --_size: 32px;
   position: relative;
-  width: 32px;
-  height: 32px;
-  animation: ax-spin 1s linear infinite;
   flex: none;
+  width: var(--_size);
+  height: var(--_size);
 }
-/* İki yay farklı gecikmeyle döner; yay uzayıp kısalıyormuş gibi görünür. */
-.ax-spinner__ring::before,
-.ax-spinner__ring::after {
-  content: '';
+.ax-spinner__mark i {
   position: absolute;
   inset: 0;
-  border: var(--_ring) solid var(--_track);
-  border-top-color: var(--_arc);
-  border-radius: 50%;
-  animation: ax-spin-twice 2.5s ease-in-out infinite;
+  background: var(--ax-primary);
+  clip-path: polygon(0 35%, 35% 0, 44% 0, 44% 100%, 0 100%);
+  animation: ax-assemble 1.5s var(--ax-ease) infinite both;
 }
-.ax-spinner__ring::after {
-  border-color: transparent;
-  border-top-color: var(--_arc);
-  animation-delay: 0.19s;
+.ax-spinner__mark i:nth-child(2) {
+  background: var(--ax-accent);
+  clip-path: polygon(56% 0, 100% 0, 100% 41%, 56% 41%);
+  animation-delay: 0.18s;
 }
-.ax-spinner--tiny .ax-spinner__ring {
-  --_ring: 2px;
-  width: 16px;
-  height: 16px;
+.ax-spinner__mark i:nth-child(3) {
+  background: var(--ax-brand-fg);
+  clip-path: polygon(56% 53%, 100% 53%, 100% 65%, 65% 100%, 56% 100%);
+  animation-delay: 0.36s;
 }
-.ax-spinner--extra-small .ax-spinner__ring {
-  --_ring: 2px;
-  width: 20px;
-  height: 20px;
+@keyframes ax-assemble {
+  0% {
+    opacity: 0.18;
+  }
+  30%,
+  100% {
+    opacity: 1;
+  }
 }
-.ax-spinner--small .ax-spinner__ring {
-  --_ring: 2px;
-  width: 24px;
-  height: 24px;
+.ax-spinner--tiny .ax-spinner__mark {
+  --_size: 16px;
 }
-.ax-spinner--large .ax-spinner__ring {
-  width: 40px;
-  height: 40px;
+.ax-spinner--extra-small .ax-spinner__mark {
+  --_size: 20px;
+}
+.ax-spinner--small .ax-spinner__mark {
+  --_size: 24px;
+}
+.ax-spinner--large .ax-spinner__mark {
+  --_size: 40px;
 }
 .ax-spinner--inverted {
   color: #fff;
 }
-.ax-spinner--inverted .ax-spinner__ring {
-  --_track: rgba(255, 255, 255, 0.3);
-  --_arc: #fff;
+.ax-spinner--inverted .ax-spinner__mark i {
+  background: #fff;
 }
 
 .ax-skeleton {
@@ -1369,7 +1369,7 @@ a.ax-kpi:hover,
 }
 .ax-drop__zone > .ti {
   font-size: 22px;
-  color: var(--ax-primary);
+  color: var(--ax-brand-fg);
 }
 .ax-drop__zone b {
   display: block;

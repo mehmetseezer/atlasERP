@@ -173,7 +173,7 @@ export function registerShellGlobals(edge: { global: (key: string, value: unknow
   edge.global('resolvePageTitle', resolvePageTitle)
   edge.global('flattenMenusForSearch', flattenMenusForSearch)
   edge.global('resolveQuickCreateRoute', () => null)
-  edge.global('resolveModuleColor', () => '#0f6cbd')
+  edge.global('resolveModuleColor', () => '#1150b8')
   edge.global('appEnv', process.env.NODE_ENV ?? 'development')
   edge.global('formatDateTime', (value: unknown) => formatDisplayDate(value, true))
   edge.global('formatDate', (value: unknown) => formatDisplayDate(value, false))

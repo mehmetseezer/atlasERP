@@ -23,7 +23,7 @@ export function initFluentRecordForms() {
     const editBtn = document.createElement('button')
     editBtn.type = 'button'
     editBtn.className =
-      'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors cursor-pointer'
+      'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[var(--ax-primary)] hover:bg-[var(--ax-primary-hover)] text-[var(--ax-on-primary)] transition-colors cursor-pointer'
     editBtn.innerHTML = `<i class="ti ti-edit text-xs" aria-hidden="true"></i><span>${__('Düzenle')}</span>`
 
     const cancelEditBtn = document.createElement('button')
@@ -38,7 +38,7 @@ export function initFluentRecordForms() {
 
     const editBanner = document.createElement('div')
     editBanner.className =
-      'fluent-edit-banner flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] text-xs font-medium'
+      'fluent-edit-banner flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-[var(--ax-info-bg)] border border-[var(--ax-info-stroke)] text-[var(--ax-info)] text-xs font-medium'
     editBanner.innerHTML =
       `<div class="flex items-center gap-2"><i class="ti ti-edit text-sm shrink-0" aria-hidden="true"></i><span><strong>${__('Düzenleme modu aktif')}</strong> · ${__('Değişikliklerinizi tamamladıktan sonra Kaydet düğmesine basın.')}</span></div><span class="text-[11px] opacity-80 hidden sm:inline shrink-0">${__('İptal için Esc')}</span>`
     form.prepend(editBanner)

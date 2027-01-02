@@ -42,8 +42,8 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span
-                    class="w-2.5 h-2.5 rounded-full shrink-0"
-                    style="background-color: {{ col.dotHex || '#0f6cbd' }};"
+                    class="crm-kanban-dot shrink-0"
+                    style="background-color: {{ col.dotHex || 'var(--ax-primary)' }};"
                     aria-hidden="true"
                   ></span>
                   <h2 class="text-[13px] font-semibold text-[var(--ax-fg)] truncate">
@@ -51,7 +51,7 @@
                   </h2>
                   <span
                     data-col-count
-                    class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.06] text-[var(--ax-fg-2)] tabular-nums"
+                    class="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-black/[0.06] text-[var(--ax-fg-2)] tabular-nums"
                   >
                     {{ allItems.length }}
                   </span>
@@ -59,7 +59,7 @@
                 @if(col.addHref)
                   <a
                     href="{{ col.addHref }}"
-                    class="w-6 h-6 rounded flex items-center justify-center text-[var(--ax-fg-2)] hover:text-[var(--ax-primary)] hover:bg-black/[0.05] transition-colors"
+                    class="w-6 h-6 rounded flex items-center justify-center text-[var(--ax-fg-2)] hover:text-[var(--ax-brand-fg)] hover:bg-black/[0.05] transition-colors"
                     title="{{ col.title }} aşamasına yeni kayıt ekle"
                     aria-label="{{ col.title }} aşamasına yeni kayıt ekle"
                   >
@@ -68,7 +68,7 @@
                 @end
               </div>
               @if(col.totalLabel || col.metaLabel)
-                <div class="mt-1.5 flex items-center justify-between text-[11.5px] text-[var(--ax-fg-2)] tabular-nums">
+                <div class="mt-1.5 flex items-center justify-between text-xs text-[var(--ax-fg-2)] tabular-nums">
                   <span class="font-semibold text-[var(--ax-fg)]" data-col-total data-currency="{{ col.isCurrency ? 'true' : 'false' }}" data-digits="{{ col.digits ?? '' }}">
                     {{ col.totalLabel || '' }}
                   </span>
@@ -91,11 +91,11 @@
                   data-amount="{{ item.amount || 0 }}"
                 >
                   <div class="flex items-start justify-between gap-2">
-                    <span class="text-[10.5px] font-mono text-[var(--ax-fg-3)]">
+                    <span class="text-xs font-mono text-[var(--ax-fg-3)]">
                       {{ item.code || '#' + item.id }}
                     </span>
                     @if(item.badgeText)
-                      <span class="inline-flex items-center gap-0.5 text-[11px] font-semibold {{ item.badgeColor === 'danger' ? 'text-[var(--ax-danger)]' : (item.badgeColor === 'warning' ? 'text-[var(--ax-warning)]' : 'text-[var(--ax-primary)]') }}">
+                      <span class="inline-flex items-center gap-0.5 text-xs font-semibold {{ item.badgeColor === 'danger' ? 'text-[var(--ax-danger)]' : (item.badgeColor === 'warning' ? 'text-[var(--ax-warning)]' : 'text-[var(--ax-brand-fg)]') }}">
                         @if(item.badgeIcon)
                           <i class="{{ item.badgeIcon }} text-xs" aria-hidden="true"></i>
                         @end
@@ -107,7 +107,7 @@
                   @if(item.href)
                     <a
                       href="{{ item.href }}"
-                      class="block mt-1 text-[13.5px] font-semibold text-[var(--ax-fg)] hover:text-[var(--ax-primary)] leading-snug line-clamp-2"
+                      class="block mt-1 text-[13.5px] font-semibold text-[var(--ax-fg)] hover:text-[var(--ax-brand-fg)] leading-snug line-clamp-2"
                     >
                       {{ item.title }}
                     </a>
@@ -130,7 +130,7 @@
                         {{ item.amountLabel || '' }}
                       </span>
                       @if(item.progressPercent !== undefined)
-                        <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[var(--ax-hover)] text-[var(--ax-fg-2)] tabular-nums">
+                        <span class="px-1.5 py-0.5 rounded text-xs font-semibold bg-[var(--ax-hover)] text-[var(--ax-fg-2)] tabular-nums">
                           %{{ item.progressPercent }}
                         </span>
                       @end
@@ -138,10 +138,10 @@
                   @end
 
                   @if(!item.hideFooter)
-                  <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ax-fg-3)]">
+                  <div class="mt-2 flex items-center justify-between gap-2 text-xs text-[var(--ax-fg-3)]">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span
-                        class="w-5 h-5 rounded-full bg-[var(--ax-selected)] text-[var(--ax-primary)] text-[10px] font-semibold flex items-center justify-center shrink-0"
+                        class="w-[22px] h-[22px] rounded-full bg-[var(--ax-selected)] text-[var(--ax-brand-fg)] text-[11px] font-semibold flex items-center justify-center shrink-0"
                         title="{{ item.ownerName || 'Atanmamış' }}"
                       >
                         {{ item.initials || '?' }}
@@ -151,7 +151,7 @@
                       </span>
                     </div>
                     @if(item.footerMeta)
-                      <span class="px-1.5 py-0.5 rounded bg-[var(--ax-selected)] text-[var(--ax-primary)] font-medium shrink-0">
+                      <span class="px-1.5 py-0.5 rounded bg-[var(--ax-selected)] text-[var(--ax-brand-fg)] font-medium shrink-0">
                         {{ item.footerMeta }}
                       </span>
                     @end
@@ -161,7 +161,7 @@
               @end
             </div>
             @if(hiddenItems.length)
-              <p class="px-3.5 pb-3 text-[11.5px] text-[var(--ax-fg-2)]">İlk {{ cardLimit }} kart gösteriliyor; {{ hiddenItems.length }} kayıt daha listede.</p>
+              <p class="px-3.5 pb-3 text-xs text-[var(--ax-fg-2)]">İlk {{ cardLimit }} kart gösteriliyor; {{ hiddenItems.length }} kayıt daha listede.</p>
             @end
           </section>
         @end
@@ -172,7 +172,7 @@
   </div>
 
   @if($slots.legend)
-    <div class="px-4 py-2.5 bg-[var(--ax-surface-2)] border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--ax-fg-3)]">
+    <div class="px-4 py-2.5 bg-[var(--ax-surface-2)] border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ax-fg-3)]">
       {{{ await $slots.legend() }}}
     </div>
   @end
@@ -186,7 +186,7 @@
         type="button"
         x-data
         @click="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"
-        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--ax-success-bg)] text-[var(--ax-success)] hover:bg-[var(--ax-success)] hover:text-white border border-[var(--ax-success-stroke)] text-[11px] font-semibold transition-colors cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--ax-success-bg)] text-[var(--ax-success)] hover:bg-[var(--ax-success)] hover:text-white border border-[var(--ax-success-stroke)] text-xs font-semibold transition-colors cursor-pointer"
       >
         <i class="ti ti-file-spreadsheet text-xs"></i>
         <span>Excel / CSV İndir</span>

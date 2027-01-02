@@ -264,7 +264,7 @@
 }
 .ax-builder__tile > i {
   font-size: 24px;
-  color: var(--ax-primary);
+  color: var(--ax-brand-fg);
 }
 .ax-builder__tile > strong {
   font-size: 15px;

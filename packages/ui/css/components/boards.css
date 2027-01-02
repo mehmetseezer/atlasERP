@@ -59,7 +59,7 @@
 }
 
 .crm-kanban-card:hover {
-  border-color: rgba(15, 108, 189, 0.45);
+  border-color: var(--ax-brand-fg);
   box-shadow: 0 2px 6px var(--ax-border);
 }
 
@@ -76,7 +76,7 @@
 }
 
 .dark .crm-kanban-card:hover {
-  border-color: rgba(98, 171, 245, 0.55);
+  border-color: var(--ax-brand-fg);
 }
 
 .crm-kanban-ghost {
@@ -86,7 +86,7 @@
 }
 
 .dark .crm-kanban-ghost {
-  background: rgba(15, 108, 189, 0.16) !important;
+  background: var(--ax-brand-bg-subtle) !important;
 }
 /* ── 3. Fluent 2 CRM Gantt / Opportunity Timeline ─────────────────────────── */
 .crm-gantt-shell {

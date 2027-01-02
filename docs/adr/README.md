@@ -87,5 +87,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0083](0083-ik-gunun-isi.md) | İnsan kaynakları günün işini söyler; SGK bildirimleri, işe alış, çıkış planı, personel aktarma ve toplu izin | Öneri |
 | [0084](0084-crm-gunun-isi.md) | CRM kimi aramak gerektiğini söyler; takip listesi, görüşme kaydı, adaydan teklife geçiş, aday aktarma; potansiyel müşteride vergi bilgisi sipariş onayına kadar boş kalabilir | Öneri |
 | [0085](0085-bordro-ayin-isi.md) | Bordro ayın işini söyler; ay girişleri, sürekli ödemeler, geçen ayla karşılaştırma, toplu zam, kesinti ödemeleri ve pusula dağıtımı | Öneri |
+| [0086](0086-atlas-imzasi.md) | Atlas imzası: kesik köşe, koyu Atlas mavisi, Archivo; yerleşim aynı kalır | Kabul edildi |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

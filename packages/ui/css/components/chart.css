@@ -1,13 +1,13 @@
 /* Grafik (views/components/chart.edge, js/components/chart.js). Seri renkleri renk körlüğüne göre sınanmış
    sıradadır, sırası değiştirilmez; tonlar (ramp) tek renkle büyüklük gösterir. */
 .ax-chart {
-  --ax-series-1: #257de0;
-  --ax-series-2: #f47230;
-  --ax-series-3: #00b894;
-  --ax-series-4: #f2a600;
+  --ax-series-1: #1150b8;
+  --ax-series-2: #00b894;
+  --ax-series-3: #6a4ce2;
+  --ax-series-4: #f47230;
   --ax-series-5: #ee7fac;
   --ax-series-6: #008a17;
-  --ax-series-7: #6a4ce2;
+  --ax-series-7: #f2a600;
   --ax-series-8: #ec4647;
   --ax-ramp-1: #cce3fd;
   --ax-ramp-2: #9dc8f7;
@@ -32,13 +32,13 @@
   box-shadow: var(--ax-card-shadow);
 }
 .dark .ax-chart {
-  --ax-series-1: #338ced;
-  --ax-series-2: #e76624;
-  --ax-series-3: #00a888;
-  --ax-series-4: #d28e05;
-  --ax-series-5: #e24d8b;
+  --ax-series-1: #568ee3;
+  --ax-series-2: #00a888;
+  --ax-series-3: #9887ef;
+  --ax-series-4: #e76624;
+  --ax-series-5: #f08ab8;
   --ax-series-6: #0aac23;
-  --ax-series-7: #9887ef;
+  --ax-series-7: #ffc94d;
   --ax-series-8: #eb6263;
   --ax-ramp-1: #0e3d7e;
   --ax-ramp-2: #1757ac;
@@ -191,6 +191,7 @@ html:not(.js) .ax-chart__plot,
   font-variant-numeric: tabular-nums;
 }
 .ax-chart__stats small {
+  font-size: 11px;
   color: var(--ax-fg-3);
 }
 .ax-chart__note {

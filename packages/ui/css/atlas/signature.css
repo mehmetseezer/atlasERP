@@ -1,0 +1,429 @@
+/* Atlas imzası (ADR-0086): logodaki 45° kesik. En son yüklenir; yerleşimi değil, yalnızca görünüşü değiştirir.
+   Köşe anlam taşıyan yerde kullanılır: ana düğme, seçili menü, süreç adımı, durum, kayıt başlığı, dikkat isteyen sayı.
+   Yazı kutusu, tablo hücresi ve ikincil düğme sade kalır.
+   Dolgulu düğme ve menüde kesik zemin gradyanıyla çizilir, her tarayıcıda aynıdır. Gölgeli ya da çerçeveli
+   öğelerde corner-shape kullanılır; desteklemeyen tarayıcı aynı öğeyi küçük yuvarlak köşeyle gösterir. */
+
+/* ── Yazı: başlık ve rakam geniş kesim ── */
+.ax-page-header__title,
+.ax-record__title,
+.ax-hero__title {
+  font-stretch: 112%;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.ax-section__title,
+.ax-card__title,
+.ax-ws__title,
+.ax-dash__title {
+  font-stretch: 106%;
+  font-weight: 640;
+}
+.ax-record__fig b {
+  font-stretch: 108%;
+  font-weight: 640;
+}
+.ax-kpi__value {
+  font-stretch: 102%;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+.ax-nav-section {
+  font-size: 12px;
+  font-stretch: 112%;
+}
+.ax-grid__table,
+.ax-kv {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Kabuk ── */
+.ax-header {
+  background: linear-gradient(135deg, transparent calc(100% - 300px), var(--ax-facet-1) 0 calc(100% - 170px), var(--ax-facet-2) 0) var(--ax-hdr-bg);
+}
+.ax-header__brand .atlas-logo-primary,
+.ax-header__brand .atlas-logo-deep {
+  fill: #fff;
+}
+.ax-header__brand .atlas-logo-accent {
+  fill: var(--ax-accent);
+}
+.ax-env,
+.ax-env--dev {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-stretch: 112%;
+}
+.ax-header__count {
+  top: 1px;
+  right: -3px;
+  background: var(--ax-accent);
+  color: #0d1a3a;
+  box-shadow: 0 0 0 2px var(--ax-hdr-bg);
+}
+.ax-header__me,
+.ax-header__me img,
+.dark .ax-header__me {
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ax-brand-50);
+}
+.ax-header :focus-visible {
+  outline-color: #fff;
+}
+/* Üst çubuk sayfanın sol üst köşesine katlanır; karşılama alanında zaten tek yüzeydir. */
+.ax-main::before {
+  content: '';
+  position: relative;
+  z-index: 25;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-bottom: -24px;
+  background: linear-gradient(135deg, var(--ax-hdr-bg) 50%, transparent 50.5%);
+  pointer-events: none;
+}
+.ax-main:has(.ax-hero)::before,
+.ax-root:has(.ax-terminal) .ax-main::before {
+  content: none;
+}
+.ax-nav-item {
+  border-radius: 6px;
+}
+.ax-nav-item.is-active {
+  border-bottom-right-radius: 0;
+  background: linear-gradient(135deg, var(--ax-selected) calc(100% - 12.5px), var(--ax-primary) calc(100% - 12px) calc(100% - 7.5px), transparent calc(100% - 7px));
+  color: var(--ax-brand-50);
+}
+.dark .ax-nav-item.is-active {
+  color: #fff;
+}
+.ax-nav-item.is-active::before {
+  content: none;
+}
+
+/* ── Düğmeler ── */
+.ax-btn {
+  border-radius: 6px;
+}
+.ax-btn--circular {
+  border-radius: 999px;
+}
+.ax-btn--square {
+  border-radius: 0;
+}
+.ax-btn--primary,
+.ax-btn--primary:hover,
+.ax-btn--primary:active,
+.ax-btn--primary[aria-pressed='true'],
+.ax-btn--primary.is-selected {
+  --_fill: var(--ax-primary);
+  border: 0;
+  border-bottom-right-radius: 0;
+  background: linear-gradient(135deg, var(--_fill) calc(100% - 12.5px), var(--ax-accent) calc(100% - 12px) calc(100% - 7.5px), transparent calc(100% - 7px));
+}
+.ax-btn--primary:hover {
+  --_fill: var(--ax-primary-hover);
+}
+.ax-btn--primary:active,
+.ax-btn--primary[aria-pressed='true'],
+.ax-btn--primary.is-selected {
+  --_fill: var(--ax-primary-pressed);
+}
+.ax-btn--primary:not(.ax-btn--icon) {
+  padding-inline: 13px 21px;
+}
+.ax-btn--primary.ax-btn--sm:not(.ax-btn--icon) {
+  padding-inline: 9px 16px;
+}
+/* Yuvarlak, pasif ve gruplu düğmede kesik çizilmez. */
+.ax-btn--primary:is(.ax-btn--circular, .ax-btn--square, :disabled, [aria-disabled='true']),
+.ax-btn-group > .ax-btn--primary:not(:last-child) {
+  background: var(--_fill);
+}
+.ax-btn--primary:is(:disabled, [aria-disabled='true']) {
+  border-radius: 6px;
+}
+.ax-btn--primary.ax-btn--circular {
+  border-radius: 999px;
+}
+.ax-hero .ax-btn--primary {
+  --_fill: #fff;
+  color: var(--ax-brand-50);
+}
+.ax-hero .ax-btn:not(.ax-btn--primary) {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.ax-hero .ax-btn:not(.ax-btn--primary):hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.ax-hero :focus-visible {
+  outline-color: #fff;
+}
+.ax-input,
+.ax-control,
+.ax-qf,
+.atlas-input {
+  border-radius: 6px;
+}
+
+/* ── Durum ve süreç ── */
+.ax-badge:not(.ax-badge--circular, .ax-badge--ghost) {
+  padding-right: 11px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+}
+/* Biten iş susar, dikkat isteyen iş öne çıkar. */
+.ax-grid__table .ax-badge--success:not(.ax-badge--filled) {
+  gap: 7px;
+  padding-left: 0;
+  background: none;
+  color: var(--ax-fg-2);
+  font-weight: 450;
+}
+.ax-grid__table .ax-badge--success:not(.ax-badge--filled) .ax-badge__dot {
+  display: none;
+}
+.ax-grid__table .ax-badge--success:not(.ax-badge--filled)::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: #1f9d55;
+  clip-path: polygon(0 0, 100% 0, 100% 40%, 40% 100%, 0 100%);
+}
+.ax-step__dot {
+  border-radius: 3px;
+}
+.ax-step--done .ax-step__dot {
+  border-color: var(--ax-primary);
+  background: var(--ax-primary);
+}
+.ax-step--current .ax-step__dot {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent);
+  color: #101418;
+  box-shadow: none;
+}
+.ax-step--done + .ax-step::before {
+  border-top: 2px solid var(--ax-primary);
+}
+
+/* ── Sayı kartı ── */
+.ax-kpi::before {
+  content: none !important;
+}
+.ax-kpi::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 25px;
+  height: 25px;
+  background: linear-gradient(135deg, transparent 50%, var(--_mark, transparent) 50.5%);
+  pointer-events: none;
+}
+a.ax-kpi:hover,
+.ax-kpi--link:hover {
+  --_mark: var(--ax-accent);
+  box-shadow: var(--ax-shadow8);
+}
+.ax-kpi.ax-kpi--warning,
+.ax-kpi.ax-kpi--alert {
+  --_mark: #f0a020;
+}
+.ax-kpi.ax-kpi--danger {
+  --_mark: #e0293f;
+}
+/* Aynı sıradaki rakamlar tek boyda ve aynı hizadadır. */
+:is(div, section):has(> .ax-kpi--long) > .ax-kpi .ax-kpi__value,
+.ax-dash:has(.ax-kpi--long) .ax-kpi__value {
+  font-size: 22px;
+  line-height: 30px;
+}
+:is(div, section):has(> .ax-kpi .ax-kpi__foot) > .ax-kpi:not(:has(.ax-kpi__foot)) {
+  padding-bottom: 28px;
+}
+
+/* ── Kayıt başlığı: ilk tutar mavi blokta, durum rengi köşede ── */
+.ax-record {
+  position: relative;
+}
+.ax-record .ax-record__stripe {
+  background: none;
+}
+.ax-record::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, transparent 50%, var(--_mark, var(--ax-primary)) 50.5%);
+  pointer-events: none;
+}
+.ax-record--success {
+  --_mark: #1fa35a;
+}
+.ax-record--warning {
+  --_mark: #f0a020;
+}
+.ax-record--danger {
+  --_mark: #e0293f;
+}
+.ax-record:has(.ax-record__fig:only-child) {
+  --_mark: var(--ax-accent);
+}
+.ax-record__figs {
+  border-left: 0;
+}
+.ax-record__fig:first-child {
+  padding-inline: 22px;
+  background:
+    linear-gradient(135deg, transparent calc(100% - 92px), var(--ax-facet-1) 0 calc(100% - 52px), var(--ax-facet-2) 0),
+    linear-gradient(160deg, var(--ax-brand-80), var(--ax-deep));
+  color: #fff;
+}
+.ax-record__fig:first-child :is(small, span) {
+  color: rgba(255, 255, 255, 0.88);
+}
+.ax-record__fig:first-child + .ax-record__fig {
+  border-left: 0;
+}
+
+/* ── Tablo ── */
+:is(.ax-section, .ax-card) .ax-grid {
+  box-shadow: 0 0 0 1px var(--ax-border);
+}
+.ax-grid__table th {
+  color: var(--ax-fg-2);
+}
+.ax-grid tr.is-selected > td:first-child {
+  background: linear-gradient(135deg, var(--ax-primary) 8px, transparent 8.5px);
+  box-shadow: none;
+}
+.ax-dash__head a {
+  color: var(--ax-brand-fg);
+}
+
+/* ── Huni ── */
+.crm-kanban-dot {
+  width: 10px;
+  height: 10px;
+  clip-path: polygon(0 0, 100% 0, 100% 45%, 45% 100%, 0 100%);
+}
+.crm-kanban-col {
+  border: 0;
+  border-radius: var(--ax-r-lg);
+}
+.crm-kanban-col > header {
+  padding-bottom: 4px;
+  border-bottom: 0;
+}
+.crm-kanban-card,
+.dark .crm-kanban-card {
+  border: 0;
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
+}
+.crm-kanban-card:hover,
+.dark .crm-kanban-card:hover {
+  box-shadow: var(--ax-shadow8);
+}
+
+/* ── Giriş ve hata sayfaları ── */
+.ax-guest .atlas-logo-primary {
+  fill: var(--ax-brand-80);
+}
+.ax-guest .atlas-logo-accent {
+  fill: var(--ax-accent);
+}
+.ax-guest .atlas-logo-deep {
+  fill: var(--ax-brand-40);
+}
+.ax-guest {
+  background:
+    linear-gradient(135deg, transparent 0 46%, rgba(255, 255, 255, 0.05) 0 60%, rgba(255, 255, 255, 0.09) 0 76%, rgba(99, 199, 245, 0.22) 0 84%, rgba(255, 255, 255, 0.05) 0) fixed,
+    linear-gradient(160deg, var(--ax-hdr-bg), var(--ax-brand-20)) fixed var(--ax-hdr-bg);
+}
+.ax-guest .ax-card {
+  position: relative;
+  padding: 28px 28px 32px;
+  overflow: hidden;
+  box-shadow: 0 40px 80px -20px rgba(3, 18, 48, 0.6);
+}
+.ax-guest .ax-card::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, transparent 50%, var(--ax-accent) 50.5%);
+  pointer-events: none;
+}
+
+/* ── Dokunmatik ekran: düğmenin görünüşü aynı, dokunma alanı daha büyük ── */
+@media (pointer: coarse) {
+  .ax-btn,
+  .ax-viewsel__btn,
+  .ax-apane__links button {
+    position: relative;
+  }
+  .ax-btn::before,
+  .ax-viewsel__btn::before,
+  .ax-apane__links button::before {
+    content: '';
+    position: absolute;
+    inset: -7px -2px;
+  }
+}
+
+@media print {
+  .ax-main::before {
+    content: none;
+  }
+}
+
+/* ── Gerçek kesik: corner-shape bilen tarayıcılar ── */
+@supports (corner-shape: bevel) {
+  .ax-header__me,
+  .ax-header__me img,
+  .dark .ax-header__me {
+    border-bottom-right-radius: 10px;
+    corner-bottom-right-shape: bevel;
+  }
+  .ax-step__dot {
+    border-bottom-right-radius: 8px;
+    corner-bottom-right-shape: bevel;
+  }
+  .ax-check input[type='checkbox'] {
+    border-bottom-right-radius: 6px;
+    corner-bottom-right-shape: bevel;
+  }
+  .ax-empty__mark {
+    border-bottom-right-radius: 16px;
+    corner-bottom-right-shape: bevel;
+  }
+  .ax-kpi--danger,
+  .ax-kpi--warning,
+  .ax-kpi--alert,
+  a.ax-kpi:hover,
+  .ax-kpi--link:hover {
+    border-bottom-right-radius: 18px;
+    corner-bottom-right-shape: bevel;
+  }
+  .ax-record {
+    border-bottom-right-radius: 20px;
+    corner-bottom-right-shape: bevel;
+  }
+  .ax-dialog {
+    border-top-left-radius: 26px;
+    corner-top-left-shape: bevel;
+  }
+  .ax-guest .ax-card {
+    border-bottom-right-radius: 34px;
+    corner-bottom-right-shape: bevel;
+  }
+}

@@ -33,13 +33,11 @@
   kbd,
   samp,
   pre {
-    font-family: var(--ax-mono);
+    font-family: var(--ax-code);
   }
   :focus-visible {
-    outline: none;
-    box-shadow:
-      0 0 0 1px var(--ax-focus-inner) inset,
-      0 0 0 2px var(--ax-focus-outer);
+    outline: 2px solid var(--ax-brand-fg);
+    outline-offset: 1px;
   }
   * {
     scrollbar-width: thin;
@@ -105,7 +103,7 @@ html.no-motion *::after {
 }
 .ax-mono {
   font-family: var(--ax-mono);
-  font-size: 0.93em;
+  font-variant-numeric: tabular-nums;
 }
 .ax-muted {
   color: var(--ax-fg-3);
@@ -119,7 +117,7 @@ html.no-motion *::after {
   border: 1px solid var(--ax-border-strong);
   border-radius: var(--ax-r-sm);
   background: var(--ax-surface-2);
-  font: 500 11px/1 var(--ax-mono);
+  font: 500 11px/1 var(--ax-code);
   color: var(--ax-fg-2);
 }
 
@@ -146,11 +144,6 @@ html.no-motion *::after {
 @keyframes ax-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes ax-spin-twice {
-  to {
-    transform: rotate(720deg);
   }
 }
 @keyframes ax-shimmer {
