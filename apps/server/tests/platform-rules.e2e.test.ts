@@ -105,6 +105,7 @@ const NO_LIST_VIEWS: readonly string[] = [
   'base.modules.index',
   'base.settings.index',
   'contacts.consents.index',
+  'crm.follow-ups.index',
   'example.notes.index',
   'finance.aging.index',
   'finance.collections.index',

@@ -1,0 +1,33 @@
+{{-- Müşteri ilişkileri · Takip listesi (ADR-0084) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.workspace,
+    tabs: [{ label: 'Takip listesi', active: true }],
+    groups: [{ caption: 'Görünüm', items: [{ text: 'Benim işlerim', icon: 'ti ti-user', href: links.mine, variant: scope === 'mine' ? 'primary' : 'secondary' }, { text: 'Bütün ekip', icon: 'ti ti-users', href: links.all, variant: scope === 'all' ? 'primary' : 'secondary' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Takip listesi', breadcrumbs: [{ label: 'Müşteri ilişkileri', url: links.workspace }, { label: 'Takip listesi' }] })
+  @include('crm::partials/_messages')
+  @if(scope === 'all' && owners.length)
+    <form method="GET" action="{{ links.index }}" style="display: flex; gap: 8px; align-items: flex-end; max-width: 420px; margin-bottom: 12px">
+      <input type="hidden" name="scope" value="all" />
+      <div style="flex: 1">
+        @!component('ui::components/select', { name: 'ownerId', label: 'Temsilci', value: ownerId, options: [{ value: '', label: 'Tümü' }, ...owners] })
+      </div>
+      @!component('ui::components/button', { type: 'submit', text: 'Göster', variant: 'secondary' })
+    </form>
+  @end
+  @if(!sections.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-checks', title: 'Bekleyen iş yok', description: 'Günü gelen görüşme, aranmamış aday ya da sessiz kalan fırsat olunca burada görünür.' })
+  @end
+  <div style="display: grid; gap: 12px">
+    @each(s in sections)
+      @component('ui::components/card', { title: s.title + ' (' + s.count + ')', flush: true })
+        @let(rows = s.rows)
+        @include('crm::follow-ups/_list')
+        @if(s.more)
+          <p class="ax-muted" style="margin: 0; padding: 12px 16px; border-top: 1px solid var(--ax-border)">{{ s.more }} kayıt daha var; yukarıdakiler bitince görünür.</p>
+        @end
+      @end
+    @end
+  </div>
+@end

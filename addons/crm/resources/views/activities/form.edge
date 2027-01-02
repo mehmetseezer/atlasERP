@@ -30,6 +30,7 @@
           @!component('ui::components/select', { name: 'kind', label: 'Tür', value: values.kind, error: err('kind'), required: true, options: options.kind, disabled: !editable })
           @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
           @!component('ui::components/datepicker', { name: 'dueOn', label: 'Tarih', value: values.dueOn, error: err('dueOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'dueTime', label: 'Saat', value: values.dueTime, error: err('dueTime'), type: 'time', readonly: !editable })
           @!component('ui::components/select', { name: 'ownerId', label: 'Sahip', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'opportunityId', label: 'Fırsat', value: values.opportunityId, error: err('opportunityId'), options: options.opportunityId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'leadId', label: 'Aday', value: values.leadId, error: err('leadId'), options: options.leadId, searchable: true, disabled: !editable })

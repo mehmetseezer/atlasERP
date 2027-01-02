@@ -66,14 +66,24 @@ Fırsat: aşamalar şirket tanımlıdır; son aşamalar `won` ve `lost` bayrakl�
 - **Satış tahmini:** açık fırsatın ağırlıklı geliri beklenen kapanış ayına, kazanılan fırsat kapandığı aya yazılır. Tahmine
   girmeyen açık fırsatlar sayfada ayrıca belirtilir. Ekip hedefi varsa toplam ekip hedeflerinden, yoksa kişi hedeflerinden gelir.
 
+- **Takip listesi** (ADR-0084) saklanmaz, kayıtlardan bulunur: günü gelen iş, aranmamış yeni aday, kapanış tarihi geçen fırsat, takip günü gelen
+  teklif, sessiz kalan kayıt, sonraki adımı olmayan kayıt. Sessiz kalma süresi (14 gün), yeni adayı arama süresi (1 gün) ve sonraki adım kuralı
+  ayardadır. Ulaşılamayan arama sessizliği bozmaz ve puana girmez.
+- **Görüşme kaydı** sonucu ve sonraki adımı birlikte yazar. Görüşülen yeni aday "Görüşüldü" olur; sahipsiz kaydı görüşen üstlenir.
+- **Fırsata dönüşüm** tek ekrandır: cari, ilgili kişi, fırsat ve istenirse teklif birlikte açılır, biri reddedilirse hiçbiri kalmaz. Potansiyel
+  müşteride vergi bilgisi boş kalabilir; sipariş onayında istenir.
+- **Kapatma** nedeni aynı ekranda sorar. Kaybedilen fırsatın sonuçlanmamış teklifi uyarılır, kendiliğinden kapanmaz.
+- **Aday aktarma** Excel'den yapıştırılan ya da CSV yüklenen listeyi önce denetler. Sorunlu satır varken hiçbir aday açılmaz; kayıtlı aday ya da
+  cariyle eşleşen satır atlanır. Sahip: aktaran, boş ya da ekibe sırayla.
+
 ## Ekranlar ve menü
 
 Modül seçicide **Müşteri ilişkileri** adıyla görünür.
 
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
-| — | CRM çalışma alanı (bugünkü aktivitelerim, sıcak adaylar, kapanması yaklaşan fırsatlar, hedef gerçekleşme, sahipsiz fırsatlar) | Çalışma alanı |
-| Adaylar | Adaylar | Liste, Kayıt (dönüştür sihirbazı) |
+| — | CRM çalışma alanı (sırada kim var, bugün yapılacak, aranacak yeni aday, sıcak aday, açık fırsatlar, bu ay kazanılan), Takip listesi, Görüşme sonucu | Çalışma alanı, Liste |
+| Adaylar | Adaylar, Aday aktar | Liste, Kayıt (fırsata dönüştürme ekranı) |
 | Fırsatlar | Fırsatlar, Huni | Liste, Kanban (aşamalara sürükle-bırak; kart: ad, cari, tutar, kapanış, sahip), Kayıt |
 | Aktiviteler | Aktivitelerim, Takvim | Liste, Takvim |
 | Kampanyalar | Kampanyalar | Liste, Kayıt |
@@ -85,6 +95,9 @@ Modül seçicide **Müşteri ilişkileri** adıyla görünür.
 | Tür | Ad | Açıklama |
 |---|---|---|
 | Komut | `CreateLead(data, source)` | web formu, portal, e-posta |
+| Sorgu | `GetFollowUps(scope, ownerId?)` | takip listesi ve nedenleri |
+| Komut | `LogContact(data)` | görüşme sonucu ve sonraki adım |
+| Komut | `ConvertLeadToOpportunity(data)` | cari, kişi, fırsat ve istenirse teklif |
 | Sorgu | `GetOpportunity(id)`, `ListOpenOpportunitiesByPartner(partnerId)` | contacts cari panelinde (genişleme noktası) |
 | Olay | `crm.lead-created.v1`, `crm.lead-converted.v1` | |
 | Olay | `crm.opportunity-stage-changed.v1` | eski/yeni aşama |
@@ -97,7 +110,7 @@ Modül seçicide **Müşteri ilişkileri** adıyla görünür.
 
 ## Ayarlar
 
-Aşamalar ve ekip bazında huni, aşamadan olasılık zorunluluğu, otomatik kazanma/kaybetme, sonraki adım kuralı, puanlama ağırlıkları ve sıcak aday eşiği, aday atama kuralı (sırayla, bölgeye göre, elle), web formu alanları.
+Aşamalar ve ekip bazında huni, aşamadan olasılık zorunluluğu, otomatik kazanma/kaybetme, sonraki adım kuralı, sessiz kalma süresi, yeni adayı arama süresi, puanlama ağırlıkları ve sıcak aday eşiği, aday atama kuralı (sırayla, bölgeye göre, elle), web formu alanları.
 
 ## Raporlar
 
@@ -105,7 +118,7 @@ Huni raporu (aşama bazında adet ve ağırlıklı gelir), dönüşüm oranları
 
 ## Bildirimler
 
-Yeni aday atandı → sahip; aktivite zamanı (15 dakika önce) → sahip; fırsat kapanış tarihi geçti → sahip; fırsat kazanıldı → ekip lideri; sahip değişti → eski ve yeni sahip.
+Yeni aday atandı → sahip (toplu aktarmada tek özet); aktivitenin günü geldi → sahip; yeni aday süresinde aranmadı → sahip; kayıt sessiz kaldı → sahip; fırsat kapanış tarihi geçti → sahip; fırsat kazanıldı → ekip lideri; sahip değişti → eski ve yeni sahip.
 
 ## Türkiye'ye özgü
 
@@ -123,6 +136,9 @@ Aday, fırsat, aktivite, kampanya.
 4. Kanban'da fırsat zorunlu alanı eksik bir aşamaya sürüklenince işlem reddedilir ve eksik alan gösterilir.
 5. Huni raporundaki ağırlıklı gelir, açık fırsatların `expected_revenue × probability` toplamına eşittir.
 6. "Kendi kayıtları" kuralına sahip kullanıcı başkasının fırsatını listede göremez ve doğrudan adresle açtığında 404 alır.
+7. Takip listesi, günü gelen aramayı, aranmamış adayı ve sessiz kalan fırsatı nedeniyle gösterir; kapanan kayıt listede görünmez.
+8. Adaydan teklife tek adımda geçilir; eksik alan varsa ne cari ne fırsat açılır.
+9. Sorunlu satırı olan aday listesi aktarılmaz; kayıtlı aday ikinci kez açılmaz.
 
 ## Sürüm aşamaları
 

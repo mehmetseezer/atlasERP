@@ -19,16 +19,27 @@ export const ActivityKindOptions = translated([
 ] as const)
 export type ActivityKind = (typeof ActivityKindOptions)[number]['value']
 
+/** Görüşmenin sonucu: ulaşılamayan arama görüşme sayılmaz */
+export const ActivityResultOptions = translated([
+  { value: 'reached', label: 'Görüşüldü' },
+  { value: 'no_answer', label: 'Ulaşılamadı' },
+] as const)
+export type ActivityResult = (typeof ActivityResultOptions)[number]['value']
+
 export interface ActivityDto {
   readonly id: string
   readonly kind: ActivityKind
   readonly subject: string
   readonly dueOn: string
+  /** SS:DD; gün içinde herhangi bir saatse boş */
+  readonly dueTime: string
   readonly ownerId: string | null
   readonly opportunityId: string | null
   readonly leadId: string | null
   readonly durationMin: number | null
   readonly outcome: string
+  /** Görüşme kaydından gelir; yalnızca "Yapıldı" işaretlenen aktivitede boş */
+  readonly result: ActivityResult | ''
   readonly status: ActivityStatus
   readonly version: number
   readonly createdAt: string
@@ -39,6 +50,7 @@ export interface ActivityInput {
   readonly kind: ActivityKind
   readonly subject: string
   readonly dueOn: string
+  readonly dueTime?: string
   readonly ownerId?: string
   readonly opportunityId?: string
   readonly leadId?: string

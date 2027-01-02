@@ -1,0 +1,67 @@
+{{-- Müşteri ilişkileri · Görüşme kaydı: sonuç ve sonraki adım (ADR-0084) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Görüşme sonucu', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'log-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Takip listesi', url: links.followUps }, { label: 'Görüşme sonucu' }] })
+  @include('crm::partials/_messages')
+  @if(about.length)
+    @component('ui::components/accordion', { title: 'Kiminle', open: true })
+      <div style="max-width: 560px">
+        @!component('ui::components/kv_list', { items: about })
+      </div>
+      @if(tel)
+        <div style="margin-top: 12px">
+          @!component('ui::components/button', { text: 'Ara', icon: 'ti ti-phone', href: tel, variant: 'secondary', size: 'sm' })
+        </div>
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="log-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    @each(h in hidden)
+      <input type="hidden" name="{{ h.name }}" value="{{ h.value }}" />
+    @end
+    @component('ui::components/accordion', { title: isTask ? 'Görev' : 'Görüşme', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sonuç' })
+          @if(isTask)
+            <input type="hidden" name="kind" value="task" />
+          @else
+            @!component('ui::components/select', { name: 'kind', label: 'Tür', value: values.kind, error: err('kind'), required: true, options: options.kind })
+          @end
+          @if(isTask)
+            <input type="hidden" name="result" value="reached" />
+            @!component('ui::components/textarea', { name: 'outcome', label: 'Ne yapıldı?', value: values.outcome, error: err('outcome'), rows: 4, hint: 'Boş bırakabilirsiniz' })
+          @else
+            <fieldset style="border: 0; margin: 0 0 12px; padding: 0">
+              <legend class="ax-field__label" style="padding: 0; margin-bottom: 6px">Görüşebildiniz mi?</legend>
+              <div style="display: flex; gap: 8px 20px; flex-wrap: wrap">
+                @each(o in options.result)
+                  @!component('ui::components/radio', { name: 'result', value: o.value, checked: values.result === o.value, label: o.label })
+                @end
+              </div>
+              @if(err('result'))
+                <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ err('result') }}</span></p>
+              @end
+            </fieldset>
+            @!component('ui::components/textarea', { name: 'outcome', label: 'Ne konuşuldu?', value: values.outcome, error: err('outcome'), rows: 4, hint: 'Ulaşamadıysanız boş bırakabilirsiniz' })
+          @end
+          @!component('ui::components/input', { name: 'durationMin', label: 'Süre (dk)', value: values.durationMin, error: err('durationMin'), type: 'number', step: '1', min: '0' })
+        @end
+        @if(canPlan)
+          @component('ui::components/field_group', { title: 'Sonraki adım' })
+            @!component('ui::components/datepicker', { name: 'nextDueOn', label: 'Tarih', value: values.nextDueOn, error: err('next.dueOn'), hint: 'Boş bırakırsanız yeni iş planlanmaz' })
+            @!component('ui::components/input', { name: 'nextDueTime', label: 'Saat', value: values.nextDueTime, error: err('next.dueTime'), type: 'time' })
+            @!component('ui::components/select', { name: 'nextKind', label: 'Tür', value: values.nextKind, error: err('next.kind'), options: options.nextKind })
+            @!component('ui::components/input', { name: 'nextSubject', label: 'Konu', value: values.nextSubject, error: err('next.subject'), placeholder: 'Boşsa türü ve adı yazılır' })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

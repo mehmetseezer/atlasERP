@@ -1,0 +1,52 @@
+{{-- Aday ve fırsat sayfasındaki görüşmeler: `relation` (presentation/http/follow-up-view.ts) --}}
+@if(relation)
+  @component('ui::components/accordion', { title: 'Görüşmeler', open: true, summary: relation.attention ? [{ label: 'Durum', value: relation.attention.text }] : [] })
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px">
+      @if(relation.attention)
+        @!component('ui::components/badge', { text: relation.attention.text, variant: relation.attention.tone })
+      @end
+      @if(relation.tel)
+        @!component('ui::components/button', { text: relation.phone, icon: 'ti ti-phone', href: relation.tel, variant: 'secondary', size: 'sm' })
+      @end
+      @if(relation.log)
+        @!component('ui::components/button', { text: 'Görüşme yaz', icon: 'ti ti-pencil', href: relation.log, variant: 'secondary', size: 'sm' })
+      @end
+      @if(relation.plan)
+        @!component('ui::components/button', { text: 'İş planla', icon: 'ti ti-calendar-plus', href: relation.plan, variant: 'secondary', size: 'sm' })
+      @end
+    </div>
+    @if(relation.lead)
+      <p style="margin: 0 0 12px">
+        Geldiği aday: <a class="ax-link" href="{{ relation.lead.href }}">{{ relation.lead.number }} · {{ relation.lead.title }}</a>{{ relation.lead.source ? ' (' + relation.lead.source + ')' : '' }}
+        @if(relation.lead.message)
+          <span style="display: block; color: var(--ax-fg-2); white-space: pre-line">{{ relation.lead.message }}</span>
+        @end
+      </p>
+    @end
+    @if(relation.planned.length || relation.history.length)
+      <ul style="list-style: none; margin: 0; padding: 0" data-testid="relationship">
+        @each(a in relation.planned)
+          <li style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--ax-border)">
+            <i class="{{ a.icon }}" aria-hidden="true" style="font-size: 18px; color: var(--ax-brand-fg)"></i>
+            <div style="flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere"><a href="{{ a.href }}">{{ a.subject }}</a><div style="color: var(--ax-fg-2)">Planlandı: {{ a.date }}</div></div>
+            @if(a.log)
+              @!component('ui::components/button', { text: 'Sonuç yaz', href: a.log, variant: 'secondary', size: 'sm' })
+            @end
+          </li>
+        @end
+        @each(a in relation.history)
+          <li style="display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ax-border)">
+            <i class="{{ a.icon }}" aria-hidden="true" style="font-size: 18px; color: var(--ax-fg-2)"></i>
+            <div style="flex: 1; min-width: 0; overflow-wrap: anywhere"><a href="{{ a.href }}">{{ a.subject }}</a> <span style="color: var(--ax-fg-2)">{{ a.date }}{{ a.missed ? ' · ' + a.missed : '' }}</span>
+              @if(a.outcome)
+                <div style="white-space: pre-line">{{ a.outcome }}</div>
+              @end
+            </div>
+          </li>
+        @end
+      </ul>
+    @else
+      <p class="ax-muted" style="margin: 0">Henüz görüşme yazılmadı.</p>
+    @end
+  @end
+@end

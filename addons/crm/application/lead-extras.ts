@@ -16,6 +16,10 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated(
   'crm.qualify-lead.v1': ['Cariye dönüştür', 'ti ti-arrow-right'],
   'crm.convert-lead.v1': ['Fırsat aç', 'ti ti-arrow-right'],
   'crm.disqualify-lead.v1': ['Ele', 'ti ti-arrow-right'],
+  'crm.log-contact.v1': ['Görüşme kaydedildi', 'ti ti-phone'],
+  'crm.convert-lead-to-opportunity.v1': ['Fırsata dönüştürüldü', 'ti ti-target-arrow'],
+  'crm.reject-lead.v1': ['Elendi', 'ti ti-circle-x'],
+  'crm.link-lead-partner.v1': ['Cariye bağlandı', 'ti ti-link'],
 })
 const LABELS: Readonly<Record<string, string>> = translated({ title: 'Konu', companyName: 'Şirket', contactName: 'Kişi', email: 'E-posta', phone: 'Telefon', industry: 'Sektör', companySize: 'Şirket büyüklüğü', message: 'Talep', taxNumber: 'Vergi no', taxOfficeId: 'Vergi dairesi', sourceId: 'Kaynak', campaignId: 'Kampanya', ownerId: 'Sahip', score: 'Puan', consentMarketing: 'Pazarlama rızası', disqualifyReason: 'Eleme nedeni', partnerId: 'Cari', opportunityId: 'Fırsat', stageId: 'Fırsat aşaması' })
 

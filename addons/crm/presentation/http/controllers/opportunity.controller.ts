@@ -23,6 +23,7 @@ import {
   type OpportunityDocumentInput,
 } from '../../../contracts/index.ts'
 import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './opportunity-line.ts'
+import { relationshipView } from '../follow-up-view.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const PREFIX = 'opportunities'
@@ -82,6 +83,9 @@ const TRANSITIONS = {
 } as const
 type TransitionId = keyof typeof TRANSITIONS
 
+/** Bilgi isteyen düğmeler kendi ekranını açar (ADR-0084). */
+const PAGES: Readonly<Partial<Record<TransitionId, string>>> = { lose: 'close' }
+
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: OpportunityDetailDto) {
   const allowed = await Promise.all(OpportunityMachine.transitions.map((t) => ctx.can(`crm.opportunity.${t.id}`)))
@@ -92,11 +96,13 @@ async function process(ctx: HttpRequestContext, record: OpportunityDetailDto) {
       .filter((_t, i) => allowed[i])
       .map((t) => {
         const ready = (t.from as readonly string[]).includes(record.status)
+        const page = PAGES[t.id]
         return {
           id: t.id,
           text: t.label,
           group: t.group,
           disabled: !ready,
+          href: page && ready ? ctx.url(`${PREFIX}.${page}`, { id: record.id }) : '',
           title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
@@ -213,6 +219,7 @@ async function form(
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   const editable = record ? canUpdate && open : canCreate
   const panels = record ? await ctx.panels(OpportunityPanel, { opportunityId: record.id, status: record.status }) : []
+  const relation = record ? await relationshipView(ctx, { opportunityId: record.id }) : null
   return respond.view(
     'crm::opportunities/form',
     {
@@ -234,9 +241,11 @@ async function form(
       deletable: !!record && canDelete && record.status === OpportunityMachine.initial,
       ...flow,
       linked: record ? await ctx.queries.ask(GetOpportunityLinked, { id: record.id }) : [],
-      panels,
+      // Aktiviteler bu sayfada "Görüşmeler" bölümündedir.
+      panels: relation ? panels.filter((x) => !x.id.endsWith('activity-opportunity-panel')) : panels,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       measures: record ? [{ label: __('Ağırlıklı gelir'), value: record.weightedRevenue === null ? '' : money(record.weightedRevenue) }] : [],
+      relation,
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

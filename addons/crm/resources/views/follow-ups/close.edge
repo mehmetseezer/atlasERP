@@ -1,0 +1,48 @@
+{{-- Müşteri ilişkileri · Nedeniyle kapatma: kaybedilen fırsat, elenen aday (ADR-0084) --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(lost = kind === 'opportunity')
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: lost ? 'Kaybedildi' : 'Adayı ele', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: lost ? 'Kaybedildi olarak kapat' : 'Adayı ele', icon: 'ti ti-circle-x', variant: 'danger', type: 'submit', form: 'close-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+  })
+  @!component('ui::components/page_header', { title: lost ? 'Fırsat neden kaybedildi?' : 'Aday neden eleniyor?', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: number, url: links.back }, { label: lost ? 'Kaybedildi' : 'Ele' }] })
+  @include('crm::partials/_messages')
+  @if(quotes.length)
+    @component('ui::components/alert', { variant: 'warning', title: 'Bu fırsatın sonuçlanmamış teklifi var' })
+      <p style="margin: 4px 0 0">Fırsatı kapatmak teklifi kapatmaz. Müşteride açık kalmaması için teklifi de sonuçlandırın:
+        @each((q, i) in quotes)
+          {{ i ? ', ' : '' }}<a class="ax-link" href="/sales/quotations/{{ q.id }}">{{ q.number }}</a>
+        @end
+      </p>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(lost && !reasons.length)
+    @component('ui::components/alert', { variant: 'info', title: 'Kayıp nedeni tanımlı değil' })
+      @if(links.reasons)
+        <p style="margin: 4px 0 0"><a class="ax-link" href="{{ links.reasons }}">Kayıp nedenlerini açın</a> ve hazır listeyi yükleyin.</p>
+      @else
+        <p style="margin: 4px 0 0">Yöneticinizden kayıp nedenlerini tanımlamasını isteyin.</p>
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="close-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: number + ' · ' + name, open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Neden' })
+          @if(lost)
+            @!component('ui::components/select', { name: 'lostReasonId', label: 'Kayıp nedeni', value: values.lostReasonId, error: err('lostReasonId'), required: true, options: reasons })
+            @!component('ui::components/textarea', { name: 'lostNote', label: 'Not', value: values.lostNote, error: err('lostNote'), rows: 4, placeholder: 'Rakip, fiyat farkı, müşterinin söylediği' })
+          @else
+            @!component('ui::components/textarea', { name: 'reason', label: 'Eleme nedeni', value: values.reason, error: err('reason'), required: true, rows: 4 })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

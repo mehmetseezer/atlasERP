@@ -36,7 +36,8 @@ const evaluate = async (t: ScoringTables, rules: readonly ScoreRule[], lead: Sco
     email: lead.email,
     phone: lead.phone,
     consentMarketing: lead.consent_marketing === 1,
-    activities: await t.activities.count({ lead_id: lead.id, status: 'done' }),
+    // Ulaşılamayan arama etkileşim değildir.
+    activities: (await t.activities.find({ lead_id: lead.id, status: 'done' })).filter((a) => a.result !== 'no_answer').length,
   })
 
 export const isHot = (lead: { readonly status: string; readonly score: number | null }, hotScore: number) =>

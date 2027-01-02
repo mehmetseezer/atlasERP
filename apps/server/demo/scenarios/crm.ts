@@ -47,21 +47,30 @@ export async function leads({ w }: Demo): Promise<void> {
     const lead = await w.run(crm.CreateLead, { title, companyName, contactName, email: `aday${index + 1}@ornek.test`, phone: `+90 212 555 90 ${10 + index}`, industry, companySize, message, sourceId, ownerId: w.user('temsilci'), consentMarketing: index % 2 === 0 }, 'temsilci')
     if (step === 'new') continue
     await w.at(offset + 1, '10:20')
-    await w.step(crm.ContactLead, crm.GetLead, lead.id, {}, 'temsilci')
-    const call = await w.run(crm.CreateActivity, { kind: 'call', subject: `${companyName} ilk görüşme`, dueOn: w.day(offset + 1), ownerId: w.user('temsilci'), leadId: lead.id, durationMin: 15, outcome: message }, 'temsilci')
-    await w.act(crm.CompleteActivity, call, {}, 'temsilci')
+    await w.run(crm.LogContact, { leadId: lead.id, kind: 'call', result: 'reached', outcome: message, durationMin: 15, ...(companyName === 'Ses İletişim A.Ş.' ? { next: { kind: 'call', subject: 'Numune için gün al', dueOn: w.day(0), dueTime: '15:30' } } : {}) }, 'temsilci')
     if (step === 'qualified') {
       // Cariye dönüşecek adayın vergi bilgisi istenir
       const taxOfficeId = (await w.ask(base.ListTaxOffices, { cityCode: 'TR-34' }))[0]!.id
-      await w.act(crm.UpdateLead, await w.ask(crm.GetLead, { id: lead.id }), { title, companyName, contactName, industry, companySize, sourceId, message, ownerId: w.user('temsilci'), taxNumber: demoVkn(60 + index), taxOfficeId }, 'temsilci')
+      await w.act(crm.UpdateLead, await w.ask(crm.GetLead, { id: lead.id }), { title, companyName, contactName, email: lead.email, phone: lead.phone, industry, companySize, sourceId, message, ownerId: w.user('temsilci'), taxNumber: demoVkn(60 + index), taxOfficeId }, 'temsilci')
       await w.step(crm.QualifyLead, crm.GetLead, lead.id, {}, 'temsilci')
     }
     if (step === 'disqualified') {
-      const current = await w.ask(crm.GetLead, { id: lead.id })
-      await w.act(crm.UpdateLead, current, { title, companyName, contactName, industry, companySize, sourceId, ownerId: w.user('temsilci'), disqualifyReason: 'Satın alma planı yok' }, 'temsilci')
-      await w.step(crm.DisqualifyLead, crm.GetLead, lead.id, {}, 'temsilci')
+      await w.step(crm.RejectLead, crm.GetLead, lead.id, { reason: 'Satın alma planı yok' }, 'temsilci')
     }
   }
+}
+
+/** Fuar listesi Excel'den aktarılır; biri tek adımda fırsata ve teklife dönüşür, öbürleri aranmayı bekler (ADR-0084) */
+export async function importedLeads({ w, catalog }: Demo): Promise<void> {
+  await w.at(-2, '09:30')
+  const source = (await w.ask(crm.ListSources, {})).find((s) => s.code === 'FUAR')!.id
+  const content = ['Şirket\tKişi\tTelefon\tE-posta\tTalep', 'Poyraz Mimarlık\tSelin Ak\t0216 555 91 01\tselin@poyraz.test\tSekiz kişilik stüdyo', 'Çınar Hukuk Bürosu\tMert Can\t0212 555 91 02\t\tKitaplık ve çalışma masası', 'Liman Denizcilik\tAslı Gür\t0232 555 91 03\tasli@liman.test\tKaptan odaları için koltuk'].join('\n')
+  await w.run(crm.ImportLeads, { content, title: 'Fuar görüşmesi', sourceId: source, owner: 'me' }, 'temsilci')
+  const lead = (await w.ask(crm.ListLeads, {})).find((l) => l.companyName === 'Poyraz Mimarlık')!
+  await w.at(-1, '10:15')
+  await w.run(crm.LogContact, { leadId: lead.id, kind: 'call', result: 'reached', outcome: 'Yerleşim planını gönderdi, fiyat bekliyor', durationMin: 12 }, 'temsilci')
+  const stageId = (await w.ask(crm.ListStages, {})).find((s) => s.code === '20')!.id
+  await w.step(crm.ConvertLeadToOpportunity, crm.GetLead, lead.id, { name: 'Poyraz Mimarlık stüdyo mobilyası', stageId, expectedRevenue: '122400', expectedClose: w.day(20), lines: [{ variantId: catalog.variants.masa, qty: '8', unitPrice: '6900' }, { variantId: catalog.variants.koltukSiyah, qty: '8', unitPrice: '8400' }], quote: true }, 'temsilci')
 }
 
 /** Satış hunisi: her aşamada en az bir fırsat */
@@ -83,9 +92,7 @@ export async function opportunities({ w, partners, catalog }: Demo): Promise<voi
   const lost = await open(-53, 'Bilim Koleji sınıf mobilyası', partners.bilim, '30', [['dolap', 30, 8900], ['masa', 40, 6350]], -30)
   await w.at(-37, '15:00')
   const reason = (await w.ask(crm.ListLostReasons, {})).find((r) => r.code === 'FIYAT')!
-  const current = await w.ask(crm.GetOpportunity, { id: lost.id })
-  await w.act(crm.UpdateOpportunity, current, { name: current.name, partnerId: current.partnerId, stageId: current.stageId, ownerId: w.user('temsilci'), expectedRevenue: current.expectedRevenue!, expectedClose: current.expectedClose!, lostReasonId: reason.id, lostNote: 'Bütçe ikinci döneme kaldı', lines: current.lines.map((l) => ({ id: l.id, variantId: l.variantId, qty: l.qty, unitPrice: l.unitPrice })) }, 'temsilci')
-  await w.step(crm.LoseOpportunity, crm.GetOpportunity, lost.id, {}, 'temsilci')
+  await w.step(crm.CloseLostOpportunity, crm.GetOpportunity, lost.id, { lostReasonId: reason.id, lostNote: 'Bütçe ikinci döneme kaldı' }, 'temsilci')
 
   const quoted = await open(-18, 'Marmara Lojistik Gebze şubesi', partners.marmara, '20', [['masa', 14, 6350], ['koltukSiyah', 14, 8400], ['dolap', 6, 8900]], 12)
   await w.at(-8, '16:00')

@@ -1,11 +1,17 @@
 {
   "module": "Satışa dönüşmeden önceki müşteri ilişkisini izler: adaylar, fırsatlar, görüşmeler ve kampanyalar. Kazanılan fırsat satış teklifine dönüşür.",
   "pages": {
+    "follow-ups.index": {
+      "text": "Bugün kimi arayacağınızı gösterir: günü gelen görüşmeler, aranmamış adaylar ve uzun süredir ses çıkmayan fırsatlar. \"Sonuç yaz\" ile görüşmeyi kaydeder, sonraki adımı planlarsınız."
+    },
+    "lead-import.new": {
+      "text": "Excel’deki aday listesini tek seferde aktarır. Önce denetler, kayıtlı olanları atlar."
+    },
     "leads.index": {
       "text": "Henüz değerlendirilmemiş ilgililer. Uygun adayı fırsata dönüştürür, uygun olmayanı nedeniyle elersiniz."
     },
     "leads.show": {
-      "text": "Adayın bilgileri ve puanı burada. Uygunsa üstteki işlemlerle fırsata dönüştürürsünüz."
+      "text": "Adayın bilgileri ve puanı burada. \"Fırsat aç\" ile carisini, fırsatını ve isterseniz teklifini tek adımda oluşturursunuz."
     },
     "opportunities.index": {
       "text": "Üzerinde çalışılan satış fırsatları; tutarı, aşaması ve beklenen kapanış tarihiyle."

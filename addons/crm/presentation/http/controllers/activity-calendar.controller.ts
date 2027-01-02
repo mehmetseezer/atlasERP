@@ -18,9 +18,9 @@ export async function calendar(ctx: HttpRequestContext): Promise<HttpResponse> {
     month,
     days,
     today,
-    items: rows.map((d) => ({
+    items: [...rows].sort((a, b) => (a.dueTime || '99').localeCompare(b.dueTime || '99')).map((d) => ({
       date: d.dueOn,
-      title: d.subject,
+      title: [d.dueTime, d.subject].filter(Boolean).join(' '),
       href: ctx.url(`${PREFIX}.show`, { id: d.id }),
       tag: ActivityKindOptions.find((o) => o.value === d.kind)?.label ?? '',
       // İlk durumdan çıkan kayıt soluk görünür.

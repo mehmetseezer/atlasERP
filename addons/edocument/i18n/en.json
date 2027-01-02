@@ -37,7 +37,6 @@
   "Bağlantıyı sına": "Test connection",
   "Başlangıç tarihi girilince cariler kendiliğinden sorgulanır; e-Fatura mı e-Arşiv mi kesileceği buna göre belirlenir.": "Contacts are checked automatically once the start date is entered; this decides whether an e-Invoice or an e-Archive invoice is issued.",
   "Başlangıç tarihi girilmedi; faturalar e-belgeye dönüşmüyor.": "No start date entered; invoices are not turning into e-documents.",
-  "Bekleyen iş yok": "No pending jobs",
   "Belge GİB’e iletilmez. VKN’li alıcılar e-Fatura ve e-İrsaliye kullanıcısı, TCKN’li alıcılar değil sayılır; gelen kutusuna üç örnek belge düşer.": "Documents are not sent to the revenue administration. Recipients with a tax number count as e-Invoice and e-Delivery Note users, those with an ID number do not; three sample documents arrive in the inbox.",
   "Belge UBL-TR şemasına uymuyor: {errors}": "The document does not conform to the UBL-TR schema: {errors}",
   "Belge alıcıya ulaştı.": "The document reached the recipient.",

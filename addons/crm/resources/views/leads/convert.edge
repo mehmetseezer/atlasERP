@@ -1,0 +1,53 @@
+{{-- Müşteri ilişkileri · Adaydan fırsata geçiş (ADR-0084) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Fırsat aç', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Fırsat aç', icon: 'ti ti-target-arrow', variant: 'primary', type: 'submit', form: 'convert-form', attributes: { name: 'intent', value: 'open' } }, ...(canQuote ? [{ text: 'Fırsat aç ve teklif hazırla', icon: 'ti ti-file-text', type: 'submit', form: 'convert-form', attributes: { name: 'intent', value: 'quote' } }] : []), { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Adayı fırsata dönüştür', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Adaylar', url: links.index }, { label: lead.number, url: links.back }, { label: 'Fırsat aç' }] })
+  @include('crm::partials/_messages')
+  @if(!options.stageId.length)
+    @component('ui::components/alert', { variant: 'info', title: 'Fırsat aşaması tanımlı değil' })
+      @if(links.stages)
+        <p style="margin: 4px 0 0"><a class="ax-link" href="{{ links.stages }}">Aşamaları açın</a> ve hazır listeyi yükleyin.</p>
+      @else
+        <p style="margin: 4px 0 0">Yöneticinizden fırsat aşamalarını tanımlamasını isteyin.</p>
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(matches.length)
+    @component('ui::components/alert', { variant: 'warning', title: 'Bu şirket cari olarak kayıtlı olabilir' })
+      <ul style="margin: 4px 0 0; padding-left: 18px">
+        @each(m in matches)
+          <li>{{ m.text }} (aynı {{ m.reasons }})</li>
+        @end
+      </ul>
+      <p style="margin: 4px 0 0">Aynı şirketse aşağıdaki "Kayıtlı cari" alanından seçin; ikinci kart açılmaz.</p>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="convert-form" method="POST" action="{{ links.action }}">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Cari ve fırsat', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Cari' })
+          @!component('ui::components/select', { name: 'partnerId', label: 'Kayıtlı cari', value: values.partnerId, error: err('partnerId'), options: [{ value: '', label: 'Yeni potansiyel müşteri aç' }, ...options.partnerId], searchable: true, placeholder: 'Yeni potansiyel müşteri aç' })
+          @!component('ui::components/input', { name: 'companyName', label: 'Şirket', value: values.companyName, error: err('companyName'), hint: 'Yeni cari bu adla açılır' })
+          @!component('ui::components/input', { name: 'taxNumber', label: 'Vergi no', value: values.taxNumber, error: err('taxNumber'), hint: 'Bilmiyorsanız boş bırakın; sipariş onayından önce gerekir' })
+          @!component('ui::components/select', { name: 'taxOfficeId', label: 'Vergi dairesi', value: values.taxOfficeId, error: err('taxOfficeId'), options: options.taxOfficeId, searchable: true })
+        @end
+        @component('ui::components/field_group', { title: 'Fırsat' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true })
+          @!component('ui::components/select', { name: 'stageId', label: 'Aşama', value: values.stageId, error: err('stageId'), required: true, options: options.stageId })
+          @!component('ui::components/input', { name: 'expectedRevenue', label: 'Beklenen gelir', value: values.expectedRevenue, error: err('expectedRevenue'), inputmode: 'decimal', hint: needs.length ? 'Şu aşamalarda gerekebilir: ' + needs.join(', ') : '' })
+          @!component('ui::components/datepicker', { name: 'expectedClose', label: 'Beklenen kapanış', value: values.expectedClose, error: err('expectedClose') })
+        @end
+      </div>
+    @end
+    @include('crm::opportunities/_lines')
+  </form>
+@end

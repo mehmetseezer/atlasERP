@@ -28,6 +28,10 @@ import * as webForm from './controllers/web-form.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as publicForm from './controllers/public-form.controller.ts'
 import * as forecast from './controllers/forecast.controller.ts'
+import * as followUps from './controllers/follow-ups.controller.ts'
+import * as closing from './controllers/closing.controller.ts'
+import * as leadConversion from './controllers/lead-conversion.controller.ts'
+import * as leadImport from './controllers/lead-import.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -165,7 +169,18 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/web-forms/:id/renew', 'web-forms.renew', p('crm.web-form.update'), webForm.renew],
     ['GET', '/forms/:token', 'public-form.show', { publicLink: 'crm.web-form' }, publicForm.show],
     ['POST', '/forms/:token', 'public-form.submit', { publicLink: 'crm.web-form' }, publicForm.submit],
+    ['GET', '/follow-ups', 'follow-ups.index', p('crm.workspace.read'), followUps.index],
+    ['GET', '/follow-ups/log', 'contact-log.new', p('crm.activity.complete'), followUps.newLog],
+    ['POST', '/follow-ups/log', 'contact-log.store', p('crm.activity.complete'), followUps.storeLog],
+    ['GET', '/leads/:id/to-opportunity', 'leads.to-opportunity', p('crm.lead.convert'), leadConversion.show],
+    ['POST', '/leads/:id/to-opportunity', 'leads.to-opportunity-store', p('crm.lead.convert'), leadConversion.store],
+    ['GET', '/leads/:id/close', 'leads.close', p('crm.lead.disqualify'), closing.rejectLead],
+    ['POST', '/leads/:id/close', 'leads.close-store', p('crm.lead.disqualify'), closing.storeRejected],
+    ['GET', '/opportunities/:id/close', 'opportunities.close', p('crm.opportunity.lose'), closing.loseOpportunity],
+    ['POST', '/opportunities/:id/close', 'opportunities.close-store', p('crm.opportunity.lose'), closing.storeLost],
+    ['GET', '/lead-import', 'lead-import.new', p('crm.lead.import'), leadImport.show],
+    ['POST', '/lead-import', 'lead-import.store', p('crm.lead.import'), leadImport.store],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name], ...(name === 'lead-import.store' ? { uploads: true } : {}) })
 }

@@ -60,5 +60,6 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('crm.web-form.update', { label: 'Web formu kaydını düzenle' })
   permissions.define('crm.web-form.delete', { label: 'Web formu kaydını sil' })
   permissions.define('crm.settings.manage', { label: 'CRM ayarları: görüntüle ve değiştir' })
+  permissions.define('crm.lead.import', { label: 'Adaylar: listeden toplu aktar' })
   // atlas:permissions
 }

@@ -14,6 +14,9 @@
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'CRM ayarları' })
           @!component('ui::components/input', { name: 'hotLeadScore', label: 'Sıcak aday puanı', value: values.hotLeadScore, error: err('hotLeadScore'), required: true, hint: 'Puanı bu sayıya ulaşan aday sıcak aday sayılır. En az 1', type: 'number', step: '1', min: '1', readonly: !editable })
+          @!component('ui::components/input', { name: 'silentDays', label: 'Sessiz kalma süresi (gün)', value: values.silentDays, error: err('silentDays'), required: true, hint: 'Bu kadar gün görüşülmeyen aday ve fırsat takip listesine düşer. En az 1', type: 'number', step: '1', min: '1', readonly: !editable })
+          @!component('ui::components/input', { name: 'leadResponseDays', label: 'Yeni adayı arama süresi (gün)', value: values.leadResponseDays, error: err('leadResponseDays'), required: true, hint: 'Bu süre içinde aranmayan yeni aday gecikmiş görünür. En az 1', type: 'number', step: '1', min: '1', readonly: !editable })
+          @!component('ui::components/switch', { name: 'nextStepRule', value: 'true', checked: values.nextStepRule === 'true', label: 'Sonraki adımı olmayan kaydı takip listesinde göster', disabled: !editable })
         @end
       </div>
     @end

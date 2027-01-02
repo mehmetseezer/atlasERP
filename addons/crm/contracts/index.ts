@@ -23,5 +23,6 @@ export * from './overview-page.ts'
 export * from './scoring-rule.ts'
 export * from './web-form.ts'
 export * from './settings.ts'
+export * from './follow-up.ts'
 // atlas:exports
 export {}

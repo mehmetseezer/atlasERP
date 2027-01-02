@@ -85,5 +85,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0081](0081-finans-gunun-isi.md) | Finans günün işini söyler; tahsilat takibi, ödenecekler, ödemesi durdurulan fatura, düzenli ödemeler | Öneri |
 | [0082](0082-muhasebe-ayin-isi.md) | Muhasebe ayın işini söyler; ay kapanışı, defter mutabakatı, vergi takvimi, açılış aktarma | Öneri |
 | [0083](0083-ik-gunun-isi.md) | İnsan kaynakları günün işini söyler; SGK bildirimleri, işe alış, çıkış planı, personel aktarma ve toplu izin | Öneri |
+| [0084](0084-crm-gunun-isi.md) | CRM kimi aramak gerektiğini söyler; takip listesi, görüşme kaydı, adaydan teklife geçiş, aday aktarma; potansiyel müşteride vergi bilgisi sipariş onayına kadar boş kalabilir | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

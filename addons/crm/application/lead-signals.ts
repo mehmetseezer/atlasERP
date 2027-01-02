@@ -22,11 +22,11 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
     })
 }
 
-export async function signalLead(ctx: HandlerContext, on: LeadSignal, after: LeadDto, before?: LeadDto): Promise<void> {
+export async function signalLead(ctx: HandlerContext, on: LeadSignal, after: LeadDto, before?: LeadDto, options: { readonly quiet?: boolean } = {}): Promise<void> {
   if (on === 'create')
     ctx.publish(LeadCreatedV1, { leadId: after.id, title: after.title, companyName: after.companyName, ...(after.email ? { email: after.email } : {}), ...(after.phone ? { phone: after.phone } : {}), ...(after.sourceId !== null ? { sourceId: after.sourceId } : {}) }, { aggregateId: after.id })
   if (on === 'convert')
     ctx.publish(LeadConvertedV1, { leadId: after.id, ...(after.partnerId !== null ? { partnerId: after.partnerId } : {}), ...(after.opportunityId !== null ? { opportunityId: after.opportunityId } : {}) }, { aggregateId: after.id })
-  if (on === 'create') await notify(ctx, [after.ownerId], 'crm.lead-assigned', sourceText('Size yeni aday atandı'), after)
+  if (on === 'create' && !options.quiet) await notify(ctx, [after.ownerId], 'crm.lead-assigned', sourceText('Size yeni aday atandı'), after)
   if (before && before.ownerId !== after.ownerId) await notify(ctx, [before.ownerId, after.ownerId], 'crm.lead-owner-changed', sourceText('Adayın sahibi değişti'), after)
 }

@@ -1,7 +1,8 @@
-/** Müşteri ilişkileri · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
+/** Müşteri ilişkileri · Çalışma alanı: bugün kimi aramalı, satış ne durumda (ADR-0084). */
 import { __ } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListActivities, ListCampaigns, ListLeads, ListLostReasons, ListOpportunities, ListScoringRules, ListSources, ListStages, ListWebForms } from '../../../contracts/index.ts'
+import { localDate, respond, sumDecimals, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { GetFollowUps, GetLeadScoring, LeadMachine, ListLeads, ListOpportunities, OpportunityMachine } from '../../../contracts/index.ts'
+import { followUpRow, moneyText } from '../follow-up-view.ts'
 // atlas:imports
 
 interface Tile {
@@ -9,70 +10,62 @@ interface Tile {
   value: string
   icon: string
   href: string
+  color?: string
+  trendLabel?: string
 }
+const MAX_ROWS = 8
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tiles: Tile[] = []
+  const can = (p: string) => ctx.can(`crm.${p}`)
+  const [lead, newLead, importing, opportunity, newOpportunity, activity, addActivity, log, overview, report, leadReport, activityReport, stage, source, lostReason, campaign, scoringRule, webForm, settings] = await Promise.all(
+    ['lead.read', 'lead.create', 'lead.import', 'opportunity.read', 'opportunity.create', 'activity.read', 'activity.create', 'activity.complete', 'overview-page.read', 'opportunity.report', 'lead.report', 'activity.report', 'stage.read', 'source.read', 'lost-reason.read', 'campaign.read', 'scoring-rule.read', 'web-form.read', 'settings.manage'].map(can)
+  )
+  const [followUps, leads, scoring, opportunities] = await Promise.all([
+    ctx.queries.ask(GetFollowUps, { scope: 'mine' }),
+    lead ? ctx.queries.ask(ListLeads, {}) : [],
+    lead ? ctx.queries.ask(GetLeadScoring, {}) : null,
+    opportunity ? ctx.queries.ask(ListOpportunities, {}) : [],
+  ])
+  const list = ctx.url('follow-ups.index')
+  const count = (...reasons: string[]) => followUps.filter((f) => reasons.includes(f.reason)).length
+  const late = count('overdue')
+  const tiles: Tile[] = [
+    { title: __('Bugün yapılacak'), value: String(count('overdue', 'today')), icon: 'ti ti-phone', href: list, ...(late ? { color: 'rose', trendLabel: __('{count} gecikti', { count: late }) } : {}) },
+  ]
+  if (lead) {
+    const open = leads.filter((l) => (LeadMachine.editable as readonly string[]).includes(l.status))
+    const slow = count('lateLead')
+    tiles.push({ title: __('Aranacak yeni aday'), value: String(count('lateLead', 'newLead')), icon: 'ti ti-user-plus', href: list, ...(slow ? { color: 'rose', trendLabel: __('{count} bekletildi', { count: slow }) } : {}) })
+    tiles.push({ title: __('Sıcak aday'), value: String(open.filter((l) => (l.score ?? 0) >= scoring!.hotScore).length), icon: 'ti ti-flame', href: ctx.url('leads.index') })
+  }
+  if (opportunity) {
+    const month = localDate(new Date()).slice(0, 7)
+    const open = opportunities.filter((o) => (OpportunityMachine.editable as readonly string[]).includes(o.status))
+    const won = opportunities.filter((o) => o.status === 'won' && o.closedOn?.startsWith(month))
+    const total = (rows: typeof open) => moneyText(sumDecimals(rows.map((o) => o.expectedRevenue)))
+    tiles.push({ title: __('Açık fırsatlar'), value: total(open), icon: 'ti ti-target-arrow', href: ctx.url('opportunities.board'), trendLabel: __('{count} fırsat', { count: open.length }) })
+    tiles.push({ title: __('Bu ay kazanılan'), value: total(won), icon: 'ti ti-trophy', href: ctx.url('opportunities.index'), trendLabel: __('{count} fırsat', { count: won.length }) })
+  }
+
+  const link = (show: boolean | undefined, label: string, route: string) => (show ? [{ label, href: ctx.url(route) }] : [])
+  /** Üretilen modül sayfalarının bağlantıları buraya eklenir */
   const links: Array<{ label: string; href: string }> = []
-  if (await ctx.can('crm.source.read')) {
-    const href = ctx.url('sources.index')
-    const count = (await ctx.queries.ask(ListSources, {})).length
-    tiles.push({ title: __('Kaynaklar'), value: String(count), icon: 'ti ti-world', href })
-    links.push({ label: __('Kaynaklar'), href })
-  }
-  if (await ctx.can('crm.lost-reason.read')) {
-    const href = ctx.url('lost-reasons.index')
-    const count = (await ctx.queries.ask(ListLostReasons, {})).length
-    tiles.push({ title: __('Kayıp nedenleri'), value: String(count), icon: 'ti ti-circle-x', href })
-    links.push({ label: __('Kayıp nedenleri'), href })
-  }
-  if (await ctx.can('crm.stage.read')) {
-    const href = ctx.url('stages.index')
-    const count = (await ctx.queries.ask(ListStages, {})).length
-    tiles.push({ title: __('Aşamalar'), value: String(count), icon: 'ti ti-layout-kanban', href })
-    links.push({ label: __('Aşamalar'), href })
-  }
-  if (await ctx.can('crm.campaign.read')) {
-    const href = ctx.url('campaigns.index')
-    const count = (await ctx.queries.ask(ListCampaigns, {})).length
-    tiles.push({ title: __('Kampanyalar'), value: String(count), icon: 'ti ti-rocket', href })
-    links.push({ label: __('Kampanyalar'), href })
-  }
-  if (await ctx.can('crm.opportunity.read')) {
-    const href = ctx.url('opportunities.index')
-    const count = (await ctx.queries.ask(ListOpportunities, {})).length
-    tiles.push({ title: __('Fırsatlar'), value: String(count), icon: 'ti ti-target-arrow', href })
-    links.push({ label: __('Fırsatlar'), href })
-  }
-  if (await ctx.can('crm.lead.read')) {
-    const href = ctx.url('leads.index')
-    const count = (await ctx.queries.ask(ListLeads, {})).length
-    tiles.push({ title: __('Adaylar'), value: String(count), icon: 'ti ti-user-plus', href })
-    links.push({ label: __('Adaylar'), href })
-  }
-  if (await ctx.can('crm.activity.read')) {
-    const href = ctx.url('activities.index')
-    const count = (await ctx.queries.ask(ListActivities, {})).length
-    tiles.push({ title: __('Aktiviteler'), value: String(count), icon: 'ti ti-calendar-event', href })
-    links.push({ label: __('Aktiviteler'), href })
-  }
-  if (await ctx.can('crm.overview-page.read')) links.push({ label: __('CRM panosu'), href: ctx.url('pages.overview') })
-  if (await ctx.can('crm.scoring-rule.read')) {
-    const href = ctx.url('scoring-rules.index')
-    const count = (await ctx.queries.ask(ListScoringRules, {})).length
-    tiles.push({ title: __('Puanlama kuralları'), value: String(count), icon: 'ti ti-flame', href })
-    links.push({ label: __('Puanlama kuralları'), href })
-  }
-  if (await ctx.can('crm.web-form.read')) {
-    const href = ctx.url('web-forms.index')
-    const count = (await ctx.queries.ask(ListWebForms, {})).length
-    tiles.push({ title: __('Web formları'), value: String(count), icon: 'ti ti-forms', href })
-    links.push({ label: __('Web formları'), href })
-  }
+  const groups = [
+    { title: __('Günlük iş'), links: [...link(true, __('Takip listesi'), 'follow-ups.index'), ...link(activity, __('Takvim'), 'activities.calendar'), ...link(activity, __('Aktiviteler'), 'activities.index')] },
+    { title: __('Satış'), links: [...link(lead, __('Adaylar'), 'leads.index'), ...link(importing, __('Aday aktar'), 'lead-import.new'), ...link(opportunity, __('Fırsatlar'), 'opportunities.index'), ...link(opportunity, __('Huni'), 'opportunities.board'), ...link(campaign, __('Kampanyalar'), 'campaigns.index')] },
+    { title: __('Raporlar'), links: [...link(overview, __('CRM panosu'), 'pages.overview'), ...link(report, __('Satış tahmini'), 'opportunities.report-forecast'), ...link(report, __('Huni raporu'), 'opportunities.report-pipeline'), ...link(report, __('Kayıp analizi'), 'opportunities.report-lost'), ...link(leadReport, __('Kaynak raporu'), 'leads.report-sources'), ...link(activityReport, __('Aktivite raporu'), 'activities.report-summary')] },
+    { title: __('Kurulum'), links: [...link(stage, __('Aşamalar'), 'stages.index'), ...link(source, __('Kaynaklar'), 'sources.index'), ...link(lostReason, __('Kayıp nedenleri'), 'lost-reasons.index'), ...link(scoringRule, __('Puanlama kuralları'), 'scoring-rules.index'), ...link(webForm, __('Web formları'), 'web-forms.index'), ...link(settings, __('CRM ayarları'), 'settings.show')] },
+    ...(links.length ? [{ title: __('Kayıtlar'), links }] : []),
+  ].filter((g) => g.links.length)
   // atlas:tiles
   return respond.view('crm::workspace', {
-    charts: (await ctx.can('crm.opportunity.report')) ? ctx.url('opportunities.report-pipeline') : '',
+    saved: ctx.query.saved === '1' ? __('Görüşme kaydedildi.') : '',
+    charts: report ? ctx.url('opportunities.report-pipeline') : '',
     tiles,
-    sideLinks: links.length ? [{ title: __('Kayıtlar'), links }] : [],
+    rows: followUps.slice(0, MAX_ROWS).map((f) => followUpRow(ctx, f, { log: !!log, add: !!addActivity }, 'workspace', f.ownerId ? '' : __('Sahipsiz'))),
+    more: Math.max(0, followUps.length - MAX_ROWS),
+    empty: !!lead && !!opportunity && !leads.length && !opportunities.length,
+    actions: { followUps: list, lead: newLead ? ctx.url('leads.new') : '', opportunity: newOpportunity ? ctx.url('opportunities.new') : '', importing: importing ? ctx.url('lead-import.new') : '' },
+    groups,
   })
 }

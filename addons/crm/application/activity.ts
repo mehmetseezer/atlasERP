@@ -29,6 +29,7 @@ import {
   PageActivities,
   type ActivityStatus,
   type ActivityKind,
+  type ActivityResult,
   type ActivityDto,
   type ActivityInput,
 } from '../contracts/index.ts'
@@ -42,11 +43,14 @@ export type ActivityRow = {
   kind: string
   subject: string
   due_on: string
+  due_time: string
   owner_id: string | null
   opportunity_id: string | null
   lead_id: string | null
   duration_min: number | null
   outcome: string
+  /** '' | reached | no_answer (application/contact-log.ts) */
+  result: string
   status: string
   version: number
   created_at: string
@@ -59,6 +63,7 @@ const UPDATE = { permission: 'crm.activity.update' } as const
 const DELETE = { permission: 'crm.activity.delete' } as const
 const RESOURCE = 'crm.activity'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export function toActivity(r: ActivityRow): ActivityDto {
   return {
@@ -66,11 +71,13 @@ export function toActivity(r: ActivityRow): ActivityDto {
     kind: r.kind as ActivityKind,
     subject: r.subject,
     dueOn: r.due_on,
+    dueTime: r.due_time,
     ownerId: r.owner_id,
     opportunityId: r.opportunity_id,
     leadId: r.lead_id,
     durationMin: r.duration_min,
     outcome: r.outcome,
+    result: r.result as ActivityResult | '',
     status: r.status as ActivityStatus,
     version: r.version,
     createdAt: r.created_at,
@@ -83,6 +90,7 @@ export function readActivityInput(r: InputReader): ActivityInput {
   const kind = r.text('kind', { required: true, pattern: /^(call|meeting|email|task)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
   const subject = r.text('subject', { required: true, max: 200 }) ?? ''
   const dueOn = r.text('dueOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
+  const dueTime = r.text('dueTime', { max: 5, pattern: TIME, patternMessage: __('SS:DD biçiminde saat') }) ?? ''
   const ownerId = r.text('ownerId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const opportunityId = r.text('opportunityId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
   const leadId = r.text('leadId', { pattern: ID, patternMessage: __('listeden bir kayıt seçin') }) || undefined
@@ -92,6 +100,7 @@ export function readActivityInput(r: InputReader): ActivityInput {
     kind: kind as ActivityKind,
     subject,
     dueOn: dueOn as string,
+    dueTime,
     ...(ownerId !== undefined ? { ownerId } : {}),
     ...(opportunityId !== undefined ? { opportunityId } : {}),
     ...(leadId !== undefined ? { leadId } : {}),
@@ -104,6 +113,7 @@ const columnsOf = (input: ActivityInput) => ({
     kind: input.kind,
     subject: input.subject,
     due_on: input.dueOn,
+    due_time: input.dueTime ?? '',
     owner_id: input.ownerId ?? null,
     opportunity_id: input.opportunityId ?? null,
     lead_id: input.leadId ?? null,
@@ -289,6 +299,7 @@ export function activityCommandHandlers(teams: TeamDirectory, table: ScopedTable
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        result: '',
         status: ActivityMachine.initial,
         version: 1,
         created_at: now,

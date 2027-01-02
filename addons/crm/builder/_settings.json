@@ -10,6 +10,30 @@
       "default": "50",
       "help": "Puanı bu sayıya ulaşan aday sıcak aday sayılır",
       "min": "1"
+    },
+    {
+      "name": "silentDays",
+      "type": "int",
+      "required": true,
+      "label": "Sessiz kalma süresi (gün)",
+      "default": "14",
+      "help": "Bu kadar gün görüşülmeyen aday ve fırsat takip listesine düşer",
+      "min": "1"
+    },
+    {
+      "name": "leadResponseDays",
+      "type": "int",
+      "required": true,
+      "label": "Yeni adayı arama süresi (gün)",
+      "default": "1",
+      "help": "Bu süre içinde aranmayan yeni aday gecikmiş görünür",
+      "min": "1"
+    },
+    {
+      "name": "nextStepRule",
+      "type": "bool",
+      "label": "Sonraki adımı olmayan kaydı takip listesinde göster",
+      "default": "true"
     }
   ]
 }

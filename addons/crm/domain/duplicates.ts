@@ -30,3 +30,26 @@ export function duplicateReasons(a: DuplicateCandidate, b: DuplicateCandidate): 
     ...(same(companyKey, a.name, b.name) ? [__('şirket adı')] : []),
   ]
 }
+
+/** Uzun listede eşleşen ilk kaydı bulur; `add` ile büyür. */
+export function duplicateIndex<T extends DuplicateCandidate>(items: readonly T[]) {
+  const keys = [
+    { of: (c: DuplicateCandidate) => emailKey(c.email), seen: new Map<string, T>() },
+    { of: (c: DuplicateCandidate) => phoneKey(c.phone), seen: new Map<string, T>() },
+    { of: (c: DuplicateCandidate) => companyKey(c.name), seen: new Map<string, T>() },
+  ]
+  const add = (item: T) => {
+    for (const { of, seen } of keys) {
+      const key = of(item)
+      if (key && !seen.has(key)) seen.set(key, item)
+    }
+  }
+  items.forEach(add)
+  return {
+    add,
+    find(c: DuplicateCandidate): { readonly item: T; readonly reasons: string[] } | undefined {
+      const item = keys.map(({ of, seen }) => seen.get(of(c))).find((x) => x !== undefined)
+      return item && { item, reasons: duplicateReasons(c, item) }
+    },
+  }
+}

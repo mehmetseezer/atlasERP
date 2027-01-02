@@ -1,0 +1,92 @@
+{{-- Müşteri ilişkileri · Aday aktar (ADR-0084) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Aday aktar', active: true }],
+    groups: [{ caption: 'Aktarım', items: [{ text: 'Denetle', icon: 'ti ti-checklist', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'import-form', attributes: { name: 'intent', value: 'preview' } }, ...(ready ? [{ text: preview.importCount + ' adayı aktar', icon: 'ti ti-user-plus', variant: 'primary', type: 'submit', form: 'import-form', attributes: { name: 'intent', value: 'import' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Aday aktar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Adaylar', url: links.index }, { label: 'Aday aktar' }] })
+  @include('crm::partials/_messages')
+  @if(saved)
+    <p style="margin: 0 0 12px"><a class="ax-link" href="{{ links.followUps }}">Takip listesini aç</a></p>
+  @end
+  <form id="import-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Aday listesi', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tablo' })
+          @!component('ui::components/textarea', { name: 'content', label: 'Excel’den yapıştırın', value: values.content, rows: 8, error: err('content'), placeholder: 'Şirket	Kişi	Telefon	E-posta	Konu	Kaynak' })
+          <div class="ax-field">
+            <div class="ax-field__top"><label for="file" class="ax-field__label">ya da CSV dosyası yükleyin</label></div>
+            <input id="file" name="file" type="file" accept=".csv,.txt" class="ax-file" />
+            @if(err('file'))
+              <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ err('file') }}</span></p>
+            @end
+          </div>
+          <ul class="ax-muted" style="margin: 0; padding-left: 18px; line-height: 1.7">
+            <li>Başlık satırıyla birlikte kopyalayın. Şirket sütunu ve her satırda telefon ya da e-posta gerekir.</li>
+            <li>İsteğe bağlı sütunlar: kişi, konu, talep, sektör, şirket büyüklüğü, vergi no, kaynak, kampanya, sahip, pazarlama rızası.</li>
+            <li>Kayıtlı aday ya da cariyle eşleşen satır atlanır.</li>
+            <li>Önce denetlenir. Sorunlu satır varken hiçbir aday açılmaz.</li>
+          </ul>
+        @end
+        @component('ui::components/field_group', { title: 'Tabloda yazmıyorsa' })
+          @!component('ui::components/input', { name: 'title', label: 'Konu', value: values.title, error: err('title'), hint: 'Boşsa şirket adı yazılır' })
+          @!component('ui::components/select', { name: 'sourceId', label: 'Kaynak', value: values.sourceId, error: err('sourceId'), options: [{ value: '', label: 'Seçilmedi' }, ...options.sourceId] })
+          @!component('ui::components/select', { name: 'campaignId', label: 'Kampanya', value: values.campaignId, error: err('campaignId'), options: [{ value: '', label: 'Seçilmedi' }, ...options.campaignId] })
+          @!component('ui::components/select', { name: 'owner', label: 'Sahip', value: values.owner, error: err('owner'), options: options.owner })
+          @if(options.teamId.length)
+            @!component('ui::components/select', { name: 'teamId', label: 'Dağıtılacak ekip', value: values.teamId, error: err('teamId'), options: [{ value: '', label: 'Seçilmedi' }, ...options.teamId], hint: '"Ekibe sırayla dağıt" seçilince kullanılır' })
+          @end
+          @!component('ui::components/switch', { name: 'includeDuplicates', value: 'true', checked: values.includeDuplicates, label: 'Kayıtlı görünen satırları da aktar' })
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(preview && preview.problem)
+    @!component('ui::components/alert', { variant: 'danger', message: preview.problem, layout: 'singleline' })
+  @elseif(preview)
+    @if(preview.problemCount)
+      @!component('ui::components/alert', { variant: 'danger', message: preview.problemCount + ' satırda sorun var. Tabloda düzeltip yeniden denetleyin.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @if(preview.duplicateCount)
+      @!component('ui::components/alert', { variant: 'warning', message: values.includeDuplicates ? preview.duplicateCount + ' satır kayıtlı görünüyor; yine de aktarılacak.' : preview.duplicateCount + ' satır kayıtlı görünüyor ve atlanacak.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/accordion', { title: 'Denetlenen satırlar', open: true, flush: true, summary: [{ label: 'Aktarılacak', value: String(preview.importCount) }] })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Satır</th>
+          <th scope="col">Şirket</th>
+          <th scope="col">Kişi</th>
+          <th scope="col">Telefon</th>
+          <th scope="col">E-posta</th>
+          <th scope="col">Konu</th>
+          <th scope="col">Kaynak</th>
+        @end
+        @each(r in preview.rows)
+          <tr>
+            <td>{{ r.line }}</td>
+            <td>
+              {{ r.companyName }}
+              @if(r.problem)
+                <div style="color: var(--ax-danger)">{{ r.problem }}</div>
+              @end
+              @if(r.duplicate)
+                <div style="color: var(--ax-fg-2)">{{ r.duplicate }}</div>
+              @end
+            </td>
+            <td>{{ r.contactName }}</td>
+            <td>{{ r.phone }}</td>
+            <td>{{ r.email }}</td>
+            <td>{{ r.title }}</td>
+            <td>{{ r.source }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end
