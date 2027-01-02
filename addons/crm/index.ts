@@ -60,6 +60,14 @@ import { teamDirectory, targetSource } from './infrastructure/adapters/teams.ts'
 import { leadScorer, leadScoringQueryHandlers } from './application/lead-scoring.ts'
 import { forecastQueryHandlers } from './application/forecast.ts'
 import { webFormSubmissionCommandHandlers } from './application/web-form-submission.ts'
+import { followUpQueryHandlers } from './application/follow-ups.ts'
+import { followUpReminderHandler, followUpReminders } from './application/follow-up-reminders.ts'
+import { contactLogHandler } from './application/contact-log.ts'
+import { leadConversionHandler } from './application/lead-conversion.ts'
+import { closingCommandHandlers, openQuoteQueryHandler } from './application/closing.ts'
+import { leadImportHandlers } from './application/lead-import.ts'
+import { followUpSources, openQuotes } from './infrastructure/adapters/follow-ups.ts'
+import { partnerPeople, userOptions } from './infrastructure/adapters/lead-conversion.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -80,6 +88,8 @@ export default defineModule({
     const t = crmTables(ctx.data)
     const teams = teamDirectory(bus)
     const scorer = leadScorer(t)
+    const followUps = followUpSources(bus)
+    const leadImport = leadImportHandlers({ tables: t, teams, partners: partnerDirectory(bus), refs: leadRefs(t, bus), scorer, users: userOptions(bus) })
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       ...sourceCommandHandlers(t.sources),
@@ -91,12 +101,17 @@ export default defineModule({
       ...opportunityReminderCommandHandlers(t.opportunities),
       ...leadCommandHandlers(teams, t.leads, leadRefs(t, bus), leadActions(commandsBus), scorer),
       ...activityCommandHandlers(teams, t.activities, activityRefs(t, bus), scorer),
-      ...activityReminderCommandHandlers(t.activities),
+      ...activityReminderCommandHandlers(t),
       ...leadDuplicateCommandHandlers(teams, t.leads, partnerDirectory(bus)),
       ...scoringRuleCommandHandlers(t.scoringRules, scoringRuleRefs(t), scorer),
       ...webFormCommandHandlers(t.webForms, webFormRefs(t, bus)),
       updateSettings(t.settings),
       ...webFormSubmissionCommandHandlers(t.webForms, t.leads, commandsBus),
+      contactLogHandler(t, teams, leadActions(commandsBus), commandsBus),
+      leadConversionHandler(t, teams, leadActions(commandsBus), partnerPeople(bus, commandsBus), commandsBus),
+      ...closingCommandHandlers(t, teams, leadActions(commandsBus), opportunityActions(commandsBus)),
+      followUpReminderHandler(t, followUps),
+      ...leadImport.commands,
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -127,6 +142,9 @@ export default defineModule({
       getSettings(t.settings),
       ...leadScoringQueryHandlers(t, teams),
       ...forecastQueryHandlers(teams, t.opportunities, targetSource(bus)),
+      ...followUpQueryHandlers(t, teams, followUps),
+      openQuoteQueryHandler(t.opportunities, teams, openQuotes(bus)),
+      ...leadImport.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -151,6 +169,8 @@ export default defineModule({
     ctx.events.publish.register({ event: LeadCreatedV1, validate: parseLeadCreatedV1 })
     ctx.events.publish.register({ event: LeadConvertedV1, validate: parseLeadConvertedV1 })
     ctx.customFields.target({ type: 'crm.lead', label: 'Aday' })
+    ctx.jobs.register(followUpReminders.job as never)
+    ctx.jobs.schedule(followUpReminders.schedule(process.env.ATLAS_CRM_FOLLOW_UP_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

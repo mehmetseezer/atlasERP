@@ -25,6 +25,7 @@ import {
   type LeadDto,
   type LeadInput,
 } from '../../../contracts/index.ts'
+import { relationshipView } from '../follow-up-view.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 import { leadDuplicates } from './lead-duplicates.controller.ts'
 
@@ -84,6 +85,9 @@ const TRANSITIONS = {
 } as const
 type TransitionId = keyof typeof TRANSITIONS
 
+/** Bilgi isteyen düğmeler kendi ekranını açar (ADR-0084). */
+const PAGES: Readonly<Partial<Record<TransitionId, string>>> = { convert: 'to-opportunity', disqualify: 'close' }
+
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: LeadDto) {
   const allowed = await Promise.all(LeadMachine.transitions.map((t) => ctx.can(`crm.lead.${t.id}`)))
@@ -93,12 +97,16 @@ async function process(ctx: HttpRequestContext, record: LeadDto) {
     actions: LeadMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
-        const ready = (t.from as readonly string[]).includes(record.status)
+        // Fırsata geçiş ara adımları kendisi yapar: her açık adaydan başlar.
+        const from: readonly string[] = t.id === 'convert' ? LeadMachine.editable : t.from
+        const ready = from.includes(record.status)
+        const page = PAGES[t.id]
         return {
           id: t.id,
           text: t.label,
           group: t.group,
           disabled: !ready,
+          href: page && ready ? ctx.url(`${PREFIX}.${page}`, { id: record.id }) : '',
           title: ready ? t.label : __('Bu durumda yapılamaz (şu an: {status})', { status: statusLabel(record.status) }),
         }
       }),
@@ -107,8 +115,9 @@ async function process(ctx: HttpRequestContext, record: LeadDto) {
 
 /** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
 async function outputs(ctx: HttpRequestContext) {
-  const [canReport, canExport] = await Promise.all([ctx.can('crm.lead.report'), ctx.can('crm.lead.export')])
+  const [canReport, canExport, canImport] = await Promise.all([ctx.can('crm.lead.report'), ctx.can('crm.lead.export'), ctx.can('crm.lead.import')])
   return [
+    ...(canImport ? [{ text: __('Listeden aktar'), icon: 'ti ti-file-import', href: ctx.url('lead-import.new') }] : []),
     ...(canReport ? [{ text: __('Kaynak raporu'), icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-sources`) }] : []),
     ...(canExport
       ? [{ text: __('Dışa aktar'), icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
@@ -204,6 +213,7 @@ async function form(
   const [baseTaxOfficeChoices, sourceChoices, campaignChoices, baseUserChoices, contactsPartnerChoices, opportunityChoices, stageChoices] = await Promise.all([baseTaxOfficeOptions(ctx), sourceOptions(ctx), campaignOptions(ctx), baseUserOptions(ctx), contactsPartnerOptions(ctx), opportunityOptions(ctx), stageOptions(ctx)])
   const open = !record || (LeadMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
+  const relation = record ? await relationshipView(ctx, { leadId: record.id }) : null
   return respond.view(
     'crm::leads/form',
     {
@@ -228,6 +238,7 @@ async function form(
       score: record ? await ctx.queries.ask(GetLeadScore, { id: record.id }) : { ...(await ctx.queries.ask(GetLeadScoring, {})), hot: false, parts: [] },
       duplicates: record ? await leadDuplicates(ctx, record) : null,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
+      relation,
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

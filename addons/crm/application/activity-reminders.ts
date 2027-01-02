@@ -3,8 +3,10 @@
  * (ATLAS_CRM_ACTIVITY_REMINDERS_CRON ile değişir) ve tarihi gelen kayıtların kişilerine bildirim gönderir.
  */
 import { AuthorizationError, __, translated } from '@atlas/kernel'
-import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
+import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import type { ActivityRow } from './activity.ts'
+import { closedSubjects } from './follow-ups.ts'
+import type { CrmTables } from './tables.ts'
 
 /** Yalnızca sistem kimliği çalıştırır. */
 export const SendActivityReminders = defineCommand<Record<string, never>, { readonly sent: number }>('crm.send-activity-reminders.v1')
@@ -34,7 +36,7 @@ export const activityReminderRules: readonly Rule[] = translated([
   },
 ])
 
-export function activityReminderCommandHandlers(table: ScopedTable<ActivityRow>) {
+export function activityReminderCommandHandlers(t: Pick<CrmTables, 'activities' | 'leads' | 'opportunities'>) {
   const send: CommandHandlerRegistration<Record<string, never>, { sent: number }> = {
     command: SendActivityReminders,
     access: UPDATE,
@@ -44,8 +46,11 @@ export function activityReminderCommandHandlers(table: ScopedTable<ActivityRow>)
       let sent = 0
       for (const rule of activityReminderRules) {
         const date = new Date(today + rule.days * DAY).toISOString().slice(0, 10)
-        for (const row of await table.find(rule.on(date))) {
-          if (rule.states.length && !rule.states.includes(row.status)) continue
+        const rows = (await t.activities.find(rule.on(date))).filter((row) => !rule.states.length || rule.states.includes(row.status))
+        // Elenen adayın ve kaybedilen fırsatın kalan işi hatırlatılmaz.
+        const closed = await closedSubjects(t, rows)
+        for (const row of rows) {
+          if (closed.has(row.opportunity_id ?? row.lead_id ?? '')) continue
           const users = [...new Set(rule.to(row).filter((id): id is string => !!id))]
           if (!users.length) continue
           sent += await ctx.notifications.notify(users, {

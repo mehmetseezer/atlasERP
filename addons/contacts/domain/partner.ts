@@ -27,13 +27,16 @@ export interface TaxIdentityInput {
   readonly nationalId: string
   readonly taxOfficeId: string
   readonly foreignTaxId: string
+  /** Yalnızca potansiyel müşteri: vergi kimliği sonradan girilir */
+  readonly prospectOnly?: boolean
 }
 
 type Issue = { path: string; message: string }
 
 /**
  * Kural 2: Türkiye'deki tüzel kişide VKN ve vergi dairesi, gerçek kişide TCKN zorunlu
- * (vergi mükellefi şahıs VKN de girebilir). Yurt dışı caride VKN aranmaz.
+ * (vergi mükellefi şahıs VKN de girebilir). Yurt dışı caride ve yalnızca potansiyel müşteri olan kartta
+ * zorunlu değildir; girilen numara yine doğrulanır.
  */
 export function taxIdentityIssues(input: TaxIdentityInput): Issue[] {
   const issues: Issue[] = []
@@ -41,7 +44,7 @@ export function taxIdentityIssues(input: TaxIdentityInput): Issue[] {
     issues.push({ path: 'taxNumber', message: __('geçerli bir VKN değil (10 hane, kontrol hanesi tutmuyor)') })
   if (input.nationalId && !isValidTckn(input.nationalId))
     issues.push({ path: 'nationalId', message: __('geçerli bir TCKN değil (11 hane, kontrol hanesi tutmuyor)') })
-  if (input.countryCode !== 'TR') return issues
+  if (input.countryCode !== 'TR' || input.prospectOnly) return issues
   if (input.kind === 'company') {
     if (!input.taxNumber) issues.push({ path: 'taxNumber', message: __('Türkiye’deki tüzel kişide zorunlu') })
     if (!input.taxOfficeId) issues.push({ path: 'taxOfficeId', message: __('VKN ile birlikte zorunlu') })
@@ -51,6 +54,9 @@ export function taxIdentityIssues(input: TaxIdentityInput): Issue[] {
   }
   return issues
 }
+
+/** Yalnızca potansiyel müşteri rolü: müşteri ya da tedarikçi olunca vergi kimliği zorunludur. */
+export const isProspectOnly = (roles: readonly PartnerRole[]): boolean => roles.length > 0 && roles.every((r) => r === 'prospect')
 
 /** Kural 4: IBAN, TR için 26 karakter ve mod-97; diğer ülkeler için ülke uzunluk tablosu. */
 export function ibanIssue(raw: string): string | undefined {
@@ -66,10 +72,13 @@ export function missingInfo(p: {
   email: string
   phone: string
   roles: readonly PartnerRole[]
+  /** Türkiye'deki potansiyel müşterinin vergi kimliği eksik */
+  taxIdMissing?: boolean
 }): string[] {
   const out: string[] = []
   if (!p.hasInvoiceAddress && (p.roles.includes('customer') || p.roles.includes('supplier')))
     out.push(__('Fatura adresi yok; bu cariye fatura kesilemez.'))
+  if (p.taxIdMissing) out.push(__('Vergi bilgisi eksik; siparişi onaylamadan önce tamamlayın.'))
   if (!p.email && !p.phone) out.push(__('Telefon veya e-posta girilmemiş.'))
   return out
 }

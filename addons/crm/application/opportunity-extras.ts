@@ -16,6 +16,8 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = translated(
   'crm.quote-opportunity.v1': ['Teklif hazırla', 'ti ti-arrow-right'],
   'crm.win-opportunity.v1': ['Kazanıldı', 'ti ti-arrow-right'],
   'crm.lose-opportunity.v1': ['Kaybedildi', 'ti ti-arrow-right'],
+  'crm.close-lost-opportunity.v1': ['Kaybedildi', 'ti ti-circle-x'],
+  'crm.log-contact.v1': ['Görüşme kaydedildi', 'ti ti-phone'],
   'crm.reopen-opportunity.v1': ['Yeniden aç', 'ti ti-arrow-right'],
   'crm.apply-opportunity-event.v1': ['Olayla güncellendi', 'ti ti-activity'],
 })

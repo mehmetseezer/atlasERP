@@ -4,6 +4,12 @@ import { defineCommand, defineQuery } from '@atlas/sdk'
 export interface CrmSettingsDto {
   /** Sıcak aday puanı */
   readonly hotLeadScore: number
+  /** Sessiz kalma süresi (gün) */
+  readonly silentDays: number
+  /** Yeni adayı arama süresi (gün) */
+  readonly leadResponseDays: number
+  /** Sonraki adımı olmayan kaydı takip listesinde göster */
+  readonly nextStepRule: boolean
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

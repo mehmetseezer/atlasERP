@@ -1,0 +1,46 @@
+{{-- Takip satırları: `rows` (presentation/http/follow-up-view.ts) --}}
+<ul style="list-style: none; margin: 0; padding: 0" data-testid="follow-ups">
+  @each((f, i) in rows)
+    <li style="display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px{{ i ? '; border-top: 1px solid var(--ax-border)' : '' }}">
+      <i class="{{ f.icon }}" aria-hidden="true" style="font-size: 20px; color: {{ f.tone === 'danger' ? 'var(--ax-danger)' : f.tone === 'warning' ? 'var(--ax-warning)' : 'var(--ax-brand-fg)' }}"></i>
+      <div style="flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere">
+        <div style="display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center">
+          <a href="{{ f.href }}" style="font-weight: 600">{{ f.title }}</a>
+          @!component('ui::components/badge', { text: f.reason, variant: f.tone })
+          @if(f.hot)
+            @!component('ui::components/badge', { text: 'Sıcak aday', variant: 'warning', icon: 'ti ti-flame' })
+          @end
+        </div>
+        @if(f.subtitle || f.revenue || f.owner)
+          <div style="color: var(--ax-fg-2)">{{ [f.subtitle, f.revenue, f.owner].filter(Boolean).join(' · ') }}</div>
+        @end
+        @if(f.task)
+          <div>{{ f.task }}</div>
+        @end
+        @if(f.note)
+          <div style="color: var(--ax-fg-2)">{{ f.note.length > 160 ? f.note.slice(0, 160) + '…' : f.note }}</div>
+        @end
+      </div>
+      @if(f.contact || f.phone || f.email)
+        <div style="flex: 0 1 200px; min-width: 0; overflow-wrap: anywhere">
+          @if(f.contact)
+            <div>{{ f.contact }}</div>
+          @end
+          @if(f.tel)
+            <div><a class="ax-link" href="{{ f.tel }}">{{ f.phone }}</a></div>
+          @elseif(f.phone || f.email)
+            <div>{{ f.phone || f.email }}</div>
+          @end
+        </div>
+      @end
+      <div style="display: flex; gap: 8px">
+        @if(f.quote)
+          @!component('ui::components/button', { text: 'Teklifi aç', href: f.quote, variant: 'secondary', size: 'sm' })
+        @end
+        @if(f.log)
+          @!component('ui::components/button', { text: 'Sonuç yaz', href: f.log, variant: 'secondary', size: 'sm' })
+        @end
+      </div>
+    </li>
+  @end
+</ul>

@@ -76,6 +76,7 @@ import {
   PARTNER_ROLES,
   PERSON_ROLES,
   ibanIssue,
+  isProspectOnly,
   missingInfo,
   taxIdentityIssues,
   type PartnerKind,
@@ -334,6 +335,7 @@ export async function checkPartner(deps: ContactsDeps, companyId: string, input:
     nationalId: input.nationalId ?? '',
     taxOfficeId: input.taxOfficeId ?? '',
     foreignTaxId: input.foreignTaxId ?? '',
+    prospectOnly: isProspectOnly(input.roles),
   })
   const refs = deps.refs
   const missing = (path: string) => issues.push({ path, message: __('listede yok') })
@@ -713,6 +715,9 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
           email: row.email,
           phone: row.phone,
           roles: partner.roles,
+          taxIdMissing:
+            isProspectOnly(partner.roles) &&
+            taxIdentityIssues({ ...partner, taxOfficeId: partner.taxOfficeId ?? '' }).length > 0,
         }),
       }
     },

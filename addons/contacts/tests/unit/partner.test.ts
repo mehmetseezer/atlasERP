@@ -24,6 +24,10 @@ describe('taxIdentityIssues (kural 2)', () => {
     expect(paths({ kind: 'person', nationalId: '10000000146', taxOfficeId: '' })).toEqual(['taxOfficeId'])
     expect(paths({ kind: 'person', taxNumber: '', nationalId: '12345678901' })).toContain('nationalId')
   })
+  it('potansiyel müşteride vergi kimliği sonradan girilir; girilen numara yine doğrulanır', () => {
+    expect(paths({ prospectOnly: true, taxNumber: '', taxOfficeId: '' })).toEqual([])
+    expect(paths({ prospectOnly: true, taxNumber: '1234567801' })).toEqual(['taxNumber'])
+  })
   it('yurt dışı caride VKN aranmaz ama girilen VKN yine doğrulanır', () => {
     expect(paths({ countryCode: 'DE', taxNumber: '', taxOfficeId: '' })).toEqual([])
     expect(paths({ countryCode: 'DE', taxNumber: '1234567801' })).toEqual(['taxNumber'])

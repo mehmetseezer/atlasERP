@@ -164,6 +164,7 @@
     "crm.web-form.create",
     "crm.web-form.update",
     "crm.web-form.delete",
-    "crm.settings.manage"
+    "crm.settings.manage",
+    "crm.lead.import"
   ]
 }

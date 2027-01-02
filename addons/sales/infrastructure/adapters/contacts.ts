@@ -33,6 +33,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
           groupId: p.groupId,
           email: p.email,
           taxNumber: p.taxNumber,
+          taxIdMissing: !p.roles.includes('customer') && p.countryCode === 'TR' && (p.kind === 'company' ? !p.taxNumber || !p.taxOfficeId : !p.nationalId),
           riskStatus: p.riskStatus,
           creditLimit: p.creditLimit,
           creditLimitCurrency: p.creditLimitCurrency,

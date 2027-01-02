@@ -524,6 +524,10 @@ export function orderCommandHandlers(deps: SalesDeps) {
       const lines = await deps.t.orderLines.find({ document_id: draft.id }, { orderBy: [['sequence', 'asc']] })
       const products = lines.filter((l) => l.type === 'product')
       if (products.length === 0) throw new ValidationError(__('Ürün satırı olmayan sipariş onaylanamaz.'), [])
+      // Potansiyel müşteri onayla müşteri olur; müşteri kartında vergi kimliği zorunludur.
+      const customer = await deps.partners.get(draft.customer_id)
+      if (customer?.taxIdMissing)
+        throw new ValidationError(__('{name} kartında vergi bilgisi eksik; vergi no ve vergi dairesini (gerçek kişide TCKN) girip yeniden onaylayın.', { name: customer.name }), [])
       // Sürüm denetimi ve artışı (akışın sonraki yazımları aynı kilitli satırda yapılır).
       // Numara onayda verilir; reddedilip yeniden onaylanan belge numarasını korur.
       const number = await issueNumber(draft.number, () => ctx.sequences.next(ORDER_SEQUENCE.code))

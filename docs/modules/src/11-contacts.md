@@ -41,7 +41,7 @@ Cari kartı belge değildir; `is_active` ve `risk_status` alanları vardır. Ris
 ## İş kuralları
 
 1. `code` şirket içinde benzersizdir; boş bırakılırsa numara serisinden (`CR-{sıra:6}`) verilir.
-2. Türkiye'deki tüzel kişide VKN ve vergi dairesi zorunludur; gerçek kişide TCKN zorunludur (vergi mükellefi şahıs için VKN de girilebilir). Yurt dışı caride `foreign_tax_id` kullanılır ve VKN aranmaz.
+2. Türkiye'deki tüzel kişide VKN ve vergi dairesi zorunludur; gerçek kişide TCKN zorunludur (vergi mükellefi şahıs için VKN de girilebilir). Yurt dışı caride `foreign_tax_id` kullanılır ve VKN aranmaz. Yalnızca potansiyel müşteri olan caride boş kalabilir; yazılırsa biçimi denetlenir (ADR-0084).
 3. Aynı şirkette aynı VKN veya TCKN ile ikinci aktif cari açılamaz; kullanıcıya mevcut kart gösterilir. Şube carileri için ana cariye bağlı "şube" adresi kullanılır.
 4. IBAN, TR için 26 karakter ve mod-97 kontrolüyle doğrulanır; diğer ülkeler için ülke uzunluk tablosu kullanılır.
 5. En az bir fatura adresi olmayan cari için fatura kesilemez (kural `finance` tarafından sorgu ile kontrol edilir; kartta uyarı gösterilir).

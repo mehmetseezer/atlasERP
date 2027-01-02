@@ -16,6 +16,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'workspace.index',
         children: [
           { id: 'crm.workspace', label: 'Müşteri ilişkileri', icon: 'ti ti-layout-dashboard', route: 'workspace.index' },
+          { id: 'crm.follow-ups', label: 'Takip listesi', icon: 'ti ti-phone', route: 'follow-ups.index', permission: 'crm.workspace.read' },
         ],
       },
       {
@@ -30,6 +31,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-user-plus',
             route: 'leads.index',
             permission: 'crm.lead.read',
+          },
+          {
+            id: 'crm.lead-import',
+            label: 'Aday aktar',
+            icon: 'ti ti-file-import',
+            route: 'lead-import.new',
+            permission: 'crm.lead.import',
           },
         ],
       },

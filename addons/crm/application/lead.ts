@@ -392,7 +392,31 @@ export function leadQueryHandlers(teams: TeamDirectory, table: ScopedTable<LeadR
   return [list, page, get]
 }
 
+/** Yeni adayı yazar; aday açan her komut buradan geçer. `quiet`: sahibine bildirim gitmez (toplu aktarma kendi özetini gönderir). */
+export const leadOpener =
+  (table: ScopedTable<LeadRow>, refs: LeadRefs, scorer: LeadScorer) =>
+  async (ctx: HandlerContext, input: LeadInput, options: { readonly quiet?: boolean } = {}): Promise<LeadRow> => {
+    await assertRefs(refs, input, undefined, ctx.principal?.userId)
+    const now = ctx.now().toISOString()
+    let row: LeadRow = {
+      id: ctx.newId(),
+      company_id: ctx.companyId!,
+      number: await ctx.sequences.next(LeadSequence.code),
+      ...columnsOf(input),
+      status: LeadMachine.initial,
+      version: 1,
+      created_at: now,
+      updated_at: now,
+    }
+    await table.insert(row)
+    if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
+    row = await scorer.refresh(ctx, row)
+    await signalLead(ctx, 'create', toLead(row), undefined, options)
+    return row
+  }
+
 export function leadCommandHandlers(teams: TeamDirectory, table: ScopedTable<LeadRow>, refs: LeadRefs, actions: LeadActions, scorer: LeadScorer) {
+  const open = leadOpener(table, refs, scorer)
   const create: CommandHandlerRegistration<LeadInput, LeadDto> = {
     command: CreateLead,
     access: CREATE,
@@ -403,24 +427,8 @@ export function leadCommandHandlers(teams: TeamDirectory, table: ScopedTable<Lea
       return value
     },
     async handle(given, ctx) {
-      const input = await assignOwner(ctx, teams, given)
-      await assertRefs(refs, input, undefined, ctx.principal?.userId)
-      const now = ctx.now().toISOString()
-      let row: LeadRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(LeadSequence.code),
-        ...columnsOf(input),
-        status: LeadMachine.initial,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
-      if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
-      row = await scorer.refresh(ctx, row)
+      const row = await open(ctx, await assignOwner(ctx, teams, given))
       ctx.audit.resource(RESOURCE, row.id)
-      await signalLead(ctx, 'create', toLead(row))
       return toLead(row)
     },
   }

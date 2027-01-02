@@ -5,7 +5,7 @@ import { readSettingsInput, SETTINGS_DEFAULTS } from '../../application/settings
 
 describe('crm · ayarlar', () => {
   it('geçerli girdiyi kabul eder', () => {
-    const r = new InputReader({ hotLeadScore: 3 })
+    const r = new InputReader({ hotLeadScore: 3, silentDays: 3, leadResponseDays: 3, nextStepRule: true })
     readSettingsInput(r)
     expect(r.issues).toEqual([])
   })

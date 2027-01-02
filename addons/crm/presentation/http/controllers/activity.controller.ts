@@ -158,7 +158,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(ActivityKindOptions, d.kind), d.subject, dmy(d.dueOn), optionLabel(baseUserChoices, d.ownerId), optionLabel(opportunityChoices, d.opportunityId), optionLabel(leadChoices, d.leadId), statusLabel(d.status)],
+      cells: [optionLabel(ActivityKindOptions, d.kind), d.subject, [dmy(d.dueOn), d.dueTime].filter(Boolean).join(' '), optionLabel(baseUserChoices, d.ownerId), optionLabel(opportunityChoices, d.opportunityId), optionLabel(leadChoices, d.leadId), statusLabel(d.status)],
       tone: stateTone(ActivityMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -169,6 +169,7 @@ interface Values {
   kind: string
   subject: string
   dueOn: string
+  dueTime: string
   ownerId: string
   opportunityId: string
   leadId: string
@@ -221,6 +222,7 @@ const valuesOf = (d: ActivityDto): Values => ({
   kind: d.kind ?? '',
   subject: d.subject,
   dueOn: d.dueOn ?? '',
+  dueTime: d.dueTime,
   ownerId: d.ownerId ?? '',
   opportunityId: d.opportunityId ?? '',
   leadId: d.leadId ?? '',
@@ -232,6 +234,7 @@ const read = (ctx: HttpRequestContext): Values => ({
   kind: str(ctx.body.kind),
   subject: str(ctx.body.subject),
   dueOn: str(ctx.body.dueOn),
+  dueTime: str(ctx.body.dueTime),
   ownerId: str(ctx.body.ownerId),
   opportunityId: str(ctx.body.opportunityId),
   leadId: str(ctx.body.leadId),
@@ -248,6 +251,7 @@ const inputOf = (v: Values) =>
     ...(v.kind ? { kind: v.kind } : {}),
     subject: v.subject,
     ...(v.dueOn ? { dueOn: v.dueOn } : {}),
+    dueTime: v.dueTime,
     ...(v.ownerId ? { ownerId: v.ownerId } : {}),
     ...(v.opportunityId ? { opportunityId: v.opportunityId } : {}),
     ...(v.leadId ? { leadId: v.leadId } : {}),
@@ -256,8 +260,10 @@ const inputOf = (v: Values) =>
     ...(v.custom ? { custom: v.custom } : {}),
   }) as ActivityInput
 
-/** Yeni kayıt formunda dolu gelen değerler */
+/** Yeni kayıt formunda dolu gelen değerler; aday ve fırsat sayfasından gelen bağlantı kaydı da seçer */
 const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
+  leadId: str(ctx.query.leadId),
+  opportunityId: str(ctx.query.opportunityId),
   dueOn: localDate(new Date()),
   ownerId: ctx.userId ?? '',
 })

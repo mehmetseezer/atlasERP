@@ -16,7 +16,7 @@ import {
   type PartnerInput,
   type PartnerRoleDto,
 } from '../contracts/index.ts'
-import { PARTNER_ROLES, taxIdentityIssues } from '../domain/partner.ts'
+import { PARTNER_ROLES, isProspectOnly, taxIdentityIssues } from '../domain/partner.ts'
 import {
   PARTNER_SEQUENCE,
   changedFields,
@@ -277,6 +277,7 @@ export function transferCommandHandlers(deps: ContactsDeps) {
           nationalId: value.nationalId ?? '',
           taxOfficeId: value.taxOfficeId ?? '',
           foreignTaxId: value.foreignTaxId ?? '',
+          prospectOnly: isProspectOnly(value.roles),
         }))
           issue(fieldKey(i.path), i.message)
         for (const i of requiredContactIssues(settings, value)) issue(fieldKey(i.path), i.message)

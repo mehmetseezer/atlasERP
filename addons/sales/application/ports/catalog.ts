@@ -22,6 +22,8 @@ export interface CustomerRef {
   readonly groupId: string | null
   readonly email: string
   readonly taxNumber: string
+  /** Türkiye'deki potansiyel müşterinin vergi kimliği girilmemiş (contacts kural 2) */
+  readonly taxIdMissing: boolean
   readonly riskStatus: string
   readonly creditLimit: string | null
   readonly creditLimitCurrency: string | null

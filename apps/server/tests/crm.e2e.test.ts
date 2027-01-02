@@ -88,9 +88,10 @@ describe('CRM · adaydan siparişe', () => {
   it('kabul 2: aday potansiyel cariye ve fırsata dönüşür; aşama seçilmeden fırsat açılmaz', async () => {
     let lead = await run<Lead>('create-lead', { title: 'Raf talebi', companyName: 'Delta Gıda', email: 'bilgi@delta.test', consentMarketing: false })
     lead = await run('contact-lead', { id: lead.id, version: lead.version })
-    // Cari kuralı contacts'ındır; hata adayın alan adıyla söylenir.
-    await expect(run('qualify-lead', { id: lead.id, version: lead.version })).rejects.toThrow(/Vergi no: /)
     const base = { title: 'Raf talebi', companyName: 'Delta Gıda', email: 'bilgi@delta.test', consentMarketing: false, taxNumber: '1234567808', taxOfficeId }
+    // Cari kuralı contacts'ındır; hata adayın alan adıyla söylenir. Boş vergi no potansiyel müşteride kabul edilir (ADR-0084).
+    lead = await run('update-lead', { id: lead.id, version: lead.version, ...base, taxNumber: '1234567809' })
+    await expect(run('qualify-lead', { id: lead.id, version: lead.version })).rejects.toThrow(/Vergi no: /)
     lead = await run('update-lead', { id: lead.id, version: lead.version, ...base })
     lead = await run('qualify-lead', { id: lead.id, version: lead.version })
     expect(lead).toMatchObject({ status: 'qualified', opportunityId: null })
@@ -291,7 +292,7 @@ describe('CRM · adaydan siparişe', () => {
     const opp = await opportunity({ name: 'Panel denemesi' })
     await run('create-activity', { kind: 'call', subject: 'Fiyat görüşmesi', dueOn: '2026-03-01', opportunityId: opp.id, durationMin: 20 })
     const screen = (await client.get(`/crm/opportunities/${opp.id}`)).text
-    expect(screen).toContain('data-panel="crm.activity-opportunity-panel"')
+    expect(screen).toContain('data-testid="relationship"')
     expect(screen).toContain('Fiyat görüşmesi')
     expect((await client.get(`/contacts/partners/${partnerId}`)).text).toContain('Panel denemesi')
   })
