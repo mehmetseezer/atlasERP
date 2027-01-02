@@ -38,6 +38,9 @@ import {
   type OrderStatus,
   type OrderLoadType,
   type OrderBody,
+  type OrderBox,
+  type OrderLegKind,
+  type DeliveryResult,
   type OrderDto,
   type OrderStopDto,
   type OrderDepot,
@@ -74,6 +77,11 @@ export type OrderRow = {
   weight_kg: string | null
   pallets: number | null
   body: string | null
+  box: string | null
+  parent_id: string | null
+  leg_no: number
+  leg_kind: string | null
+  has_legs: number
   depot: string | null
   warehouse_id: string | null
   goods_owner: string
@@ -86,6 +94,8 @@ export type OrderRow = {
   profit: string | null
   delivered_on: string | null
   delivered_to: string
+  delivery_result: string | null
+  delivery_note: string
   invoice_id: string | null
   cancel_reason: string
   notes: string
@@ -135,6 +145,11 @@ export function toOrder(r: OrderRow): OrderDto {
     weightKg: r.weight_kg,
     pallets: r.pallets,
     body: r.body as OrderBody | null,
+    box: r.box as OrderBox | null,
+    parentId: r.parent_id,
+    legNo: r.leg_no,
+    legKind: r.leg_kind as OrderLegKind | null,
+    hasLegs: r.has_legs === 1,
     depot: r.depot as OrderDepot | null,
     warehouseId: r.warehouse_id,
     goodsOwner: r.goods_owner as OrderGoodsOwner,
@@ -146,6 +161,8 @@ export function toOrder(r: OrderRow): OrderDto {
     profit: r.profit,
     deliveredOn: r.delivered_on,
     deliveredTo: r.delivered_to,
+    deliveryResult: r.delivery_result as DeliveryResult | null,
+    deliveryNote: r.delivery_note,
     invoiceId: r.invoice_id,
     cancelReason: r.cancel_reason,
     notes: r.notes,
@@ -180,7 +197,7 @@ function readStops(r: InputReader, raw: unknown): OrderStopDto[] {
 const MAX_GOODS = 100
 const QTY = /^\d{1,12}([.,]\d{1,3})?$/
 /** Depoya giren ya da depodan çıkan mallar; hata yolu "goods.<sıra>.<alan>" biçimindedir. */
-function readGoods(r: InputReader, raw: unknown): OrderGoodsLine[] {
+export function readGoods(r: InputReader, raw: unknown): OrderGoodsLine[] {
   if (raw === undefined) return []
   if (!Array.isArray(raw) || raw.length > MAX_GOODS) {
     r.issues.push({ path: 'goods', message: __('en çok {max} mal satırı olabilir', { max: MAX_GOODS }) })
@@ -221,6 +238,7 @@ export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
   r.range('weightKg', weightKg, { min: '0' })
   const pallets = r.int('pallets', { min: 0 })
   const body = r.text('body', { pattern: /^(van|pickup|truck|long_truck|semi|lowbed|other)$/, patternMessage: __('listeden bir değer seçin') }) || undefined
+  const box = (r.text('box', { pattern: /^(closed|curtain|open|reefer|tipper|tanker)$/, patternMessage: __('listeden bir değer seçin') }) || undefined) as OrderBox | undefined
   const depot = (r.text('depot', { pattern: /^(in|out)$/, patternMessage: __('listeden bir değer seçin') }) || undefined) as OrderDepot | undefined
   const warehouseId = r.text('warehouseId', { required: !!depot, pattern: ID, patternMessage: __('listeden bir kayıt seçin') })
   const goodsOwner = (r.text('goodsOwner', { pattern: /^(customer|own)$/, patternMessage: __('listeden bir değer seçin') }) || 'customer') as OrderGoodsOwner
@@ -249,6 +267,7 @@ export function readOrderInput(r: InputReader, raw?: unknown): OrderInput {
     ...(weightKg !== undefined ? { weightKg } : {}),
     ...(pallets !== undefined ? { pallets } : {}),
     ...(body !== undefined ? { body: body as OrderBody } : {}),
+    ...(box ? { box } : {}),
     ...(depot && warehouseId ? { depot, warehouseId, goodsOwner, goods } : {}),
     notes,
   }
@@ -276,6 +295,7 @@ const columnsOf = (input: OrderInput) => ({
     weight_kg: input.weightKg ?? null,
     pallets: input.pallets ?? null,
     body: input.body ?? null,
+    box: input.box ?? null,
     depot: input.depot ?? null,
     warehouse_id: input.warehouseId ?? null,
     goods_owner: input.goodsOwner ?? 'customer',
@@ -309,7 +329,7 @@ async function assertRefs(refs: OrderRefs, input: OrderInput, before?: OrderRow,
 
 /** Geçmişte görünen alan farkı */
 export const orderChanges = (before: OrderRow, after: OrderRow) =>
-  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
+  auditDiff({ ...toOrder(before) }, { ...toOrder(after) }, ['customerId', 'customerRef', 'saleAmount', 'ownerId', 'loadPlace', 'loadAddress', 'loadOn', 'loadTime', 'loadContact', 'stops', 'unloadPlace', 'unloadAddress', 'unloadOn', 'unloadTime', 'receiver', 'receiverPhone', 'loadType', 'cargo', 'weightKg', 'pallets', 'body', 'box', 'hasLegs', 'deliveryResult', 'deliveryNote', 'depot', 'warehouseId', 'goodsOwner', 'goods', 'depotTransferNo', 'tripId', 'cost', 'profit', 'deliveredOn', 'deliveredTo', 'invoiceId', 'cancelReason', 'notes', 'status'])
 
 /** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
 const CHECKS: ReadonlyArray<RecordRule<keyof OrderRow>> = translated([
@@ -333,13 +353,22 @@ function assertDeletable(row: OrderRow) {
     throw new ValidationError(__('Yalnızca "{initial}" durumundaki kayıt silinebilir (şu an: {status}).', { initial: statusLabel(OrderMachine.initial), status: statusLabel(row.status) }), [])
 }
 
+/** Teslimin sonucu; tam değilse ne olduğu yazılır. */
+export function readResult(r: InputReader, resultPath: string, notePath: string): { result: DeliveryResult; note: string } {
+  const result = (r.text(resultPath, { pattern: /^(ok|short|damaged|rejected)$/, patternMessage: __('listeden bir değer seçin') }) || 'ok') as DeliveryResult
+  return { result, note: r.text(notePath, { required: result !== 'ok', max: 500 }) ?? '' }
+}
+
 /** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
 const ASKED: Partial<Record<(typeof OrderMachine.transitions)[number]['id'], (r: InputReader) => Partial<OrderRow>>> = {
   'deliver': (r) => {
     const deliveredOn = r.text('deliveredOn', { required: true, max: 10, pattern: DATE, patternMessage: __('YYYY-AA-GG biçiminde tarih') }) || undefined
-const deliveredTo = r.text('deliveredTo', { max: 200 }) ?? ''
+    const deliveredTo = r.text('deliveredTo', { max: 200 }) ?? ''
+    const { result, note } = readResult(r, 'deliveryResult', 'deliveryNote')
     return {
       delivered_on: deliveredOn as string,
+      delivery_result: result,
+      delivery_note: note,
       ...(r.has('deliveredTo') ? { delivered_to: deliveredTo } : {}),
     }
   },
@@ -407,7 +436,7 @@ export function orderQueryHandlers(table: ScopedTable<OrderRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(OrderMachine) } }] }, orderBy: [['load_on', 'desc']] },
+        { where: { parent_id: null }, views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(OrderMachine) } }] }, orderBy: [['load_on', 'desc']] },
         grid,
         { number: 'number', customerId: 'customer_id', loadPlace: 'load_place', unloadPlace: 'unload_place', cargo: 'cargo', tripId: 'trip_id' }
       )
@@ -458,6 +487,12 @@ export function orderCommandHandlers(table: ScopedTable<OrderRow>, refs: OrderRe
         profit: null,
         delivered_on: null,
         delivered_to: '',
+        delivery_result: null,
+        delivery_note: '',
+        parent_id: null,
+        leg_no: 0,
+        leg_kind: null,
+        has_legs: 0,
         invoice_id: null,
         cancel_reason: '',
         status: OrderMachine.initial,

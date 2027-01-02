@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { normalizePlate } from '../../domain/plate.ts'
+import { jobStatus, shareSale } from '../../domain/legs.ts'
 import { exceedsLimit, tripResult } from '../../domain/profit.ts'
 import { documentCheck, latest } from '../../domain/readiness.ts'
 import { mapEmbed, mapLinks, tripRoute, type RouteOrder } from '../../domain/route.ts'
+
+describe('ayaklar', () => {
+  it('ana iş en geride kalan ayağa göre ilerler', () => {
+    expect(jobStatus(['planned', 'requested'])).toBe('requested')
+    expect(jobStatus(['planned', 'planned'])).toBe('planned')
+    expect(jobStatus(['delivered', 'requested'])).toBe('in_transit')
+    expect(jobStatus(['delivered', 'delivered'])).toBe('delivered')
+  })
+  it('satış teslimat ayaklarına ağırlık, palet ya da eşit dağılır; toplama ve dönüş pay almaz', () => {
+    const leg = (kind: 'collect' | 'main' | 'return', weightKg: string | null = null, pallets: number | null = null) => ({ kind, weightKg, pallets })
+    expect(shareSale('100', [leg('collect', '9'), leg('main', '1'), leg('main', '3'), leg('return')])).toEqual([null, '25.00', '75.00', null])
+    expect(shareSale('100', [leg('main', '1', 1), leg('main', null, 4)])).toEqual(['20.00', '80.00'])
+    expect(shareSale('0.01', [leg('main'), leg('main')])).toEqual(['0.01', '0.00'])
+    expect(shareSale(null, [leg('main')])).toEqual([null])
+  })
+})
 
 describe('sefer kârı', () => {
   it('maliyet satış tutarı oranında bölünür ve kuruşu kuruşuna tutar', () => {
@@ -14,6 +31,10 @@ describe('sefer kârı', () => {
   it('hiçbir işin fiyatı yoksa eşit bölünür; iş yoksa pay yoktur', () => {
     expect(tripResult([null, null], '1000', null)).toMatchObject({ profit: '-1000.00', shares: [{ cost: '500.00' }, { cost: '500.00' }] })
     expect(tripResult([], '1000', null).shares).toEqual([])
+  })
+  it('fiyatsız iş varsa ve ağırlıkların hepsi belliyse maliyet ağırlığa göre bölünür', () => {
+    expect(tripResult(['9000', null], '4000', null, ['1000', '3000']).shares.map((s) => s.cost)).toEqual(['1000.00', '3000.00'])
+    expect(tripResult(['9000', null], '4000', null, ['1000', null]).shares.map((s) => s.cost)).toEqual(['4000.00', '0.00'])
   })
   it('tevkifat sınırı KDV dahil tutara bakar', () => {
     expect(exceedsLimit('12500', 20, '15000')).toBe(false)

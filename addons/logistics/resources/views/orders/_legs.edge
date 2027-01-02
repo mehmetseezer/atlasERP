@@ -1,0 +1,45 @@
+{{-- Nakliye · İşin ayakları: her ayağın aracı, günü ve durumu (ADR-0076) --}}
+@if(legs.length)
+  @component('ui::components/accordion', { title: 'Ayaklar', open: true, summary: [{ label: 'Ayak', value: String(legs.length) }] })
+    <div data-testid="order-legs">
+      <p class="ax-field__hint" style="margin: 0 0 12px">Yük birden çok araçla taşınıyor. Araç, yola çıkış ve teslim her ayağın kendi kaydından yürür; maliyet ve kâr burada toplanır. Güzergâh, gün ve yük de ayaklardan değişir; fatura bu kayıttan kesilir.</p>
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Ayak</th>
+          <th scope="col">İş</th>
+          <th scope="col">Güzergâh</th>
+          <th scope="col">Çıkış</th>
+          <th scope="col">Sefer</th>
+          <th scope="col" class="ax-num">Maliyet (TL)</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(l in legs)
+          <tr>
+            <td style="white-space: nowrap"><a href="{{ l.href }}">{{ l.number }}</a></td>
+            <td>{{ l.kind }}</td>
+            <td>{{ l.places }}</td>
+            <td style="white-space: nowrap">{{ l.day }}</td>
+            <td>
+              @if(l.assign)
+                <a href="{{ l.assign }}">Araç ata</a>
+              @else
+                {{ l.trip }}
+              @end
+            </td>
+            <td class="ax-num">{{ l.cost }}</td>
+            <td>
+              @!component('ui::components/badge', { text: l.badge.text, variant: l.badge.variant })
+            </td>
+          </tr>
+        @end
+      @end
+      @if(canMerge)
+        <form method="POST" action="{{ links.act('merge') }}" style="margin-top: 8px">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ record.version }}" />
+          @!component('ui::components/button', { text: 'Ayakları kaldır', variant: 'secondary', size: 'sm', type: 'submit' })
+        </form>
+      @end
+    </div>
+  @end
+@end

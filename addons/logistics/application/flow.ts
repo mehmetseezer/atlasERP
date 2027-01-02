@@ -1,24 +1,49 @@
 /** Taşıma işi ile sefer arasındaki akış: araç verme, sefere ekleme, kârın hesaplanması ve seferin tamamlanması. */
 import { ConflictError, __ } from '@atlas/kernel'
-import { localDate, type HandlerContext } from '@atlas/sdk'
+import { localDate, sumDecimals, type HandlerContext } from '@atlas/sdk'
+import { jobStatus } from '../domain/legs.ts'
 import { normalizePlate } from '../domain/plate.ts'
 import { tripResult } from '../domain/profit.ts'
 import { tripChecks } from './checks.ts'
 import type { LogisticsDeps } from './deps.ts'
+import type { OrderRow } from './order.ts'
 import { invalid } from './rules.ts'
 import { loadSettings } from './settings.ts'
 import type { TripRow } from './trip.ts'
 
 export const TRIP = 'logistics.trip'
 
+/** Ana işin durumu, maliyeti, kârı ve teslim bilgisi ayaklarından yazılır. `except`: silinmekte olan ayak. */
+export async function rollUp(t: LogisticsDeps['t'], legs: ReadonlyArray<Pick<OrderRow, 'parent_id'>>, except?: string): Promise<void> {
+  for (const id of new Set(legs.flatMap((l) => l.parent_id ?? []))) {
+    const parent = (await t.orders.findOne({ id }))!
+    const all = (await t.orders.find({ parent_id: id }, { orderBy: [['leg_no', 'asc']] })).filter((l) => l.id !== except)
+    const costs = all.filter((l) => l.cost !== null)
+    const cost = costs.length ? sumDecimals(costs.map((l) => l.cost)) : null
+    const total = tripResult([parent.sale_amount], cost, null)
+    const money = cost === null ? { cost, profit: null } : { cost: total.cost, profit: total.profit }
+    if (parent.status === 'invoiced' || parent.status === 'cancelled') {
+      await t.orders.update({ id }, money)
+      continue
+    }
+    const status = jobStatus(all.map((l) => l.status))
+    const last = all.filter((l) => l.leg_kind === 'main').reduce((a, b) => ((b.delivered_on ?? '') >= (a.delivered_on ?? '') ? b : a))
+    const done = status === 'delivered'
+    // Ana işte ilk sorunlu teslim görünür; ayrıntısı ayaktadır.
+    const problem = all.find((l) => l.delivery_result && l.delivery_result !== 'ok') ?? last
+    await t.orders.update({ id }, { ...money, status, delivered_on: done ? last.delivered_on : null, delivered_to: done ? last.delivered_to : '', delivery_result: done ? problem.delivery_result : null, delivery_note: done ? problem.delivery_note : '' })
+  }
+}
+
 /** Kesinleşen nakliyeci faturası varsa maliyet anlaşılandan değil faturadan gelir. Satış, maliyet ve kârı seferde ve işlerinde yeniden yazar; seferin yeni değerlerini döner. */
 export async function recalculate({ t }: LogisticsDeps, tripId: string): Promise<Pick<TripRow, 'revenue' | 'cost' | 'profit'>> {
   const trip = (await t.trips.findOne({ id: tripId }))!
   const orders = await t.orders.find({ trip_id: tripId }, { orderBy: [['number', 'asc']] })
-  const { revenue, cost, profit, shares } = tripResult(orders.map((o) => o.sale_amount), trip.billed_amount ?? trip.purchase_amount, trip.amount_total)
+  const { revenue, cost, profit, shares } = tripResult(orders.map((o) => o.sale_amount), trip.billed_amount ?? trip.purchase_amount, trip.amount_total, orders.map((o) => o.weight_kg))
   for (const [i, order] of orders.entries()) await t.orders.update({ id: order.id }, shares[i]!)
   const result = { revenue, cost, profit }
   await t.trips.update({ id: tripId }, result)
+  await rollUp(t, orders)
   return result
 }
 
@@ -64,7 +89,8 @@ export async function requireValidDocuments(deps: LogisticsDeps, ctx: HandlerCon
 export async function completeWhenDelivered({ t }: LogisticsDeps, ctx: HandlerContext, tripId: string): Promise<void> {
   const trip = (await t.trips.findOne({ id: tripId }))!
   if (trip.status !== 'planned' && trip.status !== 'on_road') return
-  if ((await t.orders.find({ trip_id: tripId })).some((o) => o.status === 'planned' || o.status === 'in_transit')) return
+  const orders = await t.orders.find({ trip_id: tripId })
+  if (!orders.length || orders.some((o) => o.status === 'planned' || o.status === 'in_transit')) return
   const today = localDate(ctx.now())
   await t.trips.update({ id: tripId }, { status: 'completed', departed_on: trip.departed_on ?? today, completed_on: today, updated_at: ctx.now().toISOString() })
   await ctx.publicLinks.revoke(TRIP, tripId)

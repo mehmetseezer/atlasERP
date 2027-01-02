@@ -1,0 +1,48 @@
+{{-- Nakliye · Nokta nokta teslim: her durağın sonucu; yoldaki işte buradan bildirilir --}}
+@if(deliveries.length)
+  @component('ui::components/accordion', { title: 'Teslimler', open: true })
+    <div data-testid="order-deliveries">
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Nokta</th>
+          <th scope="col">Yapılacak iş</th>
+          <th scope="col">Gün</th>
+          <th scope="col">Teslim alan</th>
+          <th scope="col">Sonuç</th>
+        @end
+        @each(d in deliveries)
+          <tr>
+            <td>{{ d.place }}</td>
+            <td>{{ d.kind }}</td>
+            <td style="white-space: nowrap">{{ d.day }}</td>
+            <td>{{ d.to }}</td>
+            <td>
+              @if(d.badge)
+                @!component('ui::components/badge', { text: d.badge.text, variant: d.badge.variant })
+                {{ d.note }}
+              @else
+                <span class="ax-muted">Bekleniyor</span>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+      @if(canDeliver && deliveries.some((d) => d.open))
+        @let(points = deliveries.filter((d) => d.open).map((d) => ({ value: String(d.index), label: d.place })))
+        <form method="POST" action="{{ links.act('deliver-stop') }}" style="margin-top: 12px" data-testid="deliver-stop">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ record.version }}" />
+          <div class="ax-form-grid" style="align-items: end">
+            @!component('ui::components/select', { name: 'index', label: 'Tamamlanan durak', value: stopValues.index || points[0].value, options: points, required: true })
+            @!component('ui::components/select', { id: 'stop-result', name: 'result', label: 'Teslimin sonucu', value: stopValues.result || 'ok', options: options.result, error: err('result'), required: true })
+            @!component('ui::components/input', { id: 'stop-to', name: 'deliveredTo', label: 'Teslim alan', value: stopValues.deliveredTo || '', error: err('deliveredTo') })
+            @!component('ui::components/input', { id: 'stop-note', name: 'note', label: 'Eksik, hasar ya da ret açıklaması', value: stopValues.note || '', error: err('note') })
+            <div>
+              @!component('ui::components/button', { text: 'Durağı tamamla', variant: 'secondary', type: 'submit' })
+            </div>
+          </div>
+        </form>
+      @end
+    </div>
+  @end
+@end

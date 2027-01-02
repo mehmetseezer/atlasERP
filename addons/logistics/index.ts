@@ -69,6 +69,7 @@ import { overviewQueryHandlers } from './application/overview.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
 import { carrierVehicleRules, documentRules, offerRules, orderRules } from './application/record-rules.ts'
 import { tripRules } from './application/trip-rules.ts'
+import { legCommandHandlers, legQueryHandlers } from './application/legs.ts'
 import { depotQueryHandlers } from './application/depot.ts'
 import { depotService } from './infrastructure/adapters/depot.ts'
 import { logisticsServices, type Buses } from './infrastructure/adapters/services.ts'
@@ -102,6 +103,7 @@ export default defineModule({
       ...billingCommandHandlers(deps),
       ...driverLinkCommandHandlers(deps, () => ready().commands, bus),
       ...tripBillCommandHandlers(deps, bus),
+      ...legCommandHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -140,6 +142,7 @@ export default defineModule({
       ...overviewQueryHandlers(deps),
       ...depotQueryHandlers(deps),
       ...tripBillQueryHandlers(deps),
+      ...legQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

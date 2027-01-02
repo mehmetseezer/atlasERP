@@ -4,7 +4,7 @@ import type { TripInput } from '../contracts/index.ts'
 import { carrierProblem } from './checks.ts'
 import { releaseDepot, syncTripDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
-import { recalculate, requireValidDocuments, TRIP } from './flow.ts'
+import { recalculate, requireValidDocuments, rollUp, TRIP } from './flow.ts'
 import { invalid, type RecordRules } from './rules.ts'
 import type { TripRow } from './trip.ts'
 
@@ -58,9 +58,12 @@ export function tripRules(deps: LogisticsDeps): RecordRules<TripInput, TripRow> 
     async stepped(id, row, ctx) {
       const updated_at = ctx.now().toISOString()
       if (id === 'depart') await t.orders.update({ trip_id: row.id, status: 'planned' }, { status: 'in_transit', updated_at })
+      if (id === 'depart') await rollUp(t, await t.orders.find({ trip_id: row.id }))
       if (id === 'cancel') {
-        for (const order of await t.orders.find({ trip_id: row.id })) await releaseDepot(deps, order)
+        const orders = await t.orders.find({ trip_id: row.id })
+        for (const order of orders) await releaseDepot(deps, order)
         await t.orders.update({ trip_id: row.id, status: 'planned' }, { status: 'requested', trip_id: null, cost: null, profit: null, updated_at })
+        await rollUp(t, orders)
         await ctx.publicLinks.revoke(TRIP, row.id)
         return recalculate(deps, row.id)
       }

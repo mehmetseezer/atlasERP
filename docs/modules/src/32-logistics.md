@@ -13,6 +13,8 @@ Yük taşıyan firmanın işini talepten faturaya kadar izler: müşterinin yük
 - Rota: seferdeki bütün işlerin yükleme, durak ve teslim noktaları sırayla; Google Haritalar'da açılır.
 - Şoför bağlantısı: oturum açmadan araç bilgisini, yola çıkışı, teslimi ve sorunu bildirme.
 - Müşteri faturası ve nakliyeci faturası taslakları.
+- Ayaklar: bir iş birden çok araçla taşınabilir; depoya çekip sonra sevk, yolda araç değiştirme, yükü iki araca bölme, dönüş yükü (ADR-0076).
+- Nokta nokta teslim: her durağın tam, eksik, hasarlı ya da kabul edilmeyen sonucu.
 - Kendi depomuz: depoya giren ya da depodan çıkan yük için stokta mal kabul ya da sevk emri (ADR-0074).
 
 ## Kapsam dışı
@@ -30,7 +32,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
-| `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura, depo yönü (`depot`), depo, malın sahibi, mallar (`goods`), depo kaydı |
+| `logistics_orders` | Taşıma işi (TI-) | müşteri, yükleme ve teslim, duraklar (`stops`), yük, satış tutarı, sefer, maliyet payı, kâr, fatura, kasa (`box`), ana iş (`parent_id`), ayak türü (`leg_kind`), teslim sonucu, depo yönü (`depot`), depo, malın sahibi, mallar (`goods`), depo kaydı |
 | `logistics_trip_bills` | Seferin nakliyeci faturaları | sefer, fatura, tür (alış, iade), durum, numara, sefere düşen tutar, elle bağlandı mı |
 | `logistics_trips`, `logistics_trip_lines` | Sefer (SF-) ve giderleri | araç kaynağı (`own`, `carrier`), araç, şoför, nakliyeci, anlaşılan tutar, satış, maliyet, kâr, nakliyeci faturası |
 | `logistics_carriers` | Nakliyeci | cari, türü (firma ya da kendi aracıyla çalışan şoför), yetki belgesi türü |
@@ -47,7 +49,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 
 ## İş kuralları
 
-1. Sefer birden çok iş taşıyabilir. Maliyet (anlaşılan tutar ve giderler) işlere satış tutarı oranında bölünür; hiçbirinin fiyatı yoksa eşit bölünür. Kuruş farkı kaybolmaz.
+1. Sefer birden çok iş taşıyabilir. Maliyet (anlaşılan tutar ve giderler) işlere satış tutarı oranında bölünür; hiçbirinin fiyatı yoksa eşit bölünür. Seferde fiyatsız iş ya da ayak varsa ve bütün ağırlıklar yazılıysa ağırlığa göre bölünür. Kuruş farkı kaybolmaz.
 2. Süresi dolmuş belgeyle sefer yola çıkamaz ve yük yüklenemez; ayarla kapatılabilir. Eksik bilgi yalnızca gösterilir, işi durdurmaz. Plaka isteğe bağlıdır.
 3. Kendi aracın muayenesi ve trafik sigortası `fleet` yasal takibinden okunur; buraya ikinci kez girilmez.
 4. C1 ve K2 belgesi yalnızca kendi yükünü taşımaya yeter; bu nakliyeciye iş verilemez.
@@ -63,10 +65,15 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 14. Müşteri faturası silinir ya da iptal edilirse iş "teslim edildi" durumuna döner ve yeniden faturalanır.
 15. Finansın fatura ekranında faturanın hangi sefere ya da işe ait olduğu görünür (`logistics.trip.read`). Nakliyeci faturası muhasebede 740 hesabına yazılır; şirket hesabı eşleme kuralından değiştirebilir.
 16. Yükü depomuza giren ya da depomuzdan çıkan işe araç atanınca stokta emir açılır; plaka, şoför, gün ve mallar değiştikçe emir de değişir. İş araçtan çıkarılınca ya da sefer iptal edilince emir iptal olur. Miktarı depo kendi ekranında onaylar; onayladıktan sonra iş araçtan çıkarılamaz ve malları değişmez, önce depodan iade alınır. Depo onayı seferin yola çıkmasını ya da teslimini bekletmez. Bir işin tek depo yönü vardır.
+17. İş ayaklara bölününce araç, yola çıkış ve teslim ayağın kendi kaydından yürür. Ana iş müşteriyi, satışı ve faturayı taşır; durumu, maliyeti ve kârı ayaklardan toplanır. Ayağın numarası ana işin numarasına eklenir (`/1`, `/2`).
+18. Satış tutarı teslimat ayaklarına ağırlık, yoksa palet, o da yoksa eşit dağılır. Depoya çekme ve dönüş ayağı satış almaz, yalnızca maliyettir. Listede, müşteri kârlılığında ve faturalanacaklarda iş bir kez görünür.
+19. Yoldaki iş aktarılınca yapılmış duraklar ilk araçta kalır, yapılmamışlar yeni araca geçer. Araç verilmiş ayak varken ayaklar kaldırılamaz ve iş iptal edilemez.
+20. Yoldaki işin her durağı ayrı tamamlanır. Eksik, hasarlı ya da kabul edilmeyen teslimde açıklama zorunludur; işin sorumlusuna bildirilir ve çalışma alanında "Sorunlu teslimler" altında görünür. Tamamlanan durak silinmez ve yeri değişmez.
+21. Yoldaki sefere iş eklenebilir (dönüş yükü gibi). Şoför yeni yükü aldığını bağlantısından bildirir.
 
 ## Şoför bağlantısı
 
-`/logistics/driver/<anahtar>` oturumsuz açılır (ADR-0042). Sayfada fiyat ve müşterinin adı yoktur. Nakliyeci plakayı, şoförü ve TCKN'yi yazar; şoför yola çıkışı, teslimi ve sorunu bildirir; sorumlulara bildirim gider. Dışarıya açık sayfaya dosya yüklenemez; teslim evrakının fotoğrafını kullanıcı Ekler panelinden ekler.
+`/logistics/driver/<anahtar>` oturumsuz açılır (ADR-0042). Sayfada fiyat ve müşterinin adı yoktur. Nakliyeci plakayı, şoförü ve TCKN'yi yazar; şoför yola çıkışı, yolda aldığı yükü, her durağı ve teslimi sonucuyla, bir de sorunu bildirir; sorumlulara bildirim gider. Dışarıya açık sayfaya dosya yüklenemez; teslim evrakının fotoğrafını kullanıcı Ekler panelinden ekler.
 
 ## Ekranlar ve menü
 
@@ -79,7 +86,7 @@ Zorunlu: `base`, `contacts`, `finance`, `fleet`. İsteğe bağlı: `stock`. Komu
 
 ## Bildirimler
 
-Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusuna. Şoför bağlantısından gelen her bildirim seferin ve işlerin sorumlularına. Nakliyeci faturası anlaşılandan farklı kesinleşirse seferin, müşteri faturası kaldırılırsa işin sorumlusuna.
+Belgenin bitmesine 30, 15 ve 3 gün kala, bittikten 1 ve 7 gün sonra sorumlusuna. Şoför bağlantısından gelen her bildirim seferin ve işlerin sorumlularına. Nakliyeci faturası anlaşılandan farklı kesinleşirse seferin, müşteri faturası kaldırılırsa işin sorumlusuna. Eksik, hasarlı ya da kabul edilmeyen teslimde işin sorumlusuna.
 
 ## Ayarlar
 
@@ -87,4 +94,4 @@ Süresi dolmuş belgenin seferi durdurması, taşıma KDV oranı, tevkifat kodu 
 
 ## Kabul kriterleri
 
-`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler.
+`apps/server/tests/logistics.e2e.test.ts`: kendi araçla talepten faturaya, piyasadan araçta kâr ve parsiyel bölüşüm, belge denetimi, şoför bağlantısı, teklif, nakliyeci faturasının sefere dönüşü, gelen faturanın seferlere bölünmesi ve hatırlatmalar. `apps/server/tests/logistics-depot.e2e.test.ts`: depoya giriş ve çıkış, emrin işi izlemesi, iptal, kendi malımız ve izinler. `apps/server/tests/logistics-legs.e2e.test.ts`: depoya çekip sevk, yolda aktarma, iki araca bölme, dönüş, nokta nokta teslim ve yoldaki araca yük ekleme.

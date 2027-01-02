@@ -77,5 +77,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0073](0073-nakliye-modulu.md) | Nakliye ayrı modüldür; iş ile sefer ayrı kayıt, dış araç ve belge denetimi, şoför bağlantısı | Öneri |
 | [0074](0074-stokta-mal-sahibi.md) | Stok malın sahibini bilir; carinin malı değere ve satılabilir miktara girmez, nakliye depodan kayıt ister | Öneri |
 | [0075](0075-nakliyeci-faturasi.md) | Nakliyeci faturası sefere eşleşir; siparişsiz alım satın alma raporunda, navlun 740 hesabında görünür | Öneri |
+| [0076](0076-tasima-ayaklari.md) | Birden çok araçla taşınan iş ayaklara bölünür; her ayak aynı tabloda alt iştir | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

@@ -19,6 +19,8 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: figs })
   @end
   @include('logistics::partials/_messages')
+  @include('logistics::orders/_legs')
+  @include('logistics::orders/_deliveries')
   <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
@@ -30,7 +32,7 @@
           @!component('ui::components/input', { name: 'number', label: 'İş no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
           @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), required: true, options: options.customerId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'customerRef', label: 'Müşterinin referansı', value: values.customerRef, error: err('customerRef'), readonly: !editable })
-          @!component('ui::components/input', { name: 'saleAmount', label: 'Müşteriye satış (KDV hariç, TL)', value: values.saleAmount, error: err('saleAmount'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'saleAmount', label: 'Müşteriye satış (KDV hariç, TL)', value: values.saleAmount, error: err('saleAmount'), hint: record && record.parentId ? 'Ana işin satışından bu ayağa düşen pay' : 'En az 0', inputmode: 'decimal', readonly: !editable || !!(record && record.parentId) })
           @!component('ui::components/select', { name: 'ownerId', label: 'Sorumlu', value: values.ownerId, error: err('ownerId'), required: true, options: options.ownerId, searchable: true, disabled: !editable })
           @if(system.tripId)
             @!component('ui::components/input', { name: '', id: 'tripId', label: 'Sefer', value: system.tripId, readonly: true })
@@ -69,6 +71,7 @@
           @!component('ui::components/input', { name: 'weightKg', label: 'Ağırlık (kg)', value: values.weightKg, error: err('weightKg'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'pallets', label: 'Palet ya da kap', value: values.pallets, error: err('pallets'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/select', { name: 'body', label: 'İstenen araç', value: values.body, error: err('body'), options: options.body, disabled: !editable })
+          @!component('ui::components/select', { name: 'box', label: 'Kasa', value: values.box, error: err('box'), options: options.box, disabled: !editable, hint: 'Soğuk zincir, tente ya da kapalı kasa isteniyorsa seçin' })
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
@@ -89,6 +92,8 @@
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/datepicker', { id: 'ask-deliver-deliveredOn', name: 'deliveredOn', label: 'Teslim edildi', value: asked('deliver', 'deliveredOn'), error: askError('deliver', 'deliveredOn'), required: true })
             @!component('ui::components/input', { id: 'ask-deliver-deliveredTo', name: 'deliveredTo', label: 'Teslim alan', value: asked('deliver', 'deliveredTo'), error: askError('deliver', 'deliveredTo') })
+            @!component('ui::components/select', { id: 'ask-deliver-result', name: 'deliveryResult', label: 'Teslimin sonucu', value: asked('deliver', 'deliveryResult'), error: askError('deliver', 'deliveryResult'), options: options.result })
+            @!component('ui::components/input', { id: 'ask-deliver-note', name: 'deliveryNote', label: 'Eksik, hasar ya da ret açıklaması', value: asked('deliver', 'deliveryNote'), error: askError('deliver', 'deliveryNote') })
           </form>
           @slot('footer')
             @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_deliver = false' } })

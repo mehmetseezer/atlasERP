@@ -1,7 +1,7 @@
 /** Nakliyenin elle yazılan sorgu ve komutları: araç atama, sefer denetimi, faturalar, şoför bağlantısı ve çalışma alanı. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { TripDetailDto, TripStatus } from './trip.ts'
-import type { OrderStatus, OrderStopKind } from './order.ts'
+import type { DeliveryResult, OrderStatus, OrderStopKind } from './order.ts'
 
 export interface Choice {
   readonly value: string
@@ -76,6 +76,8 @@ export interface DriverPageDto {
     readonly receiver: string
     readonly receiverPhone: string
     readonly cargo: string
+    /** Ara duraklar, listedeki sırasıyla */
+    readonly stops: ReadonlyArray<{ readonly kind: 'load' | 'unload'; readonly place: string; readonly done: boolean }>
   }>
 }
 /** İzin: logistics.trip.read */
@@ -83,9 +85,13 @@ export const GetDriverPage = defineQuery<{ readonly id: string }, DriverPageDto>
 
 export interface DriverReport {
   readonly tripId: string
-  readonly action: 'details' | 'depart' | 'deliver' | 'problem'
-  /** deliver */
+  readonly action: 'details' | 'depart' | 'load' | 'stop' | 'deliver' | 'problem'
+  /** load, stop, deliver */
   readonly orderId?: string
+  /** stop: durağın sırası, 0'dan */
+  readonly stop?: number
+  /** stop, deliver; varsayılan tam teslim */
+  readonly result?: DeliveryResult
   readonly deliveredTo?: string
   /** details */
   readonly plate?: string
@@ -93,7 +99,7 @@ export interface DriverReport {
   readonly driverName?: string
   readonly driverPhone?: string
   readonly nationalId?: string
-  /** problem */
+  /** problem; stop ve deliver'da sonuç tam değilse */
   readonly note?: string
 }
 /** İzin: logistics.trip.update. Yalnızca şoför bağlantısı çalıştırır; sorumlulara bildirim gider. */
@@ -109,6 +115,8 @@ export interface LogisticsOverviewDto {
   /** Kaydı görme izni yoksa null */
   readonly waiting: readonly OverviewRowDto[] | null
   readonly late: readonly OverviewRowDto[] | null
+  /** Eksik, hasarlı ya da kabul edilmeyen teslimi olan, faturalanmamış işler */
+  readonly problems: readonly OverviewRowDto[] | null
   readonly toInvoice: readonly OverviewRowDto[] | null
   readonly onRoad: readonly OverviewRowDto[] | null
   readonly toBill: readonly OverviewRowDto[] | null

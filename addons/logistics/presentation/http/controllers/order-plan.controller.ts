@@ -1,7 +1,7 @@
 /** Nakliye · "Araç ata": kendi aracımız, piyasadan araç ya da hazırlanan bir sefer. */
 import { __, dateText, numberLocale } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetOrder, GetPlanChoices, OrderBodyOptions, OrderLoadTypeOptions, PlanOrder, type OrderDto, type PlanOrderInput } from '../../../contracts/index.ts'
+import { GetOrder, GetPlanChoices, OrderBodyOptions, OrderBoxOptions, OrderLoadTypeOptions, PlanOrder, type OrderDto, type PlanOrderInput } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const FIELDS = ['mode', 'tripId', 'vehicleId', 'driverId', 'carrierId', 'purchaseAmount', 'plate', 'carrierDriverId'] as const
@@ -24,7 +24,7 @@ async function page(ctx: HttpRequestContext, order: OrderDto, values: Values, fa
         { label: __('Yükleme günü'), value: [dateText(order.loadOn), order.loadTime].filter(Boolean).join(' ') },
         { label: __('Yük'), value: [order.cargo, weight, order.pallets ? __('{pallets} palet ya da kap', { pallets: order.pallets }) : ''].filter(Boolean).join(', ') },
         { label: __('Yükleme şekli'), value: labelOf(OrderLoadTypeOptions, order.loadType) },
-        { label: __('İstenen kasa'), value: labelOf(OrderBodyOptions, order.body) || __('Belirtilmedi') },
+        { label: __('İstenen kasa'), value: [labelOf(OrderBodyOptions, order.body), labelOf(OrderBoxOptions, order.box)].filter(Boolean).join(', ') || __('Belirtilmedi') },
         { label: __('Müşteriye satış'), value: order.saleAmount ? `${num(order.saleAmount, 2)} TL` : __('Girilmedi') },
       ],
       links: {
@@ -41,7 +41,7 @@ async function page(ctx: HttpRequestContext, order: OrderDto, values: Values, fa
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const order = await ctx.queries.ask(GetOrder, { id: ctx.params.id! })
-  if (order.status !== 'requested') return respond.redirect(ctx.url('orders.show', { id: order.id }))
+  if (order.status !== 'requested' || order.hasLegs) return respond.redirect(ctx.url('orders.show', { id: order.id }))
   return page(ctx, order, {}, null)
 }
 

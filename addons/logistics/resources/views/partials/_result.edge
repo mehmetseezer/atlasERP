@@ -1,0 +1,8 @@
+{{-- Nakliye · Şoför sayfasında teslimin sonucu. Sayfa betik taşımaz; açıklama her zaman görünür. --}}
+<fieldset class="ax-form-group">
+  <legend class="ax-field__label">Teslim nasıl geçti?</legend>
+  @each(x in results)
+    <label style="display: flex; gap: 8px; align-items: center; min-height: 32px"><input type="radio" name="result" value="{{ x.value }}" {{ (at('result') || 'ok') === x.value ? 'checked' : '' }} /> {{ x.label }}</label>
+  @end
+</fieldset>
+@!component('ui::components/input', { id: 'note-' + o.id + '-' + s.index, name: 'note', label: 'Eksik, hasar ya da ret varsa açıklaması', value: at('note'), error: wrong('note') })

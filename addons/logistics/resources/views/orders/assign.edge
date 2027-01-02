@@ -43,12 +43,12 @@
     @end
   @end
   @if(choices.trips.length)
-    @component('ui::components/accordion', { title: 'Hazırlanan bir sefere ekle (parsiyel)', open: values.mode === 'trip' })
+    @component('ui::components/accordion', { title: 'Hazırlanan ya da yoldaki bir sefere ekle', open: values.mode === 'trip' })
       <form method="POST" action="{{ links.plan }}" class="ax-form-group" data-plan="trip">
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
         <input type="hidden" name="mode" value="trip" />
-        @!component('ui::components/select', { name: 'tripId', label: 'Sefer', value: val('trip', 'tripId'), error: err('trip', 'tripId'), required: true, options: choices.trips, searchable: true, hint: 'Aynı araçla giden işler; maliyet satış tutarı oranında bölünür' })
+        @!component('ui::components/select', { name: 'tripId', label: 'Sefer', value: val('trip', 'tripId'), error: err('trip', 'tripId'), required: true, options: choices.trips, searchable: true, hint: 'Parsiyel ya da dönüş yükü. Maliyet işlere satış tutarı oranında bölünür; fiyatsız ayak varsa ağırlığa göre' })
         <div>
           @!component('ui::components/button', { text: 'Sefere ekle', variant: 'primary', type: 'submit' })
         </div>

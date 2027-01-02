@@ -4,6 +4,7 @@ import { ID, InputReader, localDate, type CommandHandlerRegistration, type Query
 import { GetPlanChoices, PlanOrder, type Choice, type OrderDto, type PlanChoicesDto, type PlanOrderInput } from '../contracts/index.ts'
 import { latest } from '../domain/readiness.ts'
 import { carrierProblem } from './checks.ts'
+import { assertLeaf } from './leg-rules.ts'
 import { syncDepot } from './depot.ts'
 import type { LogisticsDeps } from './deps.ts'
 import { carrierVehicle, recalculate } from './flow.ts'
@@ -18,7 +19,7 @@ async function tripOf(deps: LogisticsDeps, ctx: Parameters<typeof openTripFor>[1
   if (input.mode === 'trip') {
     const trip = await t.trips.lockForUpdate({ id: input.tripId! })
     if (!trip) throw invalid('tripId', __('kayıt bulunamadı'))
-    if (trip.status !== 'planned') throw invalid('tripId', __('yola çıkmış ya da kapanmış sefere iş eklenmez'))
+    if (trip.status !== 'planned' && trip.status !== 'on_road') throw invalid('tripId', __('kapanmış sefere iş eklenmez'))
     return trip.id
   }
   if (input.mode === 'own')
@@ -60,6 +61,7 @@ export function planningCommandHandlers(deps: LogisticsDeps) {
     async handle(input, ctx) {
       const before = await t.orders.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError(__('Taşıma işi bulunamadı.'))
+      assertLeaf(before)
       if (before.status !== 'requested') throw new ConflictError(__('Bu işe araç verilmiş ya da iş iptal edilmiş.'))
       const updated_at = ctx.now().toISOString()
       const patch = { trip_id: await tripOf(deps, ctx, before, input), status: 'planned', updated_at }
@@ -114,7 +116,7 @@ export function planningQueryHandlers(deps: LogisticsDeps) {
         drivers: [...(await s.activeDrivers())],
         carriers: carriers.filter((c) => !carrierProblem(c)).map((c) => ({ value: c.id, label: [c.name, c.licence && c.licence !== 'none' ? c.licence : __('belge bilgisi yok'), c.regions].filter(Boolean).join(' · ') })),
         carrierDrivers: drivers.flatMap((d) => (names.has(d.carrier_id) ? [{ value: d.id, label: `${d.name} · ${names.get(d.carrier_id)}` }] : [])),
-        trips: open.filter((x) => x.status === 'planned').map((x) => ({ value: x.id, label: [x.number, dateText(x.departs_on), x.plate || names.get(x.carrier_id ?? '')].filter(Boolean).join(' · ') })),
+        trips: open.map((x) => ({ value: x.id, label: [x.number, x.status === 'on_road' ? __('yolda') : dateText(x.departs_on), x.plate || names.get(x.carrier_id ?? '')].filter(Boolean).join(' · ') })),
       }
     },
   }

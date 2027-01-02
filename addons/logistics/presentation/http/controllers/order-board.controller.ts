@@ -25,7 +25,8 @@ export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
     ctx.can('logistics.order.create'),
     Promise.all(OrderMachine.transitions.map((t) => ctx.can(`logistics.order.${t.id}`))).then((x) => x.some(Boolean)),
   ])
-  const rows = all
+  // Araç ve teslim ayaklarda yürür, fatura ana işte: her parça panoda bir kez görünür.
+  const rows = all.filter((d) => (d.parentId ? d.status !== 'delivered' && d.status !== 'cancelled' : !d.hasLegs || ['delivered', 'invoiced', 'cancelled'].includes(d.status)))
   const card = (d: OrderDto) => ({
     id: d.id,
     code: d.number || ' ',
