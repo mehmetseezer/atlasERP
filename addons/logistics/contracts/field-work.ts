@@ -1,4 +1,4 @@
-/** Saha işleri (ADR-0079): müşteri takip sayfası, şoför konumu, taşıma belgeleri, U-ETDS, nakliyeci karnesi ve hasarın yansıtılması. */
+/** Saha işleri (ADR-0080): müşteri takip sayfası, şoför konumu, taşıma belgeleri, U-ETDS, nakliyeci karnesi ve hasarın yansıtılması. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { ClaimDto } from './claim.ts'
 import type { OrderDto, OrderStatus } from './order.ts'

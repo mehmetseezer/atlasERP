@@ -1,4 +1,4 @@
-/** Tehlikeli madde seferinin U-ETDS bildirimi (ADR-0079): numara elle yazılır, servise bağlanılmaz. */
+/** Tehlikeli madde seferinin U-ETDS bildirimi (ADR-0080): numara elle yazılır, servise bağlanılmaz. */
 import { ConflictError, NotFoundError, __ } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryBus } from '@atlas/sdk'
 import { GetTrip, RecordTripUetds, type TripDetailDto } from '../contracts/index.ts'

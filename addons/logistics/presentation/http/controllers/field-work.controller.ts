@@ -1,4 +1,4 @@
-/** Nakliye · Saha işleri (ADR-0079): taşıma belgeleri, müşteri takip sayfası, U-ETDS kaydı, nakliyeci karnesi ve hasarın yansıtılması. */
+/** Nakliye · Saha işleri (ADR-0080): taşıma belgeleri, müşteri takip sayfası, U-ETDS kaydı, nakliyeci karnesi ve hasarın yansıtılması. */
 import { __, amountText, dateText, dateTimeText, numberLocale, translated } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CloseOrderTracking, GetClaim, GetDeliveryNotePdf, GetOrder, GetTrackingPage, GetTrip, GetTripInstructionPdf, ListCarrierScores, OpenOrderTracking, RechargeClaim, RecordTripUetds, type OrderStatus, type PrintedFileDto } from '../../../contracts/index.ts'

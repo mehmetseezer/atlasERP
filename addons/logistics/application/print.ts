@@ -1,4 +1,4 @@
-/** Taşıma talimatı ve teslim tutanağı (ADR-0079). Basılan belge Türkçe ve Türkçe biçimdedir. Taşıma irsaliyesinin yerine geçmez. */
+/** Taşıma talimatı ve teslim tutanağı (ADR-0080). Basılan belge Türkçe ve Türkçe biçimdedir. Taşıma irsaliyesinin yerine geçmez. */
 import { NotFoundError, __, amountText, dateText, sourceText } from '@atlas/kernel'
 import { ID, InputReader, sumDecimals, type PrintDocument, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetDeliveryNotePdf, GetTripInstructionPdf, type PrintedFileDto } from '../contracts/index.ts'

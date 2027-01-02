@@ -1,4 +1,4 @@
-/** Hasarın nakliyeciye yansıtılması ve işin zararı (ADR-0079). */
+/** Hasarın nakliyeciye yansıtılması ve işin zararı (ADR-0080). */
 import { ConflictError, NotFoundError, ValidationError, __, sourceText } from '@atlas/kernel'
 import { compareDecimals, ID, InputReader, localDate, sumDecimals, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetOrderClaimLoss, RechargeClaim, type ClaimDto } from '../contracts/index.ts'

@@ -1,4 +1,4 @@
--- logistics · Müşteri takip bağlantısı, şoför konumu, tehlikeli madde ve taşıma talimatı (ADR-0079)
+-- logistics · Müşteri takip bağlantısı, şoför konumu, tehlikeli madde ve taşıma talimatı (ADR-0080)
 -- Tehlikeli maddenin UN numarası; boşsa yük tehlikeli madde değildir
 ALTER TABLE logistics_orders ADD COLUMN un_no TEXT NOT NULL DEFAULT '';
 -- Müşteriye verilen takip bağlantısının anahtarı; kapalıysa boş

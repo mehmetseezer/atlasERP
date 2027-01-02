@@ -1,4 +1,4 @@
-/** Şoförün telefonundan paylaştığı son konum (ADR-0079). Geçmiş tutulmaz; sefer kapanınca silinir. */
+/** Şoförün telefonundan paylaştığı son konum (ADR-0080). Geçmiş tutulmaz; sefer kapanınca silinir. */
 import { ConflictError, __ } from '@atlas/kernel'
 import type { TripPositionDto } from '../contracts/index.ts'
 import { invalid } from './rules.ts'
